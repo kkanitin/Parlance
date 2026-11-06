@@ -1,0 +1,51 @@
+name: Smoke eval
+
+# Manual only: calls paid APIs. Uses the CSV glossary, so no database is needed.
+on:
+  workflow_dispatch:
+    inputs:
+      modes:
+        description: "Comma-separated modes (plain, glossary, full, google)"
+        default: "plain,glossary"
+      model:
+        description: "LiteLLM model string"
+        default: "anthropic/claude-sonnet-5-5"
+
+permissions:
+  contents: read
+
+env:
+  UV_FROZEN: "1"
+
+jobs:
+  smoke-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PARLANCE_LLM_MODEL: ${{ inputs.model }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      PARLANCE_GOOGLE_TRANSLATE_API_KEY: ${{ secrets.PARLANCE_GOOGLE_TRANSLATE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@18d369b23da25a81e9458561248e1aafff6a70fa # v10.3.1
+        with:
+          enable-cache: true
+      - run: uv sync --no-dev
+      - name: Run smoke eval
+        env:
+          MODES: ${{ inputs.modes }}  # passed via env, not interpolated into the script
+        run: |
+          uv run --no-dev parlance eval \
+            --set tests/fixtures/smoke.jsonl \
+            --modes "$MODES" \
+            --glossary-csv data/glossary.csv
+      - name: Publish summary
+        if: always()
+        run: cat runs/*/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-eval-${{ github.run_id }}
+          path: runs/
+          if-no-files-found: warn
