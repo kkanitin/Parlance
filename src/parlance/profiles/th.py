@@ -6,6 +6,7 @@ tests stay offline. Engines are pinned explicitly so a PyThaiNLP default change
 cannot silently change segmentation.
 """
 
+import re
 from datetime import date
 
 from pythainlp.tokenize import sent_tokenize, word_tokenize
@@ -90,6 +91,11 @@ class ThaiProfile:
 
     def normalize(self, text: str) -> str:
         return base_normalize(text.replace(_DECOMPOSED_SARA_AM, _SARA_AM))
+
+    def term_pattern(self, normalized_term: str) -> re.Pattern[str]:
+        # Thai has no inter-word spaces, so a term is a plain substring. Overlaps
+        # with longer terms are resolved by the matcher (longest match wins).
+        return re.compile(re.escape(normalized_term))
 
     def register_options(self) -> list[RegisterOption]:
         return list(_REGISTERS)

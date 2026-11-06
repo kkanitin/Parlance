@@ -10,6 +10,7 @@ from parlance.profiles.common import base_normalize
 _ABBREVIATIONS = ("e.g.", "i.e.", "etc.", "no.", "vs.", "mr.", "mrs.", "ms.", "dr.", "art.", "sec.")
 # Group 1 keeps closing quotes/brackets with the sentence they end.
 _SENTENCE_END = re.compile(r"(?<=[.!?])([\"')\]]*)\s+(?=[\"'(\[]?[A-Z0-9])")
+_CONSONANT_Y = re.compile(r"(?<=[^aeiou])y$")
 _TOKEN = re.compile(r"\w+(?:[-']\w+)*|[^\w\s]")
 
 _REGISTERS = [
@@ -70,6 +71,18 @@ class EnglishProfile:
 
     def normalize(self, text: str) -> str:
         return base_normalize(text)
+
+    def term_pattern(self, normalized_term: str) -> re.Pattern[str]:
+        # Whole words only; allow a regular plural on the last word
+        # (claim/claims, policy/policies) and space-or-hyphen between words.
+        words = [re.escape(w) for w in re.split(r"[\s-]+", normalized_term) if w]
+        last = words[-1]
+        if _CONSONANT_Y.search(last):
+            last = last[:-1] + "(?:y|ies)"
+        else:
+            last += "(?:s|es)?"
+        body = r"[\s-]+".join([*words[:-1], last])
+        return re.compile(rf"(?<!\w){body}(?!\w)")
 
     def register_options(self) -> list[RegisterOption]:
         return list(_REGISTERS)

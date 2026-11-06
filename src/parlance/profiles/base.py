@@ -5,6 +5,7 @@ ever talks to a profile obtained from `parlance.profiles.registry`, so adding a
 language means adding one module, never an ``if lang == ...`` branch.
 """
 
+import re
 from datetime import date
 from typing import Protocol, runtime_checkable
 
@@ -38,6 +39,14 @@ class LanguageProfile(Protocol):
 
     def normalize(self, text: str) -> str:
         """Canonical form used for matching (never shown to users)."""
+        ...
+
+    def term_pattern(self, normalized_term: str) -> re.Pattern[str]:
+        """Regex that finds a normalized glossary term in normalized text.
+
+        Encodes word boundaries and inflection, e.g. English "claim" also matches
+        "claims", while Thai (no spaces between words) matches as a substring.
+        """
         ...
 
     def register_options(self) -> list[RegisterOption]:
