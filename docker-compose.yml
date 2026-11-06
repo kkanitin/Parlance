@@ -1,0 +1,36 @@
+services:
+  postgres:
+    # Official pgvector build of Postgres 16: glossary + translation memory in one DB (ADR 0002).
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: parlance
+      POSTGRES_PASSWORD: parlance  # local dev only
+      POSTGRES_DB: parlance
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U parlance -d parlance"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    # One-shot: applies Alembic migrations once Postgres is healthy, then exits.
+    image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+    working_dir: /app
+    volumes:
+      - .:/app
+      - uv-cache:/root/.cache/uv
+    environment:
+      PARLANCE_DATABASE_URL: postgresql+psycopg://parlance:parlance@postgres:5432/parlance
+      UV_PROJECT_ENVIRONMENT: /opt/venv  # keep the container venv out of the host's .venv
+    command: ["uv", "run", "--frozen", "--no-dev", "alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  uv-cache:

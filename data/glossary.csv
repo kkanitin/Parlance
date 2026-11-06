@@ -1,0 +1,16 @@
+term_id,source_lang,target_lang,source_locale,target_locale,domain,source_term,target_term,forbidden_variants,notes
+ins-001,en,th,,th-TH,insurance,insured,ผู้เอาประกันภัย,ผู้ถูกประกัน|ผู้ประกันตน,SYNTHETIC smoke-test fixture. ผู้ประกันตน is the social-security term.
+ins-002,en,th,,th-TH,insurance,insurer,ผู้รับประกันภัย,ผู้ประกัน,SYNTHETIC smoke-test fixture.
+ins-003,en,th,,th-TH,insurance,policyholder,ผู้ถือกรมธรรม์,ผู้ถือนโยบาย,SYNTHETIC smoke-test fixture.
+ins-004,en,th,,th-TH,insurance,policy,กรมธรรม์,นโยบาย,SYNTHETIC smoke-test fixture. Classic MT error: policy -> นโยบาย.
+ins-005,en,th,,th-TH,insurance,premium,เบี้ยประกันภัย,ค่าพรีเมียม|พรีเมียม,SYNTHETIC smoke-test fixture.
+ins-006,en,th,,th-TH,insurance,claim,การเรียกร้องค่าสินไหมทดแทน,การอ้างสิทธิ์,SYNTHETIC smoke-test fixture. Colloquial เคลม is acceptable in emails only.
+ins-007,en,th,,th-TH,insurance,indemnity,ค่าสินไหมทดแทน,การชดใช้ค่าเสียหาย,SYNTHETIC smoke-test fixture.
+ins-008,en,th,,th-TH,insurance,deductible,ความเสียหายส่วนแรก,ค่าลดหย่อน,SYNTHETIC smoke-test fixture. ค่าลดหย่อน is a tax-deduction term.
+ins-009,en,th,,th-TH,insurance,sum insured,จำนวนเงินเอาประกันภัย,ยอดประกัน|วงเงินประกัน,SYNTHETIC smoke-test fixture.
+ins-010,en,th,,th-TH,insurance,exclusion,ข้อยกเว้น,,SYNTHETIC smoke-test fixture.
+ins-011,en,th,,th-TH,insurance,beneficiary,ผู้รับประโยชน์,ผู้ได้รับผลประโยชน์,SYNTHETIC smoke-test fixture.
+ins-012,en,th,,th-TH,insurance,endorsement,เอกสารแนบท้ายกรมธรรม์,การรับรอง|การสนับสนุน,SYNTHETIC smoke-test fixture. Literal 'endorse' translations are wrong here.
+ins-013,en,th,,th-TH,insurance,waiting period,ระยะเวลารอคอย,,SYNTHETIC smoke-test fixture.
+ins-014,en,th,,th-TH,insurance,grace period,ระยะเวลาผ่อนผัน,,SYNTHETIC smoke-test fixture.
+ins-015,en,th,,th-TH,insurance,pre-existing condition,ภาวะที่เป็นมาก่อนการเอาประกันภัย,โรคประจำตัว,SYNTHETIC smoke-test fixture.

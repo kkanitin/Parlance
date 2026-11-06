@@ -6,7 +6,7 @@ English. Language-specific behaviour lives in `parlance.profiles`.
 
 from enum import StrEnum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Mode(StrEnum):
@@ -92,13 +92,17 @@ class TermReport(BaseModel):
 class TranslationRequest(BaseModel):
     """Input to the pipeline (CLI, API and eval all build one of these)."""
 
+    # `register` is the external (JSON/JSONL) name; the Python attribute is
+    # `register_id` because BaseModel already has a `register` attribute.
+    model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
+
     text: str
     source_lang: str
     target_lang: str
     source_locale: str | None = None  # defaults to the language profile's locale
     target_locale: str | None = None
     domain: str = "insurance"
-    register: str | None = None  # a RegisterOption id of the *target* profile
+    register_id: str | None = Field(default=None, alias="register")  # target profile register
     context_before: str | None = None  # preceding document text, used in `full` mode
     mode: Mode = Mode.GLOSSARY
 
@@ -126,11 +130,15 @@ class Usage(BaseModel):
 class TranslationResult(BaseModel):
     """Pipeline output with everything needed to compare modes."""
 
+    model_config = ConfigDict(
+        populate_by_name=True, serialize_by_alias=True, protected_namespaces=()
+    )
+
     text: str
     mode: Mode
     lang_pair: str
     domain: str
-    register: str | None
+    register_id: str | None = Field(alias="register")
     model: str
     prompt_version: str | None
     latency_ms: int
