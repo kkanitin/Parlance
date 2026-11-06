@@ -66,11 +66,16 @@ def build_pipeline(
     glossary_csv: Path | None = None,
     with_google: bool = False,
     memory_file: Path | None = None,
+    memory: TranslationMemoryRepository | None = None,
 ) -> TranslationPipeline:
-    """Wire real back-ends. Google is created only when asked for (needs a key)."""
+    """Wire real back-ends. Google is created only when asked for (needs a key).
+
+    Pass ``memory`` to reuse an already built repository (the eval CLI does, to
+    record its snapshot without loading the embedder twice).
+    """
     return TranslationPipeline(
         glossary=build_glossary(glossary_csv),
-        memory=build_memory(settings, memory_file, glossary_csv),
+        memory=memory or build_memory(settings, memory_file, glossary_csv),
         prompt_builder=PromptBuilder(settings.prompts_dir),
         chat_model=LiteLLMChatModel(
             model=settings.llm_model,

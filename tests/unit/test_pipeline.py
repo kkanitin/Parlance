@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
@@ -15,7 +16,7 @@ PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
 
 
 class OneMatchMemory:
-    def search(self, pair, domain, text, limit):  # type: ignore[no-untyped-def]
+    def search(self, pair, domain, text, limit, *, exclude=()):  # type: ignore[no-untyped-def]
         return [TranslationMemoryMatch(source_text="Hello.", target_text="สวัสดี", score=0.8)]
 
 
@@ -24,10 +25,13 @@ class RecordingMemory:
         self.queries: list[str] = []
 
     def search(
-        self, pair: LangPair, domain: str, text: str, limit: int
+        self, pair: LangPair, domain: str, text: str, limit: int, *, exclude: Sequence[str] = ()
     ) -> list[TranslationMemoryMatch]:
         self.queries.append(text)
         return []
+
+    def snapshot(self) -> dict[str, object]:
+        return {}
 
 
 @pytest.mark.parametrize("mode", [Mode.PLAIN, Mode.GLOSSARY, Mode.GOOGLE])

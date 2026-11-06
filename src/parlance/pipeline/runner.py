@@ -106,7 +106,12 @@ class TranslationPipeline:
         if features.memory and self._memory_limit > 0:
             with self._tracer.span("translation_memory_retrieval"):
                 memory = stages.retrieve_memory(
-                    segments, self._memory, pair, request.domain, self._memory_limit
+                    segments,
+                    self._memory,
+                    pair,
+                    request.domain,
+                    self._memory_limit,
+                    exclude=request.memory_exclude,
                 )
 
         prompt = None
@@ -173,6 +178,7 @@ class TranslationPipeline:
             usage=usage,
             segments=len(prepared.segments),
             terms=report,
+            memory=prepared.memory,
             warnings=warnings,
         )
 

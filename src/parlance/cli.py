@@ -16,11 +16,12 @@ from parlance.db import get_engine
 from parlance.eval.dataset import DatasetError, dataset_sha256, label_problems, load_dataset
 from parlance.eval.metrics import CometUnavailableError, comet_scores
 from parlance.eval.report import write_run
-from parlance.eval.runner import ItemResult, run_eval
+from parlance.eval.runner import LEAKAGE_RULE, ItemResult, run_eval
 from parlance.glossary.importer import GlossaryImportError, read_glossary_csv, reverse_terms
 from parlance.glossary.repository import PostgresGlossaryRepository
 from parlance.models import GlossaryTerm, LangPair, Mode, TranslationRequest
-from parlance.pipeline.factory import build_glossary, build_pipeline
+from parlance.pipeline.factory import build_glossary, build_memory, build_pipeline, memory_source
+from parlance.pipeline.modes import FEATURES
 from parlance.pipeline.runner import ModelCallError, PipelineConfigError, TranslationPipeline
 from parlance.profiles import get_profile
 from parlance.sources.base import Source
@@ -31,7 +32,11 @@ from parlance.translation_memory.importer import (
     read_memory_file,
     reverse_entries,
 )
-from parlance.translation_memory.repository import PostgresTranslationMemoryRepository
+from parlance.translation_memory.repository import (
+    EmptyTranslationMemoryRepository,
+    PostgresTranslationMemoryRepository,
+    TranslationMemoryRepository,
+)
 from parlance.translators.google_translate import GoogleTranslateError
 
 app = typer.Typer(help="Context-aware translation for regulated industries.", no_args_is_help=True)
@@ -136,12 +141,30 @@ def _build_or_exit(
     *,
     with_google: bool,
     memory_file: Path | None = None,
+    memory: TranslationMemoryRepository | None = None,
 ) -> TranslationPipeline:
     try:
         return build_pipeline(
-            settings, glossary_csv=glossary_csv, with_google=with_google, memory_file=memory_file
+            settings,
+            glossary_csv=glossary_csv,
+            with_google=with_google,
+            memory_file=memory_file,
+            memory=memory,
         )
     except (GoogleTranslateError, EmbedderUnavailableError) as exc:  # missing key or extra
+        typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(2) from exc
+    except TranslationMemoryImportError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(1) from exc
+
+
+def _build_memory_or_exit(
+    settings: Settings, memory_file: Path | None, glossary_csv: Path | None
+) -> TranslationMemoryRepository:
+    try:
+        return build_memory(settings, memory_file, glossary_csv)
+    except EmbedderUnavailableError as exc:
         typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
         raise typer.Exit(2) from exc
     except TranslationMemoryImportError as exc:
@@ -293,9 +316,17 @@ def evaluate(
     for problem in label_problems(items, list(glossary.values())):
         typer.secho(f"label warning: {problem}", fg=typer.colors.YELLOW, err=True)
 
-    pipeline = _build_or_exit(
-        settings, glossary_csv, with_google=Mode.GOOGLE in mode_list, memory_file=memory_file
+    uses_memory = any(FEATURES[m].memory for m in mode_list) and settings.memory_limit > 0
+    # Modes without the memory feature never touch Postgres or load an embedder.
+    memory: TranslationMemoryRepository = (
+        _build_memory_or_exit(settings, memory_file, glossary_csv)
+        if uses_memory
+        else EmptyTranslationMemoryRepository()
     )
+    pipeline = _build_or_exit(
+        settings, glossary_csv, with_google=Mode.GOOGLE in mode_list, memory=memory
+    )
+    memory_snapshot = memory.snapshot()
 
     def progress(r: ItemResult) -> None:
         terms = r.expected_terms
@@ -332,6 +363,13 @@ def evaluate(
         if any(m is not Mode.GOOGLE for m in mode_list)
         else None,
         "glossary_source": glossary_csv.as_posix() if glossary_csv else "postgres",
+        "translation_memory": {
+            "source": memory_source(memory_file, glossary_csv) if uses_memory else "none",
+            "limit": settings.memory_limit,
+            "min_score": settings.memory_min_score,
+            "snapshot": memory_snapshot,
+            "leakage_rule": LEAKAGE_RULE,
+        },
         "git_sha": _git_sha(),
         "versions": {
             "parlance": __version__,

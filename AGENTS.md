@@ -28,13 +28,15 @@ Running the app:
 ```bash
 docker compose up -d                      # Postgres 16 + pgvector; migrate service runs Alembic
 uv run parlance glossary import data/glossary.csv     # stores both directions; --one-way to opt out
+uv run parlance memory import data/translation_memory.csv   # approved pairs, both directions, idempotent
 uv run parlance translate --mode glossary --from en --to th "..."   # --dry-run prints the prompt only
-uv run parlance eval --set tests/fixtures/smoke.jsonl --modes plain,glossary   # → runs/<timestamp>/
+uv run parlance eval --set tests/fixtures/smoke.jsonl --modes glossary,full   # → runs/<timestamp>/
 uv run uvicorn parlance.api.app:app --reload          # POST /translate
 ```
 
-Pass `--glossary-csv data/glossary.csv` to `translate`/`eval` to run without
-Postgres. Schema changes go through Alembic (`migrations/versions/`).
+Pass `--glossary-csv data/glossary.csv` (and `--memory-file
+data/translation_memory.csv` for translation memory) to `translate`/`eval` to
+run without Postgres. Schema changes go through Alembic (`migrations/versions/`).
 
 CI (`.github/workflows/ci.yml`) runs lint, mypy, unit and integration tests
 with `UV_FROZEN=1`, so `uv.lock` must be committed in sync with
@@ -72,8 +74,14 @@ Source → segment → glossary lookup → translation memory → build prompt �
 - `glossary/` — CSV importer, matcher (normalized match + rapidfuzz) and
   repositories (`PostgresGlossaryRepository`, `InMemoryGlossaryRepository`).
   Thai terms are matched on normalized text, not tokens.
-- `translation_memory/` — currently a stub (`EmptyTranslationMemoryRepository`),
-  so `full` adds only domain, register and document context for now.
+- `translation_memory/` — `PostgresTranslationMemoryRepository` (pgvector
+  candidates) and `InMemoryTranslationMemoryRepository` (DB-less, from
+  `--memory-file`) share re-ranking in `ranking.py` (cosine + rapidfuzz on
+  profile-normalized text, `min_score` cut-off). `importer.py` reads CSV/JSONL;
+  `embedder.py` has `HashingEmbedder` (default, torch-free) and `BGEM3Embedder`
+  (`embed` extra). Vectors are stored with the embedder name; rows carry a
+  unique content hash so imports are idempotent. `search(..., exclude=...)` is
+  the eval leakage guard (`eval/runner.py: LEAKAGE_RULE`); do not remove it.
 - `translators/` — `ChatModel` (LiteLLM, the only LLM client) and
   `SegmentTranslator` (Google Translate v2) protocols.
 - `sources/` — adapters that turn input (plain text, PDF/DOCX via Docling or
@@ -104,5 +112,5 @@ Source → segment → glossary lookup → translation memory → build prompt �
 - No client or confidential data, ever. Only public bilingual documents or
   synthetic text.
 - `data/raw/` and `runs/` are git-ignored.
-- `data/glossary.csv` and `tests/fixtures/smoke.jsonl` are synthetic smoke-test
-  fixtures. Their CSV/JSONL column formats are documented in `README.md`.
+- `data/glossary.csv`, `data/translation_memory.csv` and
+  `tests/fixtures/smoke.jsonl` are synthetic smoke-test fixtures. Their CSV/JSONL column formats are documented in `README.md`.

@@ -120,6 +120,10 @@ class TranslationRequest(BaseModel):
     register_id: str | None = Field(default=None, alias="register")  # target profile register
     context_before: str | None = None  # preceding document text, used in `full` mode
     mode: Mode = Mode.GLOSSARY
+    # Translation memory entries whose source text occurs in one of these texts, or
+    # whose target text does, are never retrieved. The eval harness passes the
+    # item's source and reference so a test segment cannot be its own example.
+    memory_exclude: list[str] = Field(default_factory=list)
 
 
 class Usage(BaseModel):
@@ -160,4 +164,5 @@ class TranslationResult(BaseModel):
     usage: Usage
     segments: int
     terms: TermReport
+    memory: list[TranslationMemoryMatch] = Field(default_factory=list)  # examples in the prompt
     warnings: list[str] = Field(default_factory=list)

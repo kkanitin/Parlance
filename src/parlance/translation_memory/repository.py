@@ -8,7 +8,7 @@ runs score exactly like Postgres runs.
 
 import hashlib
 import math
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from itertools import batched
 from typing import Protocol
 
@@ -23,6 +23,7 @@ from parlance.translation_memory.ranking import (
     DEFAULT_CANDIDATES,
     DEFAULT_MIN_SCORE,
     Candidate,
+    Exclusion,
     rerank,
 )
 
@@ -31,9 +32,23 @@ class TranslationMemoryRepository(Protocol):
     """Look up approved translations similar to a source segment."""
 
     def search(
-        self, pair: LangPair, domain: str, text: str, limit: int
+        self,
+        pair: LangPair,
+        domain: str,
+        text: str,
+        limit: int,
+        *,
+        exclude: Sequence[str] = (),
     ) -> list[TranslationMemoryMatch]:
-        """Best matches first, at most ``limit``, none below the minimum score."""
+        """Best matches first, at most ``limit``, none below the minimum score.
+
+        Entries whose source text occurs in an ``exclude`` text, or whose target
+        text does, are skipped before the limit is applied (leakage guard).
+        """
+        ...
+
+    def snapshot(self) -> dict[str, object]:
+        """Row count, content hash and embedder, recorded in eval manifests."""
         ...
 
 
@@ -41,9 +56,29 @@ class EmptyTranslationMemoryRepository:
     """No stored translations (used when no memory is configured)."""
 
     def search(
-        self, pair: LangPair, domain: str, text: str, limit: int
+        self,
+        pair: LangPair,
+        domain: str,
+        text: str,
+        limit: int,
+        *,
+        exclude: Sequence[str] = (),
     ) -> list[TranslationMemoryMatch]:
         return []
+
+    def snapshot(self) -> dict[str, object]:
+        return {"rows": 0, "sha256": None, "embedder": None}
+
+
+def _snapshot(hashes: Iterable[str], rows: int, embedder: str) -> dict[str, object]:
+    digest = hashlib.sha256("\n".join(sorted(hashes)).encode()).hexdigest()
+    return {"rows": rows, "sha256": digest, "embedder": embedder}
+
+
+def _exclusion(pair: LangPair, exclude: Sequence[str]) -> Exclusion | None:
+    if not exclude:
+        return None
+    return Exclusion(exclude, get_profile(pair.source_lang), get_profile(pair.target_lang))
 
 
 def _same_direction(entry: TranslationMemoryEntry, pair: LangPair, domain: str) -> bool:
@@ -95,10 +130,26 @@ class InMemoryTranslationMemoryRepository:
         self._entries.extend(zip(new, vectors, strict=True))
         return len(new)
 
+    def snapshot(self) -> dict[str, object]:
+        hashes = [content_hash(entry, self._embedder.name) for entry, _ in self._entries]
+        return _snapshot(hashes, len(hashes), self._embedder.name)
+
     def search(
-        self, pair: LangPair, domain: str, text: str, limit: int
+        self,
+        pair: LangPair,
+        domain: str,
+        text: str,
+        limit: int,
+        *,
+        exclude: Sequence[str] = (),
     ) -> list[TranslationMemoryMatch]:
-        scoped = [(e, v) for e, v in self._entries if _same_direction(e, pair, domain)]
+        exclusion = _exclusion(pair, exclude)
+        scoped = [
+            (e, v)
+            for e, v in self._entries
+            if _same_direction(e, pair, domain)
+            and not (exclusion and exclusion.rejects(Candidate(e.source_text, e.target_text, 0)))
+        ]
         if not scoped or limit <= 0:
             return []
         [query] = self._embedder.embed([text])
@@ -184,8 +235,21 @@ class PostgresTranslationMemoryRepository:
                 written += len(conn.execute(statement).all())
         return written
 
+    def snapshot(self) -> dict[str, object]:
+        t = translation_memory_segment.c
+        query = select(t.content_hash).where(t.embedder == self._embedder.name)
+        with self._engine.connect() as conn:
+            hashes = list(conn.execute(query).scalars())
+        return _snapshot([h for h in hashes if h], len(hashes), self._embedder.name)
+
     def search(
-        self, pair: LangPair, domain: str, text: str, limit: int
+        self,
+        pair: LangPair,
+        domain: str,
+        text: str,
+        limit: int,
+        *,
+        exclude: Sequence[str] = (),
     ) -> list[TranslationMemoryMatch]:
         if limit <= 0:
             return []
@@ -206,7 +270,8 @@ class PostgresTranslationMemoryRepository:
                 )
             )
             .order_by(distance)
-            .limit(max(self._candidates, limit))
+            # Over-fetch when excluding so leaked rows do not use up the candidate pool.
+            .limit(max(self._candidates, limit) + 2 * len(exclude))
         )
         with self._engine.connect() as conn:
             rows = conn.execute(query).all()
@@ -217,4 +282,5 @@ class PostgresTranslationMemoryRepository:
             get_profile(pair.source_lang),
             limit=limit,
             min_score=self._min_score,
+            exclusion=_exclusion(pair, exclude),
         )

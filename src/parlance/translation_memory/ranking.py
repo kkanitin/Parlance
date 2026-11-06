@@ -6,7 +6,7 @@ with a rapidfuzz character-level ratio on text normalized by the source
 percentage" and keeps an exact match on top even when an embedder is noisy.
 """
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from rapidfuzz import fuzz
@@ -28,6 +28,30 @@ class Candidate:
     cosine: float  # -1..1 from the embedder; 1 = same direction
 
 
+class Exclusion:
+    """Leakage guard: rejects candidates whose text occurs inside an excluded text.
+
+    The source side is compared in the source profile's normalization and the
+    target side in the target profile's, so the item's own source (as a stored
+    source text) and its own reference (as a stored target text) are both caught,
+    including single sentences of a multi-sentence item.
+    """
+
+    def __init__(
+        self, texts: Sequence[str], source: LanguageProfile, target: LanguageProfile
+    ) -> None:
+        self._source, self._target = source, target
+        self._source_texts = [source.normalize(t) for t in texts if t.strip()]
+        self._target_texts = [target.normalize(t) for t in texts if t.strip()]
+
+    def rejects(self, candidate: Candidate) -> bool:
+        source = self._source.normalize(candidate.source_text)
+        target = self._target.normalize(candidate.target_text)
+        return any(source in t for t in self._source_texts) or any(
+            target in t for t in self._target_texts
+        )
+
+
 def rerank(
     text: str,
     candidates: Iterable[Candidate],
@@ -35,11 +59,14 @@ def rerank(
     *,
     limit: int,
     min_score: float,
+    exclusion: Exclusion | None = None,
 ) -> list[TranslationMemoryMatch]:
-    """Score, drop below ``min_score``, deduplicate, best first, at most ``limit``."""
+    """Drop excluded, score, drop below ``min_score``, deduplicate, best first, ``limit``."""
     query = profile.normalize(text)
     best: dict[tuple[str, str], TranslationMemoryMatch] = {}
     for candidate in candidates:
+        if exclusion is not None and exclusion.rejects(candidate):
+            continue
         fuzzy = fuzz.ratio(query, profile.normalize(candidate.source_text)) / 100
         cosine = min(max(candidate.cosine, 0.0), 1.0)
         score = round((1 - FUZZY_WEIGHT) * cosine + FUZZY_WEIGHT * fuzzy, 4)

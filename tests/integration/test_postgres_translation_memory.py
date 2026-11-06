@@ -74,3 +74,14 @@ def test_search_respects_direction(th_en: LangPair) -> None:
     repository = PostgresTranslationMemoryRepository(get_engine(), HashingEmbedder())
     [match] = repository.search(th_en, DOMAIN, GRACE, limit=3)
     assert match.target_text == "wrong direction"
+
+
+@pytest.mark.usefixtures("seeded")
+def test_search_excludes_leaked_entries_and_snapshot_counts_rows(en_th: LangPair) -> None:
+    repository = PostgresTranslationMemoryRepository(get_engine(), HashingEmbedder())
+    assert repository.search(en_th, DOMAIN, GRACE, 3, exclude=[GRACE, "reference"]) == []
+    by_reference = repository.search(en_th, DOMAIN, GRACE, 3, exclude=["กรมธรรม์สิ้นผลบังคับ"])
+    assert by_reference == []
+    snapshot = repository.snapshot()
+    assert snapshot["embedder"] == "hashing-trigram"
+    assert isinstance(snapshot["rows"], int) and snapshot["rows"] >= 5
