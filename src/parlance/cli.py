@@ -11,7 +11,7 @@ from typing import Annotated
 import typer
 
 from parlance import __version__
-from parlance.config import PROJECT_ROOT, get_settings
+from parlance.config import PROJECT_ROOT, Settings, get_settings
 from parlance.db import get_engine
 from parlance.eval.dataset import DatasetError, dataset_sha256, label_problems, load_dataset
 from parlance.eval.metrics import CometUnavailableError, comet_scores
@@ -21,10 +21,11 @@ from parlance.glossary.importer import GlossaryImportError, read_glossary_csv, r
 from parlance.glossary.repository import PostgresGlossaryRepository
 from parlance.models import GlossaryTerm, LangPair, Mode, TranslationRequest
 from parlance.pipeline.factory import build_glossary, build_pipeline
-from parlance.pipeline.runner import ModelCallError, PipelineConfigError
+from parlance.pipeline.runner import ModelCallError, PipelineConfigError, TranslationPipeline
 from parlance.profiles import get_profile
 from parlance.sources.base import Source
 from parlance.sources.document import DocumentSource
+from parlance.translators.google_translate import GoogleTranslateError
 
 app = typer.Typer(help="Context-aware translation for regulated industries.", no_args_is_help=True)
 glossary_app = typer.Typer(help="Manage glossaries.", no_args_is_help=True)
@@ -69,6 +70,16 @@ def glossary_import(
     typer.echo(f"Imported {written} glossary terms from {path}")
 
 
+def _build_or_exit(
+    settings: Settings, glossary_csv: Path | None, *, with_google: bool
+) -> TranslationPipeline:
+    try:
+        return build_pipeline(settings, glossary_csv=glossary_csv, with_google=with_google)
+    except GoogleTranslateError as exc:  # e.g. --mode google without an API key
+        typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(2) from exc
+
+
 @app.command()
 def translate(
     text: Annotated[str | None, typer.Argument(help="Text to translate.")] = None,
@@ -106,8 +117,8 @@ def translate(
         mode=mode,
     )
     source: Source | None = DocumentSource(file) if file else None
-    pipeline = build_pipeline(
-        get_settings(), glossary_csv=glossary_csv, with_google=mode is Mode.GOOGLE and not dry_run
+    pipeline = _build_or_exit(
+        get_settings(), glossary_csv, with_google=mode is Mode.GOOGLE and not dry_run
     )
 
     if dry_run:
@@ -204,9 +215,7 @@ def evaluate(
     for problem in label_problems(items, list(glossary.values())):
         typer.secho(f"label warning: {problem}", fg=typer.colors.YELLOW, err=True)
 
-    pipeline = build_pipeline(
-        settings, glossary_csv=glossary_csv, with_google=Mode.GOOGLE in mode_list
-    )
+    pipeline = _build_or_exit(settings, glossary_csv, with_google=Mode.GOOGLE in mode_list)
 
     def progress(r: ItemResult) -> None:
         terms = r.expected_terms

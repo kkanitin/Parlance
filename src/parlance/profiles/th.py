@@ -21,6 +21,8 @@ WORD_ENGINE = "newmm"
 _DECOMPOSED_SARA_AM = "\u0e4d\u0e32"
 _SARA_AM = "\u0e33"
 
+_THAI_LETTER = re.compile("[ก-ฮ]")  # Thai consonants ko kai .. ho nokhuk
+
 # Buddhist Era = Common Era + 543. Thai official documents use BE years.
 BUDDHIST_ERA_OFFSET = 543
 
@@ -84,8 +86,18 @@ class ThaiProfile:
     def split_sentences(self, text: str) -> list[str]:
         # crfcut treats spaces as candidate boundaries, which is how Thai marks
         # sentence/clause breaks; it may over-split long legal clauses.
-        sentences = sent_tokenize(text, engine=SENTENCE_ENGINE)
-        return [s.strip() for s in sentences if isinstance(s, str) and s.strip()]
+        raw = sent_tokenize(text, engine=SENTENCE_ENGINE)
+        sentences: list[str] = []
+        for piece in (s.strip() for s in raw if isinstance(s, str)):
+            if not piece:
+                continue
+            # A fragment with no Thai letters (e.g. the year in "15 มกราคม 2570",
+            # a clause number, a code) is not a sentence: keep it with its neighbour.
+            if sentences and not _THAI_LETTER.search(piece):
+                sentences[-1] = f"{sentences[-1]} {piece}"
+            else:
+                sentences.append(piece)
+        return sentences
 
     def tokenize(self, text: str) -> list[str]:
         return [t for t in word_tokenize(text, engine=WORD_ENGINE) if t.strip()]

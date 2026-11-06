@@ -137,8 +137,8 @@ summary says so.
   is recorded in each run manifest.
 - Thai sentence splitting (PyThaiNLP `crfcut`) can over-split long legal
   clauses. All segments go to the model in one call to limit the damage.
-- The Docling path is written but not yet exercised in tests; PyMuPDF is
-  the default PDF path.
+- The Docling path is written but not yet exercised in tests (needs the
+  `docs` extra). The PyMuPDF fallback has an offline unit test.
 - Langfuse tracing has only a hook (`Tracer` protocol, no-op by default).
 
 ## Decisions

@@ -44,3 +44,14 @@ def test_thai_tokenizer_handles_unspaced_text() -> None:
 def test_empty_text_yields_no_sentences() -> None:
     assert get_profile("th").split_sentences("   ") == []
     assert get_profile("en").split_sentences("") == []
+
+
+def test_thai_keeps_numeric_fragment_with_its_sentence() -> None:
+    # crfcut splits the Buddhist-era year off on its own; the profile re-attaches it.
+    text = "เบี้ยประกันภัยของคุณครบกำหนดชำระในวันที่ 15 มกราคม 2570"
+    assert get_profile("th").split_sentences(text) == [text]
+
+
+def test_thai_leading_non_thai_fragment_is_kept() -> None:
+    sentences = get_profile("th").split_sentences("4.2 ข้อยกเว้นทั่วไป")
+    assert "".join(sentences).replace(" ", "") == "4.2ข้อยกเว้นทั่วไป"
