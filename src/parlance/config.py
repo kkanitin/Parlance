@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -22,6 +23,10 @@ class Settings(BaseSettings):
     llm_api_base: str | None = None
 
     google_translate_api_key: str | None = None
+
+    # Translation memory. "hashing" is a torch-free character-trigram embedder (a
+    # fuzzy-match stand-in); "bge-m3" gives semantic vectors and needs the `embed` extra.
+    embedder: Literal["hashing", "bge-m3"] = "hashing"
 
     prompts_dir: Path = PROJECT_ROOT / "prompts"
     runs_dir: Path = PROJECT_ROOT / "runs"

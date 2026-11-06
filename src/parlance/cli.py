@@ -25,11 +25,20 @@ from parlance.pipeline.runner import ModelCallError, PipelineConfigError, Transl
 from parlance.profiles import get_profile
 from parlance.sources.base import Source
 from parlance.sources.document import DocumentSource
+from parlance.translation_memory.embedder import EmbedderUnavailableError, build_embedder
+from parlance.translation_memory.importer import (
+    TranslationMemoryImportError,
+    read_memory_file,
+    reverse_entries,
+)
+from parlance.translation_memory.repository import PostgresTranslationMemoryRepository
 from parlance.translators.google_translate import GoogleTranslateError
 
 app = typer.Typer(help="Context-aware translation for regulated industries.", no_args_is_help=True)
 glossary_app = typer.Typer(help="Manage glossaries.", no_args_is_help=True)
 app.add_typer(glossary_app, name="glossary")
+memory_app = typer.Typer(help="Manage the translation memory.", no_args_is_help=True)
+app.add_typer(memory_app, name="memory")
 
 GlossaryCsvOption = Annotated[
     Path | None,
@@ -76,6 +85,39 @@ def glossary_import(
         terms += reverse_terms(terms)
     written = PostgresGlossaryRepository(get_engine()).upsert(terms)
     typer.echo(f"Imported {written} glossary terms from {path}")
+
+
+@memory_app.command("import")
+def memory_import(
+    path: Annotated[
+        Path, typer.Argument(exists=True, dir_okay=False, help="Approved pairs (.csv or .jsonl).")
+    ],
+    bidirectional: Annotated[
+        bool,
+        typer.Option(
+            "--bidirectional/--one-way",
+            help="Also store each pair in the reverse direction (default).",
+        ),
+    ] = True,
+) -> None:
+    """Embed approved segment translations and store them in Postgres.
+
+    Rows are one-directional in the file; by default each is also stored
+    reversed. Re-importing the same file adds nothing.
+    """
+    try:
+        entries = read_memory_file(path)
+        embedder = build_embedder(get_settings().embedder)
+    except (TranslationMemoryImportError, EmbedderUnavailableError) as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(1) from exc
+    if bidirectional:
+        entries += reverse_entries(entries)
+    written = PostgresTranslationMemoryRepository(get_engine(), embedder).add(entries)
+    typer.echo(
+        f"Imported {written} new translation memory segments from {path} "
+        f"({len(entries) - written} already stored; embedder {embedder.name})"
+    )
 
 
 def _build_or_exit(

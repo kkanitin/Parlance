@@ -1,0 +1,13 @@
+source_lang,target_lang,source_locale,target_locale,domain,source_text,target_text,origin
+en,th,,th-TH,insurance,The insurer shall indemnify the insured for loss caused by flood.,ผู้รับประกันภัยจะชดใช้ค่าสินไหมทดแทนให้แก่ผู้เอาประกันภัยสำหรับความเสียหายที่เกิดจากอุทกภัย,synthetic
+en,th,,th-TH,insurance,"If the premium is not paid by the due date, the policy will lapse.",หากไม่ชำระเบี้ยประกันภัยภายในวันครบกำหนด กรมธรรม์จะสิ้นผลบังคับ,synthetic
+en,th,,th-TH,insurance,The deductible applies to each claim for accidental damage.,ความเสียหายส่วนแรกใช้บังคับกับการเรียกร้องค่าสินไหมทดแทนแต่ละครั้งสำหรับความเสียหายจากอุบัติเหตุ,synthetic
+en,th,,th-TH,insurance,Any pre-existing condition is excluded from cover.,ภาวะที่เป็นมาก่อนการเอาประกันภัยไม่อยู่ในความคุ้มครอง,synthetic
+en,th,,th-TH,insurance,This endorsement changes the period of insurance shown in the schedule.,เอกสารแนบท้ายกรมธรรม์ฉบับนี้เปลี่ยนแปลงระยะเวลาเอาประกันภัยที่ระบุไว้ในตารางกรมธรรม์,synthetic
+en,th,,th-TH,insurance,We have received your documents and will contact you within three working days.,เราได้รับเอกสารของคุณแล้ว และจะติดต่อกลับภายในสามวันทำการ,synthetic
+en,th,,th-TH,insurance,Please tell us the address of the beneficiary under your policy.,กรุณาแจ้งที่อยู่ของผู้รับประโยชน์ตามกรมธรรม์ของคุณ,synthetic
+en,th,,th-TH,insurance,The policyholder must notify the insurer of any change of address without delay.,ผู้ถือกรมธรรม์ต้องแจ้งให้ผู้รับประกันภัยทราบถึงการเปลี่ยนแปลงที่อยู่โดยไม่ชักช้า,synthetic
+en,th,,th-TH,insurance,This exclusion does not apply to indemnity for emergency dental treatment.,ข้อยกเว้นนี้ไม่ใช้บังคับกับค่าสินไหมทดแทนสำหรับการรักษาทางทันตกรรมฉุกเฉิน,synthetic
+en,th,,th-TH,insurance,Your premium is due on 1 March 2027.,เบี้ยประกันภัยของคุณครบกำหนดชำระในวันที่ 1 มีนาคม 2570,synthetic
+en,th,,th-TH,insurance,The waiting period is 30 days from the policy start date.,ระยะเวลารอคอยคือ 30 วันนับจากวันที่กรมธรรม์เริ่มมีผลบังคับ,synthetic
+en,th,,th-TH,insurance,The sum insured is the maximum amount payable under this policy.,จำนวนเงินเอาประกันภัยคือจำนวนเงินสูงสุดที่จะจ่ายตามกรมธรรม์นี้,synthetic

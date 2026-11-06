@@ -43,13 +43,23 @@ class HashingEmbedder:
         return [v / norm for v in vector]
 
 
+class EmbedderUnavailableError(RuntimeError):
+    """The configured embedder needs an optional extra that is not installed."""
+
+
 class BGEM3Embedder:
     """BAAI/bge-m3 dense embeddings (1024-d). Needs ``uv sync --extra embed`` (torch)."""
 
     dim = EMBEDDING_DIM
 
     def __init__(self, model_name: str = "BAAI/bge-m3") -> None:
-        from FlagEmbedding import BGEM3FlagModel  # noqa: PLC0415  (heavy, optional)
+        try:
+            from FlagEmbedding import BGEM3FlagModel  # noqa: PLC0415  (heavy, optional)
+        except ImportError as exc:
+            raise EmbedderUnavailableError(
+                "The bge-m3 embedder needs the `embed` extra: run `uv sync --extra embed`, "
+                "or set PARLANCE_EMBEDDER=hashing"
+            ) from exc
 
         self.name = model_name
         self._model = BGEM3FlagModel(model_name, use_fp16=False)
@@ -57,3 +67,12 @@ class BGEM3Embedder:
     def embed(self, texts: list[str]) -> list[list[float]]:
         output = self._model.encode(texts, return_dense=True)
         return [list(map(float, row)) for row in output["dense_vecs"]]
+
+
+def build_embedder(name: str) -> Embedder:
+    """Embedder for a ``PARLANCE_EMBEDDER`` value."""
+    if name == "hashing":
+        return HashingEmbedder()
+    if name == "bge-m3":
+        return BGEM3Embedder()
+    raise ValueError(f"Unknown embedder {name!r}; choose 'hashing' or 'bge-m3'")

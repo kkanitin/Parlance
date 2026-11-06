@@ -6,11 +6,14 @@ re-rank them with the same rules (`translation_memory.ranking`), so DB-less
 runs score exactly like Postgres runs.
 """
 
+import hashlib
 import math
 from collections.abc import Iterable
+from itertools import batched
 from typing import Protocol
 
 from sqlalchemy import Engine, and_, select
+from sqlalchemy.dialects.postgresql import insert
 
 from parlance.db import translation_memory_segment
 from parlance.models import LangPair, TranslationMemoryEntry, TranslationMemoryMatch
@@ -115,6 +118,24 @@ class InMemoryTranslationMemoryRepository:
         )
 
 
+EMBED_BATCH_SIZE = 64
+
+
+def content_hash(entry: TranslationMemoryEntry, embedder_name: str) -> str:
+    """Identity of a stored row: direction, domain, both texts and the embedder."""
+    fields = (
+        entry.source_lang,
+        entry.target_lang,
+        entry.source_locale,
+        entry.target_locale,
+        entry.domain,
+        entry.source_text,
+        entry.target_text,
+        embedder_name,
+    )
+    return hashlib.sha256("\x1f".join(fields).encode()).hexdigest()
+
+
 class PostgresTranslationMemoryRepository:
     """Postgres + pgvector repository (table ``translation_memory_segment``).
 
@@ -134,6 +155,34 @@ class PostgresTranslationMemoryRepository:
         self._embedder = embedder
         self._min_score = min_score
         self._candidates = candidates
+
+    def add(self, entries: Iterable[TranslationMemoryEntry]) -> int:
+        """Embed and insert entries in batches; return how many rows were new.
+
+        Rows already stored (same content hash) are skipped, so re-importing a
+        file is a no-op. The origin of an existing row is not changed.
+        """
+        written = 0
+        for batch in batched(entries, EMBED_BATCH_SIZE):
+            vectors = self._embedder.embed([e.source_text for e in batch])
+            rows = [
+                entry.model_dump()
+                | {
+                    "embedding": vector,
+                    "embedder": self._embedder.name,
+                    "content_hash": content_hash(entry, self._embedder.name),
+                }
+                for entry, vector in zip(batch, vectors, strict=True)
+            ]
+            statement = (
+                insert(translation_memory_segment)
+                .values(rows)
+                .on_conflict_do_nothing(index_elements=["content_hash"])
+                .returning(translation_memory_segment.c.id)
+            )
+            with self._engine.begin() as conn:
+                written += len(conn.execute(statement).all())
+        return written
 
     def search(
         self, pair: LangPair, domain: str, text: str, limit: int
