@@ -1,0 +1,89 @@
+"""Evaluation test sets (JSONL, one item per line)."""
+
+import hashlib
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from parlance.glossary.matcher import GlossaryMatcher
+from parlance.models import GlossaryTerm
+from parlance.profiles import get_profile, resolve_register
+
+
+class EvalItem(BaseModel):
+    """One test segment with its human reference."""
+
+    model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
+
+    id: str
+    source_lang: str
+    target_lang: str
+    source_locale: str | None = None
+    target_locale: str | None = None
+    domain: str
+    doc_id: str
+    context_before: str = ""
+    source: str
+    reference: str
+    register_id: str | None = Field(default=None, alias="register")  # target profile register
+    expected_terms: list[str] = Field(default_factory=list)  # glossary term_ids
+    origin: Literal["public", "synthetic"]
+
+    @property
+    def pair_label(self) -> str:
+        return f"{self.source_lang}->{self.target_lang}"
+
+
+class DatasetError(ValueError):
+    """Malformed test set; message names the line."""
+
+
+def load_dataset(path: Path) -> list[EvalItem]:
+    """Parse and validate a JSONL test set. Fails on the first bad line."""
+    items: list[EvalItem] = []
+    seen: set[str] = set()
+    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            item = EvalItem.model_validate_json(line)
+            resolve_register(get_profile(item.target_lang), item.register_id)
+        except (ValidationError, ValueError) as exc:
+            raise DatasetError(f"{path}:{line_no}: {exc}") from exc
+        if item.id in seen:
+            raise DatasetError(f"{path}:{line_no}: duplicate id {item.id}")
+        seen.add(item.id)
+        items.append(item)
+    return items
+
+
+def dataset_sha256(path: Path) -> str:
+    """Content hash recorded in each run manifest."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def label_problems(items: list[EvalItem], terms: list[GlossaryTerm]) -> list[str]:
+    """Data-quality checks on expected_terms labels.
+
+    Reports term_ids that are not in the glossary for the item's direction, and
+    labelled terms the matcher cannot find in the source (likely a labelling error).
+    """
+    problems: list[str] = []
+    for item in items:
+        direction = [
+            t
+            for t in terms
+            if (t.source_lang, t.target_lang, t.domain)
+            == (item.source_lang, item.target_lang, item.domain)
+        ]
+        known = {t.term_id: t for t in direction}
+        unknown = [tid for tid in item.expected_terms if tid not in known]
+        if unknown:
+            problems.append(f"{item.id}: unknown term ids {unknown}")
+        matcher = GlossaryMatcher(direction, get_profile(item.source_lang))
+        found = {t.term_id for t in matcher.find_terms(item.source)}
+        not_in_source = [tid for tid in item.expected_terms if tid in known and tid not in found]
+        if not_in_source:
+            problems.append(f"{item.id}: expected terms not found in source {not_in_source}")
+    return problems

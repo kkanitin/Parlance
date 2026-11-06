@@ -71,6 +71,11 @@ class TranslationPipeline:
         self._tracer = tracer or NoopTracer()
         self._memory_limit = memory_limit
 
+    @property
+    def prompt_template_id(self) -> str:
+        """Id of the prompt template used by LLM modes."""
+        return self._prompts.template.template_id
+
     def prepare(
         self, request: TranslationRequest, source: Source | None = None
     ) -> PreparedTranslation:

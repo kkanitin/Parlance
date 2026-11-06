@@ -1,0 +1,84 @@
+"""Run a test set through several modes and score the outputs."""
+
+from collections.abc import Callable
+from typing import Literal
+
+from pydantic import BaseModel
+
+from parlance.eval.dataset import EvalItem
+from parlance.models import GlossaryTerm, Mode, TermReport, TranslationRequest, TranslationResult
+from parlance.pipeline.term_checker import check_terms
+from parlance.profiles import get_profile
+
+Translate = Callable[[TranslationRequest], TranslationResult]
+
+
+class ItemResult(BaseModel):
+    """One (item, mode) outcome: written as one line of results.jsonl."""
+
+    item_id: str
+    mode: Mode
+    pair: str
+    doc_id: str
+    origin: Literal["public", "synthetic"]
+    source: str
+    reference: str
+    hypothesis: str | None
+    expected_terms: TermReport  # scored against the labelled expected_terms
+    result: TranslationResult | None
+    error: str | None = None
+    comet: float | None = None
+
+
+def run_eval(
+    items: list[EvalItem],
+    modes: list[Mode],
+    translate: Translate,
+    glossary: list[GlossaryTerm],
+    on_progress: Callable[[ItemResult], None] | None = None,
+) -> list[ItemResult]:
+    """Translate every item in every mode. A failing item is recorded, not fatal."""
+    by_id = {t.term_id: t for t in glossary}
+    results: list[ItemResult] = []
+    for mode in modes:
+        for item in items:
+            request = TranslationRequest(
+                text=item.source,
+                source_lang=item.source_lang,
+                target_lang=item.target_lang,
+                source_locale=item.source_locale,
+                target_locale=item.target_locale,
+                domain=item.domain,
+                register_id=item.register_id,
+                context_before=item.context_before or None,
+                mode=mode,
+            )
+            expected = [by_id[tid] for tid in item.expected_terms if tid in by_id]
+            try:
+                result = translate(request)
+                hypothesis: str | None = result.text
+                error = None
+            except Exception as exc:  # keep going; the summary reports error counts
+                result, hypothesis, error = None, None, f"{type(exc).__name__}: {exc}"
+            report = (
+                check_terms(expected, hypothesis, get_profile(item.target_lang))
+                if hypothesis is not None
+                else TermReport(missed=[t.term_id for t in expected])
+            )
+            outcome = ItemResult(
+                item_id=item.id,
+                mode=mode,
+                pair=item.pair_label,
+                doc_id=item.doc_id,
+                origin=item.origin,
+                source=item.source,
+                reference=item.reference,
+                hypothesis=hypothesis,
+                expected_terms=report,
+                result=result,
+                error=error,
+            )
+            results.append(outcome)
+            if on_progress:
+                on_progress(outcome)
+    return results

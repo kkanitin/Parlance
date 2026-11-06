@@ -1,18 +1,28 @@
 """Parlance command-line interface."""
 
+import platform
+import subprocess
 import sys
+from datetime import UTC, datetime
+from importlib.metadata import version as package_version
 from pathlib import Path
 from typing import Annotated
 
 import typer
 
-from parlance.config import get_settings
+from parlance import __version__
+from parlance.config import PROJECT_ROOT, get_settings
 from parlance.db import get_engine
+from parlance.eval.dataset import DatasetError, dataset_sha256, label_problems, load_dataset
+from parlance.eval.metrics import CometUnavailableError, comet_scores
+from parlance.eval.report import write_run
+from parlance.eval.runner import ItemResult, run_eval
 from parlance.glossary.importer import GlossaryImportError, read_glossary_csv, reverse_terms
 from parlance.glossary.repository import PostgresGlossaryRepository
-from parlance.models import Mode, TranslationRequest
-from parlance.pipeline.factory import build_pipeline
+from parlance.models import GlossaryTerm, LangPair, Mode, TranslationRequest
+from parlance.pipeline.factory import build_glossary, build_pipeline
 from parlance.pipeline.runner import ModelCallError, PipelineConfigError
+from parlance.profiles import get_profile
 from parlance.sources.base import Source
 from parlance.sources.document import DocumentSource
 
@@ -130,6 +140,125 @@ def translate(
     )
     for warning in result.warnings:
         typer.secho(f"warning: {warning}", fg=typer.colors.YELLOW, err=True)
+
+
+def _parse_modes(value: str) -> list[Mode]:
+    try:
+        return [Mode(m.strip()) for m in value.split(",") if m.strip()]
+    except ValueError as exc:
+        raise typer.BadParameter(f"{exc}; choose from {[m.value for m in Mode]}") from exc
+
+
+def _git_sha() -> str | None:
+    try:
+        sha = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=PROJECT_ROOT,
+        ).stdout.strip()
+        dirty = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no"],
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=PROJECT_ROOT,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return f"{sha}-dirty" if dirty else sha
+
+
+@app.command("eval")
+def evaluate(
+    test_set: Annotated[
+        Path, typer.Option("--set", exists=True, dir_okay=False, help="Test set JSONL.")
+    ],
+    modes: Annotated[str, typer.Option(help="Comma-separated modes.")] = "plain,glossary",
+    glossary_csv: GlossaryCsvOption = None,
+    out_dir: Annotated[Path | None, typer.Option("--out", help="Runs directory.")] = None,
+    limit: Annotated[int | None, typer.Option(help="Only the first N items.")] = None,
+    comet: Annotated[bool, typer.Option(help="Also score COMET (needs --extra comet).")] = False,
+) -> None:
+    """Translate a test set in each mode; write results, summary table and manifest."""
+    mode_list = _parse_modes(modes)
+    try:
+        items = load_dataset(test_set)[:limit]
+    except DatasetError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(1) from exc
+
+    settings = get_settings()
+    repo = build_glossary(glossary_csv)
+    glossary: dict[str, GlossaryTerm] = {}
+    for item in items:
+        source, target = get_profile(item.source_lang), get_profile(item.target_lang)
+        pair = LangPair(
+            source_lang=source.code,
+            target_lang=target.code,
+            source_locale=item.source_locale or source.default_locale,
+            target_locale=item.target_locale or target.default_locale,
+        )
+        glossary.update({t.term_id: t for t in repo.terms_for(pair, item.domain)})
+    for problem in label_problems(items, list(glossary.values())):
+        typer.secho(f"label warning: {problem}", fg=typer.colors.YELLOW, err=True)
+
+    pipeline = build_pipeline(
+        settings, glossary_csv=glossary_csv, with_google=Mode.GOOGLE in mode_list
+    )
+
+    def progress(r: ItemResult) -> None:
+        terms = r.expected_terms
+        expected = len(terms.hit) + len(terms.missed)
+        status = "ERR" if r.error else f"{len(terms.hit)}/{expected} terms"
+        typer.echo(f"  {r.mode.value:<9} {r.item_id:<10} {status}", err=True)
+
+    started = datetime.now(UTC)
+    results = run_eval(items, mode_list, pipeline.translate, list(glossary.values()), progress)
+
+    if comet:
+        ok = [r for r in results if r.hypothesis is not None]
+        try:
+            scores = comet_scores(
+                [r.source for r in ok], [r.hypothesis or "" for r in ok], [r.reference for r in ok]
+            )
+        except CometUnavailableError as exc:
+            typer.secho(f"COMET skipped: {exc}", fg=typer.colors.YELLOW, err=True)
+        else:
+            for r, score in zip(ok, scores, strict=True):
+                r.comet = score
+
+    manifest = {
+        "started_at": started.isoformat(timespec="seconds"),
+        "finished_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "dataset": test_set.as_posix(),
+        "dataset_sha256": dataset_sha256(test_set),
+        "items": len(items),
+        "origins": sorted({i.origin for i in items}),
+        "modes": [m.value for m in mode_list],
+        "llm_model": settings.llm_model,
+        "llm_temperature": settings.llm_temperature,
+        "prompt_template": pipeline.prompt_template_id
+        if any(m is not Mode.GOOGLE for m in mode_list)
+        else None,
+        "glossary_source": glossary_csv.as_posix() if glossary_csv else "postgres",
+        "git_sha": _git_sha(),
+        "versions": {
+            "parlance": __version__,
+            "python": platform.python_version(),
+            "litellm": package_version("litellm"),
+            "sacrebleu": package_version("sacrebleu"),
+            "pythainlp": package_version("pythainlp"),
+        },
+    }
+    run_dir = (out_dir or settings.runs_dir) / started.strftime("%Y%m%dT%H%M%SZ")
+    write_run(run_dir, results, manifest)
+    typer.echo((run_dir / "summary.md").read_text(encoding="utf-8"))
+    typer.echo(f"Wrote {run_dir}")
+    if all(r.error for r in results):
+        typer.secho("Every item failed; see results.jsonl", fg=typer.colors.RED, err=True)
+        raise typer.Exit(1)
 
 
 if __name__ == "__main__":
