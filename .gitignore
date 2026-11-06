@@ -11,6 +11,8 @@ build/
 
 # Secrets — only .env.example is committed
 .env
+# Personal copy of docker-compose.yml; may hold real local paths
+docker-compose-local.yml
 
 # Data rules: raw documents never enter git
 data/raw/*
