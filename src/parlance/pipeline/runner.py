@@ -32,6 +32,10 @@ class PipelineConfigError(RuntimeError):
     """A mode was requested whose back-end is not configured."""
 
 
+class ModelCallError(RuntimeError):
+    """The LLM or machine-translation back-end failed (auth, timeout, rate limit...)."""
+
+
 @dataclass
 class PreparedTranslation:
     """Everything decided before the model call (also what --dry-run shows)."""
@@ -135,10 +139,15 @@ class TranslationPipeline:
         warnings: list[str] = []
         started = time.perf_counter()
         with self._tracer.span("model_call", mode=request.mode.value):
-            if prepared.prompt is None:
-                text, model, usage = self._call_machine(prepared)
-            else:
-                text, model, usage, warnings = self._call_llm(prepared, prepared.prompt)
+            try:
+                if prepared.prompt is None:
+                    text, model, usage = self._call_machine(prepared)
+                else:
+                    text, model, usage, warnings = self._call_llm(prepared, prepared.prompt)
+            except PipelineConfigError:
+                raise
+            except Exception as exc:  # provider SDKs raise many types; normalize them
+                raise ModelCallError(f"{type(exc).__name__}: {exc}") from exc
         latency_ms = round((time.perf_counter() - started) * 1000)
 
         with self._tracer.span("post_check"):

@@ -12,6 +12,7 @@ from parlance.glossary.importer import GlossaryImportError, read_glossary_csv, r
 from parlance.glossary.repository import PostgresGlossaryRepository
 from parlance.models import Mode, TranslationRequest
 from parlance.pipeline.factory import build_pipeline
+from parlance.pipeline.runner import ModelCallError, PipelineConfigError
 from parlance.sources.base import Source
 from parlance.sources.document import DocumentSource
 
@@ -108,7 +109,11 @@ def translate(
             typer.echo(f"[system]\n{prepared.prompt.system}\n\n[user]\n{prepared.prompt.user}")
         return
 
-    result = pipeline.translate(request, source)
+    try:
+        result = pipeline.translate(request, source)
+    except (ModelCallError, PipelineConfigError) as exc:
+        typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(2) from exc
     if as_json:
         typer.echo(result.model_dump_json(indent=2))
         return

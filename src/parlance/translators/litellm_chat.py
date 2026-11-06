@@ -55,6 +55,10 @@ class LiteLLMChatModel:
             temperature=self._temperature,
             timeout=self._timeout,
             num_retries=self._num_retries,
+            # Some models reject parameters (e.g. only temperature=1 is allowed).
+            # Drop them rather than fail; the requested temperature is still
+            # recorded in eval manifests, so a non-deterministic run is visible.
+            drop_params=True,
             **kwargs,
         )
         usage = getattr(response, "usage", None)
