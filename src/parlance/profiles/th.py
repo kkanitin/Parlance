@@ -1,0 +1,101 @@
+"""Thai language profile.
+
+Uses PyThaiNLP engines that ship their models inside the package (``crfcut`` for
+sentences, ``newmm`` for words), so nothing is downloaded at runtime and unit
+tests stay offline. Engines are pinned explicitly so a PyThaiNLP default change
+cannot silently change segmentation.
+"""
+
+from datetime import date
+
+from pythainlp.tokenize import sent_tokenize, word_tokenize
+
+from parlance.profiles.base import RegisterOption
+from parlance.profiles.common import base_normalize
+
+SENTENCE_ENGINE = "crfcut"
+WORD_ENGINE = "newmm"
+
+# Sara am is sometimes typed as NIKHAHIT + SARA AA instead of the single code point.
+_DECOMPOSED_SARA_AM = "\u0e4d\u0e32"
+_SARA_AM = "\u0e33"
+
+# Buddhist Era = Common Era + 543. Thai official documents use BE years.
+BUDDHIST_ERA_OFFSET = 543
+
+_THAI_MONTHS = (
+    "มกราคม",
+    "กุมภาพันธ์",
+    "มีนาคม",
+    "เมษายน",
+    "พฤษภาคม",
+    "มิถุนายน",
+    "กรกฎาคม",
+    "สิงหาคม",
+    "กันยายน",
+    "ตุลาคม",
+    "พฤศจิกายน",
+    "ธันวาคม",
+)
+
+_REGISTERS = [
+    RegisterOption(
+        id="formal_written",
+        description="Formal written Thai for policy wording and official letters.",
+        prompt_instruction=(
+            "Use formal written Thai (ภาษาเขียนทางการ) as in Thai insurance policy wording. "
+            "Do not add polite particles such as ครับ or ค่ะ."
+        ),
+    ),
+    RegisterOption(
+        id="polite_spoken_male",
+        description="Polite customer-facing Thai, male speaker (ครับ).",
+        prompt_instruction=(
+            "Use polite, customer-friendly Thai. The writer is male: end sentences with ครับ "
+            "where natural, and refer to the customer as คุณ or ท่าน."
+        ),
+    ),
+    RegisterOption(
+        id="polite_spoken_female",
+        description="Polite customer-facing Thai, female speaker (ค่ะ/คะ).",
+        prompt_instruction=(
+            "Use polite, customer-friendly Thai. The writer is female: end statements with ค่ะ "
+            "and questions with คะ where natural, and refer to the customer as คุณ or ท่าน."
+        ),
+    ),
+    RegisterOption(
+        id="neutral",
+        description="Plain neutral Thai without particles.",
+        prompt_instruction="Use clear, neutral Thai without polite particles.",
+    ),
+]
+
+
+class ThaiProfile:
+    """Thai (th). Thai is written without spaces between words."""
+
+    code = "th"
+    name = "Thai"
+    default_locale = "th-TH"
+    default_register = "formal_written"
+
+    def split_sentences(self, text: str) -> list[str]:
+        # crfcut treats spaces as candidate boundaries, which is how Thai marks
+        # sentence/clause breaks; it may over-split long legal clauses.
+        sentences = sent_tokenize(text, engine=SENTENCE_ENGINE)
+        return [s.strip() for s in sentences if isinstance(s, str) and s.strip()]
+
+    def tokenize(self, text: str) -> list[str]:
+        return [t for t in word_tokenize(text, engine=WORD_ENGINE) if t.strip()]
+
+    def normalize(self, text: str) -> str:
+        return base_normalize(text.replace(_DECOMPOSED_SARA_AM, _SARA_AM))
+
+    def register_options(self) -> list[RegisterOption]:
+        return list(_REGISTERS)
+
+    def format_date(self, value: date, locale: str) -> str:
+        if locale == "th-TH":
+            year = value.year + BUDDHIST_ERA_OFFSET
+            return f"{value.day} {_THAI_MONTHS[value.month - 1]} {year}"
+        return value.isoformat()

@@ -1,0 +1,139 @@
+"""Core domain models shared by every pipeline stage.
+
+These are deliberately language-agnostic: nothing here knows about Thai or
+English. Language-specific behaviour lives in `parlance.profiles`.
+"""
+
+from enum import StrEnum
+
+from pydantic import BaseModel, Field
+
+
+class Mode(StrEnum):
+    """Translation modes compared in evaluation."""
+
+    PLAIN = "plain"  # bare LLM call, no context
+    GLOSSARY = "glossary"  # + glossary terms injected into the prompt
+    FULL = "full"  # + register, document context, translation-memory examples
+    GOOGLE = "google"  # Google Cloud Translation baseline (no LLM)
+
+
+class LangPair(BaseModel, frozen=True):
+    """A directed language pair with locales, e.g. en-GB -> th-TH.
+
+    Glossary and translation memory are keyed by (LangPair, domain).
+    """
+
+    source_lang: str
+    target_lang: str
+    source_locale: str
+    target_locale: str
+
+    def __str__(self) -> str:
+        return f"{self.source_locale}->{self.target_locale}"
+
+
+class Segment(BaseModel):
+    """One translatable unit (usually a sentence) plus where it came from."""
+
+    index: int
+    text: str
+    block_kind: str = "paragraph"  # heading | clause | paragraph | table_cell
+    block_path: list[str] = Field(default_factory=list)  # e.g. ["Section 4", "Clause 4.2"]
+
+
+class GlossaryTerm(BaseModel):
+    """One approved, one-directional terminology entry."""
+
+    term_id: str
+    source_lang: str
+    target_lang: str
+    source_locale: str | None = None  # None = applies to every locale of the language
+    target_locale: str | None = None
+    domain: str
+    source_term: str
+    target_term: str
+    forbidden_variants: list[str] = Field(default_factory=list)
+    notes: str = ""
+
+
+class GlossaryHit(BaseModel):
+    """A glossary term found in source text."""
+
+    term: GlossaryTerm
+    start: int
+    end: int
+    fuzzy_score: float = 100.0  # 100 = exact (normalized) match
+
+
+class TranslationMemoryMatch(BaseModel):
+    """A previously approved translation similar to the current segment."""
+
+    source_text: str
+    target_text: str
+    score: float  # 0..1, higher is more similar
+
+
+class TermReport(BaseModel):
+    """Post-check outcome: which required glossary terms made it into the output."""
+
+    hit: list[str] = Field(default_factory=list)  # term_ids rendered with the approved target
+    missed: list[str] = Field(default_factory=list)  # term_ids whose target term is absent
+    # term_ids where a banned variant appears in the output
+    forbidden_used: list[str] = Field(default_factory=list)
+
+    @property
+    def accuracy(self) -> float | None:
+        """Share of checked terms that were hit; None when nothing was checked."""
+        total = len(self.hit) + len(self.missed)
+        return None if total == 0 else len(self.hit) / total
+
+
+class TranslationRequest(BaseModel):
+    """Input to the pipeline (CLI, API and eval all build one of these)."""
+
+    text: str
+    source_lang: str
+    target_lang: str
+    source_locale: str | None = None  # defaults to the language profile's locale
+    target_locale: str | None = None
+    domain: str = "insurance"
+    register: str | None = None  # a RegisterOption id of the *target* profile
+    context_before: str | None = None  # preceding document text, used in `full` mode
+    mode: Mode = Mode.GLOSSARY
+
+
+class Usage(BaseModel):
+    """Token/cost accounting for one or more model calls."""
+
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cost_usd: float | None = None  # None when the provider price is unknown
+
+    def __add__(self, other: "Usage") -> "Usage":
+        cost = (
+            None
+            if self.cost_usd is None and other.cost_usd is None
+            else (self.cost_usd or 0.0) + (other.cost_usd or 0.0)
+        )
+        return Usage(
+            input_tokens=self.input_tokens + other.input_tokens,
+            output_tokens=self.output_tokens + other.output_tokens,
+            cost_usd=cost,
+        )
+
+
+class TranslationResult(BaseModel):
+    """Pipeline output with everything needed to compare modes."""
+
+    text: str
+    mode: Mode
+    lang_pair: str
+    domain: str
+    register: str | None
+    model: str
+    prompt_version: str | None
+    latency_ms: int
+    usage: Usage
+    segments: int
+    terms: TermReport

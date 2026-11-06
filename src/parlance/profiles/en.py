@@ -1,0 +1,81 @@
+"""English language profile (rule-based; no external models)."""
+
+import re
+from datetime import date
+
+from parlance.profiles.base import RegisterOption
+from parlance.profiles.common import base_normalize
+
+# Abbreviations that end with a period but do not end a sentence.
+_ABBREVIATIONS = ("e.g.", "i.e.", "etc.", "no.", "vs.", "mr.", "mrs.", "ms.", "dr.", "art.", "sec.")
+# Group 1 keeps closing quotes/brackets with the sentence they end.
+_SENTENCE_END = re.compile(r"(?<=[.!?])([\"')\]]*)\s+(?=[\"'(\[]?[A-Z0-9])")
+_TOKEN = re.compile(r"\w+(?:[-']\w+)*|[^\w\s]")
+
+_REGISTERS = [
+    RegisterOption(
+        id="formal",
+        description="Formal written English for policy wording and official letters.",
+        prompt_instruction="Use formal, precise English as in insurance policy wording.",
+    ),
+    RegisterOption(
+        id="plain",
+        description="Plain English for customer emails.",
+        prompt_instruction="Use plain, friendly English that a customer can easily understand.",
+    ),
+]
+
+_MONTHS = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
+
+
+class EnglishProfile:
+    """English (en)."""
+
+    code = "en"
+    name = "English"
+    default_locale = "en-GB"
+    default_register = "formal"
+
+    def split_sentences(self, text: str) -> list[str]:
+        sentences: list[str] = []
+        buffer = ""
+        last = 0
+        for match in _SENTENCE_END.finditer(text):
+            candidate = buffer + text[last : match.end(1)]
+            gap = text[match.end(1) : match.end()]
+            last = match.end()
+            if candidate.rstrip().lower().endswith(_ABBREVIATIONS):
+                buffer = candidate + gap
+                continue
+            sentences.append(candidate)
+            buffer = ""
+        sentences.append(buffer + text[last:])
+        return [s.strip() for s in sentences if s.strip()]
+
+    def tokenize(self, text: str) -> list[str]:
+        return _TOKEN.findall(text)
+
+    def normalize(self, text: str) -> str:
+        return base_normalize(text)
+
+    def register_options(self) -> list[RegisterOption]:
+        return list(_REGISTERS)
+
+    def format_date(self, value: date, locale: str) -> str:
+        month = _MONTHS[value.month - 1]
+        if locale == "en-US":
+            return f"{month} {value.day}, {value.year}"
+        return f"{value.day} {month} {value.year}"
