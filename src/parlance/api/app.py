@@ -3,6 +3,7 @@
 Run: ``uv run uvicorn parlance.api.app:app --reload``
 """
 
+import logging
 from functools import lru_cache
 from typing import Annotated
 
@@ -14,6 +15,8 @@ from parlance.models import TranslationRequest, TranslationResult
 from parlance.pipeline.factory import build_pipeline
 from parlance.pipeline.runner import ModelCallError, PipelineConfigError, TranslationPipeline
 from parlance.profiles import available_languages
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="Parlance",
@@ -49,6 +52,11 @@ def translate(request: TranslationRequest, pipeline: PipelineDep) -> Translation
     except PipelineConfigError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ModelCallError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        # Provider error text can echo request details; keep it in server logs only.
+        logger.error("Model call failed: %s", exc)
+        cause = type(exc.__cause__).__name__ if exc.__cause__ else "unknown"
+        raise HTTPException(
+            status_code=502, detail=f"Translation back-end failed ({cause})"
+        ) from exc
     except ValueError as exc:  # unknown language, bad register, empty text
         raise HTTPException(status_code=422, detail=str(exc)) from exc

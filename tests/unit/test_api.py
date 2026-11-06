@@ -97,4 +97,5 @@ def test_model_failure_is_502(client: TestClient, glossary_terms: list[GlossaryT
         "/translate", json={"text": "x.", "source_lang": "en", "target_lang": "th"}
     )
     assert response.status_code == 502
-    assert "TimeoutError" in response.json()["detail"]
+    assert response.json()["detail"] == "Translation back-end failed (TimeoutError)"
+    assert "provider timed out" not in response.text  # raw provider text stays server-side
