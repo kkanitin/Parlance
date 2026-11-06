@@ -10,6 +10,7 @@ from parlance.db import EMBEDDING_DIM
 class Embedder(Protocol):
     """Maps texts to fixed-size dense vectors."""
 
+    name: str  # stored with each vector; search only compares vectors from the same embedder
     dim: int
 
     def embed(self, texts: list[str]) -> list[list[float]]:
@@ -23,6 +24,8 @@ class HashingEmbedder:
     Hashes character trigrams into ``dim`` buckets, so identical texts get
     identical vectors and near-identical texts get similar ones.
     """
+
+    name = "hashing-trigram"
 
     def __init__(self, dim: int = EMBEDDING_DIM) -> None:
         self.dim = dim
@@ -48,6 +51,7 @@ class BGEM3Embedder:
     def __init__(self, model_name: str = "BAAI/bge-m3") -> None:
         from FlagEmbedding import BGEM3FlagModel  # noqa: PLC0415  (heavy, optional)
 
+        self.name = model_name
         self._model = BGEM3FlagModel(model_name, use_fp16=False)
 
     def embed(self, texts: list[str]) -> list[list[float]]:

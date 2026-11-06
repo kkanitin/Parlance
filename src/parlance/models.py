@@ -5,6 +5,7 @@ English. Language-specific behaviour lives in `parlance.profiles`.
 """
 
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -65,6 +66,19 @@ class GlossaryHit(BaseModel):
     start: int
     end: int
     fuzzy_score: float = 100.0  # 100 = exact (normalized) match
+
+
+class TranslationMemoryEntry(BaseModel):
+    """One approved, one-directional segment translation stored in the memory."""
+
+    source_lang: str
+    target_lang: str
+    source_locale: str
+    target_locale: str
+    domain: str
+    source_text: str
+    target_text: str
+    origin: Literal["public", "synthetic"]
 
 
 class TranslationMemoryMatch(BaseModel):

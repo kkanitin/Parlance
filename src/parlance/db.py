@@ -59,6 +59,7 @@ translation_memory_segment = Table(
     Column("source_text", Text, nullable=False),
     Column("target_text", Text, nullable=False),
     Column("embedding", Vector(EMBEDDING_DIM)),
+    Column("embedder", String(64), nullable=False),  # Embedder.name that produced `embedding`
     Column("origin", String(32), nullable=False),  # public | synthetic
     Column("created_at", DateTime(timezone=True), server_default=func.now()),
     Index(
