@@ -38,6 +38,7 @@ class Segment(BaseModel):
 
     index: int
     text: str
+    block_index: int = 0  # which source block (paragraph/heading/cell) it belongs to
     block_kind: str = "paragraph"  # heading | clause | paragraph | table_cell
     block_path: list[str] = Field(default_factory=list)  # e.g. ["Section 4", "Clause 4.2"]
 
@@ -145,3 +146,4 @@ class TranslationResult(BaseModel):
     usage: Usage
     segments: int
     terms: TermReport
+    warnings: list[str] = Field(default_factory=list)

@@ -12,6 +12,7 @@ Return exactly one line per segment, in the form "[n] translation", keeping the 
 
 <!-- section: user -->
 $optional_sections
+
 Translate these segments from $source_name ($source_locale) to $target_name ($target_locale):
 
 $segments

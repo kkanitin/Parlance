@@ -28,6 +28,7 @@ class LanguageProfile(Protocol):
     name: str  # English name, used in prompts, e.g. "Thai"
     default_locale: str  # BCP-47, e.g. "th-TH"
     default_register: str  # id of one of register_options()
+    sentence_separator: str  # joins translated sentences within a paragraph
 
     def split_sentences(self, text: str) -> list[str]:
         """Split one block of text into sentences (no empty strings)."""

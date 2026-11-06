@@ -79,6 +79,7 @@ class ThaiProfile:
     name = "Thai"
     default_locale = "th-TH"
     default_register = "formal_written"
+    sentence_separator = " "  # Thai marks sentence breaks with a space
 
     def split_sentences(self, text: str) -> list[str]:
         # crfcut treats spaces as candidate boundaries, which is how Thai marks

@@ -49,6 +49,7 @@ class EnglishProfile:
     name = "English"
     default_locale = "en-GB"
     default_register = "formal"
+    sentence_separator = " "
 
     def split_sentences(self, text: str) -> list[str]:
         sentences: list[str] = []
