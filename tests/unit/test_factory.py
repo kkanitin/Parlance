@@ -1,0 +1,81 @@
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from parlance.cli import app
+from parlance.config import Settings
+from parlance.models import LangPair
+from parlance.pipeline.factory import build_memory, build_pipeline, memory_source
+from parlance.translation_memory.embedder import EmbedderUnavailableError
+from parlance.translation_memory.repository import (
+    EmptyTranslationMemoryRepository,
+    InMemoryTranslationMemoryRepository,
+    PostgresTranslationMemoryRepository,
+)
+
+ROOT = Path(__file__).resolve().parents[2]
+GLOSSARY_CSV = ROOT / "data" / "glossary.csv"
+MEMORY_CSV = ROOT / "data" / "translation_memory.csv"
+FIRE = "The insurer shall indemnify the insured for loss caused by fire."
+
+
+def _settings(**kwargs: object) -> Settings:
+    return Settings.model_validate({"embedder": "hashing"} | kwargs)
+
+
+def test_memory_file_builds_bidirectional_in_memory_repository(
+    en_th: LangPair, th_en: LangPair
+) -> None:
+    memory = build_memory(_settings(), MEMORY_CSV, GLOSSARY_CSV)
+    assert isinstance(memory, InMemoryTranslationMemoryRepository)
+    assert len(memory) == 24
+    [match] = memory.search(en_th, "insurance", FIRE, 3)
+    assert match.target_text.endswith("อุทกภัย")
+    assert memory.search(th_en, "insurance", match.target_text, 1)[0].score == 1.0
+
+
+def test_db_less_run_without_memory_file_has_no_memory() -> None:
+    assert memory_source(None, GLOSSARY_CSV) == "none"
+    assert isinstance(
+        build_memory(_settings(), None, GLOSSARY_CSV), EmptyTranslationMemoryRepository
+    )
+
+
+def test_postgres_is_the_default() -> None:
+    assert memory_source(None, None) == "postgres"
+    assert isinstance(build_memory(_settings()), PostgresTranslationMemoryRepository)
+
+
+def test_min_score_setting_is_applied(en_th: LangPair) -> None:
+    memory = build_memory(_settings(memory_min_score=0.99), MEMORY_CSV, GLOSSARY_CSV)
+    assert memory.search(en_th, "insurance", FIRE, 3) == []
+
+
+def test_missing_embed_extra_fails_clearly() -> None:
+    with pytest.raises(EmbedderUnavailableError, match="uv sync --extra embed"):
+        build_memory(_settings(embedder="bge-m3"), MEMORY_CSV)
+
+
+def test_pipeline_uses_memory_limit_setting() -> None:
+    pipeline = build_pipeline(
+        _settings(memory_limit=1), glossary_csv=GLOSSARY_CSV, memory_file=MEMORY_CSV
+    )
+    assert pipeline._memory_limit == 1
+
+
+def test_dry_run_shows_memory_examples_in_full_mode() -> None:
+    args = ["translate", "--mode", "full", "--dry-run", "--glossary-csv", str(GLOSSARY_CSV)]
+    result = CliRunner().invoke(app, [*args, "--memory-file", str(MEMORY_CSV), FIRE])
+    assert result.exit_code == 0, result.output
+    assert "# memory: 1 examples" in result.output
+    assert "Approved translations of similar segments" in result.output
+    assert "ความเสียหายที่เกิดจากอุทกภัย" in result.output
+
+
+def test_dry_run_glossary_mode_has_no_memory_section() -> None:
+    args = ["translate", "--mode", "glossary", "--dry-run", "--glossary-csv", str(GLOSSARY_CSV)]
+    result = CliRunner().invoke(app, [*args, "--memory-file", str(MEMORY_CSV), FIRE])
+    assert result.exit_code == 0, result.output
+    assert "# memory: 0 examples" in result.output
+    assert "Approved translations" not in result.output

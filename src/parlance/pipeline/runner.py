@@ -12,6 +12,7 @@ from parlance.models import (
     GlossaryTerm,
     LangPair,
     Segment,
+    TranslationMemoryMatch,
     TranslationRequest,
     TranslationResult,
     Usage,
@@ -46,6 +47,7 @@ class PreparedTranslation:
     target: LanguageProfile
     segments: list[Segment]
     terms: list[GlossaryTerm]  # found in the source; used for the post-check in every mode
+    memory: list[TranslationMemoryMatch]  # examples put in the prompt (empty unless `memory`)
     prompt: BuiltPrompt | None  # None for machine-translation modes
 
 
@@ -100,8 +102,8 @@ class TranslationPipeline:
                 segments, self._glossary.terms_for(pair, request.domain), source_profile
             )
 
-        memory = []
-        if features.memory:
+        memory: list[TranslationMemoryMatch] = []
+        if features.memory and self._memory_limit > 0:
             with self._tracer.span("translation_memory_retrieval"):
                 memory = stages.retrieve_memory(
                     segments, self._memory, pair, request.domain, self._memory_limit
@@ -130,6 +132,7 @@ class TranslationPipeline:
             target=target_profile,
             segments=segments,
             terms=terms,
+            memory=memory,
             prompt=prompt,
         )
 

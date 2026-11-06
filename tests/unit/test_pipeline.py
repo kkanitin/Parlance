@@ -4,7 +4,7 @@ import pytest
 
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
-from parlance.models import GlossaryTerm, Mode, TranslationMemoryMatch, TranslationRequest
+from parlance.models import GlossaryTerm, LangPair, Mode, TranslationMemoryMatch, TranslationRequest
 from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import PipelineConfigError, TranslationPipeline
 from parlance.tracing import RecordingTracer
@@ -17,6 +17,38 @@ PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
 class OneMatchMemory:
     def search(self, pair, domain, text, limit):  # type: ignore[no-untyped-def]
         return [TranslationMemoryMatch(source_text="Hello.", target_text="สวัสดี", score=0.8)]
+
+
+class RecordingMemory:
+    def __init__(self) -> None:
+        self.queries: list[str] = []
+
+    def search(
+        self, pair: LangPair, domain: str, text: str, limit: int
+    ) -> list[TranslationMemoryMatch]:
+        self.queries.append(text)
+        return []
+
+
+@pytest.mark.parametrize("mode", [Mode.PLAIN, Mode.GLOSSARY, Mode.GOOGLE])
+def test_modes_without_memory_feature_never_query_it(
+    glossary_terms: list[GlossaryTerm], mode: Mode
+) -> None:
+    memory = RecordingMemory()
+    pipeline = _pipeline(glossary_terms, memory=memory, machine_translator=FakeSegmentTranslator())
+    pipeline.translate(_request("Read your policy.", mode))
+    assert memory.queries == []
+
+
+def test_full_mode_queries_memory_unless_limit_is_zero(glossary_terms: list[GlossaryTerm]) -> None:
+    memory = RecordingMemory()
+    _pipeline(glossary_terms, memory=memory).translate(_request("Read your policy.", Mode.FULL))
+    assert memory.queries == ["Read your policy."]
+    off = RecordingMemory()
+    _pipeline(glossary_terms, memory=off, memory_limit=0).translate(
+        _request("Read your policy.", Mode.FULL)
+    )
+    assert off.queries == []
 
 
 def _pipeline(

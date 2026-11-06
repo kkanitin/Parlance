@@ -49,6 +49,16 @@ GlossaryCsvOption = Annotated[
         help="Read the glossary from this CSV (both directions) instead of Postgres.",
     ),
 ]
+MemoryFileOption = Annotated[
+    Path | None,
+    typer.Option(
+        "--memory-file",
+        exists=True,
+        dir_okay=False,
+        help="Read the translation memory from this .csv/.jsonl (both directions) "
+        "instead of Postgres. With --glossary-csv and no --memory-file, full mode has no memory.",
+    ),
+]
 
 
 @app.callback()
@@ -121,13 +131,22 @@ def memory_import(
 
 
 def _build_or_exit(
-    settings: Settings, glossary_csv: Path | None, *, with_google: bool
+    settings: Settings,
+    glossary_csv: Path | None,
+    *,
+    with_google: bool,
+    memory_file: Path | None = None,
 ) -> TranslationPipeline:
     try:
-        return build_pipeline(settings, glossary_csv=glossary_csv, with_google=with_google)
-    except GoogleTranslateError as exc:  # e.g. --mode google without an API key
+        return build_pipeline(
+            settings, glossary_csv=glossary_csv, with_google=with_google, memory_file=memory_file
+        )
+    except (GoogleTranslateError, EmbedderUnavailableError) as exc:  # missing key or extra
         typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
         raise typer.Exit(2) from exc
+    except TranslationMemoryImportError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(1) from exc
 
 
 @app.command()
@@ -147,6 +166,7 @@ def translate(
         Path | None, typer.Option(exists=True, dir_okay=False, help="PDF/DOCX instead of TEXT.")
     ] = None,
     glossary_csv: GlossaryCsvOption = None,
+    memory_file: MemoryFileOption = None,
     as_json: Annotated[bool, typer.Option("--json", help="Print the full result as JSON.")] = False,
     dry_run: Annotated[
         bool, typer.Option(help="Print the prompt and matched terms; do not call a model.")
@@ -168,13 +188,20 @@ def translate(
     )
     source: Source | None = DocumentSource(file) if file else None
     pipeline = _build_or_exit(
-        get_settings(), glossary_csv, with_google=mode is Mode.GOOGLE and not dry_run
+        get_settings(),
+        glossary_csv,
+        with_google=mode is Mode.GOOGLE and not dry_run,
+        memory_file=memory_file,
     )
 
     if dry_run:
         prepared = pipeline.prepare(request, source)
         typer.echo(f"# {prepared.pair} | {len(prepared.segments)} segments")
         typer.echo(f"# terms: {', '.join(t.term_id for t in prepared.terms) or '-'}")
+        scores = ", ".join(f"{m.score:.2f}" for m in prepared.memory)
+        typer.echo(
+            f"# memory: {len(prepared.memory)} examples" + (f" ({scores})" if scores else "")
+        )
         if prepared.prompt:
             typer.echo(f"# template: {prepared.prompt.template_id}\n")
             typer.echo(f"[system]\n{prepared.prompt.system}\n\n[user]\n{prepared.prompt.user}")
@@ -238,6 +265,7 @@ def evaluate(
     ],
     modes: Annotated[str, typer.Option(help="Comma-separated modes.")] = "plain,glossary",
     glossary_csv: GlossaryCsvOption = None,
+    memory_file: MemoryFileOption = None,
     out_dir: Annotated[Path | None, typer.Option("--out", help="Runs directory.")] = None,
     limit: Annotated[int | None, typer.Option(help="Only the first N items.")] = None,
     comet: Annotated[bool, typer.Option(help="Also score COMET (needs --extra comet).")] = False,
@@ -265,7 +293,9 @@ def evaluate(
     for problem in label_problems(items, list(glossary.values())):
         typer.secho(f"label warning: {problem}", fg=typer.colors.YELLOW, err=True)
 
-    pipeline = _build_or_exit(settings, glossary_csv, with_google=Mode.GOOGLE in mode_list)
+    pipeline = _build_or_exit(
+        settings, glossary_csv, with_google=Mode.GOOGLE in mode_list, memory_file=memory_file
+    )
 
     def progress(r: ItemResult) -> None:
         terms = r.expected_terms

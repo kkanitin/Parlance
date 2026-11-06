@@ -4,6 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -27,6 +28,8 @@ class Settings(BaseSettings):
     # Translation memory. "hashing" is a torch-free character-trigram embedder (a
     # fuzzy-match stand-in); "bge-m3" gives semantic vectors and needs the `embed` extra.
     embedder: Literal["hashing", "bge-m3"] = "hashing"
+    memory_min_score: float = Field(default=0.5, ge=0.0, le=1.0)  # drop weaker matches
+    memory_limit: int = Field(default=3, ge=0)  # examples per prompt (0 disables retrieval)
 
     prompts_dir: Path = PROJECT_ROOT / "prompts"
     runs_dir: Path = PROJECT_ROOT / "runs"
