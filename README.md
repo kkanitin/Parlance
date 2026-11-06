@@ -1,3 +1,146 @@
 # Parlance
 
-Context-aware translation for regulated industries. Full README lands in a later commit.
+**Context-aware translation for regulated industries.**
+
+Machine translation without context is vague in ways that matter in regulated
+work. The same term is translated three different ways in one document.
+"Policy" becomes นโยบาย (government policy) instead of กรมธรรม์ (insurance
+policy). "Deductible" turns into a tax term. A claims letter comes out in the
+register of a legal contract. Parlance gives the model the context a
+professional translator would use (an approved glossary, the surrounding
+document, the target register, and earlier approved translations), then
+**measures** whether that context helps: chrF against human references,
+terminology accuracy against labelled expected terms, and cost and latency per
+mode. The first case study is Thai↔English insurance documents (policy
+wording, claims letters, customer emails). The design is language-agnostic and
+media-agnostic.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Input
+        T[Plain text] --> S
+        D[PDF / DOCX<br/>Docling · PyMuPDF] --> S
+        AV[Audio / video<br/><i>extension point</i>] -.-> S
+    end
+    S[Source adapter<br/>→ Document blocks] --> SEG
+
+    subgraph Pipeline
+        SEG[Segment<br/>LanguageProfile] --> GL[Glossary lookup<br/>normalized match + rapidfuzz]
+        GL --> TM[Translation memory<br/>retrieval · stub]
+        TM --> PB[Build prompt<br/>prompts/translate.v1.md]
+        PB --> LLM[LLM call<br/>LiteLLM]
+        GL -. google mode .-> GT[Google Translate v2]
+        LLM --> PC[Post-check<br/>terms hit / missed / forbidden]
+        GT --> PC
+    end
+
+    PC --> R[TranslationResult<br/>model · latency · tokens · cost · terms]
+
+    PG[(Postgres 16 + pgvector<br/>glossary · translation memory)] --- GL
+    PG --- TM
+    PR[[Language profiles<br/>th · en]] --- SEG
+    PR --- GL
+    PR --- PC
+
+    R --> CLI[Typer CLI]
+    R --> API[FastAPI POST /translate]
+    R --> EV[Eval harness<br/>chrF · term accuracy · COMET]
+```
+
+- **Language profiles** (`src/parlance/profiles/`) are plug-ins. Each one
+  handles sentence splitting, tokenizing, normalizing, term-matching rules,
+  registers (e.g. Thai ครับ/ค่ะ) and locale dates (Thai Buddhist-era years).
+  The core never branches on a language code ([ADR 0004](docs/adr/0004-language-profiles.md)).
+- **Modes** turn context features on one at a time: `plain` → `glossary` → `full`,
+  with `google` as an external baseline. Terms are checked in **every** mode,
+  so the modes can be compared directly.
+- **One prompt template** is shared by all LLM modes, so the only difference
+  between two modes is the feature being tested ([ADR 0005](docs/adr/0005-one-prompt-template-for-all-modes.md)).
+
+## Quickstart
+
+Requires [uv](https://docs.astral.sh/uv/) and Docker.
+
+```bash
+uv sync                                  # Python 3.12 + core deps (no torch)
+cp .env.example .env                     # add ANTHROPIC_API_KEY or another LiteLLM provider key
+
+docker compose up -d                     # Postgres 16 + pgvector; the migrate service applies Alembic
+uv run parlance glossary import data/glossary.csv --bidirectional
+
+# Translate (add --dry-run to see the prompt without calling a model)
+uv run parlance translate --mode glossary --from en --to th \
+  "The insured must pay the premium before the grace period ends."
+
+# Compare modes on the smoke set → runs/<timestamp>/{results.jsonl,summary.md,manifest.json}
+uv run parlance eval --set tests/fixtures/smoke.jsonl --modes plain,glossary
+
+# HTTP API (same pipeline as the CLI)
+uv run uvicorn parlance.api.app:app --reload
+curl -X POST localhost:8000/translate -H 'content-type: application/json' \
+  -d '{"text": "Your claim has been received.", "source_lang": "en", "target_lang": "th",
+       "mode": "full", "register": "polite_spoken_female"}'
+```
+
+Without Postgres: pass `--glossary-csv data/glossary.csv` to `translate` or `eval`.
+
+Optional extras pull in torch: `uv sync --extra docs` (Docling),
+`--extra embed` (BGE-M3), `--extra comet` (COMET metric).
+
+### Development
+
+```bash
+uv run pytest                    # unit tests; any non-loopback network access fails the test
+uv run pytest -m integration     # needs docker compose up
+uv run ruff check . && uv run ruff format --check . && uv run mypy
+uv run pre-commit install
+```
+
+## Data rules
+
+- No client or confidential data, ever. Only public bilingual documents or
+  synthetic text.
+- `data/raw/` and `runs/` are git-ignored.
+- `data/glossary.csv` (15 terms) and `tests/fixtures/smoke.jsonl` (10 segments)
+  are **synthetic smoke-test fixtures**, marked as such.
+
+Glossary CSV: `term_id, source_lang, target_lang, [source_locale, target_locale,]
+domain, source_term, target_term, forbidden_variants (pipe-separated), notes`.
+Empty locale means any locale. Rows are one-directional; `--bidirectional`
+adds the reverse direction (forbidden variants are not reversed).
+
+Test set JSONL: `id, source_lang, target_lang, [source_locale, target_locale,]
+domain, doc_id, context_before, source, reference, register, expected_terms[]
+(glossary term_ids), origin ("public" | "synthetic")`.
+
+## Results
+
+_Placeholder._ Numbers go here once there is a public, natively reviewed test set.
+The synthetic smoke set only shows that the pipeline runs end to end, and its
+summary says so.
+
+| Pair | Mode | chrF | Term acc. | Forbidden | Cost / 1k segments |
+|---|---|---|---|---|---|
+| en→th | google | – | – | – | – |
+| en→th | plain | – | – | – | – |
+| en→th | glossary | – | – | – | – |
+| en→th | full | – | – | – | – |
+
+## Known limitations (weekend 1)
+
+- Translation memory is a stub, so `full` currently adds only domain,
+  register and document context.
+- Some models accept only `temperature=1`. LiteLLM drops the unsupported
+  parameter, so those runs are not deterministic. The requested temperature
+  is recorded in each run manifest.
+- Thai sentence splitting (PyThaiNLP `crfcut`) can over-split long legal
+  clauses. All segments go to the model in one call to limit the damage.
+- The Docling path is written but not yet exercised in tests; PyMuPDF is
+  the default PDF path.
+- Langfuse tracing has only a hook (`Tracer` protocol, no-op by default).
+
+## Decisions
+
+See [`docs/adr/`](docs/adr/).
