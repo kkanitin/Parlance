@@ -70,5 +70,5 @@ jobs:
           enable-cache: true
       - run: uv sync
       - run: uv run alembic upgrade head
-      - run: uv run parlance glossary import data/glossary.csv --bidirectional
+      - run: uv run parlance glossary import data/glossary.csv
       - run: uv run pytest -m integration

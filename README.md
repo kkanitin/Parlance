@@ -68,7 +68,7 @@ uv sync                                  # Python 3.12 + core deps (no torch)
 cp .env.example .env                     # add ANTHROPIC_API_KEY or another LiteLLM provider key
 
 docker compose up -d                     # Postgres 16 + pgvector; the migrate service applies Alembic
-uv run parlance glossary import data/glossary.csv --bidirectional
+uv run parlance glossary import data/glossary.csv   # both directions; --one-way to opt out
 
 # Translate (add --dry-run to see the prompt without calling a model)
 uv run parlance translate --mode glossary --from en --to th \
@@ -108,8 +108,9 @@ uv run pre-commit install
 
 Glossary CSV: `term_id, source_lang, target_lang, [source_locale, target_locale,]
 domain, source_term, target_term, forbidden_variants (pipe-separated), notes`.
-Empty locale means any locale. Rows are one-directional; `--bidirectional`
-adds the reverse direction (forbidden variants are not reversed).
+Empty locale means any locale. Each row is one direction; `glossary import`
+also stores the reverse by default (`--one-way` to disable). Forbidden
+variants are not reversed.
 
 Test set JSONL: `id, source_lang, target_lang, [source_locale, target_locale,]
 domain, doc_id, context_before, source, reference, register, expected_terms[]

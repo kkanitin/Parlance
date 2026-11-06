@@ -55,10 +55,18 @@ def _main() -> None:
 def glossary_import(
     path: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="Glossary CSV file.")],
     bidirectional: Annotated[
-        bool, typer.Option(help="Also store each term in the reverse direction.")
-    ] = False,
+        bool,
+        typer.Option(
+            "--bidirectional/--one-way",
+            help="Also store each term in the reverse direction (default).",
+        ),
+    ] = True,
 ) -> None:
-    """Load (upsert) glossary terms from a CSV file into Postgres."""
+    """Load (upsert) glossary terms from a CSV file into Postgres.
+
+    Rows are one-directional in the CSV; by default each is also stored reversed
+    (without forbidden variants, which are target-language strings).
+    """
     try:
         terms = read_glossary_csv(path)
     except GlossaryImportError as exc:
