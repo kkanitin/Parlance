@@ -121,7 +121,9 @@ def render_summary(
         f"origin: {', '.join(manifest['origins'])}, sha256 `{manifest['dataset_sha256'][:12]}`"
         + (f", version `{manifest['dataset_version']}`" if manifest.get("dataset_version") else "")
         + ")",
-        f"- LLM: `{manifest['llm_model']}` (requested temperature {manifest['llm_temperature']})",
+        f"- LLM: `{manifest['llm_model']}`"
+        + (f" at `{manifest['llm_endpoint']}`" if manifest.get("llm_endpoint") else "")
+        + f" (requested temperature {manifest['llm_temperature']})",
         f"- Prompt template: `{manifest['prompt_template'] or '–'}`",
         f"- Git: `{manifest['git_sha'] or 'unknown'}`",
         "",

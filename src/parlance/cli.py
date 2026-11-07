@@ -48,6 +48,7 @@ from parlance.translation_memory.repository import (
     TranslationMemoryRepository,
 )
 from parlance.translators.google_translate import GoogleTranslateError
+from parlance.translators.local import describe_local_model, endpoint_host
 
 app = typer.Typer(help="Context-aware translation for regulated industries.", no_args_is_help=True)
 glossary_app = typer.Typer(help="Manage glossaries.", no_args_is_help=True)
@@ -416,6 +417,7 @@ def evaluate(
         memory=memory,
     )
     memory_snapshot = memory.snapshot()
+    uses_llm = any(v.features.engine == "llm" for v in variants)
 
     def progress(r: ItemResult) -> None:
         terms = r.expected_terms
@@ -458,9 +460,13 @@ def evaluate(
         "feature_sets": {v.label: asdict(v.features) for v in variants},
         "llm_model": settings.llm_model,
         "llm_temperature": settings.llm_temperature,
-        "prompt_template": pipeline.prompt_template_id
-        if any(v.features.engine == "llm" for v in variants)
+        # Scheme and host only (no credentials or path); None means the provider default.
+        "llm_endpoint": endpoint_host(settings.llm_api_base),
+        # Digest and quantization when a local server reports them (Ollama), else None.
+        "llm_model_details": describe_local_model(settings.llm_model, settings.llm_api_base)
+        if uses_llm
         else None,
+        "prompt_template": pipeline.prompt_template_id if uses_llm else None,
         "glossary_source": glossary_csv.as_posix() if glossary_csv else "postgres",
         "translation_memory": {
             "source": memory_source(memory_file, glossary_csv) if uses_memory else "none",

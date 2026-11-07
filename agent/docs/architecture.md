@@ -54,7 +54,11 @@ Source → segment → glossary lookup → translation memory → build prompt �
   unique content hash so imports are idempotent. `search(..., exclude=...)` is
   the eval leakage guard (`eval/runner.py: LEAKAGE_RULE`); do not remove it.
 - `translators/` — `ChatModel` (LiteLLM, the only LLM client) and
-  `SegmentTranslator` (Google Translate v2) protocols.
+  `SegmentTranslator` (Google Translate v2) protocols. `local.py` holds facts
+  about self-hosted models for manifests: `endpoint_host()` (scheme, host and
+  port only; never write credentials or paths to a manifest),
+  `describe_local_model()` (best-effort Ollama digest/quantization) and
+  `LOCAL_PROVIDERS`.
 - `sources/` — adapters that turn input (plain text, PDF/DOCX via Docling or
   PyMuPDF fallback) into `Document` blocks.
 - `eval/` — dataset loading, metrics (chrF, terminology accuracy, optional

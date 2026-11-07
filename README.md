@@ -179,11 +179,64 @@ Resampling is deterministic. `--seed` (fixed default), `--bootstrap-resamples`
 Optional extras pull in torch: `uv sync --extra docs` (Docling),
 `--extra embed` (BGE-M3), `--extra comet` (COMET metric).
 
+### Run with a local model
+
+Claims letters and customer emails hold personal and health data, so "the
+data never leaves our servers" is often a requirement. Parlance talks to every
+model through LiteLLM, so a model on your own server needs only two settings.
+
+> **Not yet measured.** The settings below follow the LiteLLM docs and are
+> covered by offline tests, but no run against a real local server has been
+> published yet. Which local models handle Thai well is still open.
+
+**Ollama**
+
+```bash
+ollama pull qwen3:8b
+export PARLANCE_LLM_MODEL=ollama_chat/qwen3:8b      # ollama_chat/ uses Ollama's /api/chat
+export PARLANCE_LLM_API_BASE=http://localhost:11434
+uv run parlance translate --mode glossary --glossary-csv data/glossary.csv \
+  "The insured must pay the premium before the grace period ends."
+```
+
+**vLLM, LM Studio or any OpenAI-compatible server**
+
+```bash
+export PARLANCE_LLM_MODEL=hosted_vllm/Qwen/Qwen3-8B   # the name the server serves
+export PARLANCE_LLM_API_BASE=http://localhost:8000/v1 # LM Studio: http://localhost:1234/v1
+```
+
+**Recommended settings.** The defaults suit a cloud API. A local model on one
+GPU is slower, and a retry repeats the whole generation, so set:
+
+| Setting | Cloud default | Local suggestion |
+|---|---|---|
+| `PARLANCE_LLM_TIMEOUT_SECONDS` | 60 | 300 |
+| `PARLANCE_LLM_NUM_RETRIES` | 2 | 0 |
+
+**What the run records.** An eval manifest records `llm_endpoint` as scheme,
+host and port only (no credentials or path; `null` for a cloud run that uses
+the provider's default). For Ollama models it also records
+`llm_model_details`: the digest, quantization and parameter size the server
+reports, so a run can be traced to the exact weights.
+
+**Smoke test.** With a server running:
+
+```bash
+PARLANCE_SMOKE_LOCAL_MODEL=ollama_chat/qwen3:8b \
+PARLANCE_SMOKE_LOCAL_API_BASE=http://localhost:11434 \
+uv run pytest -m local_llm        # plain, glossary and full each return Thai text
+uv run parlance eval --set data/public/v0.2/test_set.jsonl --limit 20 \
+  --modes plain,glossary,full --glossary-csv data/public/v0.2/glossary.csv \
+  --memory-file data/public/v0.2/translation_memory.csv
+```
+
 ### Development
 
 ```bash
 uv run pytest                    # unit tests; any non-loopback network access fails the test
 uv run pytest -m integration     # needs docker compose up
+uv run pytest -m local_llm       # needs a local LLM server (see "Run with a local model")
 uv run ruff check . && uv run ruff format --check . && uv run mypy
 uv run pre-commit install
 ```
