@@ -326,7 +326,14 @@ def render_contributions(
             "Each row is `full` minus `full` without that feature, so a positive Δ chrF or "
             "Δ Term acc. means the feature helps, and a negative Δ Forbidden means it prevents "
             "banned variants. Δ Cost and Δ Avg latency are what the feature adds. Errored items "
-            "are excluded from both sides, as in the table above.",
+            "are excluded from both sides, as in the table above."
+            + (
+                " Δ chrF and Δ Term acc. use only items both modes translated; the other "
+                "columns come from the main table, so they can cover different items when "
+                "the error counts differ."
+                if index
+                else ""
+            ),
         ]
     if missing:
         modes = ", ".join(f"`{m}`" for m in sorted(missing))
