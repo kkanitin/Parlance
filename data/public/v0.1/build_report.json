@@ -4,7 +4,7 @@
     "en->th": 320,
     "th->en": 320
   },
-  "items_with_expected_terms": 0,
+  "items_with_expected_terms": 388,
   "memory_rows": 59,
   "memory_dropped_for_leakage": 0,
   "documents": [
