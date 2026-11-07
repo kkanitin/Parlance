@@ -13,6 +13,7 @@ from parlance.eval.runner import LEAKAGE_RULE, run_eval
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, LangPair, Mode, TranslationMemoryEntry
+from parlance.pipeline.modes import feature_variant
 from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.translation_memory.embedder import HashingEmbedder
@@ -105,7 +106,7 @@ def test_summary_reports_memory_hit_rate_only_for_memory_modes(
     rows = {r.mode: r for r in summarize(results)}
     assert rows["glossary"].memory_hit_rate is None
     assert rows["full"].memory_hit_rate == 0.5  # only syn-001 has a (non-leaked) match
-    assert all(r.memory_matches == 0 for r in results if r.mode is Mode.GLOSSARY)
+    assert all(r.memory_matches == 0 for r in results if r.mode == "glossary")
 
 
 def test_eval_cli_glossary_vs_full_end_to_end(
@@ -164,3 +165,81 @@ def test_eval_cli_without_memory_modes_records_no_memory(
     manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["translation_memory"]["source"] == "none"
     assert manifest["translation_memory"]["snapshot"]["rows"] == 0
+
+
+def test_custom_feature_set_with_memory_uses_leakage_guard(
+    leaky_setup: tuple[TranslationPipeline, FakeChatModel, InMemoryTranslationMemoryRepository],
+    glossary_terms: list[GlossaryTerm],
+) -> None:
+    pipeline, chat, _ = leaky_setup
+    item = load_dataset(SMOKE)[0]
+    variant = feature_variant(["memory", "glossary"])
+    [result] = run_eval([item], [variant], pipeline.translate, glossary_terms)
+    assert result.mode == "llm[glossary+memory]"
+    assert result.features == ["glossary", "memory"]
+    assert result.result is not None
+    # Only the flood example survives; the item itself and its reference are excluded.
+    assert [m.source_text for m in result.result.memory] == [
+        "The insurer shall indemnify the insured for loss caused by flood."
+    ]
+    _, user = chat.prompts[0]
+    assert "Required terminology" in user and "Domain:" not in user
+    [row] = summarize([result])
+    assert row.mode == "llm[glossary+memory]" and row.memory_hit_rate == 1.0
+
+
+def test_eval_cli_custom_feature_sets_recorded_in_manifest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("parlance.pipeline.factory.LiteLLMChatModel", lambda **_: FakeChatModel())
+    args = [
+        "eval",
+        "--set",
+        str(SMOKE),
+        "--modes",
+        "glossary",
+        "--features",
+        "memory,glossary",
+        "--features",
+        "glossary , memory",  # same set: deduplicated by label
+        "--glossary-csv",
+        str(GLOSSARY_CSV),
+        "--memory-file",
+        str(MEMORY_CSV),
+        "--out",
+        str(tmp_path),
+    ]
+    result = CliRunner().invoke(cli.app, args)
+    assert result.exit_code == 0, result.output
+    [run_dir] = tmp_path.iterdir()
+    manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["modes"] == ["glossary", "llm[glossary+memory]"]
+    assert manifest["feature_sets"]["llm[glossary+memory]"] == {
+        "engine": "llm",
+        "domain": False,
+        "glossary": True,
+        "register": False,
+        "context": False,
+        "memory": True,
+    }
+    assert manifest["feature_sets"]["glossary"]["memory"] is False
+    assert manifest["translation_memory"]["source"] == MEMORY_CSV.as_posix()
+    lines = [
+        json.loads(line)
+        for line in (run_dir / "results.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    custom = [r for r in lines if r["mode"] == "llm[glossary+memory]"]
+    assert len(custom) == 10
+    assert sum(r["memory_matches"] > 0 for r in custom) >= 5
+    # Leakage guard: no retrieved example is the item's own reference.
+    for r in custom:
+        assert all(m["target_text"] != r["reference"] for m in r["result"]["memory"])
+    summary = (run_dir / "summary.md").read_text(encoding="utf-8")
+    assert "| en->th | llm[glossary+memory] |" in summary
+
+
+def test_eval_cli_rejects_unknown_feature() -> None:
+    args = ["eval", "--set", str(SMOKE), "--features", "glossary,telepathy"]
+    result = CliRunner().invoke(cli.app, [*args, "--glossary-csv", str(GLOSSARY_CSV)])
+    assert result.exit_code == 2
+    assert "telepathy" in result.output

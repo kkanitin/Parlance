@@ -78,6 +78,32 @@ def test_invalid_mode_is_rejected_by_validation(client: TestClient) -> None:
     assert response.status_code == 422
 
 
+def test_translate_accepts_custom_feature_set(client: TestClient) -> None:
+    response = client.post(
+        "/translate",
+        json={
+            "text": "The insured must pay.",
+            "source_lang": "en",
+            "target_lang": "th",
+            "features": ["glossary", "domain"],
+        },
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["mode"] == "llm[domain+glossary]"
+    assert body["features"] == ["domain", "glossary"]
+    assert body["terms"]["hit"] == ["ins-001"]
+
+
+def test_unknown_feature_is_422(client: TestClient) -> None:
+    response = client.post(
+        "/translate",
+        json={"text": "x", "source_lang": "en", "target_lang": "th", "features": ["magic"]},
+    )
+    assert response.status_code == 422
+    assert "unknown feature" in response.json()["detail"]
+
+
 class _FailingChat:
     name = "broken"
 

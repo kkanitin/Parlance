@@ -18,7 +18,7 @@ from parlance.models import (
     Usage,
 )
 from parlance.pipeline import stages
-from parlance.pipeline.modes import FEATURES
+from parlance.pipeline.modes import resolve
 from parlance.pipeline.prompt_builder import BuiltPrompt, PromptBuilder, parse_numbered_output
 from parlance.pipeline.term_checker import check_terms
 from parlance.profiles import LanguageProfile, get_profile, resolve_register
@@ -82,7 +82,7 @@ class TranslationPipeline:
         self, request: TranslationRequest, source: Source | None = None
     ) -> PreparedTranslation:
         """Run every stage up to (not including) the model call."""
-        features = FEATURES[request.mode]
+        features = resolve(request).features
         source_profile = get_profile(request.source_lang)
         target_profile = get_profile(request.target_lang)
         register = resolve_register(target_profile, request.register_id)  # validate early
@@ -145,13 +145,14 @@ class TranslationPipeline:
         self, request: TranslationRequest, source: Source | None = None
     ) -> TranslationResult:
         """Full run, including the model call and terminology post-check."""
+        variant = resolve(request)
         prepared = self.prepare(request, source)
         if not prepared.segments:
             raise ValueError("Nothing to translate: input is empty")
 
         warnings: list[str] = []
         started = time.perf_counter()
-        with self._tracer.span("model_call", mode=request.mode.value):
+        with self._tracer.span("model_call", mode=variant.label):
             try:
                 if prepared.prompt is None:
                     text, model, usage = self._call_machine(prepared)
@@ -168,7 +169,8 @@ class TranslationPipeline:
 
         return TranslationResult(
             text=text,
-            mode=request.mode,
+            mode=variant.label,
+            features=variant.features.enabled,
             lang_pair=str(prepared.pair),
             domain=request.domain,
             register_id=request.register_id or prepared.target.default_register,

@@ -18,7 +18,6 @@ from pydantic import BaseModel
 from parlance.eval.metrics import chrf, forbidden_count, term_accuracy
 from parlance.eval.runner import ItemResult
 from parlance.models import Mode
-from parlance.pipeline.modes import FEATURES
 
 
 class SummaryRow(BaseModel):
@@ -46,7 +45,7 @@ def summarize(results: list[ItemResult]) -> list[SummaryRow]:
     """
     groups: dict[tuple[str, str], list[ItemResult]] = defaultdict(list)
     for r in results:
-        groups[(r.pair, r.mode.value)].append(r)
+        groups[(r.pair, r.mode)].append(r)
 
     rows = []
     for (pair, mode), group in sorted(groups.items()):
@@ -67,7 +66,7 @@ def summarize(results: list[ItemResult]) -> list[SummaryRow]:
                 term_accuracy=term_accuracy([r.expected_terms for r in ok]),
                 forbidden=forbidden_count([r.expected_terms for r in ok]),
                 memory_hit_rate=sum(r.memory_matches > 0 for r in ok) / len(ok)
-                if ok and FEATURES[Mode(mode)].memory
+                if ok and "memory" in group[0].features
                 else None,
                 comet=statistics.fmean(comet_values) if comet_values else None,
                 avg_latency_ms=statistics.fmean(r.result.latency_ms for r in ok if r.result)

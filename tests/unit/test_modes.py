@@ -10,7 +10,10 @@ from parlance.pipeline.modes import (
     FEATURES,
     LEAVE_ONE_OUT_MODES,
     ModeFeatures,
+    feature_variant,
     leave_one_out,
+    parse_features,
+    resolve,
 )
 from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
@@ -73,3 +76,55 @@ def test_leave_one_out_prompt_drops_only_its_section(
     assert sorted(result.terms.hit + result.terms.missed) == ["ins-001", "ins-005"]
     one_match = [TranslationMemoryMatch(source_text="Hello.", target_text="สวัสดี", score=0.8)]
     assert result.memory == ([] if removed == "memory" else one_match)
+
+
+def _pipeline(terms: list[GlossaryTerm], chat: FakeChatModel) -> TranslationPipeline:
+    return TranslationPipeline(
+        glossary=InMemoryGlossaryRepository(terms),
+        memory=OneMatchMemory(),  # type: ignore[arg-type]
+        prompt_builder=PromptBuilder(PROMPTS_DIR),
+        chat_model=chat,
+    )
+
+
+def test_custom_label_is_stable_and_in_field_order() -> None:
+    variant = feature_variant([" memory", "glossary", "", "memory"])
+    assert variant.label == "llm[glossary+memory]"
+    assert variant.mode is None
+    assert variant.feature_names == ["glossary", "memory"]
+    assert feature_variant([]).label == "llm[]"
+
+
+def test_unknown_feature_names_are_rejected() -> None:
+    with pytest.raises(ValueError, match=r"unknown feature\(s\) \['telepathy'\]"):
+        parse_features(["glossary", "telepathy"])
+    with pytest.raises(ValueError, match="unknown feature"):
+        parse_features(["engine"])  # a field, but not a context feature
+
+
+def test_request_features_override_mode(glossary_terms: list[GlossaryTerm]) -> None:
+    request = _full_request(Mode.FULL).model_copy(update={"features": ["register", "domain"]})
+    assert resolve(request).label == "llm[domain+register]"
+    chat = FakeChatModel()
+    result = _pipeline(glossary_terms, chat).translate(request)
+    assert result.mode == "llm[domain+register]"
+    assert result.features == ["domain", "register"]
+    assert result.memory == []
+    _, user = chat.prompts[0]
+    present = {name for name, marker in SECTION_MARKERS.items() if marker in user}
+    assert present == {"domain", "register"}
+    assert result.terms.hit + result.terms.missed  # terms are still checked
+
+
+def test_named_mode_result_reports_its_features(glossary_terms: list[GlossaryTerm]) -> None:
+    result = _pipeline(glossary_terms, FakeChatModel()).translate(
+        _full_request(Mode.FULL_MINUS_CONTEXT)
+    )
+    assert result.mode == "full-minus-context"
+    assert result.features == ["domain", "glossary", "register", "memory"]
+
+
+def test_pipeline_rejects_unknown_feature(glossary_terms: list[GlossaryTerm]) -> None:
+    request = _full_request(Mode.FULL).model_copy(update={"features": ["nope"]})
+    with pytest.raises(ValueError, match="unknown feature"):
+        _pipeline(glossary_terms, FakeChatModel()).translate(request)

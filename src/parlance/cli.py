@@ -3,6 +3,7 @@
 import platform
 import subprocess
 import sys
+from dataclasses import asdict
 from datetime import UTC, datetime
 from importlib.metadata import version as package_version
 from pathlib import Path
@@ -21,7 +22,7 @@ from parlance.glossary.importer import GlossaryImportError, read_glossary_csv, r
 from parlance.glossary.repository import PostgresGlossaryRepository
 from parlance.models import GlossaryTerm, LangPair, Mode, TranslationRequest
 from parlance.pipeline.factory import build_glossary, build_memory, build_pipeline, memory_source
-from parlance.pipeline.modes import FEATURES
+from parlance.pipeline.modes import Variant, feature_variant, mode_variant
 from parlance.pipeline.runner import ModelCallError, PipelineConfigError, TranslationPipeline
 from parlance.profiles import get_profile
 from parlance.sources.base import Source
@@ -54,6 +55,11 @@ GlossaryCsvOption = Annotated[
         help="Read the glossary from this CSV (both directions) instead of Postgres.",
     ),
 ]
+FeaturesHelp = (
+    "Custom LLM feature set instead of a named mode, e.g. glossary,memory "
+    "(domain, glossary, register, context, memory)."
+)
+
 MemoryFileOption = Annotated[
     Path | None,
     typer.Option(
@@ -190,6 +196,7 @@ def translate(
     file: Annotated[
         Path | None, typer.Option(exists=True, dir_okay=False, help="PDF/DOCX instead of TEXT.")
     ] = None,
+    features: Annotated[str | None, typer.Option(help=FeaturesHelp + " Overrides --mode.")] = None,
     glossary_csv: GlossaryCsvOption = None,
     memory_file: MemoryFileOption = None,
     as_json: Annotated[bool, typer.Option("--json", help="Print the full result as JSON.")] = False,
@@ -200,6 +207,7 @@ def translate(
     """Translate TEXT (or --file) and report terminology hits."""
     if (text is None) == (file is None):
         raise typer.BadParameter("Give either TEXT or --file, not both")
+    variant = mode_variant(mode) if features is None else _parse_feature_set(features)
     request = TranslationRequest(
         text=text or "",
         source_lang=source_lang,
@@ -210,12 +218,13 @@ def translate(
         register_id=register,
         context_before=context,
         mode=mode,
+        features=variant.feature_names,
     )
     source: Source | None = DocumentSource(file) if file else None
     pipeline = _build_or_exit(
         get_settings(),
         glossary_csv,
-        with_google=mode is Mode.GOOGLE and not dry_run,
+        with_google=variant.features.engine == "machine" and not dry_run,
         memory_file=memory_file,
     )
 
@@ -262,6 +271,22 @@ def _parse_modes(value: str) -> list[Mode]:
         raise typer.BadParameter(f"{exc}; choose from {[m.value for m in Mode]}") from exc
 
 
+def _parse_feature_set(value: str) -> Variant:
+    try:
+        return feature_variant(value.split(","))
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc), param_hint="--features") from exc
+
+
+def _variants(modes: str | None, feature_sets: list[str]) -> list[Variant]:
+    """Named modes then custom sets, without duplicate labels; plain,glossary by default."""
+    if modes is None and not feature_sets:
+        modes = "plain,glossary"
+    variants = [mode_variant(m) for m in _parse_modes(modes or "")]
+    variants += [_parse_feature_set(value) for value in feature_sets]
+    return list({v.label: v for v in variants}.values())
+
+
 def _git_sha() -> str | None:
     try:
         sha = subprocess.run(
@@ -288,7 +313,14 @@ def evaluate(
     test_set: Annotated[
         Path, typer.Option("--set", exists=True, dir_okay=False, help="Test set JSONL.")
     ],
-    modes: Annotated[str, typer.Option(help="Comma-separated modes.")] = "plain,glossary",
+    modes: Annotated[
+        str | None,
+        typer.Option(help="Comma-separated modes (default plain,glossary unless --features)."),
+    ] = None,
+    feature_sets: Annotated[
+        list[str] | None,
+        typer.Option("--features", help=FeaturesHelp + " Repeat for several sets."),
+    ] = None,
     glossary_csv: GlossaryCsvOption = None,
     memory_file: MemoryFileOption = None,
     out_dir: Annotated[Path | None, typer.Option("--out", help="Runs directory.")] = None,
@@ -296,7 +328,7 @@ def evaluate(
     comet: Annotated[bool, typer.Option(help="Also score COMET (needs --extra comet).")] = False,
 ) -> None:
     """Translate a test set in each mode; write results, summary table and manifest."""
-    mode_list = _parse_modes(modes)
+    variants = _variants(modes, feature_sets or [])
     try:
         items = load_dataset(test_set)[:limit]
     except DatasetError as exc:
@@ -318,7 +350,7 @@ def evaluate(
     for problem in label_problems(items, list(glossary.values())):
         typer.secho(f"label warning: {problem}", fg=typer.colors.YELLOW, err=True)
 
-    uses_memory = any(FEATURES[m].memory for m in mode_list) and settings.memory_limit > 0
+    uses_memory = any(v.features.memory for v in variants) and settings.memory_limit > 0
     # Modes without the memory feature never touch Postgres or load an embedder.
     memory: TranslationMemoryRepository = (
         _build_memory_or_exit(settings, memory_file, glossary_csv)
@@ -326,7 +358,10 @@ def evaluate(
         else EmptyTranslationMemoryRepository()
     )
     pipeline = _build_or_exit(
-        settings, glossary_csv, with_google=Mode.GOOGLE in mode_list, memory=memory
+        settings,
+        glossary_csv,
+        with_google=any(v.features.engine == "machine" for v in variants),
+        memory=memory,
     )
     memory_snapshot = memory.snapshot()
 
@@ -334,10 +369,10 @@ def evaluate(
         terms = r.expected_terms
         expected = len(terms.hit) + len(terms.missed)
         status = "ERR" if r.error else f"{len(terms.hit)}/{expected} terms"
-        typer.echo(f"  {r.mode.value:<9} {r.item_id:<10} {status}", err=True)
+        typer.echo(f"  {r.mode:<9} {r.item_id:<10} {status}", err=True)
 
     started = datetime.now(UTC)
-    results = run_eval(items, mode_list, pipeline.translate, list(glossary.values()), progress)
+    results = run_eval(items, variants, pipeline.translate, list(glossary.values()), progress)
 
     if comet:
         ok = [r for r in results if r.hypothesis is not None]
@@ -358,11 +393,13 @@ def evaluate(
         "dataset_sha256": dataset_sha256(test_set),
         "items": len(items),
         "origins": sorted({i.origin for i in items}),
-        "modes": [m.value for m in mode_list],
+        "modes": [v.label for v in variants],
+        # Exact flags per mode / feature set, so the run can be reproduced.
+        "feature_sets": {v.label: asdict(v.features) for v in variants},
         "llm_model": settings.llm_model,
         "llm_temperature": settings.llm_temperature,
         "prompt_template": pipeline.prompt_template_id
-        if any(m is not Mode.GOOGLE for m in mode_list)
+        if any(v.features.engine == "llm" for v in variants)
         else None,
         "glossary_source": glossary_csv.as_posix() if glossary_csv else "postgres",
         "translation_memory": {

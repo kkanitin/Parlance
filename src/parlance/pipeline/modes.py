@@ -1,8 +1,9 @@
 """Which pipeline features each translation mode switches on."""
 
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, fields
 
-from parlance.models import Mode
+from parlance.models import Mode, TranslationRequest
 
 
 @dataclass(frozen=True)
@@ -57,3 +58,57 @@ FEATURES: dict[Mode, ModeFeatures] = {
 }
 
 LEAVE_ONE_OUT_MODES: list[Mode] = [leave_one_out(name) for name in _FULL.enabled]
+
+
+@dataclass(frozen=True)
+class Variant:
+    """One thing an eval run compares: a named mode or a custom feature set.
+
+    ``label`` identifies it everywhere downstream (results, summary, manifest).
+    """
+
+    label: str
+    features: ModeFeatures
+    mode: Mode | None = None  # None for a custom feature set
+
+    @property
+    def feature_names(self) -> list[str] | None:
+        """What `TranslationRequest.features` must hold to run this variant."""
+        return None if self.mode is not None else self.features.enabled
+
+
+def parse_features(names: Iterable[str]) -> ModeFeatures:
+    """An LLM feature set from names such as ``["glossary", "memory"]``.
+
+    Raises ValueError naming any unknown feature.
+    """
+    wanted = {name.strip() for name in names if name.strip()}
+    unknown = sorted(wanted - set(FEATURE_NAMES))
+    if unknown:
+        raise ValueError(f"unknown feature(s) {unknown}; choose from {list(FEATURE_NAMES)}")
+    return ModeFeatures(engine="llm", **{name: True for name in wanted})
+
+
+def custom_label(features: ModeFeatures) -> str:
+    """Stable label for a custom set, in field order: ``llm[glossary+memory]``."""
+    return f"{features.engine}[{'+'.join(features.enabled)}]"
+
+
+def mode_variant(mode: Mode) -> Variant:
+    return Variant(label=mode.value, features=FEATURES[mode], mode=mode)
+
+
+def feature_variant(names: Iterable[str]) -> Variant:
+    features = parse_features(names)
+    return Variant(label=custom_label(features), features=features)
+
+
+def as_variant(value: Mode | Variant) -> Variant:
+    return value if isinstance(value, Variant) else mode_variant(value)
+
+
+def resolve(request: TranslationRequest) -> Variant:
+    """The variant a request asks for: its ``features`` if given, else its ``mode``."""
+    if request.features is not None:
+        return feature_variant(request.features)
+    return mode_variant(request.mode)

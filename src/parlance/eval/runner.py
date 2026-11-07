@@ -1,12 +1,13 @@
 """Run a test set through several modes and score the outputs."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from parlance.eval.dataset import EvalItem
 from parlance.models import GlossaryTerm, Mode, TermReport, TranslationRequest, TranslationResult
+from parlance.pipeline.modes import Variant, as_variant
 from parlance.pipeline.term_checker import check_terms
 from parlance.profiles import get_profile
 
@@ -22,7 +23,8 @@ class ItemResult(BaseModel):
     """One (item, mode) outcome: written as one line of results.jsonl."""
 
     item_id: str
-    mode: Mode
+    mode: str  # the variant label: a mode name or a custom set such as "llm[glossary+memory]"
+    features: list[str] = Field(default_factory=list)  # context features the variant switches on
     pair: str
     doc_id: str
     origin: Literal["public", "synthetic"]
@@ -39,15 +41,19 @@ class ItemResult(BaseModel):
 
 def run_eval(
     items: list[EvalItem],
-    modes: list[Mode],
+    variants: Sequence[Mode | Variant],
     translate: Translate,
     glossary: list[GlossaryTerm],
     on_progress: Callable[[ItemResult], None] | None = None,
 ) -> list[ItemResult]:
-    """Translate every item in every mode. A failing item is recorded, not fatal."""
+    """Translate every item with every variant. A failing item is recorded, not fatal.
+
+    The leakage guard (``memory_exclude``) is set on every request, so it applies
+    to every variant that uses translation memory, named or custom.
+    """
     by_id = {t.term_id: t for t in glossary}
     results: list[ItemResult] = []
-    for mode in modes:
+    for variant in map(as_variant, variants):
         for item in items:
             request = TranslationRequest(
                 text=item.source,
@@ -58,7 +64,8 @@ def run_eval(
                 domain=item.domain,
                 register_id=item.register_id,
                 context_before=item.context_before or None,
-                mode=mode,
+                mode=variant.mode or Mode.GLOSSARY,
+                features=variant.feature_names,
                 memory_exclude=[item.source, item.reference],  # see LEAKAGE_RULE
             )
             expected = [by_id[tid] for tid in item.expected_terms if tid in by_id]
@@ -75,7 +82,8 @@ def run_eval(
             )
             outcome = ItemResult(
                 item_id=item.id,
-                mode=mode,
+                mode=variant.label,
+                features=variant.features.enabled,
                 pair=item.pair_label,
                 doc_id=item.doc_id,
                 origin=item.origin,
