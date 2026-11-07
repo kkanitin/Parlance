@@ -143,7 +143,10 @@ def test_eval_cli_glossary_vs_full_end_to_end(
     assert len(memory["snapshot"]["sha256"]) == 64
     assert memory["leakage_rule"] == LEAKAGE_RULE
 
-    lines = [json.loads(line) for line in (run_dir / "results.jsonl").read_text().splitlines()]
+    lines = [
+        json.loads(line)
+        for line in (run_dir / "results.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
     full = [r for r in lines if r["mode"] == "full"]
     assert sum(r["memory_matches"] > 0 for r in full) >= 5
     assert all(r["memory_matches"] == 0 for r in lines if r["mode"] == "glossary")

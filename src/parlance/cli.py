@@ -177,7 +177,9 @@ def translate(
     text: Annotated[str | None, typer.Argument(help="Text to translate.")] = None,
     source_lang: Annotated[str, typer.Option("--from", help="Source language, e.g. en")] = "en",
     target_lang: Annotated[str, typer.Option("--to", help="Target language, e.g. th")] = "th",
-    mode: Annotated[Mode, typer.Option(help="plain | glossary | full | google")] = Mode.GLOSSARY,
+    mode: Annotated[
+        Mode, typer.Option(help="plain | glossary | full | google | full-minus-<feature>")
+    ] = Mode.GLOSSARY,
     domain: Annotated[str, typer.Option(help="Glossary/TM domain.")] = "insurance",
     register: Annotated[str | None, typer.Option(help="Target register id (see profile).")] = None,
     context: Annotated[

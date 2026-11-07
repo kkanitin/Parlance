@@ -17,6 +17,13 @@ class Mode(StrEnum):
     GLOSSARY = "glossary"  # + glossary terms injected into the prompt
     FULL = "full"  # + register, document context, translation-memory examples
     GOOGLE = "google"  # Google Cloud Translation baseline (no LLM)
+    # Leave-one-out ablations: `full` with exactly one feature switched off. Their
+    # feature sets are derived from `full` in `pipeline/modes.py`, never hand-copied.
+    FULL_MINUS_DOMAIN = "full-minus-domain"
+    FULL_MINUS_GLOSSARY = "full-minus-glossary"
+    FULL_MINUS_REGISTER = "full-minus-register"
+    FULL_MINUS_CONTEXT = "full-minus-context"
+    FULL_MINUS_MEMORY = "full-minus-memory"
 
 
 class LangPair(BaseModel, frozen=True):
