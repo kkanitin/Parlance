@@ -118,7 +118,9 @@ def render_summary(
         f"# Parlance eval — {manifest['started_at']}",
         "",
         f"- Dataset: `{manifest['dataset']}` ({manifest['items']} items, "
-        f"origin: {', '.join(manifest['origins'])}, sha256 `{manifest['dataset_sha256'][:12]}`)",
+        f"origin: {', '.join(manifest['origins'])}, sha256 `{manifest['dataset_sha256'][:12]}`"
+        + (f", version `{manifest['dataset_version']}`" if manifest.get("dataset_version") else "")
+        + ")",
         f"- LLM: `{manifest['llm_model']}` (requested temperature {manifest['llm_temperature']})",
         f"- Prompt template: `{manifest['prompt_template'] or '–'}`",
         f"- Git: `{manifest['git_sha'] or 'unknown'}`",
@@ -129,6 +131,14 @@ def render_summary(
             "> **Synthetic smoke set.** These numbers show the pipeline runs end to end. "
             "They are not evidence of translation quality: references were written for "
             "testing and have not been reviewed by a native speaker.",
+            "",
+        ]
+    pending = (manifest.get("review_status") or {}).get("pending", 0)
+    if pending:
+        lines += [
+            f"> **Native review pending for {pending} of {manifest['items']} items.** "
+            "References and expected terms of those items are not yet confirmed by a "
+            "native speaker; treat the numbers as preliminary.",
             "",
         ]
     show_comet = any(r.comet is not None for r in rows)

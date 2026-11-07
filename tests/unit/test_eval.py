@@ -136,3 +136,27 @@ def test_summary_handles_all_errors() -> None:
     )
     [row] = summarize([failed])
     assert row.chrf is None and row.errors == 1 and row.term_accuracy is None
+
+
+def test_summary_flags_pending_native_review_and_dataset_version() -> None:
+    from parlance.eval.report import render_summary  # noqa: PLC0415
+
+    manifest = {
+        "started_at": "2026-11-07T00:00:00+00:00",
+        "dataset": "data/public/v0.1/test_set.jsonl",
+        "dataset_sha256": "1" * 64,
+        "dataset_version": "oic-insurance-acts@0.1",
+        "items": 640,
+        "review_status": {"pending": 600, "approved": 40},
+        "origins": ["public"],
+        "llm_model": "fake/echo",
+        "llm_temperature": 0.0,
+        "prompt_template": "translate.v1@x",
+        "git_sha": "abc",
+    }
+    summary = render_summary([], manifest)
+    assert "version `oic-insurance-acts@0.1`" in summary
+    assert "Native review pending for 600 of 640 items" in summary
+    assert "Synthetic smoke set" not in summary
+    reviewed = render_summary([], {**manifest, "review_status": {"approved": 640}})
+    assert "Native review pending" not in reviewed

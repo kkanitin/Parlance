@@ -188,6 +188,30 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy
 uv run pre-commit install
 ```
 
+## Public test set
+
+[`data/public/v0.1/`](data/public/v0.1/README.md) (`oic-insurance-acts`) has
+640 items (320 en→th, 320 th→en) from the Life Insurance Act B.E. 2535: the
+Thai text and the Office of Insurance Commission's English translation,
+aligned section by section. It comes with a 28-term glossary and 59
+translation memory pairs from other documents (the No. 4 amending Acts).
+The sources are public law (Thai Copyright Act s.7) and every file's URL,
+checksum and licence basis is in `sources.json`. **Native review is still
+pending** for all items; see the dataset README for its limits (statute text
+only, sister-document memory).
+
+```bash
+uv run parlance dataset download data/public/v0.1/sources.json   # sources → data/raw/ (git-ignored)
+uv run parlance dataset build data/public/v0.1/sources.json      # align, write test set + memory
+uv run parlance eval --set data/public/v0.1/test_set.jsonl --modes plain,glossary,full \
+  --glossary-csv data/public/v0.1/glossary.csv --memory-file data/public/v0.1/translation_memory.csv
+```
+
+Review round trip (`dataset review-export`, `review-import`,
+`review-agreement`) and the decisions reviewers make are described in
+[`docs/dataset-review-guideline.md`](docs/dataset-review-guideline.md). How
+sources are chosen and aligned: [ADR 0007](docs/adr/0007-public-test-set-from-oic-insurance-law.md).
+
 ## Data rules
 
 - No client or confidential data, ever. Only public bilingual documents or
@@ -196,6 +220,8 @@ uv run pre-commit install
 - `data/glossary.csv` (15 terms), `data/translation_memory.csv` (12 segment
   pairs) and `tests/fixtures/smoke.jsonl` (10 segments) are **synthetic
   smoke-test fixtures**, marked as such (`origin` = `synthetic`).
+- `data/public/<version>/` holds public test sets built from documents listed
+  with source and licence in its `sources.json` (`origin` = `public`).
 
 Glossary CSV: `term_id, source_lang, target_lang, [source_locale, target_locale,]
 domain, source_term, target_term, forbidden_variants (pipe-separated), notes`.
@@ -214,13 +240,15 @@ vector. Re-importing the same rows adds nothing (unique content hash).
 
 Test set JSONL: `id, source_lang, target_lang, [source_locale, target_locale,]
 domain, doc_id, context_before, source, reference, register, expected_terms[]
-(glossary term_ids), origin ("public" | "synthetic")`.
+(glossary term_ids), origin ("public" | "synthetic"), [review_status
+("pending" | "approved" | "fixed")]`. Rejected items are removed, not kept
+with a status.
 
 ## Results
 
-_Placeholder._ Numbers go here once there is a public, natively reviewed test set.
-The synthetic smoke set only shows that the pipeline runs end to end, and its
-summary says so.
+_Placeholder._ Numbers go here once the public test set
+(`data/public/v0.1`) has been natively reviewed and run. The synthetic smoke
+set only shows that the pipeline runs end to end, and its summary says so.
 
 | Pair | Mode | chrF | Term acc. | Forbidden | Cost / 1k segments |
 |---|---|---|---|---|---|

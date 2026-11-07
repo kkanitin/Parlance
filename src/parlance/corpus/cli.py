@@ -1,4 +1,4 @@
-"""``parlance dataset ...``: download sources and build a public test set."""
+"""``parlance dataset ...``: download sources, build a public test set, review it."""
 
 import json
 from pathlib import Path
@@ -10,11 +10,18 @@ from parlance.config import PROJECT_ROOT
 from parlance.corpus.build import build_corpus, write_memory_csv, write_test_set
 from parlance.corpus.download import sync_files
 from parlance.corpus.manifest import load_manifest, save_manifest
-from parlance.eval.dataset import label_problems
+from parlance.corpus.review import (
+    ReviewSheetError,
+    agreement,
+    apply_review,
+    export_sheet,
+    read_sheet,
+)
+from parlance.eval.dataset import DatasetError, label_problems, load_dataset
 from parlance.glossary.importer import GlossaryImportError, read_glossary_csv, reverse_terms
 from parlance.models import GlossaryTerm
 
-dataset_app = typer.Typer(help="Build public test sets.", no_args_is_help=True)
+dataset_app = typer.Typer(help="Build and review public test sets.", no_args_is_help=True)
 
 DEFAULT_RAW_DIR = PROJECT_ROOT / "data" / "raw"
 TEST_SET_NAME = "test_set.jsonl"
@@ -88,3 +95,62 @@ def build(manifest_path: ManifestArgument, raw_dir: RawDirOption = DEFAULT_RAW_D
         f"({summary['memory_dropped_for_leakage']} dropped for leakage). "
         f"Details: {out_dir / REPORT_NAME}"
     )
+
+
+@dataset_app.command("review-export")
+def review_export(
+    test_set: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    out: Annotated[Path, typer.Option("--out", dir_okay=False, help="Review sheet (CSV).")],
+    glossary_csv: Annotated[Path, typer.Option("--glossary-csv", exists=True, dir_okay=False)],
+    only_pending: Annotated[bool, typer.Option(help="Only items not yet reviewed.")] = True,
+) -> None:
+    """Write a review sheet (one row per item) for native-speaker reviewers."""
+    try:
+        items = load_dataset(test_set)
+    except DatasetError as exc:
+        raise _fail(str(exc)) from exc
+    if only_pending:
+        items = [i for i in items if i.review_status in (None, "pending")]
+    glossary = _glossary(glossary_csv)
+    export_sheet(items, glossary + reverse_terms(glossary), out)
+    typer.echo(f"Wrote {len(items)} rows to {out}")
+
+
+@dataset_app.command("review-import")
+def review_import(
+    test_set: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    sheet: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+) -> None:
+    """Apply a filled review sheet to the test set in place (rejected items are removed)."""
+    try:
+        items = load_dataset(test_set)
+        rows = read_sheet(sheet)
+    except (DatasetError, ReviewSheetError) as exc:
+        raise _fail(str(exc)) from exc
+    result = apply_review(items, rows)
+    if result.unknown_ids:
+        raise _fail(f"sheet has ids not in the test set: {result.unknown_ids[:10]}")
+    write_test_set(result.items, test_set)
+    typer.echo(
+        f"{dict(result.counts)}; removed {len(result.rejected)} rejected items; "
+        f"{len(result.items)} items remain in {test_set}"
+    )
+
+
+@dataset_app.command("review-agreement")
+def review_agreement(
+    first: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    second: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+) -> None:
+    """Agreement between two reviewers' sheets (percent and Cohen's kappa)."""
+    try:
+        result = agreement(read_sheet(first), read_sheet(second))
+    except (ReviewSheetError, ValueError) as exc:
+        raise _fail(str(exc)) from exc
+    kappa = "n/a" if result.kappa is None else f"{result.kappa:.2f}"
+    typer.echo(
+        f"Items decided by both: {result.items}; agreement {result.percent:.1%}; "
+        f"Cohen's kappa {kappa}"
+    )
+    for (a, b), count in sorted(result.confusion.items()):
+        typer.echo(f"  {a:<7} / {b:<7} {count}")

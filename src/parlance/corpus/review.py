@@ -1,0 +1,175 @@
+"""Native-speaker review round trip: export a sheet, import decisions, measure agreement.
+
+A reviewer fills one row per item: ``decision`` is ``accept``, ``fix`` (with a
+corrected reference and/or corrected expected terms) or ``reject``. Importing
+sets ``review_status`` (approved / fixed), applies fixes and removes rejected
+items. Two reviewers' sheets for the same items give an agreement figure
+(percent agreement and Cohen's kappa over the three decisions).
+"""
+
+import csv
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal, cast
+
+from parlance.eval.dataset import EvalItem
+from parlance.models import GlossaryTerm
+
+Decision = Literal["accept", "fix", "reject"]
+DECISIONS: tuple[Decision, ...] = ("accept", "fix", "reject")
+
+SHEET_COLUMNS = (
+    "id",
+    "direction",
+    "doc_id",
+    "source",
+    "reference",
+    "expected_terms",
+    "expected_terms_text",
+    "decision",
+    "corrected_reference",
+    "corrected_expected_terms",
+    "reviewer",
+    "comment",
+)
+
+
+class ReviewSheetError(ValueError):
+    """Malformed review sheet; message names the row."""
+
+
+@dataclass(frozen=True)
+class ReviewRow:
+    item_id: str
+    decision: Decision | None
+    corrected_reference: str
+    corrected_expected_terms: list[str] | None  # None = keep the existing labels
+    reviewer: str
+    comment: str
+
+
+def export_sheet(items: list[EvalItem], glossary: list[GlossaryTerm], path: Path) -> None:
+    """Write one row per item; decision columns are left empty for the reviewer."""
+    by_id = {t.term_id: t for t in glossary}
+    with path.open("w", encoding="utf-8-sig", newline="") as handle:  # BOM: Excel opens Thai
+        writer = csv.DictWriter(handle, fieldnames=list(SHEET_COLUMNS), lineterminator="\n")
+        writer.writeheader()
+        for item in items:
+            terms_text = "; ".join(
+                f"{by_id[tid].source_term} → {by_id[tid].target_term}"
+                for tid in item.expected_terms
+                if tid in by_id
+            )
+            writer.writerow(
+                {
+                    "id": item.id,
+                    "direction": item.pair_label,
+                    "doc_id": item.doc_id,
+                    "source": item.source,
+                    "reference": item.reference,
+                    "expected_terms": "|".join(item.expected_terms),
+                    "expected_terms_text": terms_text,
+                }
+            )
+
+
+def read_sheet(path: Path) -> list[ReviewRow]:
+    rows: list[ReviewRow] = []
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        missing = {"id", "decision"} - set(reader.fieldnames or [])
+        if missing:
+            raise ReviewSheetError(f"{path}: missing columns {sorted(missing)}")
+        for line_no, raw in enumerate(reader, start=2):
+            decision = (raw.get("decision") or "").strip().lower() or None
+            if decision is not None and decision not in DECISIONS:
+                raise ReviewSheetError(
+                    f"{path}:{line_no}: decision must be one of {DECISIONS}, got {decision!r}"
+                )
+            corrected_terms = (raw.get("corrected_expected_terms") or "").strip()
+            corrected_reference = " ".join((raw.get("corrected_reference") or "").split())
+            if decision == "fix" and not (corrected_reference or corrected_terms):
+                raise ReviewSheetError(
+                    f"{path}:{line_no}: 'fix' needs a corrected reference or corrected terms"
+                )
+            rows.append(
+                ReviewRow(
+                    item_id=(raw.get("id") or "").strip(),
+                    decision=cast(Decision | None, decision),
+                    corrected_reference=corrected_reference,
+                    corrected_expected_terms=(
+                        None
+                        if not corrected_terms
+                        else []
+                        if corrected_terms == "-"
+                        else [t.strip() for t in corrected_terms.split("|") if t.strip()]
+                    ),
+                    reviewer=(raw.get("reviewer") or "").strip(),
+                    comment=(raw.get("comment") or "").strip(),
+                )
+            )
+    return rows
+
+
+@dataclass
+class ImportResult:
+    items: list[EvalItem]
+    rejected: list[str]
+    unknown_ids: list[str]
+    counts: Counter[str]
+
+
+def apply_review(items: list[EvalItem], rows: list[ReviewRow]) -> ImportResult:
+    """Apply decisions. Rows without a decision leave the item as it is."""
+    by_id = {row.item_id: row for row in rows}
+    known = {item.id for item in items}
+    kept: list[EvalItem] = []
+    rejected: list[str] = []
+    counts: Counter[str] = Counter()
+    for item in items:
+        row = by_id.get(item.id)
+        if row is None or row.decision is None:
+            kept.append(item)
+            counts["unreviewed"] += 1
+            continue
+        counts[row.decision] += 1
+        if row.decision == "reject":
+            rejected.append(item.id)
+            continue
+        if row.decision == "accept":
+            kept.append(item.model_copy(update={"review_status": "approved"}))
+            continue
+        update: dict[str, object] = {"review_status": "fixed"}
+        if row.corrected_reference:
+            update["reference"] = row.corrected_reference
+        if row.corrected_expected_terms is not None:
+            update["expected_terms"] = row.corrected_expected_terms
+        kept.append(item.model_copy(update=update))
+    unknown = sorted(set(by_id) - known)
+    return ImportResult(kept, rejected, unknown, counts)
+
+
+@dataclass(frozen=True)
+class Agreement:
+    items: int  # decided by both reviewers
+    percent: float
+    kappa: float | None  # None when chance agreement is 1 (both always chose the same)
+    confusion: dict[tuple[str, str], int]
+
+
+def agreement(first: list[ReviewRow], second: list[ReviewRow]) -> Agreement:
+    """Agreement between two reviewers on the items both decided."""
+    a = {r.item_id: r.decision for r in first if r.decision}
+    b = {r.item_id: r.decision for r in second if r.decision}
+    shared = sorted(set(a) & set(b))
+    if not shared:
+        raise ValueError("the two sheets have no item decided by both reviewers")
+    pairs = [(str(a[i]), str(b[i])) for i in shared]
+    n = len(pairs)
+    observed = sum(1 for x, y in pairs if x == y) / n
+    first_marginal = Counter(x for x, _ in pairs)
+    second_marginal = Counter(y for _, y in pairs)
+    expected = sum(first_marginal[d] * second_marginal[d] for d in DECISIONS) / (n * n)
+    kappa = None if expected == 1 else (observed - expected) / (1 - expected)
+    return Agreement(n, observed, kappa, dict(Counter(pairs)))
