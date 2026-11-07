@@ -39,7 +39,8 @@ jobs:
           uv run --no-dev parlance eval \
             --set tests/fixtures/smoke.jsonl \
             --modes "$MODES" \
-            --glossary-csv data/glossary.csv
+            --glossary-csv data/glossary.csv \
+            --memory-file data/translation_memory.csv
       - name: Publish summary
         if: always()
         run: cat runs/*/summary.md >> "$GITHUB_STEP_SUMMARY" || true

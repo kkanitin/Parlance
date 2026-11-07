@@ -1,5 +1,7 @@
 """Pipeline stages as small pure functions (each unit-testable on its own)."""
 
+from collections.abc import Sequence
+
 from parlance.glossary.matcher import GlossaryMatcher
 from parlance.models import GlossaryTerm, LangPair, Segment, TranslationMemoryMatch
 from parlance.profiles import LanguageProfile
@@ -44,11 +46,13 @@ def retrieve_memory(
     pair: LangPair,
     domain: str,
     limit: int,
+    *,
+    exclude: Sequence[str] = (),
 ) -> list[TranslationMemoryMatch]:
     """Best translation-memory matches across all segments, deduplicated."""
     best: dict[str, TranslationMemoryMatch] = {}
     for seg in segments:
-        for match in repository.search(pair, domain, seg.text, limit):
+        for match in repository.search(pair, domain, seg.text, limit, exclude=exclude):
             current = best.get(match.source_text)
             if current is None or match.score > current.score:
                 best[match.source_text] = match

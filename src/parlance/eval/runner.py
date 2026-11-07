@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from parlance.eval.dataset import EvalItem
 from parlance.models import GlossaryTerm, Mode, TermReport, TranslationRequest, TranslationResult
@@ -11,6 +11,11 @@ from parlance.pipeline.term_checker import check_terms
 from parlance.profiles import get_profile
 
 Translate = Callable[[TranslationRequest], TranslationResult]
+
+LEAKAGE_RULE = (
+    "Translation memory entries whose normalized source text occurs in the item's source, "
+    "or whose normalized target text occurs in the item's reference, are never retrieved."
+)
 
 
 class ItemResult(BaseModel):
@@ -26,6 +31,8 @@ class ItemResult(BaseModel):
     hypothesis: str | None
     expected_terms: TermReport  # scored against the labelled expected_terms
     result: TranslationResult | None
+    memory_matches: int = 0  # translation memory examples put in the prompt
+    memory_scores: list[float] = Field(default_factory=list)
     error: str | None = None
     comet: float | None = None
 
@@ -52,6 +59,7 @@ def run_eval(
                 register_id=item.register_id,
                 context_before=item.context_before or None,
                 mode=mode,
+                memory_exclude=[item.source, item.reference],  # see LEAKAGE_RULE
             )
             expected = [by_id[tid] for tid in item.expected_terms if tid in by_id]
             try:
@@ -76,6 +84,8 @@ def run_eval(
                 hypothesis=hypothesis,
                 expected_terms=report,
                 result=result,
+                memory_matches=len(result.memory) if result else 0,
+                memory_scores=[m.score for m in result.memory] if result else [],
                 error=error,
             )
             results.append(outcome)

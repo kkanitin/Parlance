@@ -5,6 +5,7 @@ English. Language-specific behaviour lives in `parlance.profiles`.
 """
 
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -67,6 +68,19 @@ class GlossaryHit(BaseModel):
     fuzzy_score: float = 100.0  # 100 = exact (normalized) match
 
 
+class TranslationMemoryEntry(BaseModel):
+    """One approved, one-directional segment translation stored in the memory."""
+
+    source_lang: str
+    target_lang: str
+    source_locale: str
+    target_locale: str
+    domain: str
+    source_text: str
+    target_text: str
+    origin: Literal["public", "synthetic"]
+
+
 class TranslationMemoryMatch(BaseModel):
     """A previously approved translation similar to the current segment."""
 
@@ -106,6 +120,10 @@ class TranslationRequest(BaseModel):
     register_id: str | None = Field(default=None, alias="register")  # target profile register
     context_before: str | None = None  # preceding document text, used in `full` mode
     mode: Mode = Mode.GLOSSARY
+    # Translation memory entries whose source text occurs in one of these texts, or
+    # whose target text does, are never retrieved. The eval harness passes the
+    # item's source and reference so a test segment cannot be its own example.
+    memory_exclude: list[str] = Field(default_factory=list)
 
 
 class Usage(BaseModel):
@@ -146,4 +164,5 @@ class TranslationResult(BaseModel):
     usage: Usage
     segments: int
     terms: TermReport
+    memory: list[TranslationMemoryMatch] = Field(default_factory=list)  # examples in the prompt
     warnings: list[str] = Field(default_factory=list)

@@ -1,7 +1,8 @@
 """Write eval outputs to ``runs/<timestamp>/``.
 
 - results.jsonl — one line per (item, mode), including the full pipeline result
-- summary.md    — mode x metric x language pair table
+- summary.md    — mode x metric x language pair table, plus each mode's difference
+  from `glossary` mode (what the extra context adds)
 - manifest.json — everything needed to reproduce or compare the run
 """
 
@@ -16,6 +17,8 @@ from pydantic import BaseModel
 
 from parlance.eval.metrics import chrf, forbidden_count, term_accuracy
 from parlance.eval.runner import ItemResult
+from parlance.models import Mode
+from parlance.pipeline.modes import FEATURES
 
 
 class SummaryRow(BaseModel):
@@ -28,6 +31,7 @@ class SummaryRow(BaseModel):
     chrf: float | None
     term_accuracy: float | None
     forbidden: int
+    memory_hit_rate: float | None  # share of items with >= 1 memory example; None if mode has no TM
     comet: float | None
     avg_latency_ms: float | None
     cost_usd: float | None
@@ -62,6 +66,9 @@ def summarize(results: list[ItemResult]) -> list[SummaryRow]:
                 else None,
                 term_accuracy=term_accuracy([r.expected_terms for r in ok]),
                 forbidden=forbidden_count([r.expected_terms for r in ok]),
+                memory_hit_rate=sum(r.memory_matches > 0 for r in ok) / len(ok)
+                if ok and FEATURES[Mode(mode)].memory
+                else None,
                 comet=statistics.fmean(comet_values) if comet_values else None,
                 avg_latency_ms=statistics.fmean(r.result.latency_ms for r in ok if r.result)
                 if ok
@@ -98,7 +105,7 @@ def render_summary(rows: list[SummaryRow], manifest: dict[str, Any]) -> str:
             "",
         ]
     show_comet = any(r.comet is not None for r in rows)
-    header = ["Pair", "Mode", "N", "chrF", "Term acc.", "Forbidden", "Errors"]
+    header = ["Pair", "Mode", "N", "chrF", "Term acc.", "TM hit rate", "Forbidden", "Errors"]
     header += ["COMET"] if show_comet else []
     header += ["Avg latency (ms)", "Cost (USD)"]
     lines += ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
@@ -109,6 +116,7 @@ def render_summary(rows: list[SummaryRow], manifest: dict[str, Any]) -> str:
             str(r.n),
             _fmt(r.chrf, "{:.1f}"),
             _fmt(r.term_accuracy, "{:.0%}"),
+            _fmt(r.memory_hit_rate, "{:.0%}"),
             str(r.forbidden),
             str(r.errors),
         ]
@@ -118,10 +126,55 @@ def render_summary(rows: list[SummaryRow], manifest: dict[str, Any]) -> str:
     lines += [
         "",
         "Term acc. = labelled expected terms rendered with the approved translation "
-        "(micro-average). Forbidden = outputs using a banned variant. "
+        "(micro-average). TM hit rate = items whose prompt had at least one translation "
+        "memory example. Forbidden = outputs using a banned variant. "
         "Quality columns exclude errored items.",
     ]
+    lines += _render_differences(rows, baseline=Mode.GLOSSARY.value)
+    memory = manifest.get("translation_memory")
+    if memory:
+        snapshot = memory["snapshot"]
+        lines += [
+            "",
+            f"Translation memory: {memory['source']}, {snapshot['rows']} rows, "
+            f"embedder `{snapshot['embedder'] or '–'}`, limit {memory['limit']}, "
+            f"min score {memory['min_score']}. Leakage guard: {memory['leakage_rule']}",
+        ]
     return "\n".join(lines) + "\n"
+
+
+def _delta(value: float | None, base: float | None, pattern: str) -> str:
+    if value is None or base is None or math.isnan(value) or math.isnan(base):
+        return "–"
+    return pattern.format(value - base)
+
+
+def _render_differences(rows: list[SummaryRow], baseline: str) -> list[str]:
+    """Per pair: each other LLM mode minus the baseline mode (chrF points, term acc. pp)."""
+    base = {r.pair: r for r in rows if r.mode == baseline}
+    others = [r for r in rows if r.mode != baseline and r.pair in base]
+    if not others:
+        return []
+    lines = [
+        "",
+        f"## Difference vs `{baseline}`",
+        "",
+        "| Pair | Mode | Δ chrF | Δ Term acc. (pp) | TM hit rate |",
+        "|---|---|---|---|---|",
+    ]
+    for r in others:
+        b = base[r.pair]
+        term = None if r.term_accuracy is None or b.term_accuracy is None else 100 * r.term_accuracy
+        term_base = None if b.term_accuracy is None else 100 * b.term_accuracy
+        cells = [
+            r.pair,
+            r.mode,
+            _delta(r.chrf, b.chrf, "{:+.1f}"),
+            _delta(term, term_base, "{:+.0f}"),
+            _fmt(r.memory_hit_rate, "{:.0%}"),
+        ]
+        lines.append("| " + " | ".join(cells) + " |")
+    return lines
 
 
 def write_run(

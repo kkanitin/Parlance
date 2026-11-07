@@ -16,20 +16,34 @@ from parlance.db import get_engine
 from parlance.eval.dataset import DatasetError, dataset_sha256, label_problems, load_dataset
 from parlance.eval.metrics import CometUnavailableError, comet_scores
 from parlance.eval.report import write_run
-from parlance.eval.runner import ItemResult, run_eval
+from parlance.eval.runner import LEAKAGE_RULE, ItemResult, run_eval
 from parlance.glossary.importer import GlossaryImportError, read_glossary_csv, reverse_terms
 from parlance.glossary.repository import PostgresGlossaryRepository
 from parlance.models import GlossaryTerm, LangPair, Mode, TranslationRequest
-from parlance.pipeline.factory import build_glossary, build_pipeline
+from parlance.pipeline.factory import build_glossary, build_memory, build_pipeline, memory_source
+from parlance.pipeline.modes import FEATURES
 from parlance.pipeline.runner import ModelCallError, PipelineConfigError, TranslationPipeline
 from parlance.profiles import get_profile
 from parlance.sources.base import Source
 from parlance.sources.document import DocumentSource
+from parlance.translation_memory.embedder import EmbedderUnavailableError, build_embedder
+from parlance.translation_memory.importer import (
+    TranslationMemoryImportError,
+    read_memory_file,
+    reverse_entries,
+)
+from parlance.translation_memory.repository import (
+    EmptyTranslationMemoryRepository,
+    PostgresTranslationMemoryRepository,
+    TranslationMemoryRepository,
+)
 from parlance.translators.google_translate import GoogleTranslateError
 
 app = typer.Typer(help="Context-aware translation for regulated industries.", no_args_is_help=True)
 glossary_app = typer.Typer(help="Manage glossaries.", no_args_is_help=True)
 app.add_typer(glossary_app, name="glossary")
+memory_app = typer.Typer(help="Manage the translation memory.", no_args_is_help=True)
+app.add_typer(memory_app, name="memory")
 
 GlossaryCsvOption = Annotated[
     Path | None,
@@ -38,6 +52,16 @@ GlossaryCsvOption = Annotated[
         exists=True,
         dir_okay=False,
         help="Read the glossary from this CSV (both directions) instead of Postgres.",
+    ),
+]
+MemoryFileOption = Annotated[
+    Path | None,
+    typer.Option(
+        "--memory-file",
+        exists=True,
+        dir_okay=False,
+        help="Read the translation memory from this .csv/.jsonl (both directions) "
+        "instead of Postgres. With --glossary-csv and no --memory-file, full mode has no memory.",
     ),
 ]
 
@@ -78,14 +102,74 @@ def glossary_import(
     typer.echo(f"Imported {written} glossary terms from {path}")
 
 
+@memory_app.command("import")
+def memory_import(
+    path: Annotated[
+        Path, typer.Argument(exists=True, dir_okay=False, help="Approved pairs (.csv or .jsonl).")
+    ],
+    bidirectional: Annotated[
+        bool,
+        typer.Option(
+            "--bidirectional/--one-way",
+            help="Also store each pair in the reverse direction (default).",
+        ),
+    ] = True,
+) -> None:
+    """Embed approved segment translations and store them in Postgres.
+
+    Rows are one-directional in the file; by default each is also stored
+    reversed. Re-importing the same file adds nothing.
+    """
+    try:
+        entries = read_memory_file(path)
+        embedder = build_embedder(get_settings().embedder)
+    except (TranslationMemoryImportError, EmbedderUnavailableError) as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(1) from exc
+    if bidirectional:
+        entries += reverse_entries(entries)
+    written = PostgresTranslationMemoryRepository(get_engine(), embedder).add(entries)
+    typer.echo(
+        f"Imported {written} new translation memory segments from {path} "
+        f"({len(entries) - written} already stored; embedder {embedder.name})"
+    )
+
+
 def _build_or_exit(
-    settings: Settings, glossary_csv: Path | None, *, with_google: bool
+    settings: Settings,
+    glossary_csv: Path | None,
+    *,
+    with_google: bool,
+    memory_file: Path | None = None,
+    memory: TranslationMemoryRepository | None = None,
 ) -> TranslationPipeline:
     try:
-        return build_pipeline(settings, glossary_csv=glossary_csv, with_google=with_google)
-    except GoogleTranslateError as exc:  # e.g. --mode google without an API key
+        return build_pipeline(
+            settings,
+            glossary_csv=glossary_csv,
+            with_google=with_google,
+            memory_file=memory_file,
+            memory=memory,
+        )
+    except (GoogleTranslateError, EmbedderUnavailableError) as exc:  # missing key or extra
         typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
         raise typer.Exit(2) from exc
+    except TranslationMemoryImportError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(1) from exc
+
+
+def _build_memory_or_exit(
+    settings: Settings, memory_file: Path | None, glossary_csv: Path | None
+) -> TranslationMemoryRepository:
+    try:
+        return build_memory(settings, memory_file, glossary_csv)
+    except EmbedderUnavailableError as exc:
+        typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(2) from exc
+    except TranslationMemoryImportError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(1) from exc
 
 
 @app.command()
@@ -105,6 +189,7 @@ def translate(
         Path | None, typer.Option(exists=True, dir_okay=False, help="PDF/DOCX instead of TEXT.")
     ] = None,
     glossary_csv: GlossaryCsvOption = None,
+    memory_file: MemoryFileOption = None,
     as_json: Annotated[bool, typer.Option("--json", help="Print the full result as JSON.")] = False,
     dry_run: Annotated[
         bool, typer.Option(help="Print the prompt and matched terms; do not call a model.")
@@ -126,13 +211,20 @@ def translate(
     )
     source: Source | None = DocumentSource(file) if file else None
     pipeline = _build_or_exit(
-        get_settings(), glossary_csv, with_google=mode is Mode.GOOGLE and not dry_run
+        get_settings(),
+        glossary_csv,
+        with_google=mode is Mode.GOOGLE and not dry_run,
+        memory_file=memory_file,
     )
 
     if dry_run:
         prepared = pipeline.prepare(request, source)
         typer.echo(f"# {prepared.pair} | {len(prepared.segments)} segments")
         typer.echo(f"# terms: {', '.join(t.term_id for t in prepared.terms) or '-'}")
+        scores = ", ".join(f"{m.score:.2f}" for m in prepared.memory)
+        typer.echo(
+            f"# memory: {len(prepared.memory)} examples" + (f" ({scores})" if scores else "")
+        )
         if prepared.prompt:
             typer.echo(f"# template: {prepared.prompt.template_id}\n")
             typer.echo(f"[system]\n{prepared.prompt.system}\n\n[user]\n{prepared.prompt.user}")
@@ -196,6 +288,7 @@ def evaluate(
     ],
     modes: Annotated[str, typer.Option(help="Comma-separated modes.")] = "plain,glossary",
     glossary_csv: GlossaryCsvOption = None,
+    memory_file: MemoryFileOption = None,
     out_dir: Annotated[Path | None, typer.Option("--out", help="Runs directory.")] = None,
     limit: Annotated[int | None, typer.Option(help="Only the first N items.")] = None,
     comet: Annotated[bool, typer.Option(help="Also score COMET (needs --extra comet).")] = False,
@@ -223,7 +316,17 @@ def evaluate(
     for problem in label_problems(items, list(glossary.values())):
         typer.secho(f"label warning: {problem}", fg=typer.colors.YELLOW, err=True)
 
-    pipeline = _build_or_exit(settings, glossary_csv, with_google=Mode.GOOGLE in mode_list)
+    uses_memory = any(FEATURES[m].memory for m in mode_list) and settings.memory_limit > 0
+    # Modes without the memory feature never touch Postgres or load an embedder.
+    memory: TranslationMemoryRepository = (
+        _build_memory_or_exit(settings, memory_file, glossary_csv)
+        if uses_memory
+        else EmptyTranslationMemoryRepository()
+    )
+    pipeline = _build_or_exit(
+        settings, glossary_csv, with_google=Mode.GOOGLE in mode_list, memory=memory
+    )
+    memory_snapshot = memory.snapshot()
 
     def progress(r: ItemResult) -> None:
         terms = r.expected_terms
@@ -260,6 +363,13 @@ def evaluate(
         if any(m is not Mode.GOOGLE for m in mode_list)
         else None,
         "glossary_source": glossary_csv.as_posix() if glossary_csv else "postgres",
+        "translation_memory": {
+            "source": memory_source(memory_file, glossary_csv) if uses_memory else "none",
+            "limit": settings.memory_limit,
+            "min_score": settings.memory_min_score,
+            "snapshot": memory_snapshot,
+            "leakage_rule": LEAKAGE_RULE,
+        },
         "git_sha": _git_sha(),
         "versions": {
             "parlance": __version__,

@@ -28,7 +28,7 @@ flowchart LR
 
     subgraph Pipeline
         SEG[Segment<br/>LanguageProfile] --> GL[Glossary lookup<br/>normalized match + rapidfuzz]
-        GL --> TM[Translation memory<br/>retrieval · stub]
+        GL --> TM[Translation memory<br/>pgvector + rapidfuzz]
         TM --> PB[Build prompt<br/>prompts/translate.v1.md]
         PB --> LLM[LLM call<br/>LiteLLM]
         GL -. google mode .-> GT[Google Translate v2]
@@ -56,6 +56,13 @@ flowchart LR
 - **Modes** turn context features on one at a time: `plain` → `glossary` → `full`,
   with `google` as an external baseline. Terms are checked in **every** mode,
   so the modes can be compared directly.
+- **Translation memory** (`full` mode) retrieves approved translations of
+  similar segments: pgvector cosine search finds candidates, then a rapidfuzz
+  ratio on profile-normalized text re-ranks them. Final score = 0.5 × cosine +
+  0.5 × fuzzy; matches below `PARLANCE_MEMORY_MIN_SCORE` (0.5) are dropped and
+  at most `PARLANCE_MEMORY_LIMIT` (3) go into the prompt. The embedder is
+  `PARLANCE_EMBEDDER`: `hashing` (default, torch-free character trigrams,
+  effectively a fuzzy matcher) or `bge-m3` (semantic, `--extra embed`).
 - **One prompt template** is shared by all LLM modes, so the only difference
   between two modes is the feature being tested ([ADR 0005](docs/adr/0005-one-prompt-template-for-all-modes.md)).
 
@@ -69,13 +76,14 @@ cp .env.example .env                     # add ANTHROPIC_API_KEY or another Lite
 
 docker compose up -d                     # Postgres 16 + pgvector; the migrate service applies Alembic
 uv run parlance glossary import data/glossary.csv   # both directions; --one-way to opt out
+uv run parlance memory import data/translation_memory.csv   # approved pairs; both directions
 
 # Translate (add --dry-run to see the prompt without calling a model)
 uv run parlance translate --mode glossary --from en --to th \
   "The insured must pay the premium before the grace period ends."
 
 # Compare modes on the smoke set → runs/<timestamp>/{results.jsonl,summary.md,manifest.json}
-uv run parlance eval --set tests/fixtures/smoke.jsonl --modes plain,glossary
+uv run parlance eval --set tests/fixtures/smoke.jsonl --modes plain,glossary,full
 
 # HTTP API (same pipeline as the CLI)
 uv run uvicorn parlance.api.app:app --reload
@@ -84,7 +92,24 @@ curl -X POST localhost:8000/translate -H 'content-type: application/json' \
        "mode": "full", "register": "polite_spoken_female"}'
 ```
 
-Without Postgres: pass `--glossary-csv data/glossary.csv` to `translate` or `eval`.
+Without Postgres: pass `--glossary-csv data/glossary.csv` to `translate` or
+`eval`, plus `--memory-file data/translation_memory.csv` for translation memory
+(with `--glossary-csv` alone, `full` mode runs without memory examples).
+`translate --dry-run` prints how many memory examples were retrieved, and the
+prompt shows them.
+
+### Measuring translation memory
+
+`uv run parlance eval --set … --modes glossary,full` reports, per pair and mode,
+the **TM hit rate** (items whose prompt had at least one memory example) next
+to chrF and terminology accuracy, plus a **Difference vs `glossary`** table.
+`results.jsonl` records the examples, their count and scores per item. The
+manifest records the memory source, embedder, limit, minimum score, a snapshot
+(row count + sha256 of row content hashes) and the leakage rule.
+
+Leakage guard: a test item can never retrieve itself. Memory entries whose
+normalized source text occurs in the item's source, or whose normalized target
+text occurs in the item's reference, are skipped before the limit applies.
 
 Optional extras pull in torch: `uv sync --extra docs` (Docling),
 `--extra embed` (BGE-M3), `--extra comet` (COMET metric).
@@ -103,14 +128,24 @@ uv run pre-commit install
 - No client or confidential data, ever. Only public bilingual documents or
   synthetic text.
 - `data/raw/` and `runs/` are git-ignored.
-- `data/glossary.csv` (15 terms) and `tests/fixtures/smoke.jsonl` (10 segments)
-  are **synthetic smoke-test fixtures**, marked as such.
+- `data/glossary.csv` (15 terms), `data/translation_memory.csv` (12 segment
+  pairs) and `tests/fixtures/smoke.jsonl` (10 segments) are **synthetic
+  smoke-test fixtures**, marked as such (`origin` = `synthetic`).
 
 Glossary CSV: `term_id, source_lang, target_lang, [source_locale, target_locale,]
 domain, source_term, target_term, forbidden_variants (pipe-separated), notes`.
 Empty locale means any locale. Each row is one direction; `glossary import`
 also stores the reverse by default (`--one-way` to disable). Forbidden
 variants are not reversed.
+
+Translation memory (`.csv` or `.jsonl`): `source_lang, target_lang,
+[source_locale, target_locale,] domain, source_text, target_text, origin
+("public" | "synthetic")`. Empty locale means the language profile's default
+locale (en-GB, th-TH); search matches locales exactly. Each row is one
+direction; `memory import` also stores the reverse by default (`--one-way` to
+disable), because an approved pair is a valid example both ways. Source texts
+are embedded with `PARLANCE_EMBEDDER` and the embedder name is stored with each
+vector. Re-importing the same rows adds nothing (unique content hash).
 
 Test set JSONL: `id, source_lang, target_lang, [source_locale, target_locale,]
 domain, doc_id, context_before, source, reference, register, expected_terms[]
@@ -131,8 +166,6 @@ summary says so.
 
 ## Known limitations (weekend 1)
 
-- Translation memory is a stub, so `full` currently adds only domain,
-  register and document context.
 - Some models accept only `temperature=1`. LiteLLM drops the unsupported
   parameter, so those runs are not deterministic. The requested temperature
   is recorded in each run manifest.
@@ -141,6 +174,9 @@ summary says so.
 - The Docling path is written but not yet exercised in tests (needs the
   `docs` extra). The PyMuPDF fallback has an offline unit test.
 - Langfuse tracing has only a hook (`Tracer` protocol, no-op by default).
+- Translation memory is not written back automatically after review; load
+  approved pairs with `parlance memory import`. Changing `PARLANCE_EMBEDDER`
+  needs a re-import (vectors are stored per embedder).
 
 ## Decisions
 

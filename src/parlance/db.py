@@ -59,7 +59,10 @@ translation_memory_segment = Table(
     Column("source_text", Text, nullable=False),
     Column("target_text", Text, nullable=False),
     Column("embedding", Vector(EMBEDDING_DIM)),
+    Column("embedder", String(64), nullable=False),  # Embedder.name that produced `embedding`
     Column("origin", String(32), nullable=False),  # public | synthetic
+    # sha256 of direction, domain, texts and embedder: makes re-imports idempotent
+    Column("content_hash", String(64)),
     Column("created_at", DateTime(timezone=True), server_default=func.now()),
     Index(
         "ix_translation_memory_segment_pair_domain",
@@ -67,6 +70,7 @@ translation_memory_segment = Table(
         "target_locale",
         "domain",
     ),
+    Index("ux_translation_memory_segment_content_hash", "content_hash", unique=True),
 )
 
 
