@@ -246,16 +246,60 @@ with a status.
 
 ## Results
 
-_Placeholder._ Numbers go here once the public test set
-(`data/public/v0.1`) has been natively reviewed and run. The synthetic smoke
-set only shows that the pipeline runs end to end, and its summary says so.
+Baseline on the public test set `oic-insurance-acts@0.1` (640 items, 320 per
+direction), run on 2026-11-07. The run's manifest, summary and comparisons
+are in [`docs/results/2026-11-07-baseline-oic-v0.1/`](docs/results/2026-11-07-baseline-oic-v0.1/).
 
-| Pair | Mode | chrF | Term acc. | Forbidden | Cost / 1k segments |
+| Run setting | Value |
+|---|---|
+| Dataset | `oic-insurance-acts@0.1`, sha256 `667fe01e6be6…` |
+| Model | `anthropic/claude-sonnet-5-5`, requested temperature 0 |
+| Prompt template | `translate.v1@8efe4b52` |
+| Code | git `5bd13e4` |
+| Translation memory | `data/public/v0.1/translation_memory.csv` (118 rows), hashing embedder, limit 3, min score 0.5, leakage guard on |
+| Significance | paired bootstrap (1,000 resamples) and approximate randomization (10,000 trials), Holm-corrected, seed 20261107 |
+
+> **Preliminary: native review is pending for all 640 items** (references
+> and expected terms are not yet confirmed by a native speaker). Statute
+> text only; see the [dataset card](data/public/v0.1/README.md) for limits.
+
+| Pair | Mode | chrF | Term acc. | Forbidden | Cost / 1k segments (USD) |
 |---|---|---|---|---|---|
-| en→th | google | – | – | – | – |
-| en→th | plain | – | – | – | – |
-| en→th | glossary | – | – | – | – |
-| en→th | full | – | – | – | – |
+| en→th | google | 62.6 | 80% | 0 | 6.14 |
+| en→th | plain | 74.6 | 93% | 0 | 2.53 |
+| en→th | glossary | 73.8 | 100% | 0 | 2.72 |
+| en→th | full | **78.4** | 100% | 0 | 4.08 |
+| th→en | google | 61.7 | 87% | 0 | 4.63 |
+| th→en | plain | 66.7 | 82% | 0 | 1.68 |
+| th→en | glossary | 67.3 | 100% | 0 | 1.79 |
+| th→en | full | **67.6** | 100% | 0 | 2.54 |
+
+Difference from `glossary`, with 95% intervals (`*` = p < 0.05 after Holm
+correction):
+
+| Pair | Mode | Δ chrF | Δ Term acc. (pp) |
+|---|---|---|---|
+| en→th | full | +4.6 [+3.8, +5.5] * | +0 |
+| en→th | plain | +0.8 [+0.1, +1.5] * | −7 [−10, −5] * |
+| en→th | google | −11.2 [−12.3, −10.0] * | −20 [−24, −16] * |
+| th→en | full | +0.3 [−0.2, +0.8] | −0 [−1, +0] |
+| th→en | plain | −0.6 [−1.0, −0.2] * | −18 [−22, −14] * |
+| th→en | google | −5.6 [−6.3, −5.0] * | −13 [−16, −10] * |
+
+How to read it:
+
+- **The glossary fixes terminology, not overall chrF.** Without it the model
+  uses the approved term 93% (en→th) and 82% (th→en) of the time; with it,
+  100%. chrF barely moves, and in en→th it is slightly lower than `plain`.
+- **`full` gains +4.6 chrF in en→th and nothing measurable in th→en.** That
+  matches the translation memory hit rate (60% vs 25% of items), but this
+  run does not separate memory from context, register and domain; run
+  `--ablation` for that.
+- **Term accuracy is partly by construction.** Expected terms are labelled
+  only where the reference uses the glossary's target term, so modes that
+  are given the glossary are scored against the same glossary.
+- **Latency:** about 2.2 s (en→th) and 1.7 s (th→en) per item for the LLM
+  modes, 0.18 s for Google. The whole run cost about USD 8.36.
 
 ## Known limitations (weekend 1)
 

@@ -115,6 +115,12 @@ uv run parlance dataset review-agreement review_a.csv review_b.csv
 | Items reviewed | 0 of 640 |
 | Reviewer agreement (≥ 50-item overlap) | not yet measured |
 
+## Baseline
+
+The first baseline run on this version (google, plain, glossary, full; review
+still pending) is in the [main README](../../../README.md#results), with its
+manifest in `docs/results/2026-11-07-baseline-oic-v0.1/`.
+
 ## Versioning
 
 The directory name is the dataset version. Eval manifests record
