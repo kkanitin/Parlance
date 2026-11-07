@@ -24,6 +24,7 @@ SHEET_COLUMNS = (
     "id",
     "direction",
     "doc_id",
+    "context_before",  # e.g. the provision a list item belongs to; judge the item with it
     "source",
     "reference",
     "expected_terms",
@@ -97,6 +98,7 @@ def export_sheet(items: list[EvalItem], glossary: list[GlossaryTerm], path: Path
                     "id": item.id,
                     "direction": item.pair_label,
                     "doc_id": item.doc_id,
+                    "context_before": item.context_before,
                     "source": item.source,
                     "reference": item.reference,
                     "expected_terms": "|".join(item.expected_terms),

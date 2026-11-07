@@ -21,6 +21,7 @@ uv run parlance dataset review-import data/public/v0.2/test_set.jsonl review_<na
 | Column | Meaning |
 |---|---|
 | `id`, `direction`, `doc_id` | Item identity. `en->th` items have the official Thai text as reference; `th->en` items have OIC's English translation as reference. |
+| `context_before` | Text shown to the translator before the source, e.g. the provision a numbered list item belongs to. Not part of the item: don't judge its translation. |
 | `source`, `reference` | The text to translate and the human reference translation. |
 | `expected_terms`, `expected_terms_text` | Glossary terms the translation must use (`insured → ผู้เอาประกันภัย`). |
 | `decision` | **Fill in:** `accept`, `fix` or `reject`. Leave empty if you skip the row. |
@@ -43,7 +44,13 @@ source, and every listed term is used and required.
 - source and reference do not say the same thing (misaligned);
 - either side is truncated, garbled or mostly page furniture (headers, page
   numbers, signatures);
-- the text is not meaningful on its own (e.g. a bare list fragment).
+- the text is not meaningful even with its `context_before` (e.g. a list
+  fragment whose context is empty or belongs to a different provision).
+
+Judge numbered list items (`(1) a company;`) and introductory clauses
+(`Section 33 No company shall:`) together with `context_before`. The
+translator sees that context too, so an item that makes sense with it is
+**not** a fragment: accept or fix it like any other item.
 
 ## Acceptable variation (do not "fix")
 

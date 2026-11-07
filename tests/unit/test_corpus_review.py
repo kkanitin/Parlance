@@ -84,6 +84,20 @@ def test_review_export_import_round_trip(tmp_path: Path) -> None:
     assert imported.counts["unreviewed"] == len(result.items) - 4
 
 
+def test_review_export_shows_context_before(tmp_path: Path) -> None:
+    # List items are only meaningful with their governing provision; reviewers must see it.
+    item = _items({"doc-a": 1})[0].model_copy(
+        update={"context_before": "No person shall, except the following persons:"}
+    )
+    export_sheet([item], [], tmp_path / "export.csv")
+    with (tmp_path / "export.csv").open(encoding="utf-8-sig") as handle:
+        reader = csv.DictReader(handle)
+        row = next(reader)
+    assert reader.fieldnames is not None
+    assert reader.fieldnames.index("context_before") < reader.fieldnames.index("source")
+    assert row["context_before"] == "No person shall, except the following persons:"
+
+
 def test_review_sheet_rejects_bad_decisions(tmp_path: Path) -> None:
     _write_sheet(tmp_path / "bad.csv", [{"id": "x", "decision": "maybe"}])
     with pytest.raises(ReviewSheetError, match="decision must be one of"):
