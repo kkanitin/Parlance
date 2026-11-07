@@ -139,12 +139,18 @@ class TranslationRequest(BaseModel):
     memory_exclude: list[str] = Field(default_factory=list)
 
 
+# Where a cost comes from: the provider's price (LiteLLM's table, Google's list
+# price), rates configured for models without one, or nothing ("not priced").
+Pricing = Literal["provider", "configured", "not priced"]
+
+
 class Usage(BaseModel):
     """Token/cost accounting for one or more model calls."""
 
     input_tokens: int = 0
     output_tokens: int = 0
     cost_usd: float | None = None  # None when the provider price is unknown
+    pricing: Pricing | None = None  # None for results written before pricing was recorded
 
     def __add__(self, other: "Usage") -> "Usage":
         cost = (
@@ -156,6 +162,7 @@ class Usage(BaseModel):
             input_tokens=self.input_tokens + other.input_tokens,
             output_tokens=self.output_tokens + other.output_tokens,
             cost_usd=cost,
+            pricing=self.pricing if self.pricing == other.pricing else None,
         )
 
 

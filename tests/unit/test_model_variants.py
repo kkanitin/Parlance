@@ -330,3 +330,62 @@ def test_machine_translation_has_no_numbering_rate() -> None:
     )
     [row] = summarize([item])
     assert row.numbering_failures is None and row.numbering_failure_rate is None
+
+
+# --- cost for local models (PAR-35) ---------------------------------------------------
+
+
+class _PricedFake(FakeChatModel):
+    def __init__(self, cost: float | None, pricing: str) -> None:
+        super().__init__()
+        self._cost, self._pricing = cost, pricing
+
+    def complete(self, system: str, user: str) -> Any:
+        completion = super().complete(system, user)
+        completion.usage = Usage(
+            input_tokens=10, output_tokens=5, cost_usd=self._cost, pricing=self._pricing
+        )
+        return completion
+
+
+def test_summary_labels_unpriced_and_configured_costs(glossary_terms: list[GlossaryTerm]) -> None:
+    pipeline = TranslationPipeline(
+        glossary=InMemoryGlossaryRepository(glossary_terms),
+        memory=EmptyTranslationMemoryRepository(),
+        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        chat_model=_PricedFake(0.002, "provider"),
+        chat_models={
+            "local/unpriced": _PricedFake(None, "not priced"),
+            "local/rated": _PricedFake(0.0005, "configured"),
+        },
+    )
+    items = [i for i in load_dataset(SMOKE) if i.pair_label == "en->th"][:4]
+    variants = [mode_variant(Mode.PLAIN)]
+    variants += [with_model(mode_variant(Mode.PLAIN), m) for m in ("local/unpriced", "local/rated")]
+    rows = {r.mode: r for r in summarize(run_eval(items, variants, pipeline.translate, []))}
+
+    assert rows["plain"].pricing == "provider"
+    assert rows["plain"].cost_per_1k_items == pytest.approx(2.0)
+    assert rows["plain@local/unpriced"].pricing == "not priced"
+    assert rows["plain@local/unpriced"].cost_per_1k_items is None
+    assert rows["plain@local/rated"].pricing == "configured"
+    assert rows["plain@local/rated"].cost_per_1k_items == pytest.approx(0.5)
+
+    manifest = {
+        "started_at": "2026-11-07T00:00:00+00:00",
+        "dataset": "smoke.jsonl",
+        "dataset_sha256": "0" * 64,
+        "items": 4,
+        "origins": ["synthetic"],
+        "llm_model": "cloud/default",
+        "llm_temperature": 0.0,
+        "prompt_template": "translate.v1@x",
+        "git_sha": "abc",
+    }
+    summary = render_summary(list(rows.values()), manifest)
+    unpriced = next(line for line in summary.splitlines() if "plain@local/unpriced |" in line)
+    assert unpriced.endswith("| not priced | not priced |")
+    rated = next(line for line in summary.splitlines() if "plain@local/rated |" in line)
+    assert rated.endswith("| 0.0020 (configured) | 0.50 (configured) |")
+    cloud = next(line for line in summary.splitlines() if line.startswith("| en->th | plain |"))
+    assert cloud.endswith("| 0.0080 | 2.00 |")

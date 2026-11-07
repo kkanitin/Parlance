@@ -214,6 +214,23 @@ GPU is slower, and a retry repeats the whole generation, so set:
 | `PARLANCE_LLM_TIMEOUT_SECONDS` | 60 | 300 |
 | `PARLANCE_LLM_NUM_RETRIES` | 2 | 0 |
 
+**Cost.** LiteLLM has no price for a model on your own server (for some
+Ollama models it lists 0.0, which Parlance also treats as no price), so the
+summary shows **not priced** rather than a misleading 0. To compare cost with
+the cloud, set your own rates, for example the GPU's hourly cost divided by
+the tokens it produces per hour:
+
+```bash
+export PARLANCE_LLM_USD_PER_1K_INPUT_TOKENS=0.0002
+export PARLANCE_LLM_USD_PER_1K_OUTPUT_TOKENS=0.0008
+```
+
+They apply only to models without a LiteLLM price, never to cloud models. Such
+costs are marked **(configured)** in the summary, and the summary's
+**Cost / 1k items** column puts local and cloud on the same scale. The
+manifest records the rates under `pricing`, and each summary row records its
+`pricing` source (`provider`, `configured` or `not priced`).
+
 **What the run records.** An eval manifest records `llm_endpoint` as scheme,
 host and port only (no credentials or path; `null` for a cloud run that uses
 the provider's default). For Ollama models it also records

@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     # Endpoint per model, e.g. PARLANCE_LLM_API_BASES='{"hosted_vllm/Qwen/Qwen3-8B":
     # "http://localhost:8000/v1"}'. A model listed here may also be named by requests.
     llm_api_bases: dict[str, str] = Field(default_factory=dict)
+    # USD per 1,000 tokens for models LiteLLM has no price for (local servers), e.g.
+    # your GPU's hourly cost divided by its token throughput. Unset = "not priced".
+    llm_usd_per_1k_input_tokens: float | None = Field(default=None, ge=0.0)
+    llm_usd_per_1k_output_tokens: float | None = Field(default=None, ge=0.0)
 
     def api_base_for(self, model: str) -> str | None:
         """Endpoint for ``model``: its `llm_api_bases` entry, else `llm_api_base` when

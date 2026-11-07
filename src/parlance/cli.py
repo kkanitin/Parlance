@@ -287,7 +287,12 @@ def translate(
         return
     typer.echo(result.text)
     terms = result.terms
-    cost = "n/a" if result.usage.cost_usd is None else f"${result.usage.cost_usd:.5f}"
+    cost = (
+        (result.usage.pricing or "n/a")
+        if result.usage.cost_usd is None
+        else f"${result.usage.cost_usd:.5f}"
+        + (" configured" if result.usage.pricing == "configured" else "")
+    )
     typer.secho(
         f"\n[{result.mode} | {result.model} | {result.latency_ms} ms | "
         f"{result.usage.input_tokens}+{result.usage.output_tokens} tokens | {cost}]\n"
@@ -519,6 +524,14 @@ def evaluate(
                 "details": describe_local_model(model, settings.api_base_for(model)),
             }
             for model in dict.fromkeys(variant_models.values())
+        },
+        # Rates for models LiteLLM has no price for; each summary row's `pricing`
+        # says which source its costs came from (provider, configured, not priced).
+        "pricing": {
+            "usd_per_1k_input_tokens": settings.llm_usd_per_1k_input_tokens,
+            "usd_per_1k_output_tokens": settings.llm_usd_per_1k_output_tokens,
+            "applies_to": "models without a LiteLLM price (a 0.0 price for a local model "
+            "counts as none)",
         },
         "prompt_template": pipeline.prompt_template_id if uses_llm else None,
         "glossary_source": glossary_csv.as_posix() if glossary_csv else "postgres",

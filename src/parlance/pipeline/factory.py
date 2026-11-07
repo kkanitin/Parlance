@@ -71,6 +71,8 @@ def build_chat_model(settings: Settings, model: str) -> ChatModel:
         timeout_seconds=settings.llm_timeout_seconds,
         num_retries=settings.llm_num_retries,
         api_base=settings.api_base_for(model),
+        usd_per_1k_input_tokens=settings.llm_usd_per_1k_input_tokens,
+        usd_per_1k_output_tokens=settings.llm_usd_per_1k_output_tokens,
     )
 
 

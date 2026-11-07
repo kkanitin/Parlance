@@ -63,6 +63,11 @@ class SummaryRow(BaseModel):
     comet: float | None
     avg_latency_ms: float | None
     cost_usd: float | None
+    # Mean cost per successful item x 1,000, over the items that have a cost.
+    cost_per_1k_items: float | None = None
+    # Where the costs come from: "provider", "configured", "not priced" or a mix
+    # ("configured+provider"); None when nothing succeeded.
+    pricing: str | None = None
     # Successful LLM translations whose `[n]` numbering broke (output kept unaligned);
     # None when the mode makes no LLM call.
     numbering_failures: int | None = None
@@ -87,6 +92,7 @@ def summarize(results: list[ItemResult]) -> list[SummaryRow]:
         costs = [
             r.result.usage.cost_usd for r in ok if r.result and r.result.usage.cost_usd is not None
         ]
+        sources = sorted({r.result.usage.pricing or "unknown" for r in ok if r.result})
         llm = [r for r in ok if r.result and r.result.prompt_version is not None]
         numbering_failures = sum(
             NUMBERING_WARNING in r.result.warnings for r in llm if r.result is not None
@@ -110,6 +116,8 @@ def summarize(results: list[ItemResult]) -> list[SummaryRow]:
                 if ok
                 else None,
                 cost_usd=sum(costs) if costs else None,
+                cost_per_1k_items=1000 * sum(costs) / len(costs) if costs else None,
+                pricing="+".join(sources) if sources else None,
                 numbering_failures=numbering_failures if llm else None,
                 numbering_failure_rate=numbering_failures / len(llm) if llm else None,
             )
@@ -167,7 +175,7 @@ def render_summary(
     header = ["Pair", "Mode", "N", "chrF", "Term acc.", "TM hit rate", "Forbidden", "Errors"]
     header += ["Numbering failures"]
     header += ["COMET"] if show_comet else []
-    header += ["Avg latency (ms)", "Cost (USD)"]
+    header += ["Avg latency (ms)", "Cost (USD)", "Cost / 1k items (USD)"]
     lines += ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
     for r in rows:
         cells = [
@@ -182,7 +190,11 @@ def render_summary(
             _numbering_cell(r),
         ]
         cells += [_fmt(r.comet, "{:.3f}")] if show_comet else []
-        cells += [_fmt(r.avg_latency_ms, "{:.0f}"), _fmt(r.cost_usd, "{:.4f}")]
+        cells += [
+            _fmt(r.avg_latency_ms, "{:.0f}"),
+            _cost_cell(r, r.cost_usd, "{:.4f}"),
+            _cost_cell(r, r.cost_per_1k_items, "{:.2f}"),
+        ]
         lines.append("| " + " | ".join(cells) + " |")
     lines += [
         "",
@@ -190,7 +202,10 @@ def render_summary(
         "(micro-average). TM hit rate = items whose prompt had at least one translation "
         "memory example. Forbidden = outputs using a banned variant. Numbering failures = "
         "LLM outputs that lost the `[n]` segment numbering (the text is kept but not aligned "
-        "to segments; weak models do this more). "
+        "to segments; weak models do this more). Cost / 1k items = mean cost of a successful "
+        'item x 1,000; "not priced" = LiteLLM has no price for the model (usual for local '
+        'models; set PARLANCE_LLM_USD_PER_1K_INPUT_TOKENS/_OUTPUT_TOKENS), and "(configured)" '
+        "marks a cost from those rates. "
         "Quality columns exclude errored items.",
     ]
     lines += _render_differences(rows, Mode.GLOSSARY.value, comparisons)
@@ -208,6 +223,13 @@ def render_summary(
             f"min score {memory['min_score']}. Leakage guard: {memory['leakage_rule']}",
         ]
     return "\n".join(lines) + "\n"
+
+
+def _cost_cell(row: SummaryRow, value: float | None, pattern: str) -> str:
+    if value is None and row.pricing == "not priced":
+        return "not priced"
+    cell = _fmt(value, pattern)
+    return f"{cell} (configured)" if value is not None and row.pricing == "configured" else cell
 
 
 def _numbering_cell(row: SummaryRow) -> str:

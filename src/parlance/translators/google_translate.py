@@ -56,5 +56,5 @@ class GoogleTranslator:
         return SegmentTranslation(
             texts=texts,
             model=self.name,
-            usage=Usage(cost_usd=characters * USD_PER_CHARACTER),
+            usage=Usage(cost_usd=characters * USD_PER_CHARACTER, pricing="provider"),
         )
