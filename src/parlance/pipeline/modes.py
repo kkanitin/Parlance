@@ -83,9 +83,14 @@ class Variant:
 def parse_features(names: Iterable[str]) -> ModeFeatures:
     """An LLM feature set from names such as ``["glossary", "memory"]``.
 
-    Raises ValueError naming any unknown feature.
+    Raises ValueError naming any unknown feature, or when no feature is given (an
+    empty set would silently mean `plain`; ask for that mode by name instead).
     """
     wanted = {name.strip() for name in names if name.strip()}
+    if not wanted:
+        raise ValueError(
+            f"no features given; choose from {list(FEATURE_NAMES)} (or use mode `plain`)"
+        )
     unknown = sorted(wanted - set(FEATURE_NAMES))
     if unknown:
         raise ValueError(f"unknown feature(s) {unknown}; choose from {list(FEATURE_NAMES)}")

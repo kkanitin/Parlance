@@ -16,6 +16,7 @@ def _dry_run(*extra: str) -> str:
 
 def test_dry_run_with_custom_features_shows_only_their_sections() -> None:
     output = _dry_run("--features", "domain,register", "--mode", "full")
+    assert "warning: --features overrides --mode full; running llm[domain+register]" in output
     assert "Domain: insurance" in output
     assert "Register:" in output
     assert "Required terminology" not in output
@@ -33,3 +34,10 @@ def test_unknown_feature_is_a_clean_cli_error() -> None:
     assert result.exit_code == 2
     assert "magic" in result.output
     assert "Traceback" not in result.output
+
+
+def test_empty_feature_set_is_a_clean_cli_error() -> None:
+    args = ["translate", "--dry-run", "--glossary-csv", str(GLOSSARY_CSV)]
+    result = CliRunner().invoke(cli.app, [*args, "--features", ",", "Hi."])
+    assert result.exit_code == 2
+    assert "no features given" in result.output

@@ -95,13 +95,16 @@ def test_translate_accepts_custom_feature_set(client: TestClient) -> None:
     assert body["terms"]["hit"] == ["ins-001"]
 
 
-def test_unknown_feature_is_422(client: TestClient) -> None:
+@pytest.mark.parametrize(
+    ("features", "message"), [(["magic"], "unknown feature"), ([], "no features given")]
+)
+def test_invalid_feature_set_is_422(client: TestClient, features: list[str], message: str) -> None:
     response = client.post(
         "/translate",
-        json={"text": "x", "source_lang": "en", "target_lang": "th", "features": ["magic"]},
+        json={"text": "x", "source_lang": "en", "target_lang": "th", "features": features},
     )
     assert response.status_code == 422
-    assert "unknown feature" in response.json()["detail"]
+    assert message in response.json()["detail"]
 
 
 class _FailingChat:

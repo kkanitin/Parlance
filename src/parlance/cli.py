@@ -213,6 +213,12 @@ def translate(
     if (text is None) == (file is None):
         raise typer.BadParameter("Give either TEXT or --file, not both")
     variant = mode_variant(mode) if features is None else _parse_feature_set(features)
+    if features is not None and mode is not Mode.GLOSSARY:
+        typer.secho(
+            f"warning: --features overrides --mode {mode.value}; running {variant.label}",
+            fg=typer.colors.YELLOW,
+            err=True,
+        )
     request = TranslationRequest(
         text=text or "",
         source_lang=source_lang,
@@ -384,7 +390,7 @@ def evaluate(
         terms = r.expected_terms
         expected = len(terms.hit) + len(terms.missed)
         status = "ERR" if r.error else f"{len(terms.hit)}/{expected} terms"
-        typer.echo(f"  {r.mode:<9} {r.item_id:<10} {status}", err=True)
+        typer.echo(f"  {r.mode:<21} {r.item_id:<10} {status}", err=True)
 
     labels = ", ".join(v.label for v in variants)
     typer.echo(

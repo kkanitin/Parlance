@@ -92,7 +92,8 @@ def test_custom_label_is_stable_and_in_field_order() -> None:
     assert variant.label == "llm[glossary+memory]"
     assert variant.mode is None
     assert variant.feature_names == ["glossary", "memory"]
-    assert feature_variant([]).label == "llm[]"
+    with pytest.raises(ValueError, match="no features given"):
+        feature_variant([" ", ""])
 
 
 def test_unknown_feature_names_are_rejected() -> None:
