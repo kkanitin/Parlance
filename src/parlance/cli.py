@@ -18,6 +18,7 @@ from parlance.eval.dataset import DatasetError, dataset_sha256, label_problems, 
 from parlance.eval.metrics import CometUnavailableError, comet_scores
 from parlance.eval.report import write_run
 from parlance.eval.runner import LEAKAGE_RULE, ItemResult, run_eval
+from parlance.eval.significance import DEFAULT_SEED, SignificanceConfig
 from parlance.glossary.importer import GlossaryImportError, read_glossary_csv, reverse_terms
 from parlance.glossary.repository import PostgresGlossaryRepository
 from parlance.models import GlossaryTerm, LangPair, Mode, TranslationRequest
@@ -347,9 +348,26 @@ def evaluate(
     out_dir: Annotated[Path | None, typer.Option("--out", help="Runs directory.")] = None,
     limit: Annotated[int | None, typer.Option(help="Only the first N items.")] = None,
     comet: Annotated[bool, typer.Option(help="Also score COMET (needs --extra comet).")] = False,
+    bootstrap_resamples: Annotated[
+        int, typer.Option(help="Paired bootstrap resamples for confidence intervals.")
+    ] = 1000,
+    permutation_trials: Annotated[
+        int, typer.Option(help="Approximate randomization trials for p-values.")
+    ] = 10000,
+    seed: Annotated[
+        int, typer.Option(help="Seed for resampling; recorded in the manifest.")
+    ] = DEFAULT_SEED,
 ) -> None:
     """Translate a test set in each mode; write results, summary table and manifest."""
     variants = _variants(modes, feature_sets or [], ablation)
+    try:
+        significance = SignificanceConfig(
+            bootstrap_resamples=bootstrap_resamples,
+            permutation_trials=permutation_trials,
+            seed=seed,
+        )
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
     try:
         items = load_dataset(test_set)[:limit]
     except DatasetError as exc:
@@ -442,11 +460,12 @@ def evaluate(
             "python": platform.python_version(),
             "litellm": package_version("litellm"),
             "sacrebleu": package_version("sacrebleu"),
+            "numpy": package_version("numpy"),
             "pythainlp": package_version("pythainlp"),
         },
     }
     run_dir = (out_dir or settings.runs_dir) / started.strftime("%Y%m%dT%H%M%SZ")
-    write_run(run_dir, results, manifest)
+    write_run(run_dir, results, manifest, significance)
     typer.echo((run_dir / "summary.md").read_text(encoding="utf-8"))
     typer.echo(f"Wrote {run_dir}")
     if all(r.error for r in results):

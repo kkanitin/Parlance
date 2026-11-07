@@ -92,7 +92,12 @@ Source → segment → glossary lookup → translation memory → build prompt �
 - `sources/` — adapters that turn input (plain text, PDF/DOCX via Docling or
   PyMuPDF fallback) into `Document` blocks.
 - `eval/` — dataset loading, metrics (chrF, terminology accuracy, optional
-  COMET), runner and report writing to `runs/<timestamp>/`.
+  COMET), runner and report writing to `runs/<timestamp>/`. `significance.py`
+  pairs items both modes translated and computes bootstrap intervals and
+  approximate-randomization p-values (Holm-corrected) from per-item
+  sufficient statistics, so corpus chrF is recomputed per resample (ADR 0006).
+  `report.py` renders them and writes `comparisons.json`. Resampling is
+  seeded, so keep any new randomness on the configured seed.
 - `config.py` — `Settings` from env/`.env`, prefix `PARLANCE_` (see
   `.env.example`). Default model is a LiteLLM model string.
 - `tracing.py` — `Tracer` protocol, no-op by default.

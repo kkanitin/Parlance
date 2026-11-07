@@ -21,6 +21,7 @@ dependencies = [
     "python-crfsuite>=0.9",  # required by PyThaiNLP's crfcut sentence splitter
     "rapidfuzz>=3.9",
     "sacrebleu>=2.4",
+    "numpy>=1.26",           # resampling for eval significance; already a sacrebleu dependency
     "pymupdf>=1.24",         # light PDF fallback; Docling lives in the `docs` extra
     "tenacity>=8.5",
 ]
