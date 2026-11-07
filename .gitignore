@@ -27,3 +27,6 @@ runs/*
 .idea/
 .run/
 .vscode/
+
+# Local scratch (e.g. HTTP Client request files)
+temp/

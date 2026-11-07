@@ -17,6 +17,13 @@ class Mode(StrEnum):
     GLOSSARY = "glossary"  # + glossary terms injected into the prompt
     FULL = "full"  # + register, document context, translation-memory examples
     GOOGLE = "google"  # Google Cloud Translation baseline (no LLM)
+    # Leave-one-out ablations: `full` with exactly one feature switched off. Their
+    # feature sets are derived from `full` in `pipeline/modes.py`, never hand-copied.
+    FULL_MINUS_DOMAIN = "full-minus-domain"
+    FULL_MINUS_GLOSSARY = "full-minus-glossary"
+    FULL_MINUS_REGISTER = "full-minus-register"
+    FULL_MINUS_CONTEXT = "full-minus-context"
+    FULL_MINUS_MEMORY = "full-minus-memory"
 
 
 class LangPair(BaseModel, frozen=True):
@@ -120,6 +127,9 @@ class TranslationRequest(BaseModel):
     register_id: str | None = Field(default=None, alias="register")  # target profile register
     context_before: str | None = None  # preceding document text, used in `full` mode
     mode: Mode = Mode.GLOSSARY
+    # A custom LLM feature set, e.g. ["glossary", "memory"]; overrides `mode` when given.
+    # Names are validated by the pipeline (unknown names raise ValueError).
+    features: list[str] | None = None
     # Translation memory entries whose source text occurs in one of these texts, or
     # whose target text does, are never retrieved. The eval harness passes the
     # item's source and reference so a test segment cannot be its own example.
@@ -154,7 +164,8 @@ class TranslationResult(BaseModel):
     )
 
     text: str
-    mode: Mode
+    mode: str  # the mode name, or a custom feature set's label such as "llm[glossary+memory]"
+    features: list[str] = Field(default_factory=list)  # context features switched on
     lang_pair: str
     domain: str
     register_id: str | None = Field(alias="register")

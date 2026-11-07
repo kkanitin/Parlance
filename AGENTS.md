@@ -31,6 +31,7 @@ uv run parlance glossary import data/glossary.csv     # stores both directions; 
 uv run parlance memory import data/translation_memory.csv   # approved pairs, both directions, idempotent
 uv run parlance translate --mode glossary --from en --to th "..."   # --dry-run prints the prompt only
 uv run parlance eval --set tests/fixtures/smoke.jsonl --modes glossary,full   # → runs/<timestamp>/
+uv run parlance eval --set tests/fixtures/smoke.jsonl --ablation   # glossary, full, full-minus-*
 uv run uvicorn parlance.api.app:app --reload          # POST /translate
 ```
 
@@ -58,7 +59,11 @@ Source → segment → glossary lookup → translation memory → build prompt �
 - `pipeline/modes.py` — a mode is a set of feature flags (`plain` → `glossary`
   → `full`, plus `google` as an external MT baseline). The runner branches on
   features, never on mode names. Term **checking** runs in every mode so modes
-  stay comparable.
+  stay comparable. `full-minus-<feature>` modes are generated from `full`
+  (adding a flag to `full` needs a matching `Mode` member). A `Variant` is a
+  named mode or a custom `--features` set; its label (`llm[glossary+memory]`)
+  identifies it in results, summary and manifest, and `resolve()` is the only
+  way a request becomes features.
 - `prompts/translate.v1.md` — one template for all LLM modes; optional sections
   are rendered per feature flags (ADR 0005). Segments go in one call as
   `[n] text` lines and `parse_numbered_output` refuses to guess if numbering

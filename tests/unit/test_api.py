@@ -78,6 +78,35 @@ def test_invalid_mode_is_rejected_by_validation(client: TestClient) -> None:
     assert response.status_code == 422
 
 
+def test_translate_accepts_custom_feature_set(client: TestClient) -> None:
+    response = client.post(
+        "/translate",
+        json={
+            "text": "The insured must pay.",
+            "source_lang": "en",
+            "target_lang": "th",
+            "features": ["glossary", "domain"],
+        },
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["mode"] == "llm[domain+glossary]"
+    assert body["features"] == ["domain", "glossary"]
+    assert body["terms"]["hit"] == ["ins-001"]
+
+
+@pytest.mark.parametrize(
+    ("features", "message"), [(["magic"], "unknown feature"), ([], "no features given")]
+)
+def test_invalid_feature_set_is_422(client: TestClient, features: list[str], message: str) -> None:
+    response = client.post(
+        "/translate",
+        json={"text": "x", "source_lang": "en", "target_lang": "th", "features": features},
+    )
+    assert response.status_code == 422
+    assert message in response.json()["detail"]
+
+
 class _FailingChat:
     name = "broken"
 
