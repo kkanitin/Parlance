@@ -1,4 +1,4 @@
-"""Paired bootstrap confidence intervals for mode-vs-baseline differences."""
+"""Paired bootstrap intervals, randomization p-values and Holm correction."""
 
 import json
 import re
@@ -12,10 +12,13 @@ from parlance import cli
 from parlance.eval.metrics import chrf
 from parlance.eval.runner import ItemResult
 from parlance.eval.significance import (
+    ComparisonRequest,
     SignificanceConfig,
     chrf_from_statistics,
     chrf_statistics,
     compare,
+    compare_all,
+    holm,
     paired_results,
 )
 from parlance.models import TermReport, TranslationResult, Usage
@@ -24,6 +27,7 @@ from tests.fakes import FakeChatModel
 ROOT = Path(__file__).resolve().parents[2]
 SMOKE = ROOT / "tests" / "fixtures" / "smoke.jsonl"
 GLOSSARY_CSV = ROOT / "data" / "glossary.csv"
+FULL_VS_GLOSSARY = ComparisonRequest("difference", "th->en", "full", "glossary")
 
 REFERENCES = [
     "The insured must pay the premium within thirty days.",
@@ -98,7 +102,7 @@ def test_summed_statistics_equal_corpus_chrf() -> None:
 
 
 def test_delta_and_interval_for_a_clear_improvement() -> None:
-    comparisons = compare(two_modes(), "th->en", "full", "glossary", SignificanceConfig())
+    comparisons = compare(two_modes(), FULL_VS_GLOSSARY, SignificanceConfig())
     by_metric = {c.metric: c for c in comparisons}
     chrf_delta = by_metric["chrf"]
     assert chrf_delta.n_paired == len(REFERENCES)
@@ -108,14 +112,60 @@ def test_delta_and_interval_for_a_clear_improvement() -> None:
     assert terms.delta == pytest.approx(50.0)  # 100% vs 50%, in percentage points
     assert terms.ci_low == pytest.approx(50.0)
     assert terms.ci_high == pytest.approx(50.0)
+    # Six items all favouring `full`: only the all-or-nothing swaps (2 of 64) tie.
+    for c in comparisons:
+        assert c.p_value < 0.05
+        assert c.significant
 
 
-def test_identical_outputs_give_zero_interval() -> None:
-    comparisons = compare(
-        two_modes(degrade=False), "th->en", "full", "glossary", SignificanceConfig()
-    )
+def test_identical_outputs_give_zero_interval_and_p_one() -> None:
+    comparisons = compare(two_modes(degrade=False), FULL_VS_GLOSSARY, SignificanceConfig())
     chrf_delta = next(c for c in comparisons if c.metric == "chrf")
     assert (chrf_delta.delta, chrf_delta.ci_low, chrf_delta.ci_high) == (0.0, 0.0, 0.0)
+    assert chrf_delta.p_value == 1.0
+    assert not chrf_delta.significant
+
+
+def test_mixed_results_are_not_significant() -> None:
+    results = two_modes()
+    # `full` is worse on three items, so the gain is not consistent across items.
+    for n in range(3):
+        results[n] = item(f"i{n}", "full", "unrelated text", REFERENCES[n], hit=0, missed=2)
+    terms = next(
+        c
+        for c in compare(results, FULL_VS_GLOSSARY, SignificanceConfig())
+        if c.metric == "term_accuracy"
+    )
+    assert terms.delta == pytest.approx(0.0)
+    assert terms.p_value == 1.0
+
+
+def test_holm_adjustment_by_hand() -> None:
+    assert holm([0.01, 0.04, 0.03]) == pytest.approx([0.03, 0.06, 0.06])
+    assert holm([0.5, 0.9]) == pytest.approx([1.0, 1.0])
+    assert holm([]) == []
+
+
+def test_compare_all_corrects_within_a_table_only() -> None:
+    results = two_modes()
+    results += [
+        item(r.item_id, "plain", r.hypothesis, r.reference, hit=1, missed=1) for r in results[6:]
+    ]
+    config = SignificanceConfig()
+    requests = [
+        FULL_VS_GLOSSARY,
+        FULL_VS_GLOSSARY._replace(mode="plain"),
+        ComparisonRequest("contribution", "th->en", "full", "glossary"),
+    ]
+    comparisons = compare_all(results, requests, config)
+    chrf_rows = [c for c in comparisons if c.metric == "chrf"]
+    difference_full, difference_plain, contribution = chrf_rows
+    raw = compare(results, FULL_VS_GLOSSARY, config)[0].p_value
+    assert difference_full.p_value == raw
+    assert difference_full.p_adjusted == pytest.approx(min(1.0, 2 * raw))  # two in the family
+    assert difference_plain.p_adjusted == 1.0
+    assert contribution.p_adjusted == raw  # alone in its table
+    assert all(c.significant == (c.p_adjusted < config.alpha) for c in comparisons)
 
 
 def test_only_items_both_modes_translated_are_paired() -> None:
@@ -125,20 +175,18 @@ def test_only_items_both_modes_translated_are_paired() -> None:
     results.append(item("i9", "full", "extra", "extra"))  # no glossary counterpart
     pairs = paired_results(results, "th->en", "full", "glossary")
     assert [m.item_id for m, _ in pairs] == ["i1", "i2", "i3", "i4"]
-    assert {
-        c.n_paired for c in compare(results, "th->en", "full", "glossary", SignificanceConfig())
-    } == {4}
+    assert {c.n_paired for c in compare(results, FULL_VS_GLOSSARY, SignificanceConfig())} == {4}
 
 
 def test_term_accuracy_skipped_without_labelled_terms() -> None:
     results = [item("i0", "full", "a", "a"), item("i0", "glossary", "b", "a")]
-    assert [
-        c.metric for c in compare(results, "th->en", "full", "glossary", SignificanceConfig())
-    ] == ["chrf"]
+    assert [c.metric for c in compare(results, FULL_VS_GLOSSARY, SignificanceConfig())] == ["chrf"]
 
 
 def test_nothing_to_pair_gives_no_comparisons() -> None:
-    assert compare(two_modes(), "en->th", "full", "glossary", SignificanceConfig()) == []
+    assert (
+        compare(two_modes(), FULL_VS_GLOSSARY._replace(pair="en->th"), SignificanceConfig()) == []
+    )
 
 
 def test_same_seed_is_reproducible_and_seed_matters() -> None:
@@ -148,7 +196,7 @@ def test_same_seed_is_reproducible_and_seed_matters() -> None:
     def run(seed: int) -> list[object]:
         return [
             c.model_dump()
-            for c in compare(results, "th->en", "full", "glossary", SignificanceConfig(seed=seed))
+            for c in compare(results, FULL_VS_GLOSSARY, SignificanceConfig(seed=seed))
         ]
 
     assert run(7) == run(7)
@@ -158,9 +206,12 @@ def test_same_seed_is_reproducible_and_seed_matters() -> None:
 def test_resample_count_is_validated() -> None:
     with pytest.raises(ValueError, match="bootstrap_resamples"):
         SignificanceConfig(bootstrap_resamples=0)
+    with pytest.raises(ValueError, match="permutation_trials"):
+        SignificanceConfig(permutation_trials=0)
     manifest = SignificanceConfig(bootstrap_resamples=200, seed=3).to_manifest()
     assert manifest["bootstrap_resamples"] == 200
     assert manifest["seed"] == 3
+    assert manifest["correction"].startswith("Holm")
 
 
 def test_eval_cli_records_significance_settings(
@@ -168,12 +219,14 @@ def test_eval_cli_records_significance_settings(
 ) -> None:
     monkeypatch.setattr("parlance.pipeline.factory.LiteLLMChatModel", lambda **_: FakeChatModel())
     args = ["eval", "--set", str(SMOKE), "--modes", "plain", "--glossary-csv", str(GLOSSARY_CSV)]
-    args += ["--limit", "1", "--bootstrap-resamples", "250", "--seed", "42", "--out", str(tmp_path)]
+    args += ["--limit", "1", "--bootstrap-resamples", "250", "--permutation-trials", "300"]
+    args += ["--seed", "42", "--out", str(tmp_path)]
     result = CliRunner().invoke(cli.app, args)
     assert result.exit_code == 0, result.output
     [run_dir] = tmp_path.iterdir()
     manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["significance"]["bootstrap_resamples"] == 250
+    assert manifest["significance"]["permutation_trials"] == 300
     assert manifest["significance"]["seed"] == 42
     assert manifest["significance"]["confidence"] == 0.95
 

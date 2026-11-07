@@ -351,6 +351,9 @@ def evaluate(
     bootstrap_resamples: Annotated[
         int, typer.Option(help="Paired bootstrap resamples for confidence intervals.")
     ] = 1000,
+    permutation_trials: Annotated[
+        int, typer.Option(help="Approximate randomization trials for p-values.")
+    ] = 10000,
     seed: Annotated[
         int, typer.Option(help="Seed for resampling; recorded in the manifest.")
     ] = DEFAULT_SEED,
@@ -358,7 +361,11 @@ def evaluate(
     """Translate a test set in each mode; write results, summary table and manifest."""
     variants = _variants(modes, feature_sets or [], ablation)
     try:
-        significance = SignificanceConfig(bootstrap_resamples=bootstrap_resamples, seed=seed)
+        significance = SignificanceConfig(
+            bootstrap_resamples=bootstrap_resamples,
+            permutation_trials=permutation_trials,
+            seed=seed,
+        )
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
     try:

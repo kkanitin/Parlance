@@ -11,13 +11,20 @@ of averaging sentence scores:
   with at least one labelled term take part, since the others carry no signal.
 
 Paired bootstrap resampling over items gives the confidence interval of the
-difference. Every comparison starts a fresh RNG from the configured seed, so a
-result never depends on which other modes are in the run.
+difference; a paired approximate randomization test (as in sacrebleu's
+``--paired-ar``) gives its two-sided p-value. Every comparison starts a fresh
+RNG from the configured seed, so a result never depends on which other modes
+are in the run.
+
+Several comparisons in one table (for example an ablation run) are corrected
+with Holm's method within each family: the same table, language pair and
+metric. ``significant`` uses the adjusted p-value (ADR 0006).
 """
 
+from collections import defaultdict
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
-from typing import Any, Literal
+from typing import Any, Literal, NamedTuple
 
 import numpy as np
 import numpy.typing as npt
@@ -31,6 +38,9 @@ Stats = npt.NDArray[np.int64]
 Score = Callable[[Stats], float]
 
 DEFAULT_SEED = 20261107
+# Differences smaller than this count as ties in the randomization test, so two
+# identical systems get p = 1 despite floating-point noise.
+_TIE_TOLERANCE = 1e-9
 
 
 @dataclass(frozen=True)
@@ -38,22 +48,47 @@ class SignificanceConfig:
     """Resampling settings; recorded in the run manifest."""
 
     bootstrap_resamples: int = 1000
+    permutation_trials: int = 10000
     seed: int = DEFAULT_SEED
     confidence: float = 0.95
+    alpha: float = 0.05
 
     def __post_init__(self) -> None:
         if self.bootstrap_resamples < 1:
             raise ValueError("bootstrap_resamples must be at least 1")
+        if self.permutation_trials < 1:
+            raise ValueError("permutation_trials must be at least 1")
         if not 0 < self.confidence < 1:
             raise ValueError("confidence must be between 0 and 1")
+        if not 0 < self.alpha < 1:
+            raise ValueError("alpha must be between 0 and 1")
 
     def to_manifest(self) -> dict[str, Any]:
-        return {"method": "paired bootstrap over items (percentile interval)", **asdict(self)}
+        return {
+            "interval": "paired bootstrap over items, percentile interval",
+            "test": "paired approximate randomization, two-sided",
+            "correction": "Holm, within each table, language pair and metric",
+            **asdict(self),
+        }
+
+
+class ComparisonRequest(NamedTuple):
+    """`mode` vs `baseline` for one pair; `table` groups comparisons for correction."""
+
+    table: str
+    pair: str
+    mode: str
+    baseline: str
 
 
 class Comparison(BaseModel):
-    """One metric difference: `mode` minus `baseline` on the items both translated."""
+    """One metric difference: `mode` minus `baseline` on the items both translated.
 
+    `p_adjusted` is Holm-corrected within (table, pair, metric); `significant`
+    is `p_adjusted < alpha`.
+    """
+
+    table: str
     pair: str
     mode: str
     baseline: str
@@ -62,6 +97,9 @@ class Comparison(BaseModel):
     delta: float
     ci_low: float
     ci_high: float
+    p_value: float
+    p_adjusted: float
+    significant: bool
 
 
 def paired_results(
@@ -101,6 +139,10 @@ def term_accuracy_from_statistics(summed: Stats) -> float:
     return 100 * float(summed[0]) / float(summed[1])
 
 
+def _difference(stats_mode: Stats, stats_base: Stats, score: Score) -> float:
+    return score(stats_mode.sum(axis=0)) - score(stats_base.sum(axis=0))
+
+
 def bootstrap_interval(
     stats_mode: Stats, stats_base: Stats, score: Score, config: SignificanceConfig
 ) -> tuple[float, float]:
@@ -117,6 +159,38 @@ def bootstrap_interval(
     tail = 100 * (1 - config.confidence) / 2
     low, high = np.percentile(deltas, [tail, 100 - tail])
     return float(low), float(high)
+
+
+def randomization_p_value(
+    stats_mode: Stats, stats_base: Stats, score: Score, config: SignificanceConfig
+) -> float:
+    """Two-sided paired approximate randomization test.
+
+    Each trial swaps the two systems' outputs on a random subset of the items;
+    p is the share of trials (with the +1 correction) whose absolute score
+    difference is at least the observed one. Ties count as extreme, so two
+    identical systems get p = 1.
+    """
+    observed = abs(_difference(stats_mode, stats_base, score))
+    rng = np.random.default_rng(config.seed)
+    swap = rng.integers(2, size=(config.permutation_trials, len(stats_mode))).astype(np.int64)
+    keep = 1 - swap
+    sums_a = keep @ stats_mode + swap @ stats_base
+    sums_b = swap @ stats_mode + keep @ stats_base
+    differences = np.array([abs(score(a) - score(b)) for a, b in zip(sums_a, sums_b, strict=True)])
+    extreme = int(np.sum(differences >= observed - _TIE_TOLERANCE))
+    return (extreme + 1) / (config.permutation_trials + 1)
+
+
+def holm(p_values: Sequence[float]) -> list[float]:
+    """Holm step-down adjusted p-values, in the input order."""
+    m = len(p_values)
+    adjusted = [0.0] * m
+    running = 0.0
+    for rank, i in enumerate(sorted(range(m), key=lambda i: p_values[i])):
+        running = max(running, min(1.0, (m - rank) * p_values[i]))
+        adjusted[i] = running
+    return adjusted
 
 
 def paired_statistics(
@@ -151,30 +225,50 @@ def paired_statistics(
 
 def compare(
     results: Sequence[ItemResult],
-    pair: str,
-    mode: str,
-    baseline: str,
+    request: ComparisonRequest,
     config: SignificanceConfig,
 ) -> list[Comparison]:
-    """chrF and term accuracy differences for one (pair, mode, baseline).
+    """chrF and term accuracy differences for one request, without correction.
 
     A metric is left out when there is nothing to pair (no shared successful
-    items, or no labelled terms on them).
+    items, or no labelled terms on them). Use `compare_all` for corrected
+    p-values.
     """
     comparisons = []
-    statistics = paired_statistics(paired_results(results, pair, mode, baseline))
-    for metric, (stats_mode, stats_base, score) in statistics.items():
+    pairs = paired_results(results, request.pair, request.mode, request.baseline)
+    for metric, (stats_mode, stats_base, score) in paired_statistics(pairs).items():
         low, high = bootstrap_interval(stats_mode, stats_base, score, config)
+        p_value = randomization_p_value(stats_mode, stats_base, score, config)
         comparisons.append(
             Comparison(
-                pair=pair,
-                mode=mode,
-                baseline=baseline,
+                **request._asdict(),
                 metric=metric,
                 n_paired=len(stats_mode),
-                delta=score(stats_mode.sum(axis=0)) - score(stats_base.sum(axis=0)),
+                delta=_difference(stats_mode, stats_base, score),
                 ci_low=low,
                 ci_high=high,
+                p_value=p_value,
+                p_adjusted=p_value,
+                significant=p_value < config.alpha,
             )
         )
+    return comparisons
+
+
+def compare_all(
+    results: Sequence[ItemResult],
+    requests: Sequence[ComparisonRequest],
+    config: SignificanceConfig,
+) -> list[Comparison]:
+    """Every request's comparisons, Holm-corrected within (table, pair, metric)."""
+    comparisons = [c for request in requests for c in compare(results, request, config)]
+    families: dict[tuple[str, str, str], list[int]] = defaultdict(list)
+    for index, c in enumerate(comparisons):
+        families[(c.table, c.pair, c.metric)].append(index)
+    for members in families.values():
+        adjusted = holm([comparisons[i].p_value for i in members])
+        for i, p_adjusted in zip(members, adjusted, strict=True):
+            comparisons[i] = comparisons[i].model_copy(
+                update={"p_adjusted": p_adjusted, "significant": p_adjusted < config.alpha}
+            )
     return comparisons
