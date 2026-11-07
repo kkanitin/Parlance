@@ -29,6 +29,9 @@ from parlance.tracing import NoopTracer, Tracer
 from parlance.translation_memory.repository import TranslationMemoryRepository
 from parlance.translators.base import ChatModel, SegmentTranslator
 
+# Warning on a result whose model broke the `[n]` numbering; the eval summary counts it.
+NUMBERING_WARNING = "segment numbering not preserved"
+
 
 class PipelineConfigError(RuntimeError):
     """A mode was requested whose back-end is not configured."""
@@ -226,7 +229,7 @@ class TranslationPipeline:
                 line.split("] ", 1)[-1] if line.lstrip().startswith("[") else line
                 for line in completion.text.strip().splitlines()
             )
-            return raw, completion.model, completion.usage, ["segment numbering not preserved"]
+            return raw, completion.model, completion.usage, [NUMBERING_WARNING]
         text = stages.assemble(prepared.segments, parts, prepared.target)
         return text, completion.model, completion.usage, []
 

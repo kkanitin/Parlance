@@ -240,6 +240,14 @@ item exactly like the mode comparisons. In **Difference vs `glossary`**,
 glossary and memory narrow the gap. The manifest records each variant's model
 (`variant_models`) and each model's endpoint and weights (`llm_models`).
 
+All segments of an item go to the model in one call as `[n]` lines. Small
+models sometimes drop the numbering; Parlance then keeps the text but cannot
+align it to segments, and warns. The summary's **Numbering failures** column
+counts those outputs per variant (count and share of successful LLM
+translations), so a weak model cannot quietly lose segments. There is no
+one-segment-per-call fallback yet; it will be added only if real runs show
+frequent failures.
+
 `PARLANCE_LLM_API_BASE` applies to `PARLANCE_LLM_MODEL` only, so a mixed run
 never sends the cloud model to your server. Give another model its endpoint
 with `PARLANCE_LLM_API_BASES='{"hosted_vllm/Qwen/Qwen3-8B": "http://localhost:8000/v1"}'`

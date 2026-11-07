@@ -12,10 +12,17 @@ from parlance import cli
 from parlance.api import app as api
 from parlance.config import Settings
 from parlance.eval.dataset import load_dataset
-from parlance.eval.report import comparison_requests, summarize
-from parlance.eval.runner import run_eval
+from parlance.eval.report import comparison_requests, render_summary, summarize
+from parlance.eval.runner import ItemResult, run_eval
 from parlance.glossary.repository import InMemoryGlossaryRepository
-from parlance.models import GlossaryTerm, Mode, TranslationRequest
+from parlance.models import (
+    GlossaryTerm,
+    Mode,
+    TermReport,
+    TranslationRequest,
+    TranslationResult,
+    Usage,
+)
 from parlance.pipeline.factory import build_pipeline
 from parlance.pipeline.modes import (
     Variant,
@@ -250,3 +257,76 @@ def test_eval_cli_rejects_a_bad_model_label(tmp_path: Path) -> None:
     result = CliRunner().invoke(cli.app, ["eval", "--set", str(SMOKE), "--modes", "google@x"])
     assert result.exit_code == 2
     assert "does not use an LLM" in result.output
+
+
+# --- numbering failures (PAR-36) --------------------------------------------------------
+
+
+def test_summary_counts_numbering_failures_per_variant(
+    glossary_terms: list[GlossaryTerm],
+) -> None:
+    broken = FakeChatModel(keep_numbers=False)
+    broken.name = LOCAL
+    pipeline = TranslationPipeline(
+        glossary=InMemoryGlossaryRepository(glossary_terms),
+        memory=EmptyTranslationMemoryRepository(),
+        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        chat_model=_named_fake("cloud/default"),
+        chat_models={LOCAL: broken},
+    )
+    item = load_dataset(SMOKE)[0]
+    two_sentences = item.model_copy(update={"source": "First sentence. Second sentence."})
+    variants = [mode_variant(Mode.PLAIN), parse_mode_variant(f"plain@{LOCAL}")]
+    results = run_eval([item, two_sentences], variants, pipeline.translate, glossary_terms)
+    rows = {r.mode: r for r in summarize(results)}
+
+    assert (rows["plain"].numbering_failures, rows["plain"].numbering_failure_rate) == (0, 0.0)
+    local = rows[f"plain@{LOCAL}"]
+    assert (local.numbering_failures, local.numbering_failure_rate) == (2, 1.0)
+
+    manifest = {
+        "started_at": "2026-11-07T00:00:00+00:00",
+        "dataset": "smoke.jsonl",
+        "dataset_sha256": "0" * 64,
+        "items": 2,
+        "origins": ["synthetic"],
+        "llm_model": "cloud/default",
+        "llm_temperature": 0.0,
+        "prompt_template": "translate.v1@x",
+        "git_sha": "abc",
+    }
+    summary = render_summary(list(rows.values()), manifest)
+    assert "Numbering failures" in summary
+    assert f"| en->th | plain@{LOCAL} | 2 |" in summary
+    assert "| 2 (100%) |" in summary
+    assert "| 0 (0%) |" in summary
+
+
+def test_machine_translation_has_no_numbering_rate() -> None:
+    result = TranslationResult(
+        text="x",
+        mode="google",
+        lang_pair="en-GB->th-TH",
+        domain="insurance",
+        register_id=None,
+        model="google/translate-v2-nmt",
+        prompt_version=None,
+        latency_ms=1,
+        usage=Usage(),
+        segments=1,
+        terms=TermReport(),
+    )
+    item = ItemResult(
+        item_id="x",
+        mode="google",
+        pair="en->th",
+        doc_id="d",
+        origin="synthetic",
+        source="s",
+        reference="r",
+        hypothesis="x",
+        expected_terms=TermReport(),
+        result=result,
+    )
+    [row] = summarize([item])
+    assert row.numbering_failures is None and row.numbering_failure_rate is None

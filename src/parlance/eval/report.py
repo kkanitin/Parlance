@@ -38,6 +38,7 @@ from parlance.pipeline.modes import (
     leave_one_out,
     split_label,
 )
+from parlance.pipeline.runner import NUMBERING_WARNING
 
 DIFFERENCE_TABLE = "difference"
 CONTRIBUTION_TABLE = "contribution"
@@ -62,6 +63,10 @@ class SummaryRow(BaseModel):
     comet: float | None
     avg_latency_ms: float | None
     cost_usd: float | None
+    # Successful LLM translations whose `[n]` numbering broke (output kept unaligned);
+    # None when the mode makes no LLM call.
+    numbering_failures: int | None = None
+    numbering_failure_rate: float | None = None
 
 
 def summarize(results: list[ItemResult]) -> list[SummaryRow]:
@@ -82,6 +87,10 @@ def summarize(results: list[ItemResult]) -> list[SummaryRow]:
         costs = [
             r.result.usage.cost_usd for r in ok if r.result and r.result.usage.cost_usd is not None
         ]
+        llm = [r for r in ok if r.result and r.result.prompt_version is not None]
+        numbering_failures = sum(
+            NUMBERING_WARNING in r.result.warnings for r in llm if r.result is not None
+        )
         rows.append(
             SummaryRow(
                 pair=pair,
@@ -101,6 +110,8 @@ def summarize(results: list[ItemResult]) -> list[SummaryRow]:
                 if ok
                 else None,
                 cost_usd=sum(costs) if costs else None,
+                numbering_failures=numbering_failures if llm else None,
+                numbering_failure_rate=numbering_failures / len(llm) if llm else None,
             )
         )
     return rows
@@ -154,6 +165,7 @@ def render_summary(
         ]
     show_comet = any(r.comet is not None for r in rows)
     header = ["Pair", "Mode", "N", "chrF", "Term acc.", "TM hit rate", "Forbidden", "Errors"]
+    header += ["Numbering failures"]
     header += ["COMET"] if show_comet else []
     header += ["Avg latency (ms)", "Cost (USD)"]
     lines += ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
@@ -167,6 +179,7 @@ def render_summary(
             _fmt(r.memory_hit_rate, "{:.0%}"),
             str(r.forbidden),
             str(r.errors),
+            _numbering_cell(r),
         ]
         cells += [_fmt(r.comet, "{:.3f}")] if show_comet else []
         cells += [_fmt(r.avg_latency_ms, "{:.0f}"), _fmt(r.cost_usd, "{:.4f}")]
@@ -175,7 +188,9 @@ def render_summary(
         "",
         "Term acc. = labelled expected terms rendered with the approved translation "
         "(micro-average). TM hit rate = items whose prompt had at least one translation "
-        "memory example. Forbidden = outputs using a banned variant. "
+        "memory example. Forbidden = outputs using a banned variant. Numbering failures = "
+        "LLM outputs that lost the `[n]` segment numbering (the text is kept but not aligned "
+        "to segments; weak models do this more). "
         "Quality columns exclude errored items.",
     ]
     lines += _render_differences(rows, Mode.GLOSSARY.value, comparisons)
@@ -193,6 +208,12 @@ def render_summary(
             f"min score {memory['min_score']}. Leakage guard: {memory['leakage_rule']}",
         ]
     return "\n".join(lines) + "\n"
+
+
+def _numbering_cell(row: SummaryRow) -> str:
+    if row.numbering_failures is None or row.numbering_failure_rate is None:
+        return "–"
+    return f"{row.numbering_failures} ({row.numbering_failure_rate:.0%})"
 
 
 def _other_models(manifest: dict[str, Any]) -> list[str]:
