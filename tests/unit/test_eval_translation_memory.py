@@ -1,6 +1,7 @@
 """Translation memory in evaluation: leakage guard, hit rate, run outputs."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -281,4 +282,6 @@ def test_eval_cli_ablation_and_modes_are_exclusive() -> None:
     args = ["eval", "--set", str(SMOKE), "--ablation", "--modes", "plain"]
     result = CliRunner().invoke(cli.app, [*args, "--glossary-csv", str(GLOSSARY_CSV)])
     assert result.exit_code == 2
-    assert "--ablation" in result.output
+    # Rich colours option names when it detects CI (GITHUB_ACTIONS), so strip ANSI codes.
+    output = re.sub(r"\x1b\[[0-9;]*m", "", result.output)
+    assert "use either --modes or --ablation" in output
