@@ -17,6 +17,7 @@ from parlance.translators.local import (
     describe_local_model,
     endpoint_host,
     is_local_model,
+    model_endpoint,
     provider,
 )
 from tests.fakes import FakeChatModel
@@ -192,3 +193,30 @@ def test_manifest_of_a_cloud_run_has_no_endpoint(
     manifest, summary = _run_eval_cli(tmp_path, monkeypatch, _settings())
     assert manifest["llm_endpoint"] is None
     assert " at `" not in summary
+
+
+def test_model_endpoint_defaults_for_ollama_only() -> None:
+    assert model_endpoint("ollama_chat/qwen3:8b", None) == "http://localhost:11434"
+    assert model_endpoint("ollama_chat/qwen3:8b", "http://gpu:11434/") == "http://gpu:11434"
+    assert model_endpoint("hosted_vllm/Qwen/Qwen3-8B", "http://localhost:8000/v1") == (
+        "http://localhost:8000"
+    )
+    assert model_endpoint("anthropic/claude-sonnet-5-5", None) is None
+
+
+def test_ollama_variant_without_a_base_records_the_default_endpoint(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _settings()
+    monkeypatch.setattr(cli, "get_settings", lambda: settings)
+    monkeypatch.setattr("parlance.pipeline.factory.LiteLLMChatModel", lambda **_: FakeChatModel())
+    monkeypatch.setattr(cli, "describe_local_model", lambda *_: None)
+    args = ["eval", "--set", str(SMOKE), "--modes", "plain", "--models", "ollama_chat/qwen3:8b"]
+    args += ["--glossary-csv", str(GLOSSARY_CSV), "--out", str(tmp_path), "--limit", "1"]
+    result = CliRunner().invoke(cli.app, args)
+    assert result.exit_code == 0, result.output
+    [run_dir] = tmp_path.iterdir()
+    manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["llm_endpoint"] is None
+    assert manifest["llm_models"]["ollama_chat/qwen3:8b"]["endpoint"] == "http://localhost:11434"
+    assert manifest["llm_models"]["anthropic/claude-sonnet-5-5"]["endpoint"] is None

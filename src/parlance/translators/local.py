@@ -48,6 +48,17 @@ def endpoint_host(api_base: str | None) -> str | None:
     return f"{parts.scheme or 'http'}://{host}" + (f":{port}" if port else "")
 
 
+def model_endpoint(model: str, api_base: str | None) -> str | None:
+    """The endpoint a model is called at, for manifests: `endpoint_host` of its
+    ``api_base``, or Ollama's default for an Ollama model without one. None for
+    a cloud model on its provider's default endpoint."""
+    if api_base:
+        return endpoint_host(api_base)
+    if provider(model) in OLLAMA_PROVIDERS:
+        return endpoint_host(OLLAMA_DEFAULT_API_BASE)
+    return None
+
+
 def describe_local_model(
     model: str, api_base: str | None, client: httpx.Client | None = None
 ) -> dict[str, Any] | None:
@@ -62,8 +73,11 @@ def describe_local_model(
     wanted = {name} if ":" in name else {name, f"{name}:latest"}
     base = (api_base or OLLAMA_DEFAULT_API_BASE).rstrip("/")
     try:
-        http = client or httpx.Client(timeout=2.0)
-        response = http.get(f"{base}/api/tags")
+        if client is None:
+            with httpx.Client(timeout=2.0) as own:
+                response = own.get(f"{base}/api/tags")
+        else:
+            response = client.get(f"{base}/api/tags")
         response.raise_for_status()
         listed = response.json().get("models", [])
     except (httpx.HTTPError, ValueError):

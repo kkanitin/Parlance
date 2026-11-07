@@ -68,8 +68,14 @@ Source → segment → glossary lookup → translation memory → build prompt �
   `SegmentTranslator` (Google Translate v2) protocols. `local.py` holds facts
   about self-hosted models for manifests: `endpoint_host()` (scheme, host and
   port only; never write credentials or paths to a manifest),
+  `model_endpoint()` (Ollama's default for an Ollama model without one),
   `describe_local_model()` (best-effort Ollama digest/quantization) and
-  `LOCAL_PROVIDERS`.
+  `LOCAL_PROVIDERS`. `Usage.pricing` records where a cost came from
+  (`provider`, `configured`, `not priced`); `LiteLLMChatModel` treats LiteLLM's
+  0.0 price for a local provider as no price, and applies the
+  `llm_usd_per_1k_*` rates only to models without a price. A model that drops
+  the `[n]` numbering gets `NUMBERING_WARNING` (`pipeline/runner.py`); the eval
+  summary counts that constant, so never reword the warning elsewhere.
 - `sources/` — adapters that turn input (plain text, PDF/DOCX via Docling or
   PyMuPDF fallback) into `Document` blocks.
 - `eval/` — dataset loading, metrics (chrF, terminology accuracy, optional

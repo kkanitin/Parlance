@@ -225,15 +225,17 @@ export PARLANCE_LLM_USD_PER_1K_INPUT_TOKENS=0.0002
 export PARLANCE_LLM_USD_PER_1K_OUTPUT_TOKENS=0.0008
 ```
 
-They apply only to models without a LiteLLM price, never to cloud models. Such
-costs are marked **(configured)** in the summary, and the summary's
+They apply only to models LiteLLM has no price for: local models, and also a
+cloud model newer than the pinned LiteLLM price table. Such costs are marked
+**(configured)** in the summary, and the summary's
 **Cost / 1k items** column puts local and cloud on the same scale. The
 manifest records the rates under `pricing`, and each summary row records its
 `pricing` source (`provider`, `configured` or `not priced`).
 
 **What the run records.** An eval manifest records `llm_endpoint` as scheme,
-host and port only (no credentials or path; `null` for a cloud run that uses
-the provider's default). For Ollama models it also records
+host and port only (no credentials or path; Ollama's default
+`http://localhost:11434` for an Ollama model without one; `null` for a cloud
+model on its provider's default). For Ollama models it also records
 `llm_model_details`: the digest, quantization and parameter size the server
 reports, so a run can be traced to the exact weights.
 
@@ -272,6 +274,11 @@ with `PARLANCE_LLM_API_BASES='{"hosted_vllm/Qwen/Qwen3-8B": "http://localhost:80
 name; the HTTP API accepts a request's `"model"` only if it is
 `PARLANCE_LLM_MODEL`, listed in `PARLANCE_LLM_MODELS` (JSON list) or a key of
 `PARLANCE_LLM_API_BASES`, and answers 422 otherwise.
+
+Timeout and retries are shared by every model in a run. With the local
+suggestion of `PARLANCE_LLM_NUM_RETRIES=0`, one rate-limit error from the
+cloud model becomes an errored item; for a long mixed run keep 1–2 retries
+and a timeout long enough for the local model.
 
 **Smoke test.** With a server running:
 

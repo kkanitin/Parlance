@@ -55,7 +55,7 @@ from parlance.translation_memory.repository import (
     TranslationMemoryRepository,
 )
 from parlance.translators.google_translate import GoogleTranslateError
-from parlance.translators.local import describe_local_model, endpoint_host
+from parlance.translators.local import describe_local_model, model_endpoint
 
 app = typer.Typer(help="Context-aware translation for regulated industries.", no_args_is_help=True)
 glossary_app = typer.Typer(help="Manage glossaries.", no_args_is_help=True)
@@ -509,8 +509,9 @@ def evaluate(
         "feature_sets": {v.label: asdict(v.features) for v in variants},
         "llm_model": settings.llm_model,
         "llm_temperature": settings.llm_temperature,
-        # Scheme and host only (no credentials or path); None means the provider default.
-        "llm_endpoint": endpoint_host(settings.llm_api_base),
+        # Scheme, host and port only (no credentials or path); None = a cloud provider's
+        # default endpoint. An Ollama model without one records Ollama's default.
+        "llm_endpoint": model_endpoint(settings.llm_model, settings.llm_api_base),
         # Digest and quantization when a local server reports them (Ollama), else None.
         "llm_model_details": describe_local_model(settings.llm_model, settings.llm_api_base)
         if uses_llm
@@ -520,7 +521,7 @@ def evaluate(
         # Every model the run used, with its endpoint and (Ollama) weights.
         "llm_models": {
             model: {
-                "endpoint": endpoint_host(settings.api_base_for(model)),
+                "endpoint": model_endpoint(model, settings.api_base_for(model)),
                 "details": describe_local_model(model, settings.api_base_for(model)),
             }
             for model in dict.fromkeys(variant_models.values())
