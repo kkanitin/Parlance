@@ -181,122 +181,38 @@ Optional extras pull in torch: `uv sync --extra docs` (Docling),
 
 ### Run with a local model
 
-Claims letters and customer emails hold personal and health data, so "the
-data never leaves our servers" is often a requirement. Parlance talks to every
-model through LiteLLM, so a model on your own server needs only two settings.
-
-> **Not yet measured.** The settings below follow the LiteLLM docs and are
-> covered by offline tests, but no run against a real local server has been
-> published yet. Which local models handle Thai well is still open.
-
-**Ollama**
+Personal and health data often must not leave your servers. Parlance calls
+every model through LiteLLM, so a model on your own machine (Ollama, vLLM,
+LM Studio) needs only two settings:
 
 ```bash
-ollama pull qwen3:8b
-export PARLANCE_LLM_MODEL=ollama_chat/qwen3:8b      # ollama_chat/ uses Ollama's /api/chat
-export PARLANCE_LLM_API_BASE=http://localhost:11434
-uv run parlance translate --mode glossary --glossary-csv data/glossary.csv \
-  "The insured must pay the premium before the grace period ends."
+PARLANCE_LLM_MODEL=ollama_chat/qwen3:8b
+PARLANCE_LLM_API_BASE=http://localhost:11434
 ```
 
-**vLLM, LM Studio or any OpenAI-compatible server**
+To measure what a local model loses against the cloud model, and how much
+glossary and memory win back, run both in one eval. The summary then adds a
+**Model comparison** table with intervals:
 
 ```bash
-export PARLANCE_LLM_MODEL=hosted_vllm/Qwen/Qwen3-8B   # the name the server serves
-export PARLANCE_LLM_API_BASE=http://localhost:8000/v1 # LM Studio: http://localhost:1234/v1
-```
-
-**Recommended settings.** The defaults suit a cloud API. A local model on one
-GPU is slower, and a retry repeats the whole generation, so set:
-
-| Setting | Cloud default | Local suggestion |
-|---|---|---|
-| `PARLANCE_LLM_TIMEOUT_SECONDS` | 60 | 300 |
-| `PARLANCE_LLM_NUM_RETRIES` | 2 | 0 |
-
-**Cost.** LiteLLM has no price for a model on your own server (for some
-Ollama models it lists 0.0, which Parlance also treats as no price), so the
-summary shows **not priced** rather than a misleading 0. To compare cost with
-the cloud, set your own rates, for example the GPU's hourly cost divided by
-the tokens it produces per hour:
-
-```bash
-export PARLANCE_LLM_USD_PER_1K_INPUT_TOKENS=0.0002
-export PARLANCE_LLM_USD_PER_1K_OUTPUT_TOKENS=0.0008
-```
-
-They apply only to models LiteLLM has no price for: local models, and also a
-cloud model newer than the pinned LiteLLM price table. Such costs are marked
-**(configured)** in the summary, and the summary's
-**Cost / 1k items** column puts local and cloud on the same scale. The
-manifest records the rates under `pricing`, and each summary row records its
-`pricing` source (`provider`, `configured` or `not priced`).
-
-**What the run records.** An eval manifest records `llm_endpoint` as scheme,
-host and port only (no credentials or path; Ollama's default
-`http://localhost:11434` for an Ollama model without one; `null` for a cloud
-model on its provider's default). For Ollama models it also records
-`llm_model_details`: the digest, quantization and parameter size the server
-reports, so a run can be traced to the exact weights.
-
-**Compare a local model with the cloud model in one run.** Append
-`@<model>` to a mode to run it on another model; `--models` does that for
-every LLM mode in the run:
-
-```bash
-# PARLANCE_LLM_MODEL stays the cloud model; the local one is named per variant.
 uv run parlance eval --set data/public/v0.2/test_set.jsonl \
   --modes plain,glossary,full --models ollama_chat/qwen3:8b \
   --glossary-csv data/public/v0.2/glossary.csv \
   --memory-file data/public/v0.2/translation_memory.csv
-# same as --modes plain,glossary,full,plain@ollama_chat/qwen3:8b,glossary@…,full@…
 ```
 
-The summary then has a **Model comparison** table: each `<mode>@<model>` minus
-the same mode on the default model, with intervals and p-values, paired by
-item exactly like the mode comparisons. In **Difference vs `glossary`**,
-`full@<model>` is compared with `glossary@<model>`, so you can see whether
-glossary and memory narrow the gap. The manifest records each variant's model
-(`variant_models`) and each model's endpoint and weights (`llm_models`).
-
-All segments of an item go to the model in one call as `[n]` lines. Small
-models sometimes drop the numbering; Parlance then keeps the text but cannot
-align it to segments, and warns. The summary's **Numbering failures** column
-counts those outputs per variant (count and share of successful LLM
-translations), so a weak model cannot quietly lose segments. There is no
-one-segment-per-call fallback yet; it will be added only if real runs show
-frequent failures.
-
-`PARLANCE_LLM_API_BASE` applies to `PARLANCE_LLM_MODEL` only, so a mixed run
-never sends the cloud model to your server. Give another model its endpoint
-with `PARLANCE_LLM_API_BASES='{"hosted_vllm/Qwen/Qwen3-8B": "http://localhost:8000/v1"}'`
-(Ollama models default to `http://localhost:11434`). The CLI runs any model you
-name; the HTTP API accepts a request's `"model"` only if it is
-`PARLANCE_LLM_MODEL`, listed in `PARLANCE_LLM_MODELS` (JSON list) or a key of
-`PARLANCE_LLM_API_BASES`, and answers 422 otherwise.
-
-Timeout and retries are shared by every model in a run. With the local
-suggestion of `PARLANCE_LLM_NUM_RETRIES=0`, one rate-limit error from the
-cloud model becomes an errored item; for a long mixed run keep 1–2 retries
-and a timeout long enough for the local model.
-
-**Smoke test.** With a server running:
-
-```bash
-PARLANCE_SMOKE_LOCAL_MODEL=ollama_chat/qwen3:8b \
-PARLANCE_SMOKE_LOCAL_API_BASE=http://localhost:11434 \
-uv run pytest -m local_llm        # plain, glossary and full each return Thai text
-uv run parlance eval --set data/public/v0.2/test_set.jsonl --limit 20 \
-  --modes plain,glossary,full --glossary-csv data/public/v0.2/glossary.csv \
-  --memory-file data/public/v0.2/translation_memory.csv
-```
+**[Integrating a local LLM](docs/local-llm.md)** is the full guide. It
+covers server setup, timeouts, the smoke test, comparing with the cloud
+model, cost for local models, numbering failures, the HTTP API, what the
+manifest records, a settings reference and troubleshooting. No local model has
+been measured yet.
 
 ### Development
 
 ```bash
 uv run pytest                    # unit tests; any non-loopback network access fails the test
 uv run pytest -m integration     # needs docker compose up
-uv run pytest -m local_llm       # needs a local LLM server (see "Run with a local model")
+uv run pytest -m local_llm       # needs a local LLM server (see docs/local-llm.md)
 uv run ruff check . && uv run ruff format --check . && uv run mypy
 uv run pre-commit install
 ```
