@@ -190,22 +190,27 @@ uv run pre-commit install
 
 ## Public test set
 
-[`data/public/v0.1/`](data/public/v0.1/README.md) (`oic-insurance-acts`) has
-640 items (320 en→th, 320 th→en) from the Life Insurance Act B.E. 2535: the
+[`data/public/v0.2/`](data/public/v0.2/README.md) (`oic-insurance-acts`) has
+622 items (311 en→th, 311 th→en) from the Life Insurance Act B.E. 2535: the
 Thai text and the Office of Insurance Commission's English translation,
 aligned section by section. It comes with a 28-term glossary and 59
 translation memory pairs from other documents (the No. 4 amending Acts).
 The sources are public law (Thai Copyright Act s.7) and every file's URL,
-checksum and licence basis is in `sources.json`. **Native review is still
-pending** for all items; see the dataset README for its limits (statute text
-only, sister-document memory).
+checksum and licence basis is in `sources.json`. Every item is **reviewed,
+by an LLM, not a native speaker**: two ChatGPT reviewers, Cohen's κ 0.76 on
+a 120-item overlap; 18 items were rejected and 29 fixed. See the dataset
+README for the review and the set's limits (statute text only,
+sister-document memory). [`v0.1`](data/public/v0.1/README.md) is the same
+build before review (640 items), kept frozen so its results stay
+reproducible.
 
 ```bash
-uv run parlance dataset download data/public/v0.1/sources.json   # sources → data/raw/ (git-ignored)
-uv run parlance dataset build data/public/v0.1/sources.json      # align, write test set + memory
-uv run parlance eval --set data/public/v0.1/test_set.jsonl --modes plain,glossary,full \
-  --glossary-csv data/public/v0.1/glossary.csv --memory-file data/public/v0.1/translation_memory.csv
+uv run parlance eval --set data/public/v0.2/test_set.jsonl --modes plain,glossary,full \
+  --glossary-csv data/public/v0.2/glossary.csv --memory-file data/public/v0.2/translation_memory.csv
 ```
+
+How v0.1 is built from its sources (`dataset download`, `dataset build`) and
+how v0.2 adds the review are in the dataset READMEs.
 
 Review round trip (`dataset review-export`, `review-import`,
 `review-agreement`) and the decisions reviewers make are described in
@@ -246,53 +251,54 @@ with a status.
 
 ## Results
 
-Baseline on the public test set `oic-insurance-acts@0.1` (640 items, 320 per
-direction), run on 2026-11-07. The run's manifest, summary and comparisons
-are in [`docs/results/2026-11-07-baseline-oic-v0.1/`](docs/results/2026-11-07-baseline-oic-v0.1/).
+Baseline on the public test set `oic-insurance-acts@0.2` (622 items, 311 per
+direction, all reviewed), run on 2026-11-07. The run's manifest, summary and
+comparisons are in [`docs/results/2026-11-07-baseline-oic-v0.2/`](docs/results/2026-11-07-baseline-oic-v0.2/).
 
 | Run setting | Value |
 |---|---|
-| Dataset | `oic-insurance-acts@0.1`, sha256 `667fe01e6be6…` |
+| Dataset | `oic-insurance-acts@0.2`, sha256 `0eb34ffc7264591b0c5379620c888bda0c2edd2f18047819e423511b1bb0b849` |
 | Model | `anthropic/claude-sonnet-5-5`, requested temperature 0 |
 | Prompt template | `translate.v1@8efe4b52` |
-| Code | git `5bd13e4` |
-| Translation memory | `data/public/v0.1/translation_memory.csv` (118 rows), hashing embedder, limit 3, min score 0.5, leakage guard on |
+| Code | git `58f8786` |
+| Translation memory | `data/public/v0.2/translation_memory.csv` (118 rows), hashing embedder, limit 3, min score 0.5, leakage guard on |
 | Significance | paired bootstrap (1,000 resamples) and approximate randomization (10,000 trials), Holm-corrected, seed 20261107 |
 
-> **Preliminary: native review is pending for all 640 items** (references
-> and expected terms are not yet confirmed by a native speaker). Statute
-> text only; see the [dataset card](data/public/v0.1/README.md) for limits.
+> **Reviewed by an LLM, not a native speaker.** References and expected
+> terms were checked by two ChatGPT reviewers (Cohen's κ 0.76), not by a
+> native insurance translator. Statute text only; see the
+> [dataset card](data/public/v0.2/README.md) for the review and limits.
 
 | Pair | Mode | chrF | Term acc. | Forbidden | Cost / 1k segments (USD) |
 |---|---|---|---|---|---|
-| en→th | google | 62.6 | 80% | 0 | 6.14 |
-| en→th | plain | 74.6 | 93% | 0 | 2.53 |
-| en→th | glossary | 73.8 | 100% | 0 | 2.72 |
-| en→th | full | **78.4** | 100% | 0 | 4.08 |
-| th→en | google | 61.7 | 87% | 0 | 4.63 |
-| th→en | plain | 66.7 | 82% | 0 | 1.68 |
-| th→en | glossary | 67.3 | 100% | 0 | 1.79 |
-| th→en | full | **67.6** | 100% | 0 | 2.54 |
+| en→th | google | 62.7 | 80% | 0 | 6.00 |
+| en→th | plain | 74.8 | 92% | 0 | 2.46 |
+| en→th | glossary | 73.2 | 100% | 0 | 2.74 |
+| en→th | full | **78.4** | 100% | 0 | 4.02 |
+| th→en | google | 61.9 | 87% | 0 | 4.54 |
+| th→en | plain | 67.2 | 83% | 0 | 1.66 |
+| th→en | glossary | 67.8 | 100% | 0 | 1.78 |
+| th→en | full | **67.9** | 100% | 0 | 2.51 |
 
 Difference from `glossary`, with 95% intervals (`*` = p < 0.05 after Holm
 correction):
 
 | Pair | Mode | Δ chrF | Δ Term acc. (pp) |
 |---|---|---|---|
-| en→th | full | +4.6 [+3.8, +5.5] * | +0 |
-| en→th | plain | +0.8 [+0.1, +1.5] * | −7 [−10, −5] * |
-| en→th | google | −11.2 [−12.3, −10.0] * | −20 [−24, −16] * |
-| th→en | full | +0.3 [−0.2, +0.8] | −0 [−1, +0] |
-| th→en | plain | −0.6 [−1.0, −0.2] * | −18 [−22, −14] * |
-| th→en | google | −5.6 [−6.3, −5.0] * | −13 [−16, −10] * |
+| en→th | full | +5.2 [+4.3, +6.0] * | +0 |
+| en→th | plain | +1.5 [+0.7, +2.4] * | −8 [−11, −6] * |
+| en→th | google | −10.6 [−11.8, −9.4] * | −20 [−24, −16] * |
+| th→en | full | +0.1 [−0.4, +0.7] | −0 [−1, +0] |
+| th→en | plain | −0.6 [−1.0, −0.2] * | −17 [−21, −13] * |
+| th→en | google | −5.9 [−6.6, −5.1] * | −13 [−16, −10] * |
 
 How to read it:
 
 - **The glossary fixes terminology, not overall chrF.** Without it the model
-  uses the approved term 93% (en→th) and 82% (th→en) of the time; with it,
-  100%. chrF barely moves, and in en→th it is slightly lower than `plain`.
-- **`full` gains +4.6 chrF in en→th and nothing measurable in th→en.** That
-  matches the translation memory hit rate (60% vs 25% of items), but this
+  uses the approved term 92% (en→th) and 83% (th→en) of the time; with it,
+  100%. chrF barely moves, and in en→th it is lower than `plain` (−1.5).
+- **`full` gains +5.2 chrF in en→th and nothing measurable in th→en.** That
+  matches the translation memory hit rate (59% vs 25% of items), but this
   run does not separate memory from context, register and domain; run
   `--ablation` for that.
 - **Term accuracy is partly by construction.** Expected terms are labelled
@@ -301,18 +307,25 @@ How to read it:
 - **Latency:** about 2.2 s (en→th) and 1.7 s (th→en) per item for the LLM
   modes, 0.18 s for Google.
 
-**Run time and cost.** This run (640 items × 4 modes = 2,560 translations,
+**Compared with v0.1.** The same settings on the unreviewed v0.1 (640 items;
+[`docs/results/2026-11-07-baseline-oic-v0.1/`](docs/results/2026-11-07-baseline-oic-v0.1/))
+gave the same picture: `full` vs `glossary` +4.6 [+3.8, +5.5] in en→th and
++0.3 [−0.2, +0.8] in th→en. The review removed 18 items and corrected 29,
+and the en→th gain held (+5.2 on v0.2). The two runs score different item
+sets, so compare their conclusions, not their decimals.
+
+**Run time and cost.** This run (622 items × 4 modes = 2,488 translations,
 one at a time) took **about 64 minutes** from start to finish (manifest
-`started_at` 09:42:53 to `finished_at` 10:46:34 UTC). Almost all of it is the
-three LLM modes; Google took about 2 minutes. Cost:
+`started_at` 14:00:11 to `finished_at` 15:03:52 UTC). Almost all of it is the
+three LLM modes. Cost:
 
 | Part | Calls | Cost (USD) |
 |---|---|---|
-| LLM, `claude-sonnet-5-5` (plain, glossary, full) | 1,920 | about 4.91 |
-| Google Translate v2 | 640 | about 3.45 |
-| Total | 2,560 | about 8.36 |
+| LLM, `claude-sonnet-5-5` (plain, glossary, full) | 1,866 | about 4.72 |
+| Google Translate v2 | 622 | about 3.28 |
+| Total | 2,488 | about 7.99 |
 
-An `--ablation` run adds five `full-minus-*` LLM modes on top (3,200 more
+An `--ablation` run adds five `full-minus-*` LLM modes on top (3,110 more
 calls); expect roughly another 1.5–2 hours and USD 9–10 at the same rates.
 
 ## Known limitations (weekend 1)
