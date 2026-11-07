@@ -179,11 +179,40 @@ Resampling is deterministic. `--seed` (fixed default), `--bootstrap-resamples`
 Optional extras pull in torch: `uv sync --extra docs` (Docling),
 `--extra embed` (BGE-M3), `--extra comet` (COMET metric).
 
+### Run with a local model
+
+Personal and health data often must not leave your servers. Parlance calls
+every model through LiteLLM, so a model on your own machine (Ollama, vLLM,
+LM Studio) needs only two settings:
+
+```bash
+PARLANCE_LLM_MODEL=ollama_chat/qwen3:8b
+PARLANCE_LLM_API_BASE=http://localhost:11434
+```
+
+To measure what a local model loses against the cloud model, and how much
+glossary and memory win back, run both in one eval. The summary then adds a
+**Model comparison** table with intervals:
+
+```bash
+uv run parlance eval --set data/public/v0.2/test_set.jsonl \
+  --modes plain,glossary,full --models ollama_chat/qwen3:8b \
+  --glossary-csv data/public/v0.2/glossary.csv \
+  --memory-file data/public/v0.2/translation_memory.csv
+```
+
+**[Integrating a local LLM](docs/local-llm.md)** is the full guide. It
+covers server setup, timeouts, the smoke test, comparing with the cloud
+model, cost for local models, numbering failures, the HTTP API, what the
+manifest records, a settings reference and troubleshooting. No local model has
+been measured yet.
+
 ### Development
 
 ```bash
 uv run pytest                    # unit tests; any non-loopback network access fails the test
 uv run pytest -m integration     # needs docker compose up
+uv run pytest -m local_llm       # needs a local LLM server (see docs/local-llm.md)
 uv run ruff check . && uv run ruff format --check . && uv run mypy
 uv run pre-commit install
 ```

@@ -63,21 +63,67 @@ LEAVE_ONE_OUT_MODES: list[Mode] = [leave_one_out(name) for name in _FULL.enabled
 ABLATION_MODES: list[Mode] = [Mode.GLOSSARY, Mode.FULL, *LEAVE_ONE_OUT_MODES]
 
 
+MODEL_SEPARATOR = "@"
+
+
 @dataclass(frozen=True)
 class Variant:
-    """One thing an eval run compares: a named mode or a custom feature set.
+    """One thing an eval run compares: a named mode or a custom feature set, on a model.
 
     ``label`` identifies it everywhere downstream (results, summary, manifest).
+    With no ``model`` the configured default model runs and the label is the
+    mode or feature-set label alone; with one, the label is ``<base>@<model>``,
+    e.g. ``full@ollama_chat/qwen3:8b``.
     """
 
     label: str
     features: ModeFeatures
     mode: Mode | None = None  # None for a custom feature set
+    model: str | None = None  # None = the configured default model
 
     @property
     def feature_names(self) -> list[str] | None:
         """What `TranslationRequest.features` must hold to run this variant."""
         return None if self.mode is not None else self.features.enabled
+
+    @property
+    def base_label(self) -> str:
+        """The label without the model: a mode name or a custom feature-set label."""
+        return split_label(self.label)[0]
+
+
+def split_label(label: str) -> tuple[str, str | None]:
+    """``("full", "ollama_chat/qwen3:8b")`` from ``full@ollama_chat/qwen3:8b``.
+
+    Splits on the first ``@`` only: model names may contain ``/`` and ``:``.
+    """
+    base, separator, model = label.partition(MODEL_SEPARATOR)
+    return base, (model if separator else None)
+
+
+def join_label(base: str, model: str | None) -> str:
+    """Inverse of `split_label`."""
+    return base if model is None else f"{base}{MODEL_SEPARATOR}{model}"
+
+
+def with_model(variant: Variant, model: str | None) -> Variant:
+    """``variant`` run on ``model`` (None keeps the default model).
+
+    Raises ValueError for an empty model name or one that would make the label ambiguous.
+    """
+    if model is None:
+        return variant
+    model = model.strip()
+    if not model:
+        raise ValueError("empty model name after '@'")
+    if variant.features.engine != "llm":
+        raise ValueError(f"`{variant.label}` does not use an LLM, so it cannot take a model")
+    return Variant(
+        label=join_label(variant.base_label, model),
+        features=variant.features,
+        mode=variant.mode,
+        model=model,
+    )
 
 
 def parse_features(names: Iterable[str]) -> ModeFeatures:
@@ -115,8 +161,27 @@ def as_variant(value: Mode | Variant) -> Variant:
     return value if isinstance(value, Variant) else mode_variant(value)
 
 
+def parse_mode_variant(text: str) -> Variant:
+    """A named mode, optionally on a model: ``full`` or ``full@ollama_chat/qwen3:8b``.
+
+    Raises ValueError for an unknown mode or an empty model.
+    """
+    base, model = split_label(text.strip())
+    try:
+        mode = Mode(base.strip())
+    except ValueError as exc:
+        raise ValueError(
+            f"unknown mode {base.strip()!r}; choose from {[m.value for m in Mode]}"
+        ) from exc
+    return with_model(mode_variant(mode), model)
+
+
 def resolve(request: TranslationRequest) -> Variant:
-    """The variant a request asks for: its ``features`` if given, else its ``mode``."""
-    if request.features is not None:
-        return feature_variant(request.features)
-    return mode_variant(request.mode)
+    """The variant a request asks for: its ``features`` if given, else its ``mode``,
+    on its ``model`` if given. The only place a request becomes a variant."""
+    base = (
+        feature_variant(request.features)
+        if request.features is not None
+        else mode_variant(request.mode)
+    )
+    return with_model(base, request.model)

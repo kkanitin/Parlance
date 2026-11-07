@@ -1,5 +1,6 @@
 """Builds a `TranslationPipeline` from settings (shared by CLI, API and eval)."""
 
+from collections.abc import Iterable
 from pathlib import Path
 
 from parlance.config import Settings
@@ -20,6 +21,7 @@ from parlance.translation_memory.repository import (
     PostgresTranslationMemoryRepository,
     TranslationMemoryRepository,
 )
+from parlance.translators.base import ChatModel
 from parlance.translators.google_translate import GoogleTranslator
 from parlance.translators.litellm_chat import LiteLLMChatModel
 
@@ -61,29 +63,46 @@ def build_memory(
     )
 
 
+def build_chat_model(settings: Settings, model: str) -> ChatModel:
+    """A LiteLLM chat model for ``model`` with its own endpoint (see `Settings.api_base_for`)."""
+    return LiteLLMChatModel(
+        model=model,
+        temperature=settings.llm_temperature,
+        timeout_seconds=settings.llm_timeout_seconds,
+        num_retries=settings.llm_num_retries,
+        api_base=settings.api_base_for(model),
+        usd_per_1k_input_tokens=settings.llm_usd_per_1k_input_tokens,
+        usd_per_1k_output_tokens=settings.llm_usd_per_1k_output_tokens,
+    )
+
+
 def build_pipeline(
     settings: Settings,
     glossary_csv: Path | None = None,
     with_google: bool = False,
     memory_file: Path | None = None,
     memory: TranslationMemoryRepository | None = None,
+    *,
+    models: Iterable[str] = (),
 ) -> TranslationPipeline:
     """Wire real back-ends. Google is created only when asked for (needs a key).
+
+    One chat model is built per distinct model: the default, the configured
+    `llm_models`/`llm_api_bases`, and ``models`` (what an eval run's variants
+    name). Requests naming any other model are refused.
 
     Pass ``memory`` to reuse an already built repository (the eval CLI does, to
     record its snapshot without loading the embedder twice).
     """
+    extra = [
+        m for m in dict.fromkeys([*settings.configured_models, *models]) if m != settings.llm_model
+    ]
     return TranslationPipeline(
         glossary=build_glossary(glossary_csv),
         memory=memory or build_memory(settings, memory_file, glossary_csv),
         prompt_builder=PromptBuilder(settings.prompts_dir),
-        chat_model=LiteLLMChatModel(
-            model=settings.llm_model,
-            temperature=settings.llm_temperature,
-            timeout_seconds=settings.llm_timeout_seconds,
-            num_retries=settings.llm_num_retries,
-            api_base=settings.llm_api_base,
-        ),
+        chat_model=build_chat_model(settings, settings.llm_model),
+        chat_models={model: build_chat_model(settings, model) for model in extra},
         machine_translator=GoogleTranslator(settings.google_translate_api_key)
         if with_google
         else None,

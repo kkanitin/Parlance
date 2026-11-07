@@ -5,6 +5,7 @@ The runner only branches on *mode features*, never on language.
 """
 
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from parlance.glossary.repository import GlossaryRepository
@@ -28,9 +29,16 @@ from parlance.tracing import NoopTracer, Tracer
 from parlance.translation_memory.repository import TranslationMemoryRepository
 from parlance.translators.base import ChatModel, SegmentTranslator
 
+# Warning on a result whose model broke the `[n]` numbering; the eval summary counts it.
+NUMBERING_WARNING = "segment numbering not preserved"
+
 
 class PipelineConfigError(RuntimeError):
     """A mode was requested whose back-end is not configured."""
+
+
+class UnknownModelError(ValueError):
+    """A request named a model this pipeline was not built with."""
 
 
 class ModelCallError(RuntimeError):
@@ -61,6 +69,7 @@ class TranslationPipeline:
         memory: TranslationMemoryRepository,
         prompt_builder: PromptBuilder,
         chat_model: ChatModel | None = None,
+        chat_models: Mapping[str, ChatModel] | None = None,
         machine_translator: SegmentTranslator | None = None,
         tracer: Tracer | None = None,
         memory_limit: int = 3,
@@ -69,9 +78,32 @@ class TranslationPipeline:
         self._memory = memory
         self._prompts = prompt_builder
         self._chat = chat_model
+        # Models a request may name besides the default (keyed by LiteLLM model string).
+        # Never built on demand: a request cannot make the server call an arbitrary model.
+        self._chat_models = dict(chat_models or {})
         self._machine = machine_translator
         self._tracer = tracer or NoopTracer()
         self._memory_limit = memory_limit
+
+    @property
+    def models(self) -> list[str]:
+        """Model names a request may ask for (the default first)."""
+        default = [self._chat.name] if self._chat is not None else []
+        return default + [m for m in self._chat_models if m not in default]
+
+    def chat_model_for(self, model: str | None) -> ChatModel:
+        """The chat model for a request's ``model`` (None = the default).
+
+        Raises UnknownModelError for a model this pipeline was not built with,
+        and PipelineConfigError when no LLM is configured at all.
+        """
+        if model is None or (self._chat is not None and model == self._chat.name):
+            if self._chat is None:
+                raise PipelineConfigError("No LLM configured")
+            return self._chat
+        if model in self._chat_models:
+            return self._chat_models[model]
+        raise UnknownModelError(f"model {model!r} is not configured; available: {self.models}")
 
     @property
     def prompt_template_id(self) -> str:
@@ -151,13 +183,15 @@ class TranslationPipeline:
             raise ValueError("Nothing to translate: input is empty")
 
         warnings: list[str] = []
+        # Chosen before the call so an unknown model is a request error, not a model failure.
+        chat = None if prepared.prompt is None else self.chat_model_for(variant.model)
         started = time.perf_counter()
         with self._tracer.span("model_call", mode=variant.label):
             try:
-                if prepared.prompt is None:
+                if prepared.prompt is None or chat is None:
                     text, model, usage = self._call_machine(prepared)
                 else:
-                    text, model, usage, warnings = self._call_llm(prepared, prepared.prompt)
+                    text, model, usage, warnings = self._call_llm(prepared, prepared.prompt, chat)
             except PipelineConfigError:
                 raise
             except Exception as exc:  # provider SDKs raise many types; normalize them
@@ -185,11 +219,9 @@ class TranslationPipeline:
         )
 
     def _call_llm(
-        self, prepared: PreparedTranslation, prompt: BuiltPrompt
+        self, prepared: PreparedTranslation, prompt: BuiltPrompt, chat: ChatModel
     ) -> tuple[str, str, Usage, list[str]]:
-        if self._chat is None:
-            raise PipelineConfigError("No LLM configured")
-        completion = self._chat.complete(prompt.system, prompt.user)
+        completion = chat.complete(prompt.system, prompt.user)
         parts = parse_numbered_output(completion.text, len(prepared.segments))
         if parts is None:
             # Never guess an alignment: keep the raw output and say so.
@@ -197,7 +229,7 @@ class TranslationPipeline:
                 line.split("] ", 1)[-1] if line.lstrip().startswith("[") else line
                 for line in completion.text.strip().splitlines()
             )
-            return raw, completion.model, completion.usage, ["segment numbering not preserved"]
+            return raw, completion.model, completion.usage, [NUMBERING_WARNING]
         text = stages.assemble(prepared.segments, parts, prepared.target)
         return text, completion.model, completion.usage, []
 

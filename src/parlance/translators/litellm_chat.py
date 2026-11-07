@@ -15,8 +15,9 @@ os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 
 import litellm
 
-from parlance.models import Usage
+from parlance.models import Pricing, Usage
 from parlance.translators.base import ChatCompletion
+from parlance.translators.local import is_local_model
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +33,8 @@ class LiteLLMChatModel:
         timeout_seconds: float = 60.0,
         num_retries: int = 2,
         api_base: str | None = None,
+        usd_per_1k_input_tokens: float | None = None,
+        usd_per_1k_output_tokens: float | None = None,
         completion_kwargs: dict[str, Any] | None = None,
     ) -> None:
         self.name = model
@@ -39,6 +42,8 @@ class LiteLLMChatModel:
         self._timeout = timeout_seconds
         self._num_retries = num_retries
         self._api_base = api_base
+        # Used only when LiteLLM has no price for the model (e.g. a local server).
+        self._rates = (usd_per_1k_input_tokens, usd_per_1k_output_tokens)
         # Extra litellm.completion arguments, e.g. {"mock_response": ...} in tests.
         self._extra = completion_kwargs or {}
 
@@ -62,18 +67,37 @@ class LiteLLMChatModel:
             **kwargs,
         )
         usage = getattr(response, "usage", None)
+        input_tokens = getattr(usage, "prompt_tokens", 0) or 0
+        output_tokens = getattr(usage, "completion_tokens", 0) or 0
+        cost, pricing = self._price(response, input_tokens, output_tokens)
         return ChatCompletion(
             text=response.choices[0].message.content or "",
             model=getattr(response, "model", None) or self.name,
             usage=Usage(
-                input_tokens=getattr(usage, "prompt_tokens", 0) or 0,
-                output_tokens=getattr(usage, "completion_tokens", 0) or 0,
-                cost_usd=_cost(response),
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+                cost_usd=cost,
+                pricing=pricing,
             ),
         )
 
+    def _price(
+        self, response: Any, input_tokens: int, output_tokens: int
+    ) -> tuple[float | None, Pricing]:
+        """LiteLLM's price; else the configured rates; else not priced."""
+        cost = _provider_cost(response)
+        # LiteLLM lists some Ollama models at 0.0. That is a placeholder, not a
+        # price: running the model still costs hardware and power.
+        if cost is not None and not (cost == 0.0 and is_local_model(self.name)):
+            return cost, "provider"
+        input_rate, output_rate = self._rates
+        if input_rate is None and output_rate is None:
+            return None, "not priced"
+        tokens_cost = input_tokens * (input_rate or 0.0) + output_tokens * (output_rate or 0.0)
+        return tokens_cost / 1000, "configured"
 
-def _cost(response: Any) -> float | None:
+
+def _provider_cost(response: Any) -> float | None:
     """Cost from LiteLLM's price table; None for models it has no price for."""
     try:
         return float(litellm.completion_cost(completion_response=response))

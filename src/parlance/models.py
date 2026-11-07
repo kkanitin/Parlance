@@ -130,10 +130,18 @@ class TranslationRequest(BaseModel):
     # A custom LLM feature set, e.g. ["glossary", "memory"]; overrides `mode` when given.
     # Names are validated by the pipeline (unknown names raise ValueError).
     features: list[str] | None = None
+    # LiteLLM model string to use instead of the configured default, e.g.
+    # "ollama_chat/qwen3:8b". The pipeline only runs models it was built with.
+    model: str | None = None
     # Translation memory entries whose source text occurs in one of these texts, or
     # whose target text does, are never retrieved. The eval harness passes the
     # item's source and reference so a test segment cannot be its own example.
     memory_exclude: list[str] = Field(default_factory=list)
+
+
+# Where a cost comes from: the provider's price (LiteLLM's table, Google's list
+# price), rates configured for models without one, or nothing ("not priced").
+Pricing = Literal["provider", "configured", "not priced"]
 
 
 class Usage(BaseModel):
@@ -142,6 +150,7 @@ class Usage(BaseModel):
     input_tokens: int = 0
     output_tokens: int = 0
     cost_usd: float | None = None  # None when the provider price is unknown
+    pricing: Pricing | None = None  # None for results written before pricing was recorded
 
     def __add__(self, other: "Usage") -> "Usage":
         cost = (
@@ -153,6 +162,7 @@ class Usage(BaseModel):
             input_tokens=self.input_tokens + other.input_tokens,
             output_tokens=self.output_tokens + other.output_tokens,
             cost_usd=cost,
+            pricing=self.pricing if self.pricing == other.pricing else None,
         )
 
 

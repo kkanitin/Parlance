@@ -78,8 +78,9 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 markers = [
     "integration: needs a running Postgres (docker compose up)",
+    "local_llm: needs a running local LLM server; set PARLANCE_SMOKE_LOCAL_MODEL",
 ]
-addopts = "-m 'not integration'"
+addopts = "-m 'not integration and not local_llm'"
 filterwarnings = [
     # LiteLLM's own TypedDicts; not actionable here.
     "ignore:.*is using the `ReadOnly` qualifier:UserWarning",

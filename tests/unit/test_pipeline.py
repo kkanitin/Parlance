@@ -7,7 +7,7 @@ from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, LangPair, Mode, TranslationMemoryMatch, TranslationRequest
 from parlance.pipeline.prompt_builder import PromptBuilder
-from parlance.pipeline.runner import PipelineConfigError, TranslationPipeline
+from parlance.pipeline.runner import NUMBERING_WARNING, PipelineConfigError, TranslationPipeline
 from parlance.tracing import RecordingTracer
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from tests.fakes import FakeChatModel, FakeSegmentTranslator
@@ -126,7 +126,7 @@ def test_lost_numbering_falls_back_with_warning(glossary_terms: list[GlossaryTer
     chat = FakeChatModel(keep_numbers=False)
     result = _pipeline(glossary_terms, chat).translate(_request("One. Two.", Mode.PLAIN))
     assert result.text == "ONE. TWO."
-    assert result.warnings == ["segment numbering not preserved"]
+    assert result.warnings == [NUMBERING_WARNING]
 
 
 def test_google_mode_uses_machine_translator_without_prompt(

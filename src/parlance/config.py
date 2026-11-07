@@ -21,7 +21,31 @@ class Settings(BaseSettings):
     llm_temperature: float = 0.0
     llm_timeout_seconds: float = 60.0
     llm_num_retries: int = 2
-    llm_api_base: str | None = None
+    llm_api_base: str | None = None  # endpoint of `llm_model` only
+    # More models a request (API) or variant (eval, `full@<model>`) may name, besides
+    # `llm_model`. JSON in the environment: PARLANCE_LLM_MODELS='["ollama_chat/qwen3:8b"]'.
+    llm_models: list[str] = Field(default_factory=list)
+    # Endpoint per model, e.g. PARLANCE_LLM_API_BASES='{"hosted_vllm/Qwen/Qwen3-8B":
+    # "http://localhost:8000/v1"}'. A model listed here may also be named by requests.
+    llm_api_bases: dict[str, str] = Field(default_factory=dict)
+    # USD per 1,000 tokens for models LiteLLM has no price for (local servers), e.g.
+    # your GPU's hourly cost divided by its token throughput. Unset = "not priced".
+    llm_usd_per_1k_input_tokens: float | None = Field(default=None, ge=0.0)
+    llm_usd_per_1k_output_tokens: float | None = Field(default=None, ge=0.0)
+
+    def api_base_for(self, model: str) -> str | None:
+        """Endpoint for ``model``: its `llm_api_bases` entry, else `llm_api_base` when
+        ``model`` is the default. Never the default's endpoint for another model, so a
+        mixed run cannot send a cloud model to a local server or the reverse."""
+        if model in self.llm_api_bases:
+            return self.llm_api_bases[model]
+        return self.llm_api_base if model == self.llm_model else None
+
+    @property
+    def configured_models(self) -> list[str]:
+        """`llm_model` first, then every other model a request may name."""
+        names = [self.llm_model, *self.llm_models, *self.llm_api_bases]
+        return list(dict.fromkeys(names))
 
     google_translate_api_key: str | None = None
 

@@ -15,6 +15,7 @@ uv sync                                   # core deps (torch-free); extras: --ex
 uv run pytest                             # unit tests (integration excluded by default)
 uv run pytest tests/unit/test_pipeline.py::test_name   # single test
 uv run pytest -m integration              # needs Postgres: docker compose up -d
+uv run pytest -m local_llm                # needs a local LLM server, see docs/local-llm.md
 uv run ruff check . && uv run ruff format --check .
 uv run mypy                               # strict, covers src/ and tests/
 ```
