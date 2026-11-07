@@ -1,5 +1,6 @@
-"""Invariants of the published public test set (data/public/v0.1). Offline: files only."""
+"""Invariants of every published public test set (data/public/v*). Offline: files only."""
 
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -15,17 +16,54 @@ from parlance.translation_memory.embedder import HashingEmbedder
 from parlance.translation_memory.importer import read_memory_file, reverse_entries
 from parlance.translation_memory.repository import InMemoryTranslationMemoryRepository
 
-DATASET = PROJECT_ROOT / "data" / "public" / "v0.1"
+DATASETS = sorted(p.parent for p in (PROJECT_ROOT / "data" / "public").glob("v*/test_set.jsonl"))
 
 
-@pytest.fixture(scope="module")
-def files() -> dict[str, Path]:
+def test_published_versions_are_found() -> None:
+    assert PROJECT_ROOT / "data" / "public" / "v0.1" in DATASETS
+
+
+@pytest.fixture(scope="module", params=DATASETS, ids=[d.name for d in DATASETS])
+def files(request: pytest.FixtureRequest) -> dict[str, Path]:
+    dataset: Path = request.param
     return {
-        "manifest": DATASET / "sources.json",
-        "test_set": DATASET / "test_set.jsonl",
-        "glossary": DATASET / "glossary.csv",
-        "memory": DATASET / "translation_memory.csv",
+        "manifest": dataset / "sources.json",
+        "test_set": dataset / "test_set.jsonl",
+        "glossary": dataset / "glossary.csv",
+        "memory": dataset / "translation_memory.csv",
     }
+
+
+# Released versions are frozen: results citing them must stay reproducible. Hashes are of
+# the committed (LF) bytes, so a CRLF checkout on Windows still matches.
+FROZEN_SHA256 = {
+    "v0.1": {
+        "build_report.json": "6b2650a71414e2f899b50ce4dbc621c892995273bcf6f5ac9826edde38e8243b",
+        "glossary.csv": "127637152b1ccdf219b165c42c0dc14a76f63ac8ec0d6d206c7bf9d6aee77a03",
+        "README.md": "fc0265b4d160b7f5aaff5a4fc6c912a37c57fe91a732f9bbc2c5730fad0483d5",
+        "sources.json": "a33f737238e7fe40bc4b23263c40d404c29304b24e55dce3227ba888795ab72b",
+        "test_set.jsonl": "667fe01e6be63a2dff88968c04798df4f0641f5a41fb7d87cae8e5fa4cb37ba3",
+        "translation_memory.csv": (
+            "ca2f09cc2aaddbc8dfe21190f03a9f8e14b5f06fee93a85b7a48dcc714954772"
+        ),
+    },
+}
+
+
+@pytest.mark.parametrize("version", sorted(FROZEN_SHA256))
+def test_released_versions_are_unchanged(version: str) -> None:
+    folder = PROJECT_ROOT / "data" / "public" / version
+    actual = {
+        p.name: hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        for p in folder.iterdir()
+        if p.is_file()
+    }
+    assert actual == FROZEN_SHA256[version]
+
+
+def test_manifest_version_matches_the_folder(files: dict[str, Path]) -> None:
+    manifest = load_manifest(files["manifest"])
+    assert f"v{manifest.version}" == files["manifest"].parent.name
 
 
 def test_items_are_public_both_directions_and_pending_review(files: dict[str, Path]) -> None:
