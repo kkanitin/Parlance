@@ -5,8 +5,12 @@ on:
   workflow_dispatch:
     inputs:
       modes:
-        description: "Comma-separated modes (plain, glossary, full, google)"
+        description: "Comma-separated modes (plain, glossary, full, google, full-minus-<feature>)"
         default: "plain,glossary"
+      ablation:
+        description: "Ablation study: glossary, full and every full-minus-<feature> (ignores modes)"
+        type: boolean
+        default: false
       model:
         description: "LiteLLM model string"
         default: "anthropic/claude-sonnet-5-5"
@@ -35,10 +39,16 @@ jobs:
       - name: Run smoke eval
         env:
           MODES: ${{ inputs.modes }}  # passed via env, not interpolated into the script
+          ABLATION: ${{ inputs.ablation }}
         run: |
+          if [ "$ABLATION" = "true" ]; then
+            selection=(--ablation)
+          else
+            selection=(--modes "$MODES")
+          fi
           uv run --no-dev parlance eval \
             --set tests/fixtures/smoke.jsonl \
-            --modes "$MODES" \
+            "${selection[@]}" \
             --glossary-csv data/glossary.csv \
             --memory-file data/translation_memory.csv
       - name: Publish summary

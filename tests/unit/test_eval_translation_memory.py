@@ -243,3 +243,42 @@ def test_eval_cli_rejects_unknown_feature() -> None:
     result = CliRunner().invoke(cli.app, [*args, "--glossary-csv", str(GLOSSARY_CSV)])
     assert result.exit_code == 2
     assert "telepathy" in result.output
+
+
+def test_eval_cli_ablation_runs_every_leave_one_out_mode(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("parlance.pipeline.factory.LiteLLMChatModel", lambda **_: FakeChatModel())
+    args = ["eval", "--set", str(SMOKE), "--ablation", "--limit", "2"]
+    args += ["--glossary-csv", str(GLOSSARY_CSV), "--memory-file", str(MEMORY_CSV)]
+    result = CliRunner().invoke(cli.app, [*args, "--out", str(tmp_path)])
+    assert result.exit_code == 0, result.output
+    expected = [
+        "glossary",
+        "full",
+        "full-minus-domain",
+        "full-minus-glossary",
+        "full-minus-register",
+        "full-minus-context",
+        "full-minus-memory",
+    ]
+    assert f"Ablation: 7 modes ({', '.join(expected)}) x 2 items = about 14 model calls" in (
+        result.output
+    )
+    [run_dir] = tmp_path.iterdir()
+    manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["modes"] == expected
+    assert manifest["feature_sets"]["full-minus-memory"]["memory"] is False
+    assert manifest["translation_memory"]["source"] == MEMORY_CSV.as_posix()
+    summary = (run_dir / "summary.md").read_text(encoding="utf-8")
+    assert "## Feature contribution" in summary
+    for feature in ["domain", "glossary", "register", "context", "memory"]:
+        assert f"| en->th | {feature} |" in summary
+    assert "to `--modes`" not in summary  # nothing missing
+
+
+def test_eval_cli_ablation_and_modes_are_exclusive() -> None:
+    args = ["eval", "--set", str(SMOKE), "--ablation", "--modes", "plain"]
+    result = CliRunner().invoke(cli.app, [*args, "--glossary-csv", str(GLOSSARY_CSV)])
+    assert result.exit_code == 2
+    assert "--ablation" in result.output

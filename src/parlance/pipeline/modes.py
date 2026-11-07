@@ -58,6 +58,9 @@ FEATURES: dict[Mode, ModeFeatures] = {
 }
 
 LEAVE_ONE_OUT_MODES: list[Mode] = [leave_one_out(name) for name in _FULL.enabled]
+# What `parlance eval --ablation` runs: the glossary baseline, `full` and every
+# leave-one-out variant (each feature's contribution is `full` minus its variant).
+ABLATION_MODES: list[Mode] = [Mode.GLOSSARY, Mode.FULL, *LEAVE_ONE_OUT_MODES]
 
 
 @dataclass(frozen=True)

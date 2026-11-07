@@ -237,7 +237,8 @@ def render_contributions(rows: list[SummaryRow]) -> list[str]:
     if missing:
         modes = ", ".join(f"`{m}`" for m in sorted(missing))
         lines += ([""] if table else []) + [
-            f"> Add {modes} to `--modes` to measure every feature's contribution."
+            f"> Add {modes} to `--modes` (or run `--ablation`) to measure every "
+            "feature's contribution."
         ]
     return lines
 

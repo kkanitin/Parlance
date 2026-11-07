@@ -79,7 +79,7 @@ def test_note_names_missing_modes_and_partial_table_is_kept() -> None:
     assert "| en->th | domain |" not in text
     assert (
         "Add `full-minus-context`, `full-minus-domain`, `full-minus-glossary`, "
-        "`full-minus-register` to `--modes`" in text
+        "`full-minus-register` to `--modes` (or run `--ablation`)" in text
     )
 
 

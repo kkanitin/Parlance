@@ -55,7 +55,10 @@ flowchart LR
   The core never branches on a language code ([ADR 0004](docs/adr/0004-language-profiles.md)).
 - **Modes** turn context features on one at a time: `plain` → `glossary` → `full`,
   with `google` as an external baseline. Terms are checked in **every** mode,
-  so the modes can be compared directly.
+  so the modes can be compared directly. For ablation there are leave-one-out
+  modes (`full-minus-domain`, `-glossary`, `-register`, `-context`, `-memory`)
+  and custom feature sets (`--features glossary,memory`, labelled
+  `llm[glossary+memory]`); see [Ablation study](#ablation-study).
 - **Translation memory** (`full` mode) retrieves approved translations of
   similar segments: pgvector cosine search finds candidates, then a rapidfuzz
   ratio on profile-normalized text re-ranks them. Final score = 0.5 × cosine +
@@ -84,6 +87,8 @@ uv run parlance translate --mode glossary --from en --to th \
 
 # Compare modes on the smoke set → runs/<timestamp>/{results.jsonl,summary.md,manifest.json}
 uv run parlance eval --set tests/fixtures/smoke.jsonl --modes plain,glossary,full
+# Measure each context feature separately (see "Ablation study")
+uv run parlance eval --set tests/fixtures/smoke.jsonl --ablation
 
 # HTTP API (same pipeline as the CLI)
 uv run uvicorn parlance.api.app:app --reload
@@ -110,6 +115,41 @@ manifest records the memory source, embedder, limit, minimum score, a snapshot
 Leakage guard: a test item can never retrieve itself. Memory entries whose
 normalized source text occurs in the item's source, or whose normalized target
 text occurs in the item's reference, are skipped before the limit applies.
+
+### Ablation study
+
+`full` switches on five context features at once, so `full` vs `glossary` says
+*that* context helps, not *which* feature. An ablation run answers that:
+
+```bash
+uv run parlance eval --set tests/fixtures/smoke.jsonl --ablation \
+  --glossary-csv data/glossary.csv --memory-file data/translation_memory.csv
+```
+
+`--ablation` expands to `glossary`, `full` and one `full-minus-<feature>` mode
+per feature in `full` (seven modes). Before starting, it prints the list and the
+estimated number of model calls: one per item per mode, so items × 7 (retries
+are not counted). It replaces `--modes`. Add `--features a,b` (repeatable) to
+include custom feature sets as well.
+
+`summary.md` then has a **Feature contribution** table per language pair. Each
+row is `full` minus `full-minus-<feature>`, which is that feature's marginal
+contribution *given all the others*:
+
+- **Δ chrF / Δ Term acc. (pp)**: positive means the feature helps.
+- **Δ Forbidden**: negative means the feature prevents banned variants.
+- **Δ Cost / Δ Avg latency**: what the feature adds (longer prompts cost more).
+- **Errors (full / without)**: errored items are excluded from both sides, as
+  in the main table. If the counts differ, the two sides were scored on
+  different items, so read that row with care.
+
+Leave-one-out deltas do not add up to `full` minus `plain`: features overlap
+(e.g. memory examples already use approved terminology, so removing the glossary
+may cost little while memory is on). On the synthetic smoke set the deltas only
+show that the pipeline works; small differences on 10 items are noise. If a run
+has only some of the modes, the table shows the features it can and a note
+names the modes to add. The manifest's `feature_sets` records the exact flags of
+every mode and feature set in the run.
 
 Optional extras pull in torch: `uv sync --extra docs` (Docling),
 `--extra embed` (BGE-M3), `--extra comet` (COMET metric).

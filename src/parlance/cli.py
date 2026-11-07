@@ -22,7 +22,12 @@ from parlance.glossary.importer import GlossaryImportError, read_glossary_csv, r
 from parlance.glossary.repository import PostgresGlossaryRepository
 from parlance.models import GlossaryTerm, LangPair, Mode, TranslationRequest
 from parlance.pipeline.factory import build_glossary, build_memory, build_pipeline, memory_source
-from parlance.pipeline.modes import Variant, feature_variant, mode_variant
+from parlance.pipeline.modes import (
+    ABLATION_MODES,
+    Variant,
+    feature_variant,
+    mode_variant,
+)
 from parlance.pipeline.runner import ModelCallError, PipelineConfigError, TranslationPipeline
 from parlance.profiles import get_profile
 from parlance.sources.base import Source
@@ -278,11 +283,14 @@ def _parse_feature_set(value: str) -> Variant:
         raise typer.BadParameter(str(exc), param_hint="--features") from exc
 
 
-def _variants(modes: str | None, feature_sets: list[str]) -> list[Variant]:
+def _variants(modes: str | None, feature_sets: list[str], ablation: bool) -> list[Variant]:
     """Named modes then custom sets, without duplicate labels; plain,glossary by default."""
-    if modes is None and not feature_sets:
+    if ablation and modes is not None:
+        raise typer.BadParameter("use either --modes or --ablation", param_hint="--ablation")
+    if modes is None and not feature_sets and not ablation:
         modes = "plain,glossary"
-    variants = [mode_variant(m) for m in _parse_modes(modes or "")]
+    named = ABLATION_MODES if ablation else _parse_modes(modes or "")
+    variants = [mode_variant(m) for m in named]
     variants += [_parse_feature_set(value) for value in feature_sets]
     return list({v.label: v for v in variants}.values())
 
@@ -321,6 +329,13 @@ def evaluate(
         list[str] | None,
         typer.Option("--features", help=FeaturesHelp + " Repeat for several sets."),
     ] = None,
+    ablation: Annotated[
+        bool,
+        typer.Option(
+            help="Run glossary, full and every full-minus-<feature> mode; the summary then "
+            "reports each feature's contribution. Replaces --modes."
+        ),
+    ] = False,
     glossary_csv: GlossaryCsvOption = None,
     memory_file: MemoryFileOption = None,
     out_dir: Annotated[Path | None, typer.Option("--out", help="Runs directory.")] = None,
@@ -328,7 +343,7 @@ def evaluate(
     comet: Annotated[bool, typer.Option(help="Also score COMET (needs --extra comet).")] = False,
 ) -> None:
     """Translate a test set in each mode; write results, summary table and manifest."""
-    variants = _variants(modes, feature_sets or [])
+    variants = _variants(modes, feature_sets or [], ablation)
     try:
         items = load_dataset(test_set)[:limit]
     except DatasetError as exc:
@@ -371,6 +386,12 @@ def evaluate(
         status = "ERR" if r.error else f"{len(terms.hit)}/{expected} terms"
         typer.echo(f"  {r.mode:<9} {r.item_id:<10} {status}", err=True)
 
+    labels = ", ".join(v.label for v in variants)
+    typer.echo(
+        f"{'Ablation: ' if ablation else ''}{len(variants)} modes ({labels}) x {len(items)} items "
+        f"= about {len(variants) * len(items)} model calls (one per item; retries not counted)",
+        err=True,
+    )
     started = datetime.now(UTC)
     results = run_eval(items, variants, pipeline.translate, list(glossary.values()), progress)
 
