@@ -84,10 +84,15 @@ Limits to keep in mind when reading results:
 - **One register and one document.** Statute text only, so results say
   nothing about customer letters or the `polite_spoken_*` registers. Items
   from one Act are not independent; intervals are optimistic.
-- **Sister-document memory.** The memory documents amend the same Acts, so
-  many memory pairs are close parallels of test sections (e.g. Non-Life
-  section 64 vs Life section 69). The memory hit rate is therefore higher
-  than on unrelated documents.
+- **Sister-document memory.** The memory documents amend the same Acts. The
+  sections they mirror most closely (Life 69, 72, 80–82) are excluded from
+  the test set, but their wording (licence conditions, Registrar powers,
+  penalties) recurs across the Act. With the eval's default retrieval
+  (`PARLANCE_MEMORY_LIMIT=3`, `PARLANCE_MEMORY_MIN_SCORE=0.5`, hashing
+  embedder, leakage guard on), **59.7% of en→th items (191/320) and 24.7% of
+  th→en items (79/320)** get at least one memory example; measured offline
+  with `TranslationPipeline.prepare`, no model calls. Expect memory effects
+  mainly in en→th.
 - **English is an unofficial translation.** It is OIC's own translation, but
   some sentences are literal or awkward. Native review decides whether each
   one is acceptable as a reference.

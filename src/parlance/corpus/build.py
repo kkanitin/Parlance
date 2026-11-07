@@ -25,7 +25,7 @@ from parlance.corpus.alignment import (
 )
 from parlance.corpus.extraction import pdf_lines
 from parlance.corpus.manifest import CorpusManifest, SourceDocument, SourceFile
-from parlance.eval.dataset import EvalItem
+from parlance.eval.dataset import EvalItem, load_dataset
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.matcher import GlossaryMatcher
 from parlance.models import GlossaryTerm
@@ -228,11 +228,19 @@ def _occurs_in(needle: str, haystacks: list[str]) -> bool:
 
 
 def write_test_set(items: list[EvalItem], path: Path) -> None:
+    """One JSON object per line, LF endings on every OS (the sha256 is recorded in runs)."""
     lines = [
         json.dumps(item.model_dump(mode="json", exclude_none=True), ensure_ascii=False)
         for item in items
     ]
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+
+def reviewed_item_ids(path: Path) -> list[str]:
+    """Ids of items in an existing test set whose review decision a rebuild would discard."""
+    if not path.exists():
+        return []
+    return [i.id for i in load_dataset(path) if i.review_status not in (None, "pending")]
 
 
 def write_memory_csv(rows: list[dict[str, str]], path: Path) -> None:

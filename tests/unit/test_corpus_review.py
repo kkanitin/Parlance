@@ -4,8 +4,11 @@ import csv
 from pathlib import Path
 
 import pytest
+from typer.testing import CliRunner
 
-from parlance.corpus.build import build_corpus
+from parlance.cli import app
+from parlance.corpus.build import build_corpus, reviewed_item_ids, write_test_set
+from parlance.corpus.manifest import save_manifest
 from parlance.corpus.review import (
     ReviewSheetError,
     agreement,
@@ -101,3 +104,24 @@ def test_agreement_kappa(tmp_path: Path) -> None:
     assert result.percent == pytest.approx(0.8)
     # observed 0.8; expected (3*2 + 1*2 + 1*1) / 25 = 0.36 -> kappa = 0.44 / 0.64
     assert result.kappa == pytest.approx(0.6875)
+
+
+def test_rebuild_refuses_to_discard_review_decisions(tmp_path: Path) -> None:
+    result = build_corpus(
+        manifest_for({"doc-a": "test"}),
+        tmp_path,
+        GLOSSARY,
+        reader({"doc-a_en.pdf": EN_LINES, "doc-a_th.pdf": TH_LINES}),
+    )
+    test_set = tmp_path / "test_set.jsonl"
+    write_test_set(result.items, test_set)
+    assert reviewed_item_ids(test_set) == []
+    approved = [result.items[0].model_copy(update={"review_status": "approved"})]
+    write_test_set(approved + result.items[1:], test_set)
+    assert reviewed_item_ids(test_set) == [result.items[0].id]
+
+    save_manifest(manifest_for({"doc-a": "test"}), tmp_path / "sources.json")
+    outcome = CliRunner().invoke(app, ["dataset", "build", str(tmp_path / "sources.json")])
+    assert outcome.exit_code == 1
+    assert "1 reviewed items" in outcome.output
+    assert reviewed_item_ids(test_set) == [result.items[0].id]  # left untouched

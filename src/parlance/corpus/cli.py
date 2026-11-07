@@ -7,7 +7,12 @@ from typing import Annotated
 import typer
 
 from parlance.config import PROJECT_ROOT
-from parlance.corpus.build import build_corpus, write_memory_csv, write_test_set
+from parlance.corpus.build import (
+    build_corpus,
+    reviewed_item_ids,
+    write_memory_csv,
+    write_test_set,
+)
 from parlance.corpus.download import sync_files
 from parlance.corpus.manifest import load_manifest, save_manifest
 from parlance.corpus.review import (
@@ -68,13 +73,33 @@ def download(manifest_path: ManifestArgument, raw_dir: RawDirOption = DEFAULT_RA
 
 
 @dataset_app.command("build")
-def build(manifest_path: ManifestArgument, raw_dir: RawDirOption = DEFAULT_RAW_DIR) -> None:
+def build(
+    manifest_path: ManifestArgument,
+    raw_dir: RawDirOption = DEFAULT_RAW_DIR,
+    force: Annotated[
+        bool,
+        typer.Option(help="Overwrite a test set that already holds imported review decisions."),
+    ] = False,
+) -> None:
     """Align the documents and write the test set, translation memory and build report.
 
     Outputs go next to the manifest; the glossary is read from glossary.csv there.
+    A rebuild resets every item to "pending", so it refuses to overwrite a test
+    set with reviewed items unless --force is given.
     """
     manifest = load_manifest(manifest_path)
     out_dir = manifest_path.parent
+    if not force:
+        try:
+            reviewed = reviewed_item_ids(out_dir / TEST_SET_NAME)
+        except DatasetError as exc:
+            raise _fail(str(exc)) from exc
+        if reviewed:
+            raise _fail(
+                f"{out_dir / TEST_SET_NAME} has {len(reviewed)} reviewed items; rebuilding "
+                "would discard their review decisions. Start a new dataset version, or pass "
+                "--force to overwrite."
+            )
     glossary = _glossary(out_dir / GLOSSARY_NAME)
     try:
         result = build_corpus(manifest, raw_dir, glossary)
@@ -84,7 +109,7 @@ def build(manifest_path: ManifestArgument, raw_dir: RawDirOption = DEFAULT_RAW_D
     write_memory_csv(result.memory_rows, out_dir / MEMORY_NAME)
     summary = result.summary()
     (out_dir / REPORT_NAME).write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
     for problem in label_problems(result.items, glossary + reverse_terms(glossary)):
         typer.secho(f"label warning: {problem}", fg=typer.colors.YELLOW, err=True)

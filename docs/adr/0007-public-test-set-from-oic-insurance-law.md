@@ -71,9 +71,9 @@ downloadable files that extract cleanly.
   customer letters or the `polite_spoken_*` registers. A later version can add
   other sources (the `notification` format is ready once Thai originals are
   available).
-- The memory documents amend the same Acts, so memory pairs are close
-  parallels of test sections. Memory hit rates are higher than on unrelated
-  documents; the dataset README says so.
+- The memory documents amend the same Acts, so their wording recurs in the
+  test document. The dataset README reports the measured memory hit rate
+  per direction (v0.1: 59.7% en→th, 24.7% th→en at the default settings).
 - The English references are an unofficial translation. Native review decides
   whether each one is acceptable as a reference.
 - Some publisher pages sit behind bot protection. `parlance dataset download`

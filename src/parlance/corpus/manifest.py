@@ -98,4 +98,5 @@ def load_manifest(path: Path) -> CorpusManifest:
 
 def save_manifest(manifest: CorpusManifest, path: Path) -> None:
     data = manifest.model_dump(mode="json")
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    path.write_text(text, encoding="utf-8", newline="\n")
