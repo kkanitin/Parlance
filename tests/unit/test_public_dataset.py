@@ -66,12 +66,20 @@ def test_manifest_version_matches_the_folder(files: dict[str, Path]) -> None:
     assert f"v{manifest.version}" == files["manifest"].parent.name
 
 
-def test_items_are_public_both_directions_and_pending_review(files: dict[str, Path]) -> None:
+# Versions published before their review finished. Every later version is fully reviewed.
+UNREVIEWED_VERSIONS = {"v0.1"}
+
+
+def test_items_are_public_both_directions_and_reviewed(files: dict[str, Path]) -> None:
     items = load_dataset(files["test_set"])
     assert {i.origin for i in items} == {"public"}
     per_direction = {d: sum(1 for i in items if i.pair_label == d) for d in ("en->th", "th->en")}
     assert min(per_direction.values()) >= 200, per_direction  # target documented in README
-    assert {i.review_status for i in items} <= {"pending", "approved", "fixed"}
+    if files["test_set"].parent.name in UNREVIEWED_VERSIONS:
+        assert {i.review_status for i in items} <= {"pending", "approved", "fixed"}
+    else:
+        pending = [i.id for i in items if i.review_status not in ("approved", "fixed")]
+        assert pending == [], pending[:5]
     manifest = load_manifest(files["manifest"])
     test_docs = {d.doc_id for d in manifest.documents_in("test")}
     assert {i.doc_id for i in items} <= test_docs

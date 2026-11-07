@@ -39,6 +39,10 @@ source, and every listed term is used and required.
   changes meaning, wrong insurance term, garbled characters;
 - a listed expected term is not actually required (e.g. the reference
   legitimately paraphrases it), or a clearly required glossary term is missing.
+  Only add a term whose glossary source term appears in the source as written:
+  "agent or broker" does not contain "life insurance broker", so don't add that
+  term there. The glossary matcher works from the source, and the dataset tests
+  reject labels it can't find.
 
 **reject**: the item cannot be fixed with a small edit:
 - source and reference do not say the same thing (misaligned);
