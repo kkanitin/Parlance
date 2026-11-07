@@ -13,6 +13,7 @@ import typer
 
 from parlance import __version__
 from parlance.config import PROJECT_ROOT, Settings, get_settings
+from parlance.corpus.cli import dataset_app
 from parlance.db import get_engine
 from parlance.eval.dataset import DatasetError, dataset_sha256, label_problems, load_dataset
 from parlance.eval.metrics import CometUnavailableError, comet_scores
@@ -51,6 +52,7 @@ glossary_app = typer.Typer(help="Manage glossaries.", no_args_is_help=True)
 app.add_typer(glossary_app, name="glossary")
 memory_app = typer.Typer(help="Manage the translation memory.", no_args_is_help=True)
 app.add_typer(memory_app, name="memory")
+app.add_typer(dataset_app, name="dataset")
 
 GlossaryCsvOption = Annotated[
     Path | None,
