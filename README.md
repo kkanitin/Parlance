@@ -85,7 +85,7 @@ uv run parlance memory import data/translation_memory.csv   # approved pairs; bo
 uv run parlance translate --mode glossary --from en --to th \
   "The insured must pay the premium before the grace period ends."
 
-# Compare modes on the smoke set → runs/<timestamp>/{results.jsonl,summary.md,manifest.json}
+# Compare modes on the smoke set → runs/<timestamp>/{results.jsonl,summary.md,comparisons.json,manifest.json}
 uv run parlance eval --set tests/fixtures/smoke.jsonl --modes plain,glossary,full
 # Measure each context feature separately (see "Ablation study")
 uv run parlance eval --set tests/fixtures/smoke.jsonl --ablation
@@ -139,9 +139,10 @@ contribution *given all the others*:
 - **Δ chrF / Δ Term acc. (pp)**: positive means the feature helps.
 - **Δ Forbidden**: negative means the feature prevents banned variants.
 - **Δ Cost / Δ Avg latency**: what the feature adds (longer prompts cost more).
-- **Errors (full / without)**: errored items are excluded from both sides, as
-  in the main table. If the counts differ, the two sides were scored on
-  different items, so read that row with care.
+- **Errors (full / without)**: errored items are excluded from both sides.
+  Δ chrF and Δ Term acc. are computed on the items both modes translated (see
+  [Is a difference real?](#is-a-difference-real)). The other deltas come from
+  the main table, so if the counts differ, those deltas cover different items.
 
 Leave-one-out deltas do not add up to `full` minus `plain`: features overlap
 (e.g. memory examples already use approved terminology, so removing the glossary
@@ -150,6 +151,30 @@ show that the pipeline works; small differences on 10 items are noise. If a run
 has only some of the modes, the table shows the features it can and a note
 names the modes to add. The manifest's `feature_sets` records the exact flags of
 every mode and feature set in the run.
+
+### Is a difference real?
+
+On a few dozen items, a +1 chrF gain can be noise. Every Δ chrF and Δ Term acc.
+cell in the **Difference vs `glossary`** and **Feature contribution** tables
+therefore reads like `+1.8 [+0.4, +3.1] *`:
+
+- The **difference** and its **95% confidence interval** come from a paired
+  bootstrap over items. Only items that both modes translated successfully are
+  used (**Paired N**). Corpus chrF is recomputed for every resample; it is never
+  an average of sentence scores.
+- **p chrF / p Term** are two-sided p-values from a paired approximate
+  randomization test (the test behind sacrebleu's `--paired-ar`).
+- **`*`** marks p < 0.05 after Holm correction within each table, language pair
+  and metric. Without correction, an ablation run's five comparisons per metric
+  would give a false positive about a fifth of the time.
+- A **Small sample** note appears when any comparison has fewer than 50 paired
+  items.
+
+`comparisons.json` in the run directory has every comparison: pair, mode,
+baseline, metric, paired N, difference, interval, and raw and adjusted p-values.
+Resampling is deterministic. `--seed` (fixed default), `--bootstrap-resamples`
+(1000) and `--permutation-trials` (10,000) are recorded in the manifest under
+`significance`. See [ADR 0006](docs/adr/0006-paired-significance-for-eval.md).
 
 Optional extras pull in torch: `uv sync --extra docs` (Docling),
 `--extra embed` (BGE-M3), `--extra comet` (COMET metric).

@@ -3,7 +3,10 @@
 - results.jsonl — one line per (item, mode), including the full pipeline result
 - summary.md    — mode x metric x language pair table, each mode's difference
   from `glossary` mode (what the extra context adds) and, when the run has `full`
-  and its leave-one-out variants, each feature's marginal contribution
+  and its leave-one-out variants, each feature's marginal contribution. chrF
+  and term accuracy differences carry a 95% interval and a p-value (ADR 0006)
+- comparisons.json — those differences, machine-readable, with raw and
+  Holm-adjusted p-values
 - manifest.json — everything needed to reproduce or compare the run
 """
 
@@ -11,6 +14,7 @@ import json
 import math
 import statistics
 from collections import defaultdict
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -18,8 +22,22 @@ from pydantic import BaseModel
 
 from parlance.eval.metrics import chrf, forbidden_count, term_accuracy
 from parlance.eval.runner import ItemResult
+from parlance.eval.significance import (
+    Comparison,
+    ComparisonRequest,
+    MetricName,
+    SignificanceConfig,
+    compare_all,
+)
 from parlance.models import Mode
 from parlance.pipeline.modes import FEATURES, LEAVE_ONE_OUT_PREFIX, leave_one_out
+
+DIFFERENCE_TABLE = "difference"
+CONTRIBUTION_TABLE = "contribution"
+# Below this many paired items, intervals are wide and p-values unstable.
+SMALL_SAMPLE = 50
+
+ComparisonKey = tuple[str, str, str, str, MetricName]  # table, pair, mode, baseline, metric
 
 
 class SummaryRow(BaseModel):
@@ -86,8 +104,16 @@ def _fmt(value: float | None, pattern: str) -> str:
     return pattern.format(value)
 
 
-def render_summary(rows: list[SummaryRow], manifest: dict[str, Any]) -> str:
-    """Markdown summary with a caveat when the data is synthetic."""
+def render_summary(
+    rows: list[SummaryRow],
+    manifest: dict[str, Any],
+    comparisons: Sequence[Comparison] = (),
+) -> str:
+    """Markdown summary with a caveat when the data is synthetic.
+
+    With `comparisons`, chrF and term accuracy differences are the paired
+    differences with their interval, a significance marker and a p-value.
+    """
     lines = [
         f"# Parlance eval — {manifest['started_at']}",
         "",
@@ -131,8 +157,10 @@ def render_summary(rows: list[SummaryRow], manifest: dict[str, Any]) -> str:
         "memory example. Forbidden = outputs using a banned variant. "
         "Quality columns exclude errored items.",
     ]
-    lines += _render_differences(rows, baseline=Mode.GLOSSARY.value)
-    lines += render_contributions(rows)
+    lines += _render_differences(rows, Mode.GLOSSARY.value, comparisons)
+    lines += render_contributions(rows, comparisons)
+    if comparisons:
+        lines += _significance_notes(comparisons, manifest.get("significance"))
     memory = manifest.get("translation_memory")
     if memory:
         snapshot = memory["snapshot"]
@@ -151,30 +179,78 @@ def _delta(value: float | None, base: float | None, pattern: str) -> str:
     return pattern.format(value - base)
 
 
-def _render_differences(rows: list[SummaryRow], baseline: str) -> list[str]:
+def _index(comparisons: Sequence[Comparison]) -> dict[ComparisonKey, Comparison]:
+    return {(c.table, c.pair, c.mode, c.baseline, c.metric): c for c in comparisons}
+
+
+def _interval_cell(comparison: Comparison | None, fallback: str, pattern: str) -> str:
+    """`+1.8 [+0.4, +3.1] *` from a paired comparison, else the unpaired fallback."""
+    if comparison is None:
+        return fallback
+    marker = " *" if comparison.significant else ""
+    low, high = pattern.format(comparison.ci_low), pattern.format(comparison.ci_high)
+    return f"{pattern.format(comparison.delta)} [{low}, {high}]{marker}"
+
+
+def _p_cell(comparison: Comparison | None) -> str:
+    if comparison is None:
+        return "–"
+    return "<0.001" if comparison.p_adjusted < 0.001 else f"{comparison.p_adjusted:.3f}"
+
+
+class _SignificanceCells:
+    """Looks up the comparisons behind one table row."""
+
+    def __init__(
+        self, index: dict[ComparisonKey, Comparison], table: str, pair: str, mode: str, base: str
+    ) -> None:
+        self.chrf = index.get((table, pair, mode, base, "chrf"))
+        self.term = index.get((table, pair, mode, base, "term_accuracy"))
+
+    def chrf_cell(self, fallback: str) -> str:
+        return _interval_cell(self.chrf, fallback, "{:+.1f}")
+
+    def term_cell(self, fallback: str) -> str:
+        return _interval_cell(self.term, fallback, "{:+.0f}")
+
+    def extra_cells(self) -> list[str]:
+        """p (chrF), p (term) and paired N."""
+        paired = self.chrf.n_paired if self.chrf else None
+        return [_p_cell(self.chrf), _p_cell(self.term), "–" if paired is None else str(paired)]
+
+
+SIGNIFICANCE_HEADER = ["p chrF", "p Term", "Paired N"]
+
+
+def _render_differences(
+    rows: list[SummaryRow], baseline: str, comparisons: Sequence[Comparison] = ()
+) -> list[str]:
     """Per pair: each other LLM mode minus the baseline mode (chrF points, term acc. pp)."""
     base = {r.pair: r for r in rows if r.mode == baseline}
     others = [r for r in rows if r.mode != baseline and r.pair in base]
     if not others:
         return []
+    index = _index(comparisons)
+    header = ["Pair", "Mode", "Δ chrF", "Δ Term acc. (pp)", "TM hit rate"]
+    header += SIGNIFICANCE_HEADER if index else []
     lines = [
         "",
         f"## Difference vs `{baseline}`",
         "",
-        "| Pair | Mode | Δ chrF | Δ Term acc. (pp) | TM hit rate |",
-        "|---|---|---|---|---|",
+        "| " + " | ".join(header) + " |",
+        "|" + "---|" * len(header),
     ]
     for r in others:
         b = base[r.pair]
-        term = None if r.term_accuracy is None or b.term_accuracy is None else 100 * r.term_accuracy
-        term_base = None if b.term_accuracy is None else 100 * b.term_accuracy
+        found = _SignificanceCells(index, DIFFERENCE_TABLE, r.pair, r.mode, baseline)
         cells = [
             r.pair,
             r.mode,
-            _delta(r.chrf, b.chrf, "{:+.1f}"),
-            _delta(term, term_base, "{:+.0f}"),
+            found.chrf_cell(_delta(r.chrf, b.chrf, "{:+.1f}")),
+            found.term_cell(_points(r.term_accuracy, b.term_accuracy)),
             _fmt(r.memory_hit_rate, "{:.0%}"),
         ]
+        cells += found.extra_cells() if index else []
         lines.append("| " + " | ".join(cells) + " |")
     return lines
 
@@ -183,15 +259,20 @@ def _is_ablation_mode(mode: str) -> bool:
     return mode == Mode.FULL.value or mode.startswith(LEAVE_ONE_OUT_PREFIX)
 
 
-def render_contributions(rows: list[SummaryRow]) -> list[str]:
+def render_contributions(
+    rows: list[SummaryRow], comparisons: Sequence[Comparison] = ()
+) -> list[str]:
     """Per pair and feature: `full` minus `full-minus-<feature>` (the feature's marginal effect).
 
     Built from the summary rows, so errored items are excluded exactly as in
     `summarize()`. Only shown when the run has `full` or a leave-one-out mode; a
     feature whose modes are missing is listed in a note instead of the table.
+    With `comparisons`, Δ chrF and Δ Term acc. are paired differences with
+    their interval and p-value.
     """
     if not any(_is_ablation_mode(r.mode) for r in rows):
         return []
+    index = _index(comparisons)
     by_key = {(r.pair, r.mode): r for r in rows}
     features = FEATURES[Mode.FULL].enabled
     table: list[str] = []
@@ -208,25 +289,38 @@ def render_contributions(rows: list[SummaryRow]) -> list[str]:
                     if row is None
                 )
                 continue
-            term = _percent_points(full.term_accuracy, without.term_accuracy)
+            found = _SignificanceCells(
+                index, CONTRIBUTION_TABLE, pair, Mode.FULL.value, without_mode
+            )
             cells = [
                 pair,
                 feature,
-                _delta(full.chrf, without.chrf, "{:+.1f}"),
-                "–" if term is None else f"{term:+.0f}",
+                found.chrf_cell(_delta(full.chrf, without.chrf, "{:+.1f}")),
+                found.term_cell(_points(full.term_accuracy, without.term_accuracy)),
                 f"{full.forbidden - without.forbidden:+d}",
                 _delta(full.cost_usd, without.cost_usd, "{:+.4f}"),
                 _delta(full.avg_latency_ms, without.avg_latency_ms, "{:+.0f}"),
                 f"{full.errors} / {without.errors}",
             ]
+            cells += found.extra_cells() if index else []
             table.append("| " + " | ".join(cells) + " |")
 
     lines = ["", "## Feature contribution (`full` minus `full-minus-<feature>`)", ""]
     if table:
+        header = [
+            "Pair",
+            "Feature",
+            "Δ chrF",
+            "Δ Term acc. (pp)",
+            "Δ Forbidden",
+            "Δ Cost (USD)",
+            "Δ Avg latency (ms)",
+            "Errors (full / without)",
+        ]
+        header += SIGNIFICANCE_HEADER if index else []
         lines += [
-            "| Pair | Feature | Δ chrF | Δ Term acc. (pp) | Δ Forbidden | Δ Cost (USD) "
-            "| Δ Avg latency (ms) | Errors (full / without) |",
-            "|---|---|---|---|---|---|---|---|",
+            "| " + " | ".join(header) + " |",
+            "|" + "---|" * len(header),
             *table,
             "",
             "Each row is `full` minus `full` without that feature, so a positive Δ chrF or "
@@ -243,24 +337,101 @@ def render_contributions(rows: list[SummaryRow]) -> list[str]:
     return lines
 
 
+def _significance_notes(
+    comparisons: Sequence[Comparison], settings: dict[str, Any] | None
+) -> list[str]:
+    """How to read the interval cells, and a warning when samples are small."""
+    confidence = f"{settings['confidence']:.0%}" if settings else "95%"
+    alpha = settings["alpha"] if settings else 0.05
+    lines = [
+        "",
+        f"Δ chrF and Δ Term acc. cells read `difference [{confidence} interval]`, computed on "
+        "the items both modes translated (Paired N; term accuracy uses only the items with "
+        "labelled terms). `*` marks a difference with p < "
+        f"{alpha} after Holm correction within each table, language pair and metric. "
+        "p chrF and p Term are those corrected p-values (paired approximate randomization); "
+        "raw p-values are in `comparisons.json`.",
+    ]
+    smallest = min(c.n_paired for c in comparisons)
+    if smallest < SMALL_SAMPLE:
+        lines += [
+            "",
+            f"> **Small sample.** Some comparisons have fewer than {SMALL_SAMPLE} paired items "
+            f"(smallest: {smallest}). Intervals are wide and a difference that is not marked "
+            "`*` may still be real; treat these as rough.",
+        ]
+    return lines
+
+
 def _percent_points(value: float | None, base: float | None) -> float | None:
     if value is None or base is None or math.isnan(value) or math.isnan(base):
         return None
     return 100 * (value - base)
 
 
+def _points(value: float | None, base: float | None) -> str:
+    term = _percent_points(value, base)
+    return "–" if term is None else f"{term:+.0f}"
+
+
+def comparison_requests(rows: Sequence[SummaryRow]) -> list[ComparisonRequest]:
+    """The comparisons behind the difference and contribution tables."""
+    present = {(r.pair, r.mode) for r in rows}
+    baseline = Mode.GLOSSARY.value
+    requests = [
+        ComparisonRequest(DIFFERENCE_TABLE, r.pair, r.mode, baseline)
+        for r in rows
+        if r.mode != baseline and (r.pair, baseline) in present
+    ]
+    for pair in sorted({r.pair for r in rows}):
+        if (pair, Mode.FULL.value) not in present:
+            continue
+        for feature in FEATURES[Mode.FULL].enabled:
+            without = leave_one_out(feature).value
+            if (pair, without) in present:
+                requests.append(
+                    ComparisonRequest(CONTRIBUTION_TABLE, pair, Mode.FULL.value, without)
+                )
+    return requests
+
+
 def write_run(
-    out_dir: Path, results: list[ItemResult], manifest: dict[str, Any]
+    out_dir: Path,
+    results: list[ItemResult],
+    manifest: dict[str, Any],
+    significance: SignificanceConfig | None = None,
 ) -> list[SummaryRow]:
-    """Write results.jsonl, summary.md and manifest.json; return the summary rows."""
+    """Write results.jsonl, comparisons.json, summary.md and manifest.json.
+
+    Returns the summary rows.
+    """
+    significance = significance or SignificanceConfig()
     out_dir.mkdir(parents=True, exist_ok=True)
     with (out_dir / "results.jsonl").open("w", encoding="utf-8") as handle:
         for r in results:
             handle.write(r.model_dump_json() + "\n")
     rows = summarize(results)
-    manifest = {**manifest, "summary": [row.model_dump() for row in rows]}
+    comparisons = compare_all(results, comparison_requests(rows), significance)
+    manifest = {
+        **manifest,
+        "significance": significance.to_manifest(),
+        "summary": [row.model_dump() for row in rows],
+    }
+    (out_dir / "comparisons.json").write_text(
+        json.dumps(
+            {
+                "significance": manifest["significance"],
+                "comparisons": [c.model_dump() for c in comparisons],
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
     (out_dir / "manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    (out_dir / "summary.md").write_text(render_summary(rows, manifest), encoding="utf-8")
+    (out_dir / "summary.md").write_text(
+        render_summary(rows, manifest, comparisons), encoding="utf-8"
+    )
     return rows

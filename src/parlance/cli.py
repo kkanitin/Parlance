@@ -454,7 +454,6 @@ def evaluate(
             "snapshot": memory_snapshot,
             "leakage_rule": LEAKAGE_RULE,
         },
-        "significance": significance.to_manifest(),
         "git_sha": _git_sha(),
         "versions": {
             "parlance": __version__,
@@ -466,7 +465,7 @@ def evaluate(
         },
     }
     run_dir = (out_dir or settings.runs_dir) / started.strftime("%Y%m%dT%H%M%SZ")
-    write_run(run_dir, results, manifest)
+    write_run(run_dir, results, manifest, significance)
     typer.echo((run_dir / "summary.md").read_text(encoding="utf-8"))
     typer.echo(f"Wrote {run_dir}")
     if all(r.error for r in results):
