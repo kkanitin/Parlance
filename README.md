@@ -299,7 +299,21 @@ How to read it:
   only where the reference uses the glossary's target term, so modes that
   are given the glossary are scored against the same glossary.
 - **Latency:** about 2.2 s (en→th) and 1.7 s (th→en) per item for the LLM
-  modes, 0.18 s for Google. The whole run cost about USD 8.36.
+  modes, 0.18 s for Google.
+
+**Run time and cost.** This run (640 items × 4 modes = 2,560 translations,
+one at a time) took **about 64 minutes** from start to finish (manifest
+`started_at` 09:42:53 to `finished_at` 10:46:34 UTC). Almost all of it is the
+three LLM modes; Google took about 2 minutes. Cost:
+
+| Part | Calls | Cost (USD) |
+|---|---|---|
+| LLM, `claude-sonnet-5-5` (plain, glossary, full) | 1,920 | about 4.91 |
+| Google Translate v2 | 640 | about 3.45 |
+| Total | 2,560 | about 8.36 |
+
+An `--ablation` run adds five `full-minus-*` LLM modes on top (3,200 more
+calls); expect roughly another 1.5–2 hours and USD 9–10 at the same rates.
 
 ## Known limitations (weekend 1)
 

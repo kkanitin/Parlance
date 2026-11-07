@@ -120,6 +120,8 @@ uv run parlance dataset review-agreement review_a.csv review_b.csv
 The first baseline run on this version (google, plain, glossary, full; review
 still pending) is in the [main README](../../../README.md#results), with its
 manifest in `docs/results/2026-11-07-baseline-oic-v0.1/`.
+It took about 64 minutes and cost about USD 8.36 (USD 4.91 for
+`claude-sonnet-5-5`, USD 3.45 for Google Translate).
 
 ## Versioning
 
