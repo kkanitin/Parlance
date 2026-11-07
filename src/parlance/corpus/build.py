@@ -1,0 +1,250 @@
+"""Build a public test set and translation memory from aligned source documents.
+
+Every aligned pair from a ``test`` document becomes two items (one per
+direction); every pair from a ``memory`` document becomes one translation
+memory row (``memory import`` stores the reverse too). Splitting by document
+keeps test documents out of memory; on top of that, memory rows whose
+normalized text occurs in any test source or reference are dropped here, the
+same condition the eval leakage guard (``LEAKAGE_RULE``) enforces at run time.
+"""
+
+import csv
+import json
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from parlance.corpus.alignment import (
+    FORMATS,
+    AlignedSegment,
+    align_versions,
+    number_overlap,
+    parse_document,
+    segment_problems,
+)
+from parlance.corpus.extraction import pdf_lines
+from parlance.corpus.manifest import CorpusManifest, SourceDocument, SourceFile
+from parlance.eval.dataset import EvalItem, load_dataset
+from parlance.glossary.importer import reverse_terms
+from parlance.glossary.matcher import GlossaryMatcher
+from parlance.models import GlossaryTerm
+from parlance.profiles import get_profile
+from parlance.translation_memory.importer import REQUIRED_FIELDS as MEMORY_FIELDS
+
+LineReader = Callable[[Path, SourceFile], list[str]]  # file -> text lines (PDF by default)
+CONTEXT_CHARS = 400  # tail of the previous segment given as context_before
+LOW_NUMBER_OVERLAP = 0.5  # reported for review, not dropped
+
+
+@dataclass
+class DocumentReport:
+    doc_id: str
+    split: str
+    aligned: int = 0
+    kept: int = 0
+    dropped: dict[str, list[str]] = field(default_factory=dict)  # unit -> problems
+    warnings: list[str] = field(default_factory=list)
+    low_number_overlap: list[str] = field(default_factory=list)
+
+
+@dataclass
+class BuildResult:
+    items: list[EvalItem]
+    memory_rows: list[dict[str, str]]
+    documents: list[DocumentReport]
+    memory_dropped_for_leakage: int
+
+    def summary(self) -> dict[str, Any]:
+        per_direction: dict[str, int] = {}
+        for item in self.items:
+            per_direction[item.pair_label] = per_direction.get(item.pair_label, 0) + 1
+        return {
+            "items": len(self.items),
+            "items_per_direction": per_direction,
+            "items_with_expected_terms": sum(1 for i in self.items if i.expected_terms),
+            "memory_rows": len(self.memory_rows),
+            "memory_dropped_for_leakage": self.memory_dropped_for_leakage,
+            "documents": [vars(d) for d in self.documents],
+        }
+
+
+def read_pdf(path: Path, source_file: SourceFile) -> list[str]:
+    return pdf_lines(path, source_file.pages, source_file.min_font_size, source_file.text_colors)
+
+
+def is_excluded(unit: str, exclude_units: dict[str, str]) -> str | None:
+    """Reason if ``unit`` (or the clause it belongs to, e.g. s07 for s07-i02) is excluded."""
+    for key, reason in exclude_units.items():
+        if unit == key or unit.startswith(f"{key}-"):
+            return reason
+    return None
+
+
+def align_document(
+    document: SourceDocument, raw_dir: Path, read_lines: LineReader = read_pdf
+) -> tuple[list[AlignedSegment], DocumentReport]:
+    """Extract both versions, align them and drop pairs that fail the checks."""
+    report = DocumentReport(doc_id=document.doc_id, split=document.split)
+    parsed = {}
+    for source_file in document.files:
+        fmt = FORMATS[document.format].get(source_file.lang)
+        if fmt is None:
+            raise ValueError(f"no {document.format} format for language {source_file.lang!r}")
+        lines = read_lines(raw_dir / source_file.raw_path, source_file)
+        parsed[source_file.lang] = parse_document(lines, fmt)
+    alignment = align_versions(parsed)
+    report.aligned = len(alignment.segments)
+    report.warnings = alignment.warnings
+    kept: list[AlignedSegment] = []
+    for segment in alignment.segments:
+        reason = is_excluded(segment.unit, document.exclude_units)
+        problems = [f"excluded: {reason}"] if reason else segment_problems(segment)
+        if problems:
+            report.dropped[segment.unit] = problems
+            continue
+        if number_overlap(segment) < LOW_NUMBER_OVERLAP:
+            report.low_number_overlap.append(segment.unit)
+        kept.append(segment)
+    report.kept = len(kept)
+    return kept, report
+
+
+class _TermLabeller:
+    """Labels expected_terms: the source term is in the source *and* the target
+    term is in the reference. Otherwise term accuracy would score a term the
+    human translator did not use. Exact matching only (no fuzzy pass)."""
+
+    def __init__(self, terms: list[GlossaryTerm], domain: str) -> None:
+        self._terms = terms + reverse_terms(terms)
+        self._domain = domain
+        self._matchers: dict[tuple[str, str], GlossaryMatcher] = {}
+
+    def label(self, source_lang: str, target_lang: str, source: str, reference: str) -> list[str]:
+        key = (source_lang, target_lang)
+        if key not in self._matchers:
+            direction = [
+                t
+                for t in self._terms
+                if (t.source_lang, t.target_lang, t.domain)
+                == (source_lang, target_lang, self._domain)
+            ]
+            self._matchers[key] = GlossaryMatcher(
+                direction, get_profile(source_lang), fuzzy_threshold=None
+            )
+        target = get_profile(target_lang)
+        normalized_reference = target.normalize(reference)
+        return [
+            t.term_id
+            for t in self._matchers[key].find_terms(source)
+            if target.term_pattern(target.normalize(t.target_term)).search(normalized_reference)
+        ]
+
+
+def build_corpus(
+    manifest: CorpusManifest,
+    raw_dir: Path,
+    glossary: list[GlossaryTerm],
+    read_lines: LineReader = read_pdf,
+) -> BuildResult:
+    first, second = manifest.languages
+    labeller = _TermLabeller(glossary, manifest.domain)
+    items: list[EvalItem] = []
+    memory_pairs: list[AlignedSegment] = []
+    reports: list[DocumentReport] = []
+
+    for document in manifest.documents:
+        segments, report = align_document(document, raw_dir, read_lines)
+        reports.append(report)
+        if document.split == "memory":
+            memory_pairs.extend(segments)
+            continue
+        for source_lang, target_lang in ((first, second), (second, first)):
+            previous = ""
+            for segment in segments:
+                source, reference = segment.texts[source_lang], segment.texts[target_lang]
+                items.append(
+                    EvalItem(
+                        id=f"{document.doc_id}-{segment.unit}-{source_lang}-{target_lang}",
+                        source_lang=source_lang,
+                        target_lang=target_lang,
+                        domain=manifest.domain,
+                        doc_id=document.doc_id,
+                        context_before=previous[-CONTEXT_CHARS:].lstrip(),
+                        source=source,
+                        reference=reference,
+                        register_id=get_profile(target_lang).default_register,
+                        expected_terms=labeller.label(source_lang, target_lang, source, reference),
+                        origin="public",
+                        review_status="pending",
+                    )
+                )
+                previous = source
+
+    memory_rows, leaked = _memory_rows(memory_pairs, items, manifest)
+    return BuildResult(items, memory_rows, reports, leaked)
+
+
+def _memory_rows(
+    pairs: list[AlignedSegment], items: list[EvalItem], manifest: CorpusManifest
+) -> tuple[list[dict[str, str]], int]:
+    first, second = manifest.languages
+    profiles = {lang: get_profile(lang) for lang in manifest.languages}
+    # All test text per language, normalized: sources and references alike.
+    test_text: dict[str, list[str]] = {lang: [] for lang in manifest.languages}
+    for item in items:
+        test_text[item.source_lang].append(profiles[item.source_lang].normalize(item.source))
+        test_text[item.target_lang].append(profiles[item.target_lang].normalize(item.reference))
+
+    rows: list[dict[str, str]] = []
+    leaked = 0
+    seen: set[tuple[str, str]] = set()
+    for pair in pairs:
+        if any(
+            _occurs_in(profiles[lang].normalize(pair.texts[lang]), test_text[lang])
+            for lang in manifest.languages
+        ):
+            leaked += 1
+            continue
+        key = (pair.texts[first], pair.texts[second])
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append(
+            {
+                "source_lang": first,
+                "target_lang": second,
+                "domain": manifest.domain,
+                "source_text": pair.texts[first],
+                "target_text": pair.texts[second],
+                "origin": "public",
+            }
+        )
+    return rows, leaked
+
+
+def _occurs_in(needle: str, haystacks: list[str]) -> bool:
+    return any(needle in hay for hay in haystacks)
+
+
+def write_test_set(items: list[EvalItem], path: Path) -> None:
+    """One JSON object per line, LF endings on every OS (the sha256 is recorded in runs)."""
+    lines = [
+        json.dumps(item.model_dump(mode="json", exclude_none=True), ensure_ascii=False)
+        for item in items
+    ]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+
+def reviewed_item_ids(path: Path) -> list[str]:
+    """Ids of items in an existing test set whose review decision a rebuild would discard."""
+    if not path.exists():
+        return []
+    return [i.id for i in load_dataset(path) if i.review_status not in (None, "pending")]
+
+
+def write_memory_csv(rows: list[dict[str, str]], path: Path) -> None:
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(MEMORY_FIELDS), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)

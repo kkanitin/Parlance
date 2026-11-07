@@ -188,6 +188,30 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy
 uv run pre-commit install
 ```
 
+## Public test set
+
+[`data/public/v0.1/`](data/public/v0.1/README.md) (`oic-insurance-acts`) has
+640 items (320 en→th, 320 th→en) from the Life Insurance Act B.E. 2535: the
+Thai text and the Office of Insurance Commission's English translation,
+aligned section by section. It comes with a 28-term glossary and 59
+translation memory pairs from other documents (the No. 4 amending Acts).
+The sources are public law (Thai Copyright Act s.7) and every file's URL,
+checksum and licence basis is in `sources.json`. **Native review is still
+pending** for all items; see the dataset README for its limits (statute text
+only, sister-document memory).
+
+```bash
+uv run parlance dataset download data/public/v0.1/sources.json   # sources → data/raw/ (git-ignored)
+uv run parlance dataset build data/public/v0.1/sources.json      # align, write test set + memory
+uv run parlance eval --set data/public/v0.1/test_set.jsonl --modes plain,glossary,full \
+  --glossary-csv data/public/v0.1/glossary.csv --memory-file data/public/v0.1/translation_memory.csv
+```
+
+Review round trip (`dataset review-export`, `review-import`,
+`review-agreement`) and the decisions reviewers make are described in
+[`docs/dataset-review-guideline.md`](docs/dataset-review-guideline.md). How
+sources are chosen and aligned: [ADR 0007](docs/adr/0007-public-test-set-from-oic-insurance-law.md).
+
 ## Data rules
 
 - No client or confidential data, ever. Only public bilingual documents or
@@ -196,6 +220,8 @@ uv run pre-commit install
 - `data/glossary.csv` (15 terms), `data/translation_memory.csv` (12 segment
   pairs) and `tests/fixtures/smoke.jsonl` (10 segments) are **synthetic
   smoke-test fixtures**, marked as such (`origin` = `synthetic`).
+- `data/public/<version>/` holds public test sets built from documents listed
+  with source and licence in its `sources.json` (`origin` = `public`).
 
 Glossary CSV: `term_id, source_lang, target_lang, [source_locale, target_locale,]
 domain, source_term, target_term, forbidden_variants (pipe-separated), notes`.
@@ -214,20 +240,80 @@ vector. Re-importing the same rows adds nothing (unique content hash).
 
 Test set JSONL: `id, source_lang, target_lang, [source_locale, target_locale,]
 domain, doc_id, context_before, source, reference, register, expected_terms[]
-(glossary term_ids), origin ("public" | "synthetic")`.
+(glossary term_ids), origin ("public" | "synthetic"), [review_status
+("pending" | "approved" | "fixed")]`. Rejected items are removed, not kept
+with a status.
 
 ## Results
 
-_Placeholder._ Numbers go here once there is a public, natively reviewed test set.
-The synthetic smoke set only shows that the pipeline runs end to end, and its
-summary says so.
+Baseline on the public test set `oic-insurance-acts@0.1` (640 items, 320 per
+direction), run on 2026-11-07. The run's manifest, summary and comparisons
+are in [`docs/results/2026-11-07-baseline-oic-v0.1/`](docs/results/2026-11-07-baseline-oic-v0.1/).
 
-| Pair | Mode | chrF | Term acc. | Forbidden | Cost / 1k segments |
+| Run setting | Value |
+|---|---|
+| Dataset | `oic-insurance-acts@0.1`, sha256 `667fe01e6be6…` |
+| Model | `anthropic/claude-sonnet-5-5`, requested temperature 0 |
+| Prompt template | `translate.v1@8efe4b52` |
+| Code | git `5bd13e4` |
+| Translation memory | `data/public/v0.1/translation_memory.csv` (118 rows), hashing embedder, limit 3, min score 0.5, leakage guard on |
+| Significance | paired bootstrap (1,000 resamples) and approximate randomization (10,000 trials), Holm-corrected, seed 20261107 |
+
+> **Preliminary: native review is pending for all 640 items** (references
+> and expected terms are not yet confirmed by a native speaker). Statute
+> text only; see the [dataset card](data/public/v0.1/README.md) for limits.
+
+| Pair | Mode | chrF | Term acc. | Forbidden | Cost / 1k segments (USD) |
 |---|---|---|---|---|---|
-| en→th | google | – | – | – | – |
-| en→th | plain | – | – | – | – |
-| en→th | glossary | – | – | – | – |
-| en→th | full | – | – | – | – |
+| en→th | google | 62.6 | 80% | 0 | 6.14 |
+| en→th | plain | 74.6 | 93% | 0 | 2.53 |
+| en→th | glossary | 73.8 | 100% | 0 | 2.72 |
+| en→th | full | **78.4** | 100% | 0 | 4.08 |
+| th→en | google | 61.7 | 87% | 0 | 4.63 |
+| th→en | plain | 66.7 | 82% | 0 | 1.68 |
+| th→en | glossary | 67.3 | 100% | 0 | 1.79 |
+| th→en | full | **67.6** | 100% | 0 | 2.54 |
+
+Difference from `glossary`, with 95% intervals (`*` = p < 0.05 after Holm
+correction):
+
+| Pair | Mode | Δ chrF | Δ Term acc. (pp) |
+|---|---|---|---|
+| en→th | full | +4.6 [+3.8, +5.5] * | +0 |
+| en→th | plain | +0.8 [+0.1, +1.5] * | −7 [−10, −5] * |
+| en→th | google | −11.2 [−12.3, −10.0] * | −20 [−24, −16] * |
+| th→en | full | +0.3 [−0.2, +0.8] | −0 [−1, +0] |
+| th→en | plain | −0.6 [−1.0, −0.2] * | −18 [−22, −14] * |
+| th→en | google | −5.6 [−6.3, −5.0] * | −13 [−16, −10] * |
+
+How to read it:
+
+- **The glossary fixes terminology, not overall chrF.** Without it the model
+  uses the approved term 93% (en→th) and 82% (th→en) of the time; with it,
+  100%. chrF barely moves, and in en→th it is slightly lower than `plain`.
+- **`full` gains +4.6 chrF in en→th and nothing measurable in th→en.** That
+  matches the translation memory hit rate (60% vs 25% of items), but this
+  run does not separate memory from context, register and domain; run
+  `--ablation` for that.
+- **Term accuracy is partly by construction.** Expected terms are labelled
+  only where the reference uses the glossary's target term, so modes that
+  are given the glossary are scored against the same glossary.
+- **Latency:** about 2.2 s (en→th) and 1.7 s (th→en) per item for the LLM
+  modes, 0.18 s for Google.
+
+**Run time and cost.** This run (640 items × 4 modes = 2,560 translations,
+one at a time) took **about 64 minutes** from start to finish (manifest
+`started_at` 09:42:53 to `finished_at` 10:46:34 UTC). Almost all of it is the
+three LLM modes; Google took about 2 minutes. Cost:
+
+| Part | Calls | Cost (USD) |
+|---|---|---|
+| LLM, `claude-sonnet-5-5` (plain, glossary, full) | 1,920 | about 4.91 |
+| Google Translate v2 | 640 | about 3.45 |
+| Total | 2,560 | about 8.36 |
+
+An `--ablation` run adds five `full-minus-*` LLM modes on top (3,200 more
+calls); expect roughly another 1.5–2 hours and USD 9–10 at the same rates.
 
 ## Known limitations (weekend 1)
 

@@ -10,6 +10,8 @@ from parlance.glossary.matcher import GlossaryMatcher
 from parlance.models import GlossaryTerm
 from parlance.profiles import get_profile, resolve_register
 
+ReviewStatus = Literal["pending", "approved", "fixed"]
+
 
 class EvalItem(BaseModel):
     """One test segment with its human reference."""
@@ -29,6 +31,10 @@ class EvalItem(BaseModel):
     register_id: str | None = Field(default=None, alias="register")  # target profile register
     expected_terms: list[str] = Field(default_factory=list)  # glossary term_ids
     origin: Literal["public", "synthetic"]
+    # Native-speaker review of reference and expected_terms (public sets). Rejected
+    # items are removed from the set, so they never appear here. None = not reviewed
+    # as part of a review process (synthetic fixtures).
+    review_status: ReviewStatus | None = None
 
     @property
     def pair_label(self) -> str:

@@ -1,0 +1,194 @@
+{
+  "started_at": "2026-11-07T09:42:53+00:00",
+  "finished_at": "2026-11-07T10:46:34+00:00",
+  "dataset": "data/public/v0.1/test_set.jsonl",
+  "dataset_sha256": "667fe01e6be63a2dff88968c04798df4f0641f5a41fb7d87cae8e5fa4cb37ba3",
+  "dataset_version": "oic-insurance-acts@0.1",
+  "items": 640,
+  "review_status": {
+    "pending": 640
+  },
+  "origins": [
+    "public"
+  ],
+  "modes": [
+    "google",
+    "plain",
+    "glossary",
+    "full"
+  ],
+  "feature_sets": {
+    "google": {
+      "engine": "machine",
+      "domain": false,
+      "glossary": false,
+      "register": false,
+      "context": false,
+      "memory": false
+    },
+    "plain": {
+      "engine": "llm",
+      "domain": false,
+      "glossary": false,
+      "register": false,
+      "context": false,
+      "memory": false
+    },
+    "glossary": {
+      "engine": "llm",
+      "domain": false,
+      "glossary": true,
+      "register": false,
+      "context": false,
+      "memory": false
+    },
+    "full": {
+      "engine": "llm",
+      "domain": true,
+      "glossary": true,
+      "register": true,
+      "context": true,
+      "memory": true
+    }
+  },
+  "llm_model": "anthropic/claude-sonnet-5-5",
+  "llm_temperature": 0.0,
+  "prompt_template": "translate.v1@8efe4b52",
+  "glossary_source": "data/public/v0.1/glossary.csv",
+  "translation_memory": {
+    "source": "data/public/v0.1/translation_memory.csv",
+    "limit": 3,
+    "min_score": 0.5,
+    "snapshot": {
+      "rows": 118,
+      "sha256": "da76f791da74406f1077011b1037cf2f76c96a24408632c2ed48b4101f9e63d8",
+      "embedder": "hashing-trigram"
+    },
+    "leakage_rule": "Translation memory entries whose normalized source text occurs in the item's source, or whose normalized target text occurs in the item's reference, are never retrieved."
+  },
+  "git_sha": "5bd13e4",
+  "versions": {
+    "parlance": "0.1.0",
+    "python": "3.12.12",
+    "litellm": "1.108.1",
+    "sacrebleu": "2.6.0",
+    "numpy": "1.26.4",
+    "pythainlp": "5.4.0"
+  },
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "summary": [
+    {
+      "pair": "en->th",
+      "mode": "full",
+      "n": 320,
+      "errors": 0,
+      "chrf": 78.40286872383908,
+      "term_accuracy": 1.0,
+      "forbidden": 0,
+      "memory_hit_rate": 0.596875,
+      "comet": null,
+      "avg_latency_ms": 2164.4375,
+      "cost_usd": 1.30514
+    },
+    {
+      "pair": "en->th",
+      "mode": "glossary",
+      "n": 320,
+      "errors": 0,
+      "chrf": 73.75589328406203,
+      "term_accuracy": 1.0,
+      "forbidden": 0,
+      "memory_hit_rate": null,
+      "comet": null,
+      "avg_latency_ms": 2198.1,
+      "cost_usd": 0.8715520000000001
+    },
+    {
+      "pair": "en->th",
+      "mode": "google",
+      "n": 320,
+      "errors": 0,
+      "chrf": 62.601126113686526,
+      "term_accuracy": 0.8014354066985646,
+      "forbidden": 0,
+      "memory_hit_rate": null,
+      "comet": null,
+      "avg_latency_ms": 178.259375,
+      "cost_usd": 1.9654800000000001
+    },
+    {
+      "pair": "en->th",
+      "mode": "plain",
+      "n": 320,
+      "errors": 0,
+      "chrf": 74.55268503435335,
+      "term_accuracy": 0.9258373205741627,
+      "forbidden": 0,
+      "memory_hit_rate": null,
+      "comet": null,
+      "avg_latency_ms": 2134.696875,
+      "cost_usd": 0.8092280000000001
+    },
+    {
+      "pair": "th->en",
+      "mode": "full",
+      "n": 320,
+      "errors": 0,
+      "chrf": 67.64085841883819,
+      "term_accuracy": 0.9976076555023924,
+      "forbidden": 0,
+      "memory_hit_rate": 0.246875,
+      "comet": null,
+      "avg_latency_ms": 1675.79375,
+      "cost_usd": 0.812738
+    },
+    {
+      "pair": "th->en",
+      "mode": "glossary",
+      "n": 320,
+      "errors": 0,
+      "chrf": 67.32552648988133,
+      "term_accuracy": 1.0,
+      "forbidden": 0,
+      "memory_hit_rate": null,
+      "comet": null,
+      "avg_latency_ms": 1672.0375,
+      "cost_usd": 0.5722780000000001
+    },
+    {
+      "pair": "th->en",
+      "mode": "google",
+      "n": 320,
+      "errors": 0,
+      "chrf": 61.70122379548398,
+      "term_accuracy": 0.868421052631579,
+      "forbidden": 0,
+      "memory_hit_rate": null,
+      "comet": null,
+      "avg_latency_ms": 174.871875,
+      "cost_usd": 1.4809
+    },
+    {
+      "pair": "th->en",
+      "mode": "plain",
+      "n": 320,
+      "errors": 0,
+      "chrf": 66.6803458344124,
+      "term_accuracy": 0.8205741626794258,
+      "forbidden": 0,
+      "memory_hit_rate": null,
+      "comet": null,
+      "avg_latency_ms": 1679.00625,
+      "cost_usd": 0.53806
+    }
+  ]
+}

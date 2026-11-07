@@ -3,6 +3,7 @@
 import platform
 import subprocess
 import sys
+from collections import Counter
 from dataclasses import asdict
 from datetime import UTC, datetime
 from importlib.metadata import version as package_version
@@ -13,6 +14,8 @@ import typer
 
 from parlance import __version__
 from parlance.config import PROJECT_ROOT, Settings, get_settings
+from parlance.corpus.cli import dataset_app
+from parlance.corpus.manifest import load_manifest
 from parlance.db import get_engine
 from parlance.eval.dataset import DatasetError, dataset_sha256, label_problems, load_dataset
 from parlance.eval.metrics import CometUnavailableError, comet_scores
@@ -51,6 +54,7 @@ glossary_app = typer.Typer(help="Manage glossaries.", no_args_is_help=True)
 app.add_typer(glossary_app, name="glossary")
 memory_app = typer.Typer(help="Manage the translation memory.", no_args_is_help=True)
 app.add_typer(memory_app, name="memory")
+app.add_typer(dataset_app, name="dataset")
 
 GlossaryCsvOption = Annotated[
     Path | None,
@@ -323,6 +327,15 @@ def _git_sha() -> str | None:
     return f"{sha}-dirty" if dirty else sha
 
 
+def _dataset_version(test_set: Path) -> str | None:
+    """``<dataset>@<version>`` from a manifest (sources.json) next to the test set, if any."""
+    manifest_path = test_set.parent / "sources.json"
+    if not manifest_path.exists():
+        return None
+    manifest = load_manifest(manifest_path)
+    return f"{manifest.dataset}@{manifest.version}"
+
+
 @app.command("eval")
 def evaluate(
     test_set: Annotated[
@@ -436,7 +449,9 @@ def evaluate(
         "finished_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "dataset": test_set.as_posix(),
         "dataset_sha256": dataset_sha256(test_set),
+        "dataset_version": _dataset_version(test_set),
         "items": len(items),
+        "review_status": dict(Counter(i.review_status or "none" for i in items)),
         "origins": sorted({i.origin for i in items}),
         "modes": [v.label for v in variants],
         # Exact flags per mode / feature set, so the run can be reproduced.

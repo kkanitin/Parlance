@@ -4,6 +4,8 @@ repos:
     hooks:
       - id: check-added-large-files
         args: ["--maxkb=500"]
+        # Versioned public test sets are reviewed text data (Thai is 3 bytes per character).
+        exclude: ^data/public/v[0-9.]+/test_set\.jsonl$
       - id: end-of-file-fixer
       - id: trailing-whitespace
       - id: check-yaml

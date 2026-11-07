@@ -1,0 +1,181 @@
+"""``parlance dataset ...``: download sources, build a public test set, review it."""
+
+import json
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+from parlance.config import PROJECT_ROOT
+from parlance.corpus.build import (
+    build_corpus,
+    reviewed_item_ids,
+    write_memory_csv,
+    write_test_set,
+)
+from parlance.corpus.download import sync_files
+from parlance.corpus.manifest import load_manifest, save_manifest
+from parlance.corpus.review import (
+    ReviewSheetError,
+    agreement,
+    apply_review,
+    export_sheet,
+    read_sheet,
+)
+from parlance.eval.dataset import DatasetError, label_problems, load_dataset
+from parlance.glossary.importer import GlossaryImportError, read_glossary_csv, reverse_terms
+from parlance.models import GlossaryTerm
+
+dataset_app = typer.Typer(help="Build and review public test sets.", no_args_is_help=True)
+
+DEFAULT_RAW_DIR = PROJECT_ROOT / "data" / "raw"
+TEST_SET_NAME = "test_set.jsonl"
+MEMORY_NAME = "translation_memory.csv"
+GLOSSARY_NAME = "glossary.csv"
+REPORT_NAME = "build_report.json"
+
+ManifestArgument = Annotated[
+    Path,
+    typer.Argument(exists=True, dir_okay=False, help="Dataset manifest (sources.json)."),
+]
+RawDirOption = Annotated[
+    Path, typer.Option("--raw-dir", file_okay=False, help="Git-ignored raw download directory.")
+]
+
+
+def _fail(message: str) -> typer.Exit:
+    typer.secho(message, fg=typer.colors.RED, err=True)
+    return typer.Exit(1)
+
+
+def _glossary(path: Path) -> list[GlossaryTerm]:
+    try:
+        return read_glossary_csv(path)
+    except GlossaryImportError as exc:
+        raise _fail(str(exc)) from exc
+
+
+@dataset_app.command("download")
+def download(manifest_path: ManifestArgument, raw_dir: RawDirOption = DEFAULT_RAW_DIR) -> None:
+    """Fetch every source file into data/raw/ and pin its sha256 in the manifest.
+
+    Files already on disk (e.g. saved by hand from a site that blocks scripts)
+    are only verified.
+    """
+    manifest = load_manifest(manifest_path)
+    statuses = sync_files(manifest, raw_dir)
+    for s in statuses:
+        colour = typer.colors.RED if s.status in ("missing", "checksum_mismatch") else None
+        typer.secho(f"  {s.status:<17} {s.doc_id} [{s.lang}] {s.path} {s.detail}", fg=colour)
+    save_manifest(manifest, manifest_path)
+    if any(s.status in ("missing", "checksum_mismatch") for s in statuses):
+        raise typer.Exit(1)
+
+
+@dataset_app.command("build")
+def build(
+    manifest_path: ManifestArgument,
+    raw_dir: RawDirOption = DEFAULT_RAW_DIR,
+    force: Annotated[
+        bool,
+        typer.Option(help="Overwrite a test set that already holds imported review decisions."),
+    ] = False,
+) -> None:
+    """Align the documents and write the test set, translation memory and build report.
+
+    Outputs go next to the manifest; the glossary is read from glossary.csv there.
+    A rebuild resets every item to "pending", so it refuses to overwrite a test
+    set with reviewed items unless --force is given.
+    """
+    manifest = load_manifest(manifest_path)
+    out_dir = manifest_path.parent
+    if not force:
+        try:
+            reviewed = reviewed_item_ids(out_dir / TEST_SET_NAME)
+        except DatasetError as exc:
+            raise _fail(str(exc)) from exc
+        if reviewed:
+            raise _fail(
+                f"{out_dir / TEST_SET_NAME} has {len(reviewed)} reviewed items; rebuilding "
+                "would discard their review decisions. Start a new dataset version, or pass "
+                "--force to overwrite."
+            )
+    glossary = _glossary(out_dir / GLOSSARY_NAME)
+    try:
+        result = build_corpus(manifest, raw_dir, glossary)
+    except (FileNotFoundError, ValueError) as exc:
+        raise _fail(str(exc)) from exc
+    write_test_set(result.items, out_dir / TEST_SET_NAME)
+    write_memory_csv(result.memory_rows, out_dir / MEMORY_NAME)
+    summary = result.summary()
+    (out_dir / REPORT_NAME).write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
+    for problem in label_problems(result.items, glossary + reverse_terms(glossary)):
+        typer.secho(f"label warning: {problem}", fg=typer.colors.YELLOW, err=True)
+    typer.echo(
+        f"{summary['items']} items {summary['items_per_direction']}, "
+        f"{summary['items_with_expected_terms']} with expected terms; "
+        f"{summary['memory_rows']} memory rows "
+        f"({summary['memory_dropped_for_leakage']} dropped for leakage). "
+        f"Details: {out_dir / REPORT_NAME}"
+    )
+
+
+@dataset_app.command("review-export")
+def review_export(
+    test_set: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    out: Annotated[Path, typer.Option("--out", dir_okay=False, help="Review sheet (CSV).")],
+    glossary_csv: Annotated[Path, typer.Option("--glossary-csv", exists=True, dir_okay=False)],
+    only_pending: Annotated[bool, typer.Option(help="Only items not yet reviewed.")] = True,
+) -> None:
+    """Write a review sheet (one row per item) for native-speaker reviewers."""
+    try:
+        items = load_dataset(test_set)
+    except DatasetError as exc:
+        raise _fail(str(exc)) from exc
+    if only_pending:
+        items = [i for i in items if i.review_status in (None, "pending")]
+    glossary = _glossary(glossary_csv)
+    export_sheet(items, glossary + reverse_terms(glossary), out)
+    typer.echo(f"Wrote {len(items)} rows to {out}")
+
+
+@dataset_app.command("review-import")
+def review_import(
+    test_set: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    sheet: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+) -> None:
+    """Apply a filled review sheet to the test set in place (rejected items are removed)."""
+    try:
+        items = load_dataset(test_set)
+        rows = read_sheet(sheet)
+    except (DatasetError, ReviewSheetError) as exc:
+        raise _fail(str(exc)) from exc
+    result = apply_review(items, rows)
+    if result.unknown_ids:
+        raise _fail(f"sheet has ids not in the test set: {result.unknown_ids[:10]}")
+    write_test_set(result.items, test_set)
+    typer.echo(
+        f"{dict(result.counts)}; removed {len(result.rejected)} rejected items; "
+        f"{len(result.items)} items remain in {test_set}"
+    )
+
+
+@dataset_app.command("review-agreement")
+def review_agreement(
+    first: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    second: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+) -> None:
+    """Agreement between two reviewers' sheets (percent and Cohen's kappa)."""
+    try:
+        result = agreement(read_sheet(first), read_sheet(second))
+    except (ReviewSheetError, ValueError) as exc:
+        raise _fail(str(exc)) from exc
+    kappa = "n/a" if result.kappa is None else f"{result.kappa:.2f}"
+    typer.echo(
+        f"Items decided by both: {result.items}; agreement {result.percent:.1%}; "
+        f"Cohen's kappa {kappa}"
+    )
+    for (a, b), count in sorted(result.confusion.items()):
+        typer.echo(f"  {a:<7} / {b:<7} {count}")
