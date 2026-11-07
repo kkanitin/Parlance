@@ -130,6 +130,9 @@ class TranslationRequest(BaseModel):
     # A custom LLM feature set, e.g. ["glossary", "memory"]; overrides `mode` when given.
     # Names are validated by the pipeline (unknown names raise ValueError).
     features: list[str] | None = None
+    # LiteLLM model string to use instead of the configured default, e.g.
+    # "ollama_chat/qwen3:8b". The pipeline only runs models it was built with.
+    model: str | None = None
     # Translation memory entries whose source text occurs in one of these texts, or
     # whose target text does, are never retrieved. The eval harness passes the
     # item's source and reference so a test segment cannot be its own example.

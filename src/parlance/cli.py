@@ -31,8 +31,15 @@ from parlance.pipeline.modes import (
     Variant,
     feature_variant,
     mode_variant,
+    parse_mode_variant,
+    with_model,
 )
-from parlance.pipeline.runner import ModelCallError, PipelineConfigError, TranslationPipeline
+from parlance.pipeline.runner import (
+    ModelCallError,
+    PipelineConfigError,
+    TranslationPipeline,
+    UnknownModelError,
+)
 from parlance.profiles import get_profile
 from parlance.sources.base import Source
 from parlance.sources.document import DocumentSource
@@ -159,6 +166,7 @@ def _build_or_exit(
     with_google: bool,
     memory_file: Path | None = None,
     memory: TranslationMemoryRepository | None = None,
+    models: list[str] | None = None,
 ) -> TranslationPipeline:
     try:
         return build_pipeline(
@@ -167,6 +175,7 @@ def _build_or_exit(
             with_google=with_google,
             memory_file=memory_file,
             memory=memory,
+            models=models or [],
         )
     except (GoogleTranslateError, EmbedderUnavailableError) as exc:  # missing key or extra
         typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
@@ -208,6 +217,10 @@ def translate(
         Path | None, typer.Option(exists=True, dir_okay=False, help="PDF/DOCX instead of TEXT.")
     ] = None,
     features: Annotated[str | None, typer.Option(help=FeaturesHelp + " Overrides --mode.")] = None,
+    model: Annotated[
+        str | None,
+        typer.Option(help="LiteLLM model string instead of PARLANCE_LLM_MODEL for this call."),
+    ] = None,
     glossary_csv: GlossaryCsvOption = None,
     memory_file: MemoryFileOption = None,
     as_json: Annotated[bool, typer.Option("--json", help="Print the full result as JSON.")] = False,
@@ -219,6 +232,10 @@ def translate(
     if (text is None) == (file is None):
         raise typer.BadParameter("Give either TEXT or --file, not both")
     variant = mode_variant(mode) if features is None else _parse_feature_set(features)
+    try:
+        variant = with_model(variant, model)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc), param_hint="--model") from exc
     if features is not None and mode is not Mode.GLOSSARY:
         typer.secho(
             f"warning: --features overrides --mode {mode.value}; running {variant.label}",
@@ -236,6 +253,7 @@ def translate(
         context_before=context,
         mode=mode,
         features=variant.feature_names,
+        model=variant.model,
     )
     source: Source | None = DocumentSource(file) if file else None
     pipeline = _build_or_exit(
@@ -243,6 +261,7 @@ def translate(
         glossary_csv,
         with_google=variant.features.engine == "machine" and not dry_run,
         memory_file=memory_file,
+        models=[variant.model] if variant.model else [],
     )
 
     if dry_run:
@@ -260,7 +279,7 @@ def translate(
 
     try:
         result = pipeline.translate(request, source)
-    except (ModelCallError, PipelineConfigError) as exc:
+    except (ModelCallError, PipelineConfigError, UnknownModelError) as exc:
         typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
         raise typer.Exit(2) from exc
     if as_json:
@@ -281,11 +300,12 @@ def translate(
         typer.secho(f"warning: {warning}", fg=typer.colors.YELLOW, err=True)
 
 
-def _parse_modes(value: str) -> list[Mode]:
+def _parse_modes(value: str) -> list[Variant]:
+    """Named modes, each optionally on a model: ``plain,full@ollama_chat/qwen3:8b``."""
     try:
-        return [Mode(m.strip()) for m in value.split(",") if m.strip()]
+        return [parse_mode_variant(m) for m in value.split(",") if m.strip()]
     except ValueError as exc:
-        raise typer.BadParameter(f"{exc}; choose from {[m.value for m in Mode]}") from exc
+        raise typer.BadParameter(str(exc), param_hint="--modes") from exc
 
 
 def _parse_feature_set(value: str) -> Variant:
@@ -295,15 +315,26 @@ def _parse_feature_set(value: str) -> Variant:
         raise typer.BadParameter(str(exc), param_hint="--features") from exc
 
 
-def _variants(modes: str | None, feature_sets: list[str], ablation: bool) -> list[Variant]:
-    """Named modes then custom sets, without duplicate labels; plain,glossary by default."""
+def _variants(
+    modes: str | None, feature_sets: list[str], ablation: bool, models: list[str] | None = None
+) -> list[Variant]:
+    """Named modes then custom sets, without duplicate labels; plain,glossary by default.
+
+    With ``models``, every LLM variant on the default model also runs on each of
+    those models (``full`` → ``full`` and ``full@<model>``), so the run compares them.
+    """
     if ablation and modes is not None:
         raise typer.BadParameter("use either --modes or --ablation", param_hint="--ablation")
     if modes is None and not feature_sets and not ablation:
         modes = "plain,glossary"
-    named = ABLATION_MODES if ablation else _parse_modes(modes or "")
-    variants = [mode_variant(m) for m in named]
+    variants = [mode_variant(m) for m in ABLATION_MODES] if ablation else _parse_modes(modes or "")
     variants += [_parse_feature_set(value) for value in feature_sets]
+    on_default = [v for v in variants if v.model is None and v.features.engine == "llm"]
+    for model in models or []:
+        try:
+            variants += [with_model(v, model) for v in on_default]
+        except ValueError as exc:
+            raise typer.BadParameter(str(exc), param_hint="--models") from exc
     return list({v.label: v for v in variants}.values())
 
 
@@ -357,6 +388,14 @@ def evaluate(
             "reports each feature's contribution. Replaces --modes."
         ),
     ] = False,
+    models: Annotated[
+        str | None,
+        typer.Option(
+            help="Comma-separated LiteLLM model strings to compare with PARLANCE_LLM_MODEL: "
+            "every LLM mode also runs as <mode>@<model>. Or name one per mode in --modes, "
+            "e.g. full,full@ollama_chat/qwen3:8b."
+        ),
+    ] = None,
     glossary_csv: GlossaryCsvOption = None,
     memory_file: MemoryFileOption = None,
     out_dir: Annotated[Path | None, typer.Option("--out", help="Runs directory.")] = None,
@@ -373,7 +412,8 @@ def evaluate(
     ] = DEFAULT_SEED,
 ) -> None:
     """Translate a test set in each mode; write results, summary table and manifest."""
-    variants = _variants(modes, feature_sets or [], ablation)
+    model_list = [m.strip() for m in models.split(",") if m.strip()] if models else None
+    variants = _variants(modes, feature_sets or [], ablation, model_list)
     try:
         significance = SignificanceConfig(
             bootstrap_resamples=bootstrap_resamples,
@@ -415,9 +455,13 @@ def evaluate(
         glossary_csv,
         with_google=any(v.features.engine == "machine" for v in variants),
         memory=memory,
+        models=[v.model for v in variants if v.model],
     )
     memory_snapshot = memory.snapshot()
     uses_llm = any(v.features.engine == "llm" for v in variants)
+    variant_models = {
+        v.label: v.model or settings.llm_model for v in variants if v.features.engine == "llm"
+    }
 
     def progress(r: ItemResult) -> None:
         terms = r.expected_terms
@@ -466,6 +510,16 @@ def evaluate(
         "llm_model_details": describe_local_model(settings.llm_model, settings.llm_api_base)
         if uses_llm
         else None,
+        # The model each LLM variant ran on; a `<mode>@<model>` label names a non-default one.
+        "variant_models": variant_models,
+        # Every model the run used, with its endpoint and (Ollama) weights.
+        "llm_models": {
+            model: {
+                "endpoint": endpoint_host(settings.api_base_for(model)),
+                "details": describe_local_model(model, settings.api_base_for(model)),
+            }
+            for model in dict.fromkeys(variant_models.values())
+        },
         "prompt_template": pipeline.prompt_template_id if uses_llm else None,
         "glossary_source": glossary_csv.as_posix() if glossary_csv else "postgres",
         "translation_memory": {

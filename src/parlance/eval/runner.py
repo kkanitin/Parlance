@@ -66,6 +66,7 @@ def run_eval(
                 context_before=item.context_before or None,
                 mode=variant.mode or Mode.GLOSSARY,
                 features=variant.feature_names,
+                model=variant.model,
                 memory_exclude=[item.source, item.reference],  # see LEAKAGE_RULE
             )
             expected = [by_id[tid] for tid in item.expected_terms if tid in by_id]

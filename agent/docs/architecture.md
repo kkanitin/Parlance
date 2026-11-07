@@ -21,7 +21,12 @@ Source → segment → glossary lookup → translation memory → build prompt �
   up to the model call (this is what `--dry-run` shows); `translate()` adds the
   call and the post-check. Back-ends are injected through the constructor.
 - `pipeline/factory.py` — `build_pipeline()` wires real back-ends from
-  `Settings`; shared by CLI, API and eval harness, so all three behave the same.
+  `Settings`; shared by CLI, API and eval harness, so all three behave the same. It builds one
+  chat model per distinct model (default, `llm_models`, `llm_api_bases` keys
+  and the eval run's `@model` variants). `Settings.api_base_for()` gives each
+  model its own endpoint; `llm_api_base` belongs to the default model only.
+  The pipeline refuses (`UnknownModelError`, HTTP 422) a model it was not
+  built with, so an API caller cannot pick an arbitrary model.
 - `pipeline/modes.py` — a mode is a set of feature flags (`plain` → `glossary`
   → `full`, plus `google` as an external MT baseline). The runner branches on
   features, never on mode names. Term **checking** runs in every mode so modes
@@ -29,7 +34,13 @@ Source → segment → glossary lookup → translation memory → build prompt �
   (adding a flag to `full` needs a matching `Mode` member). A `Variant` is a
   named mode or a custom `--features` set; its label (`llm[glossary+memory]`)
   identifies it in results, summary and manifest, and `resolve()` is the only
-  way a request becomes features.
+  way a request becomes features. A variant can also name a model
+  (`TranslationRequest.model`): its label is `<mode or set>@<model>`
+  (`split_label`/`join_label` split on the first `@`; model names contain `/`
+  and `:`). No model means `PARLANCE_LLM_MODEL`, and existing labels are
+  unchanged. The report compares `X@m` with `glossary@m` (difference),
+  `full@m` with `full-minus-*@m` (contribution) and with `X` on the default
+  model (model table).
 - `prompts/translate.v1.md` — one template for all LLM modes; optional sections
   are rendered per feature flags (ADR 0005). Segments go in one call as
   `[n] text` lines and `parse_numbered_output` refuses to guess if numbering

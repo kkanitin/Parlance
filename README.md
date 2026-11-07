@@ -220,6 +220,34 @@ the provider's default). For Ollama models it also records
 `llm_model_details`: the digest, quantization and parameter size the server
 reports, so a run can be traced to the exact weights.
 
+**Compare a local model with the cloud model in one run.** Append
+`@<model>` to a mode to run it on another model; `--models` does that for
+every LLM mode in the run:
+
+```bash
+# PARLANCE_LLM_MODEL stays the cloud model; the local one is named per variant.
+uv run parlance eval --set data/public/v0.2/test_set.jsonl \
+  --modes plain,glossary,full --models ollama_chat/qwen3:8b \
+  --glossary-csv data/public/v0.2/glossary.csv \
+  --memory-file data/public/v0.2/translation_memory.csv
+# same as --modes plain,glossary,full,plain@ollama_chat/qwen3:8b,glossary@…,full@…
+```
+
+The summary then has a **Model comparison** table: each `<mode>@<model>` minus
+the same mode on the default model, with intervals and p-values, paired by
+item exactly like the mode comparisons. In **Difference vs `glossary`**,
+`full@<model>` is compared with `glossary@<model>`, so you can see whether
+glossary and memory narrow the gap. The manifest records each variant's model
+(`variant_models`) and each model's endpoint and weights (`llm_models`).
+
+`PARLANCE_LLM_API_BASE` applies to `PARLANCE_LLM_MODEL` only, so a mixed run
+never sends the cloud model to your server. Give another model its endpoint
+with `PARLANCE_LLM_API_BASES='{"hosted_vllm/Qwen/Qwen3-8B": "http://localhost:8000/v1"}'`
+(Ollama models default to `http://localhost:11434`). The CLI runs any model you
+name; the HTTP API accepts a request's `"model"` only if it is
+`PARLANCE_LLM_MODEL`, listed in `PARLANCE_LLM_MODELS` (JSON list) or a key of
+`PARLANCE_LLM_API_BASES`, and answers 422 otherwise.
+
 **Smoke test.** With a server running:
 
 ```bash
