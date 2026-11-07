@@ -1,0 +1,44 @@
+# Commands
+
+> **Summary:** How to install, test, lint, type-check and run Parlance, and what CI
+> expects.
+>
+> **Contents:** dev tooling (`uv`, pytest, ruff, mypy), running the CLI/API/eval and
+> dataset build, running without Postgres, Alembic migrations, CI and `uv.lock`.
+
+## Development
+
+Python 3.12, managed with `uv`. Always run tools through `uv run`.
+
+```bash
+uv sync                                   # core deps (torch-free); extras: --extra docs|embed|comet
+uv run pytest                             # unit tests (integration excluded by default)
+uv run pytest tests/unit/test_pipeline.py::test_name   # single test
+uv run pytest -m integration              # needs Postgres: docker compose up -d
+uv run ruff check . && uv run ruff format --check .
+uv run mypy                               # strict, covers src/ and tests/
+```
+
+## Running the app
+
+```bash
+docker compose up -d                      # Postgres 16 + pgvector; migrate service runs Alembic
+uv run parlance glossary import data/glossary.csv     # stores both directions; --one-way to opt out
+uv run parlance memory import data/translation_memory.csv   # approved pairs, both directions, idempotent
+uv run parlance translate --mode glossary --from en --to th "..."   # --dry-run prints the prompt only
+uv run parlance eval --set tests/fixtures/smoke.jsonl --modes glossary,full   # → runs/<timestamp>/
+uv run parlance eval --set tests/fixtures/smoke.jsonl --ablation   # glossary, full, full-minus-*
+uv run uvicorn parlance.api.app:app --reload          # POST /translate
+uv run parlance dataset download data/public/v0.1/sources.json   # public sources → data/raw/
+uv run parlance dataset build data/public/v0.1/sources.json      # test set, memory, report
+```
+
+Pass `--glossary-csv data/glossary.csv` (and `--memory-file
+data/translation_memory.csv` for translation memory) to `translate`/`eval` to
+run without Postgres. Schema changes go through Alembic (`migrations/versions/`).
+
+## CI
+
+CI (`.github/workflows/ci.yml`) runs lint, mypy, unit and integration tests
+with `UV_FROZEN=1`, so `uv.lock` must be committed in sync with
+`pyproject.toml`. `smoke-eval.yml` is manual-only because it calls paid APIs.

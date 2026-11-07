@@ -1,0 +1,78 @@
+# Architecture
+
+> **Summary:** How the translation pipeline is built and what each module under
+> `src/parlance/` is responsible for, including the invariants not to break.
+>
+> **Contents:** pipeline flow, runner and factory, modes and variants, prompt template,
+> language profiles, glossary, translation memory, translators, sources, eval, corpus,
+> config, tracing.
+
+## Pipeline
+
+Linear pipeline, plain Python, no orchestration framework (ADR 0003):
+
+```
+Source → segment → glossary lookup → translation memory → build prompt → model call → term post-check → TranslationResult
+```
+
+## Modules
+
+- `pipeline/runner.py` — `TranslationPipeline`. `prepare()` runs everything
+  up to the model call (this is what `--dry-run` shows); `translate()` adds the
+  call and the post-check. Back-ends are injected through the constructor.
+- `pipeline/factory.py` — `build_pipeline()` wires real back-ends from
+  `Settings`; shared by CLI, API and eval harness, so all three behave the same.
+- `pipeline/modes.py` — a mode is a set of feature flags (`plain` → `glossary`
+  → `full`, plus `google` as an external MT baseline). The runner branches on
+  features, never on mode names. Term **checking** runs in every mode so modes
+  stay comparable. `full-minus-<feature>` modes are generated from `full`
+  (adding a flag to `full` needs a matching `Mode` member). A `Variant` is a
+  named mode or a custom `--features` set; its label (`llm[glossary+memory]`)
+  identifies it in results, summary and manifest, and `resolve()` is the only
+  way a request becomes features.
+- `prompts/translate.v1.md` — one template for all LLM modes; optional sections
+  are rendered per feature flags (ADR 0005). Segments go in one call as
+  `[n] text` lines and `parse_numbered_output` refuses to guess if numbering
+  breaks (it returns a warning instead). Changing the template wording means
+  bumping the version; the template id includes a content hash recorded in run
+  manifests.
+- `profiles/` — each language implements the `LanguageProfile` protocol
+  (`profiles/base.py`): sentence splitting, tokenizing, normalizing, term
+  patterns, registers, date formatting. `profiles/registry.py` is the **only**
+  place a language code is resolved. Never write `if lang == "th"` in core
+  code; add behaviour to the profile instead (ADR 0004). Adding a protocol
+  method means implementing it in every profile.
+- `glossary/` — CSV importer, matcher (normalized match + rapidfuzz) and
+  repositories (`PostgresGlossaryRepository`, `InMemoryGlossaryRepository`).
+  Thai terms are matched on normalized text, not tokens.
+- `translation_memory/` — `PostgresTranslationMemoryRepository` (pgvector
+  candidates) and `InMemoryTranslationMemoryRepository` (DB-less, from
+  `--memory-file`) share re-ranking in `ranking.py` (cosine + rapidfuzz on
+  profile-normalized text, `min_score` cut-off). `importer.py` reads CSV/JSONL;
+  `embedder.py` has `HashingEmbedder` (default, torch-free) and `BGEM3Embedder`
+  (`embed` extra). Vectors are stored with the embedder name; rows carry a
+  unique content hash so imports are idempotent. `search(..., exclude=...)` is
+  the eval leakage guard (`eval/runner.py: LEAKAGE_RULE`); do not remove it.
+- `translators/` — `ChatModel` (LiteLLM, the only LLM client) and
+  `SegmentTranslator` (Google Translate v2) protocols.
+- `sources/` — adapters that turn input (plain text, PDF/DOCX via Docling or
+  PyMuPDF fallback) into `Document` blocks.
+- `eval/` — dataset loading, metrics (chrF, terminology accuracy, optional
+  COMET), runner and report writing to `runs/<timestamp>/`. `significance.py`
+  pairs items both modes translated and computes bootstrap intervals and
+  approximate-randomization p-values (Holm-corrected) from per-item
+  sufficient statistics, so corpus chrF is recomputed per resample (ADR 0006).
+  `report.py` renders them and writes `comparisons.json`. Resampling is
+  seeded, so keep any new randomness on the configured seed.
+- `corpus/` — builds public test sets (ADR 0007): `manifest.py`
+  (`sources.json`: URL, sha256, licence, split, extraction filters,
+  `exclude_units`), `download.py`, `extraction.py` (PDF spans filtered by
+  size/colour; `extraction_problems` flags garbled Thai), `alignment.py`
+  (number-based clause/section alignment; `FORMATS` are document-genre
+  markers, not language behaviour), `build.py` (test items in both
+  directions, memory from `memory` documents only, leakage filter) and
+  `review.py` (review sheet round trip, Cohen's kappa). CLI: `parlance
+  dataset ...` in `corpus/cli.py`.
+- `config.py` — `Settings` from env/`.env`, prefix `PARLANCE_` (see
+  `.env.example`). Default model is a LiteLLM model string.
+- `tracing.py` — `Tracer` protocol, no-op by default.
