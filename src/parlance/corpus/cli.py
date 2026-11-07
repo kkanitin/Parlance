@@ -21,6 +21,7 @@ from parlance.corpus.review import (
     apply_review,
     export_sheet,
     read_sheet,
+    sample_items,
 )
 from parlance.eval.dataset import DatasetError, label_problems, load_dataset
 from parlance.glossary.importer import GlossaryImportError, read_glossary_csv, reverse_terms
@@ -128,6 +129,14 @@ def review_export(
     out: Annotated[Path, typer.Option("--out", dir_okay=False, help="Review sheet (CSV).")],
     glossary_csv: Annotated[Path, typer.Option("--glossary-csv", exists=True, dir_okay=False)],
     only_pending: Annotated[bool, typer.Option(help="Only items not yet reviewed.")] = True,
+    sample: Annotated[
+        int | None,
+        typer.Option(
+            help="Export a seeded sample of this many items, stratified by direction and "
+            "document (for a second reviewer's agreement check)."
+        ),
+    ] = None,
+    seed: Annotated[int, typer.Option(help="Random seed for --sample; record it.")] = 0,
 ) -> None:
     """Write a review sheet (one row per item) for native-speaker reviewers."""
     try:
@@ -136,9 +145,16 @@ def review_export(
         raise _fail(str(exc)) from exc
     if only_pending:
         items = [i for i in items if i.review_status in (None, "pending")]
+    note = ""
+    if sample is not None:
+        try:
+            items = sample_items(items, sample, seed)
+        except ValueError as exc:
+            raise _fail(str(exc)) from exc
+        note = f" (sample of {sample}, seed {seed})"
     glossary = _glossary(glossary_csv)
     export_sheet(items, glossary + reverse_terms(glossary), out)
-    typer.echo(f"Wrote {len(items)} rows to {out}")
+    typer.echo(f"Wrote {len(items)} rows to {out}{note}")
 
 
 @dataset_app.command("review-import")

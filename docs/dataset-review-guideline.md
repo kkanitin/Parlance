@@ -10,8 +10,10 @@ expected-term labels that really are required in a correct translation.
 uv run parlance dataset review-export data/public/v0.1/test_set.jsonl \
   --glossary-csv data/public/v0.1/glossary.csv --out review_<name>.csv
 # ... reviewer fills the sheet ...
-uv run parlance dataset review-import data/public/v0.1/test_set.jsonl review_<name>.csv
 uv run parlance dataset review-agreement review_a.csv review_b.csv   # overlap sample
+# review-import rewrites the test set in place: run it on a new version, never on v0.1
+cp data/public/v0.1/* data/public/v0.2/
+uv run parlance dataset review-import data/public/v0.2/test_set.jsonl review_<name>.csv
 ```
 
 ## What each row shows
@@ -58,8 +60,31 @@ reference only when it is wrong, not when it is merely less idiomatic.
 
 ## Agreement check
 
-Two reviewers independently review the same sample of at least 50 items
-(both directions, at least three documents). Run `review-agreement` on their
-two sheets and record the item count, percent agreement and Cohen's kappa in
-the dataset README. Disagreements are settled by discussion before the final
-import, and the agreed decision is the one imported.
+Reviewer A reviews every item. Reviewer B independently reviews a seeded
+sample of at least 100 items, exported with `--sample` and `--seed`:
+
+```bash
+uv run parlance dataset review-export data/public/v0.1/test_set.jsonl \
+  --glossary-csv data/public/v0.1/glossary.csv \
+  --sample 120 --seed 29 --out review_reviewer_b.csv
+```
+
+The sample is stratified by direction and document: every (direction,
+document) pair gets at least one item and the rest are allocated in
+proportion. It covers every document in the set (`oic-insurance-acts@0.1`
+has only one, the Life Insurance Act). The same test set, size and seed
+always give the same sheet, so record the size and seed.
+
+Keep the two reviews independent:
+- Give reviewer B a fresh export, not a copy of reviewer A's sheet. B must not
+  see A's decisions, or any machine pre-screen columns
+  (`prescreen_flags`, `prescreen_note`) added to A's sheet.
+- Reviewers do not discuss items until both sheets are finished.
+
+Then run `review-agreement` on the two sheets (it compares the items both
+decided) and record the item count, sample seed, percent agreement and
+Cohen's kappa in the dataset README. If kappa is below 0.6, clarify this
+guideline where the confusion shows (the confusion table points to the
+decisions involved) before settling disagreements. Disagreements are
+settled by discussion before the final import, and the agreed decision is
+the one imported.

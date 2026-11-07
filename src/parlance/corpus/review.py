@@ -8,6 +8,7 @@ items. Two reviewers' sheets for the same items give an agreement figure
 """
 
 import csv
+import random
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
@@ -47,6 +48,36 @@ class ReviewRow:
     corrected_expected_terms: list[str] | None  # None = keep the existing labels
     reviewer: str
     comment: str
+
+
+def sample_items(items: list[EvalItem], size: int, seed: int) -> list[EvalItem]:
+    """A seeded sample for a second reviewer, stratified by direction and document.
+
+    Every (direction, document) stratum gets one item; the rest are allocated in
+    proportion to what each stratum has left (largest remainder, ties in stratum
+    order). The sample keeps test-set order, so the same seed gives the same sheet.
+    """
+    strata: dict[tuple[str, str], list[EvalItem]] = {}
+    for item in items:
+        strata.setdefault((item.pair_label, item.doc_id), []).append(item)
+    if not len(strata) <= size <= len(items):
+        raise ValueError(
+            f"sample size must be between {len(strata)} (one per direction and document) "
+            f"and {len(items)}, got {size}"
+        )
+    left = {key: len(members) - 1 for key, members in strata.items()}
+    extra = size - len(strata)
+    total_left = sum(left.values())
+    quotas = {key: extra * n / total_left if total_left else 0.0 for key, n in left.items()}
+    counts = {key: 1 + int(q) for key, q in quotas.items()}
+    by_remainder = sorted(strata, key=lambda key: -(quotas[key] - int(quotas[key])))
+    for key in by_remainder[: size - sum(counts.values())]:
+        counts[key] += 1
+    rng = random.Random(seed)
+    chosen = {
+        item.id for key, members in strata.items() for item in rng.sample(members, counts[key])
+    }
+    return [item for item in items if item.id in chosen]
 
 
 def export_sheet(items: list[EvalItem], glossary: list[GlossaryTerm], path: Path) -> None:
