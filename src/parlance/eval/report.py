@@ -1,8 +1,9 @@
 """Write eval outputs to ``runs/<timestamp>/``.
 
 - results.jsonl — one line per (item, mode), including the full pipeline result
-- summary.md    — mode x metric x language pair table, plus each mode's difference
-  from `glossary` mode (what the extra context adds)
+- summary.md    — mode x metric x language pair table, each mode's difference
+  from `glossary` mode (what the extra context adds) and, when the run has `full`
+  and its leave-one-out variants, each feature's marginal contribution
 - manifest.json — everything needed to reproduce or compare the run
 """
 
@@ -18,6 +19,7 @@ from pydantic import BaseModel
 from parlance.eval.metrics import chrf, forbidden_count, term_accuracy
 from parlance.eval.runner import ItemResult
 from parlance.models import Mode
+from parlance.pipeline.modes import FEATURES, LEAVE_ONE_OUT_PREFIX, leave_one_out
 
 
 class SummaryRow(BaseModel):
@@ -130,6 +132,7 @@ def render_summary(rows: list[SummaryRow], manifest: dict[str, Any]) -> str:
         "Quality columns exclude errored items.",
     ]
     lines += _render_differences(rows, baseline=Mode.GLOSSARY.value)
+    lines += render_contributions(rows)
     memory = manifest.get("translation_memory")
     if memory:
         snapshot = memory["snapshot"]
@@ -174,6 +177,75 @@ def _render_differences(rows: list[SummaryRow], baseline: str) -> list[str]:
         ]
         lines.append("| " + " | ".join(cells) + " |")
     return lines
+
+
+def _is_ablation_mode(mode: str) -> bool:
+    return mode == Mode.FULL.value or mode.startswith(LEAVE_ONE_OUT_PREFIX)
+
+
+def render_contributions(rows: list[SummaryRow]) -> list[str]:
+    """Per pair and feature: `full` minus `full-minus-<feature>` (the feature's marginal effect).
+
+    Built from the summary rows, so errored items are excluded exactly as in
+    `summarize()`. Only shown when the run has `full` or a leave-one-out mode; a
+    feature whose modes are missing is listed in a note instead of the table.
+    """
+    if not any(_is_ablation_mode(r.mode) for r in rows):
+        return []
+    by_key = {(r.pair, r.mode): r for r in rows}
+    features = FEATURES[Mode.FULL].enabled
+    table: list[str] = []
+    missing: set[str] = set()
+    for pair in sorted({r.pair for r in rows}):
+        full = by_key.get((pair, Mode.FULL.value))
+        for feature in features:
+            without_mode = leave_one_out(feature).value
+            without = by_key.get((pair, without_mode))
+            if full is None or without is None:
+                missing.update(
+                    m
+                    for m, row in ((Mode.FULL.value, full), (without_mode, without))
+                    if row is None
+                )
+                continue
+            term = _percent_points(full.term_accuracy, without.term_accuracy)
+            cells = [
+                pair,
+                feature,
+                _delta(full.chrf, without.chrf, "{:+.1f}"),
+                "–" if term is None else f"{term:+.0f}",
+                f"{full.forbidden - without.forbidden:+d}",
+                _delta(full.cost_usd, without.cost_usd, "{:+.4f}"),
+                _delta(full.avg_latency_ms, without.avg_latency_ms, "{:+.0f}"),
+                f"{full.errors} / {without.errors}",
+            ]
+            table.append("| " + " | ".join(cells) + " |")
+
+    lines = ["", "## Feature contribution (`full` minus `full-minus-<feature>`)", ""]
+    if table:
+        lines += [
+            "| Pair | Feature | Δ chrF | Δ Term acc. (pp) | Δ Forbidden | Δ Cost (USD) "
+            "| Δ Avg latency (ms) | Errors (full / without) |",
+            "|---|---|---|---|---|---|---|---|",
+            *table,
+            "",
+            "Each row is `full` minus `full` without that feature, so a positive Δ chrF or "
+            "Δ Term acc. means the feature helps, and a negative Δ Forbidden means it prevents "
+            "banned variants. Δ Cost and Δ Avg latency are what the feature adds. Errored items "
+            "are excluded from both sides, as in the table above.",
+        ]
+    if missing:
+        modes = ", ".join(f"`{m}`" for m in sorted(missing))
+        lines += ([""] if table else []) + [
+            f"> Add {modes} to `--modes` to measure every feature's contribution."
+        ]
+    return lines
+
+
+def _percent_points(value: float | None, base: float | None) -> float | None:
+    if value is None or base is None or math.isnan(value) or math.isnan(base):
+        return None
+    return 100 * (value - base)
 
 
 def write_run(
