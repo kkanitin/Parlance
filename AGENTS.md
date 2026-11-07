@@ -20,6 +20,7 @@ Read the file that matches your task before you start it.
 | [`agent/docs/architecture.md`](agent/docs/architecture.md) | change any module under `src/`: pipeline, modes, prompts, profiles, glossary, translation memory, eval, corpus |
 | [`agent/docs/conventions.md`](agent/docs/conventions.md) | write or review code or tests (typing, ruff, offline tests, torch-free core) |
 | [`agent/docs/data-rules.md`](agent/docs/data-rules.md) | add, edit or generate anything under `data/`, `tests/fixtures/` or `runs/` |
+| [`agent/docs/git.md`](agent/docs/git.md) | write a commit message: `type(topic): [TICKET,EPIC] message` |
 
 When guidance changes, edit the topic file in `agent/docs/`. Every topic file
 starts with a short **Summary** / **Contents** block; keep it accurate when you
