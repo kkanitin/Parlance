@@ -297,7 +297,13 @@ def translate(
     )
     typer.secho(
         f"\n[{result.mode} | {result.model} | {result.latency_ms} ms | "
-        f"{result.usage.input_tokens}+{result.usage.output_tokens} tokens | {cost}]\n"
+        f"{result.usage.input_tokens}+{result.usage.output_tokens} tokens"
+        + (
+            f" ({result.usage.cache_read_input_tokens} cached)"
+            if result.usage.cache_read_input_tokens
+            else ""
+        )
+        + f" | {cost}]\n"
         f"[terms hit: {terms.hit or '-'} missed: {terms.missed or '-'} "
         f"forbidden: {terms.forbidden_used or '-'}]",
         fg=typer.colors.BRIGHT_BLACK,

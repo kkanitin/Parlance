@@ -69,6 +69,8 @@ class LiteLLMChatModel:
         usage = getattr(response, "usage", None)
         input_tokens = getattr(usage, "prompt_tokens", 0) or 0
         output_tokens = getattr(usage, "completion_tokens", 0) or 0
+        cache_read, cache_write = _cache_tokens(usage)
+        # completion_cost already prices cache reads and writes where LiteLLM knows them.
         cost, pricing = self._price(response, input_tokens, output_tokens)
         return ChatCompletion(
             text=response.choices[0].message.content or "",
@@ -76,6 +78,8 @@ class LiteLLMChatModel:
             usage=Usage(
                 input_tokens=input_tokens,
                 output_tokens=output_tokens,
+                cache_read_input_tokens=cache_read,
+                cache_creation_input_tokens=cache_write,
                 cost_usd=cost,
                 pricing=pricing,
             ),
@@ -95,6 +99,18 @@ class LiteLLMChatModel:
             return None, "not priced"
         tokens_cost = input_tokens * (input_rate or 0.0) + output_tokens * (output_rate or 0.0)
         return tokens_cost / 1000, "configured"
+
+
+def _cache_tokens(usage: Any) -> tuple[int, int]:
+    """(read, written) cached input tokens from LiteLLM's usage; (0, 0) when the provider
+    reports none. Anthropic responses carry cache_read_input_tokens and
+    cache_creation_input_tokens; OpenAI-compatible ones only prompt_tokens_details."""
+    details = getattr(usage, "prompt_tokens_details", None)
+    read = getattr(usage, "cache_read_input_tokens", None)
+    if read is None:
+        read = getattr(details, "cached_tokens", None)
+    written = getattr(usage, "cache_creation_input_tokens", None)
+    return int(read or 0), int(written or 0)
 
 
 def _provider_cost(response: Any) -> float | None:
