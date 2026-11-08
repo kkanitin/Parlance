@@ -1,0 +1,49 @@
+{% if problems %}
+<div class="panel warning" role="status">
+  <h3>Some rows were left out</h3>
+  <ul>{% for problem in problems %}<li>{{ problem }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<form class="panel" hx-target="#review-area" hx-disabled-elt="find button">
+  <input type="hidden" name="batch" value="{{ batch_json }}">
+  <input type="hidden" name="index" value="{{ index }}">
+
+  <div class="result-head">
+    <h2>Segment {{ index + 1 }} of {{ batch.segments|length }}</h2>
+    <span class="muted">{{ batch.name }} · line {{ segment.line }} · {{ segment.source_lang }}→{{ segment.target_lang }} · reviewer {{ batch.reviewer }}</span>
+  </div>
+  <p class="muted progress">{{ decided }} done: {{ approved }} approved · {{ corrected }} corrected · {{ skipped }} skipped</p>
+
+  {% if rejected %}
+  <div class="panel error" role="alert"><strong>Not saved:</strong> {{ rejected }}</div>
+  {% endif %}
+
+  <div class="columns">
+    <div>
+      <h3>Source</h3>
+      <div class="segment-text" lang="{{ segment.source_lang }}">{{ segment.source_text }}</div>
+    </div>
+    <div>
+      <h3>Machine translation</h3>
+      {% if segment.machine_output %}
+      <div class="segment-text" lang="{{ segment.target_lang }}">{{ segment.machine_output }}</div>
+      {% else %}
+      <p class="muted">None in the sheet.</p>
+      {% endif %}
+    </div>
+    <div>
+      <label for="target_text"><h3>Your translation</h3></label>
+      <textarea id="target_text" name="target_text" rows="6" lang="{{ segment.target_lang }}">{{ target_text }}</textarea>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button type="button" hx-post="/ui/review/decide" hx-vals='{"action": "approve"}'
+            title="The machine translation is right">Approve as-is</button>
+    <button type="button" hx-post="/ui/review/decide" hx-vals='{"action": "correct"}'
+            title="Save the text in “Your translation”">Save correction</button>
+    <button type="button" class="secondary" hx-post="/ui/review/skip"
+            title="Write nothing for this segment">Skip</button>
+  </div>
+</form>

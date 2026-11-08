@@ -157,17 +157,24 @@ Source → segment → glossary lookup → translation memory → build prompt �
   and exports only its own spans (`should_export_span=is_langfuse_span`).
   `tests/unit/test_tracing_content.py` guards this.
 - `ui/` — server-rendered UI (ADR 0009): Jinja2 `templates/`, `static/`
-  (`app.css`, vendored `vendor/htmx.min.js`; no CDN, no JS build) and `routes.py`,
-  mounted on the API app (`GET /` redirects to `/ui`, static under
-  `/ui/static`, UI routes kept out of the OpenAPI schema). A UI route parses
-  form input, calls the **same** dependency and function as its JSON endpoint
-  (`api/dependencies.py`: `get_pipeline`, `translate_or_http_error`, which also
-  maps errors to 503/502/422; `write_reviews`, ...) and renders a template; it holds no
-  logic of its own, so a page never does what the JSON API cannot. Never log
-  customer text from a UI route (same rule as tracing). `pywebview` (the
-  native window) is an optional `ui` extra, imported lazily.
-  Errors are rendered as an `_error.html` fragment with the real status code;
-  `base.html` sets htmx `responseHandling` so 4xx/5xx fragments are swapped in.
-  Pages: `/ui/translate` (PAR-99) shows the result, the glossary terms found
-  (`TranslationResult.matched_terms` with their post-check status), the memory
-  examples and warnings.
+  (`app.css`, `app.js`, vendored `vendor/htmx.min.js`; no CDN, no JS build).
+  `routes.py` mounts one module per page (`translate.py`, `review.py`) and
+  `common.py` holds the templates, form choices and the `error()` panel.
+  `GET /` redirects to `/ui`, static files are under `/ui/static`, and UI routes
+  stay out of the OpenAPI schema. A UI route parses form input, calls the
+  **same** dependency and function as its JSON endpoint (`api/dependencies.py`:
+  `get_pipeline` + `translate_or_http_error`, `get_review_memory` +
+  `review_or_http_error`; both map errors to HTTP codes and log only error
+  types) and renders a template. It holds no logic of its own, so a page never
+  does what the JSON API cannot. Never log customer text from a UI route.
+  Errors are an `_error.html` fragment with the real status code; `base.html`
+  sets htmx `responseHandling` so 4xx/5xx fragments are swapped in.
+  `pywebview` (the native window) is an optional `ui` extra, imported lazily.
+  - `/ui/translate` (PAR-99): the result, the glossary terms found
+    (`TranslationResult.matched_terms` with their post-check status), memory
+    examples and warnings.
+  - `/ui/review` (PAR-100): loads a sheet in the `review import` format
+    (`review_file.read_sheet_rows`), then one segment at a time. No server-side
+    state: the batch travels in the form as JSON. Each approve/correct goes
+    through `write_reviews` with the reviewer named on the page; `write_reviews`
+    decides what is valid. Only the decide route opens the memory.

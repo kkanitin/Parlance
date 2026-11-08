@@ -98,3 +98,14 @@ table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
 th { font-size: 13px; color: var(--muted); }
 .term-missed td:last-child, .term-forbidden td:last-child { color: #c0392b; }
+
+.hint { font-size: 13px; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.columns h3 { font-size: 14px; color: var(--muted); margin: 8px 0; }
+.segment-text { white-space: pre-wrap; }
+.progress { margin-top: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.summary { width: auto; }
+.summary th { padding-right: 32px; font-size: 16px; color: var(--text); }
+code { font-size: 13px; }
