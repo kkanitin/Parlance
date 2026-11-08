@@ -22,7 +22,7 @@ from parlance.eval.dataset import DatasetError, dataset_sha256, label_problems, 
 from parlance.eval.metrics import CometUnavailableError, comet_scores
 from parlance.eval.progress import ProgressReporter
 from parlance.eval.report import write_run
-from parlance.eval.runner import LEAKAGE_RULE, ItemResult, run_eval
+from parlance.eval.runner import DEFAULT_BACKOFF, LEAKAGE_RULE, ItemResult, run_eval
 from parlance.eval.significance import DEFAULT_SEED, SignificanceConfig
 from parlance.glossary.importer import GlossaryImportError, read_glossary_csv, reverse_terms
 from parlance.glossary.repository import PostgresGlossaryRepository
@@ -427,6 +427,14 @@ def evaluate(
         bool,
         typer.Option(help="No per-item progress lines (warnings and errors still print)."),
     ] = False,
+    concurrency: Annotated[
+        int,
+        typer.Option(
+            min=1,
+            help="Model calls in flight at once. Results are written in item order and are "
+            "the same as with 1 (the default); only the order of progress lines changes.",
+        ),
+    ] = 1,
 ) -> None:
     """Translate a test set in each mode; write results, summary table and manifest."""
     model_list = [m.strip() for m in models.split(",") if m.strip()] if models else None
@@ -490,11 +498,19 @@ def evaluate(
     labels = ", ".join(v.label for v in variants)
     typer.echo(
         f"{'Ablation: ' if ablation else ''}{len(variants)} modes ({labels}) x {len(items)} items "
-        f"= about {len(variants) * len(items)} model calls (one per item; retries not counted)",
+        f"= about {len(variants) * len(items)} model calls (one per item; retries not counted)"
+        + (f", {concurrency} at a time" if concurrency > 1 else ""),
         err=True,
     )
     started = datetime.now(UTC)
-    results = run_eval(items, variants, pipeline.translate, list(glossary.values()), progress)
+    results = run_eval(
+        items,
+        variants,
+        pipeline.translate,
+        list(glossary.values()),
+        progress,
+        concurrency=concurrency,
+    )
 
     if comet:
         ok = [r for r in results if r.hypothesis is not None]
@@ -520,6 +536,11 @@ def evaluate(
         "review_status": dict(Counter(i.review_status or "none" for i in items)),
         "origins": sorted({i.origin for i in items}),
         "modes": [v.label for v in variants],
+        # Model calls in flight at once (--concurrency); results are in item order either way.
+        "concurrency": concurrency,
+        # Calls retried after a rate limit (HTTP 429), and the backoff used (PAR-54).
+        "rate_limit_retries": sum(r.rate_limit_retries for r in results),
+        "rate_limit_backoff": asdict(DEFAULT_BACKOFF),
         # Exact flags per mode / feature set, so the run can be reproduced.
         "feature_sets": {v.label: asdict(v.features) for v in variants},
         "llm_model": settings.llm_model,

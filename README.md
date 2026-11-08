@@ -266,6 +266,29 @@ en→th from the start of the Act. Regenerate the subsets with
 `uv run parlance dataset subset data/public/v0.2/test_set.jsonl` (sizes and
 seed are options); don't edit them by hand.
 
+### Faster runs
+
+`--concurrency N` keeps up to N model calls in flight at once instead of one
+(the default). Results are written in item order and are the same as a
+sequential run's, so metrics and significance tests don't change; only the
+progress lines come out in the order calls finish. The manifest records the
+value.
+
+A call that hits a provider rate limit (HTTP 429) waits and is retried, up to
+6 times, with exponential backoff and jitter (2 s, 4 s, 8 s, … up to 60 s);
+other errors are recorded per item as before. The summary's **Concurrency**
+line counts the retries. Many retries mean the run is faster than your
+account's limit allows; lower `--concurrency`.
+
+| Model | Start with | Why |
+|---|---|---|
+| Cloud (e.g. `anthropic/claude-sonnet-5-5`) | `--concurrency 8` | Each call mostly waits on the network. Raise it while the run gets faster and rate-limit retries stay few. |
+| Local, one GPU (Ollama) | `--concurrency` = `OLLAMA_NUM_PARALLEL` (default 1) | The server runs that many requests at once and queues the rest. Raising `OLLAMA_NUM_PARALLEL` multiplies the context memory. See [docs/local-llm.md](docs/local-llm.md#parallel-requests). |
+
+```bash
+uv run parlance eval --set data/public/v0.2/test_set.m.jsonl --modes plain,glossary,full   --glossary-csv data/public/v0.2/glossary.csv --concurrency 8
+```
+
 How v0.1 is built from its sources (`dataset download`, `dataset build`) and
 how v0.2 adds the review are in the dataset READMEs.
 
@@ -383,7 +406,24 @@ three LLM modes. Cost:
 | Total | 2,488 | about 7.99 |
 
 An `--ablation` run adds five `full-minus-*` LLM modes on top (3,110 more
-calls); expect roughly another 1.5–2 hours and USD 9–10 at the same rates.
+calls); run one at a time, expect roughly another 1.5–2 hours and USD 9–10
+at the same rates.
+
+**Rerun with `--concurrency 8`.** The same run repeated with 8 calls in
+flight
+([`docs/results/2026-11-08-baseline-concurrent-oic-v0.2/`](docs/results/2026-11-08-baseline-concurrent-oic-v0.2/))
+took **7.8 minutes instead of 64** (8.2x faster) for the same cost (about
+USD 7.98), with no errors and no rate-limit retries. Every prompt was the
+same as in the first run (same input tokens and translation memory matches
+on all 2,488 calls) and results are in the same order, but the provider's
+answers were not: 449–484 of 622 outputs differ per LLM mode even at
+requested temperature 0 (and 24 of 622 Google outputs). Per-mode chrF moved
+by at most 0.7 and term accuracy by at most 1 point; the conclusions above
+hold, except that two small differences changed significance: `full` vs
+`glossary` in th→en is now +0.7 [+0.2, +1.2] * (was +0.1, not significant),
+and `plain` vs `glossary` in en→th is +0.7 [−0.0, +1.6] (was +1.5 *).
+Differences under about 1 chrF are within what two runs of this model give
+on this set; don't read much into them.
 
 ### Local model vs cloud model
 

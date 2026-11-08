@@ -180,6 +180,7 @@ def render_summary(
         + f" (requested temperature {manifest['llm_temperature']})",
         *_other_models(manifest),
         f"- Prompt template: `{manifest['prompt_template'] or '–'}`",
+        *_run_line(manifest),
         f"- Git: `{manifest['git_sha'] or 'unknown'}`",
         "",
     ]
@@ -285,6 +286,17 @@ def _subset_line(subset: dict[str, Any] | None) -> list[str]:
     if not subset.get("matches_record"):
         line += " **The file differs from what subsets.json records; regenerate it.**"
     return [line]
+
+
+def _run_line(manifest: dict[str, Any]) -> list[str]:
+    """Concurrency and rate-limit retries (PAR-53, PAR-54); none for older manifests."""
+    if "concurrency" not in manifest:
+        return []
+    retries = manifest.get("rate_limit_retries", 0)
+    return [
+        f"- Concurrency: {manifest['concurrency']} model calls at a time; "
+        f"{retries} rate-limit {'retry' if retries == 1 else 'retries'}"
+    ]
 
 
 def _other_models(manifest: dict[str, Any]) -> list[str]:
