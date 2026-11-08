@@ -199,6 +199,7 @@ class TranslationPipeline:
             domain=request.domain,
         ) as span:
             result = self._translate(request, variant, source)
+            span.record_content(input=request.text, output=result.text)
             span.update(
                 model=result.model,
                 lang_pair=result.lang_pair,
@@ -242,6 +243,12 @@ class TranslationPipeline:
             except Exception as exc:  # provider SDKs raise many types; normalize them
                 raise ModelCallError(f"{type(exc).__name__}: {exc}") from exc
             latency_ms = round((time.perf_counter() - started) * 1000)
+            span.record_content(
+                input={"system": prepared.prompt.system, "user": prepared.prompt.user}
+                if prepared.prompt
+                else [s.text for s in prepared.segments],
+                output=raw if raw is not None else text,
+            )
             span.record_usage(model, usage)
             span.update(latency_ms=latency_ms, pricing=usage.pricing)
 

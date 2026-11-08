@@ -47,16 +47,20 @@ def test_one_key_alone_is_a_configuration_error() -> None:
 
 
 def test_both_keys_select_the_langfuse_tracer(monkeypatch: pytest.MonkeyPatch) -> None:
-    created: list[tuple[str, str, str | None]] = []
+    created: list[tuple[str, str, str | None, bool]] = []
 
-    def fake_create(public_key: str, secret_key: str, host: str | None) -> LangfuseTracer:
-        created.append((public_key, secret_key, host))
+    def fake_create(
+        public_key: str, secret_key: str, host: str | None, *, content: bool
+    ) -> LangfuseTracer:
+        created.append((public_key, secret_key, host, content))
         return _tracer(FakeLangfuseClient())
 
     monkeypatch.setattr("parlance.langfuse_tracer.create_langfuse_tracer", fake_create)
-    tracer = build_tracer(_settings(LANGFUSE_PUBLIC_KEY="pk", LANGFUSE_SECRET_KEY="sk"))
+    keys = {"LANGFUSE_PUBLIC_KEY": "pk", "LANGFUSE_SECRET_KEY": "sk"}
+    tracer = build_tracer(_settings(**keys))
     assert isinstance(tracer, LangfuseTracer)
-    assert created == [("pk", "sk", None)]
+    build_tracer(_settings(**keys, trace_content=True))
+    assert created == [("pk", "sk", None, False), ("pk", "sk", None, True)]
 
 
 def test_missing_extra_fails_with_install_hint(monkeypatch: pytest.MonkeyPatch) -> None:

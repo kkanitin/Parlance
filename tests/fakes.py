@@ -86,6 +86,10 @@ class FakeLangfuseClient:
         stack.append(observation)
         try:
             yield observation
+        except Exception as exc:
+            # Like OpenTelemetry: an exception leaving the span is recorded with its message.
+            observation.updates.append({"exception": f"{type(exc).__name__}: {exc}"})
+            raise
         finally:
             stack.pop()
 

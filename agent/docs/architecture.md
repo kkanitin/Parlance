@@ -136,3 +136,10 @@ Source → segment → glossary lookup → translation memory → build prompt �
   wraps each item's call in `trace_attributes` **inside the worker thread**
   (OpenTelemetry context does not cross threads): session = run id (the
   `runs/<run id>/` directory name), tag `eval`, item id and variant.
+  **Customer text never goes in span attributes** (`span(..., **attrs)` /
+  `update`): only names, counts, tokens and cost. Text goes through
+  `Span.record_content`, which `LangfuseTracer` drops unless
+  `PARLANCE_TRACE_CONTENT=true`. It also catches a stage's exception before
+  Langfuse records it, sending only the type (provider errors echo requests),
+  and exports only its own spans (`should_export_span=is_langfuse_span`).
+  `tests/unit/test_tracing_content.py` guards this.

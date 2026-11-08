@@ -96,6 +96,10 @@ class Settings(BaseSettings):
         default=None, validation_alias=AliasChoices("LANGFUSE_HOST", "LANGFUSE_BASE_URL")
     )
 
+    # Off by default: traces carry metadata only (counts, tokens, cost). True also sends
+    # source text, prompts, outputs and provider error messages (personal and health data).
+    trace_content: bool = False
+
     @field_validator("langfuse_public_key", "langfuse_secret_key", "langfuse_host")
     @classmethod
     def _blank_is_unset(cls, value: str | None) -> str | None:

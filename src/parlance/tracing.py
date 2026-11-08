@@ -3,6 +3,10 @@
 `NoopTracer` is the default. `build_tracer` returns a `LangfuseTracer`
 (``langfuse`` extra) when the Langfuse keys are set, so tracing needs no
 pipeline changes and the core install never imports Langfuse.
+
+Span attributes are metadata only (names, counts, tokens, cost). Customer text
+goes through `Span.record_content`, which a tracer drops unless content
+tracing is switched on.
 """
 
 from collections.abc import Iterator, Mapping, Sequence
@@ -29,6 +33,11 @@ class Span(Protocol):
 
     def record_usage(self, model: str, usage: Usage) -> None:
         """Model, tokens and cost of the call this span timed."""
+        ...
+
+    def record_content(self, *, input: Any = None, output: Any = None) -> None:
+        """Text this stage read and wrote. Customer data: a tracer drops it unless
+        content tracing is switched on (``PARLANCE_TRACE_CONTENT``)."""
         ...
 
 
@@ -63,6 +72,9 @@ class _NoopSpan:
         pass
 
     def record_usage(self, model: str, usage: Usage) -> None:
+        pass
+
+    def record_content(self, *, input: Any = None, output: Any = None) -> None:
         pass
 
 
@@ -113,4 +125,6 @@ def build_tracer(settings: Settings) -> Tracer:
         raise TracingConfigError(f"Langfuse tracing needs both keys; {missing} is not set")
     from parlance.langfuse_tracer import create_langfuse_tracer  # noqa: PLC0415
 
-    return create_langfuse_tracer(public_key, secret_key, settings.langfuse_host)
+    return create_langfuse_tracer(
+        public_key, secret_key, settings.langfuse_host, content=settings.trace_content
+    )
