@@ -33,7 +33,7 @@ uv run parlance translate --mode glossary --from en --to th "..."   # --dry-run 
 uv run parlance eval --set tests/fixtures/smoke.jsonl --modes glossary,full   # → runs/<timestamp>/
 uv run parlance eval --set tests/fixtures/smoke.jsonl --ablation   # glossary, full, full-minus-*
 uv run parlance eval --set tests/fixtures/smoke.jsonl --concurrency 8   # 8 calls in flight, same results
-uv run uvicorn parlance.api.app:app --reload          # POST /translate
+uv run uvicorn parlance.api.app:app --reload          # POST /translate, POST /review
 uv run parlance dataset download data/public/v0.1/sources.json   # public sources → data/raw/
 uv run parlance dataset build data/public/v0.1/sources.json      # test set, memory, report
 uv run parlance dataset subset data/public/v0.2/test_set.jsonl   # S/M subsets + subsets.json
