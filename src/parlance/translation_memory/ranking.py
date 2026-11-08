@@ -4,6 +4,10 @@ Vector search finds candidates; the final score blends that cosine similarity
 with a rapidfuzz character-level ratio on text normalized by the source
 `LanguageProfile`. The fuzzy part is what translators know as a "fuzzy match
 percentage" and keeps an exact match on top even when an embedder is noisy.
+
+A reviewed entry (approved or corrected by a person) supersedes any other entry
+with the same normalized source text, so a correction wins over the imported
+translation it corrects.
 """
 
 from collections.abc import Iterable, Sequence
@@ -26,6 +30,7 @@ class Candidate:
     source_text: str
     target_text: str
     cosine: float  # -1..1 from the embedder; 1 = same direction
+    reviewed: bool = False  # origin "reviewed": supersedes other entries with the same source
 
 
 class Exclusion:
@@ -61,11 +66,13 @@ def rerank(
     min_score: float,
     exclusion: Exclusion | None = None,
 ) -> list[TranslationMemoryMatch]:
-    """Drop excluded, score, drop below ``min_score``, deduplicate, best first, ``limit``."""
+    """Drop excluded and superseded, score, drop below ``min_score``, deduplicate, best first."""
     query = profile.normalize(text)
+    kept = [c for c in candidates if exclusion is None or not exclusion.rejects(c)]
+    reviewed_sources = {profile.normalize(c.source_text) for c in kept if c.reviewed}
     best: dict[tuple[str, str], TranslationMemoryMatch] = {}
-    for candidate in candidates:
-        if exclusion is not None and exclusion.rejects(candidate):
+    for candidate in kept:
+        if not candidate.reviewed and profile.normalize(candidate.source_text) in reviewed_sources:
             continue
         fuzzy = fuzz.ratio(query, profile.normalize(candidate.source_text)) / 100
         cosine = min(max(candidate.cosine, 0.0), 1.0)

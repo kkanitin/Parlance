@@ -20,6 +20,7 @@ from sqlalchemy import (
     Text,
     create_engine,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY
 
@@ -60,10 +61,19 @@ translation_memory_segment = Table(
     Column("target_text", Text, nullable=False),
     Column("embedding", Vector(EMBEDDING_DIM)),
     Column("embedder", String(64), nullable=False),  # Embedder.name that produced `embedding`
-    Column("origin", String(32), nullable=False),  # public | synthetic
+    Column("origin", String(32), nullable=False),  # public | synthetic | reviewed
     # sha256 of direction, domain, texts and embedder: makes re-imports idempotent
     Column("content_hash", String(64)),
     Column("created_at", DateTime(timezone=True), server_default=func.now()),
+    # Review provenance, set only on origin = reviewed (migration 0004). `review_key`
+    # (sha256 of direction, domain, source text and embedder) makes a newer review of
+    # the same source replace the older one instead of adding a row.
+    Column("review_key", String(64)),
+    Column("reviewer", Text),
+    Column("reviewed_at", DateTime(timezone=True)),
+    Column("review_action", String(16)),  # approved | corrected
+    Column("machine_output", Text),
+    Column("review_request_id", Text),
     Index(
         "ix_translation_memory_segment_pair_domain",
         "source_locale",
@@ -71,6 +81,12 @@ translation_memory_segment = Table(
         "domain",
     ),
     Index("ux_translation_memory_segment_content_hash", "content_hash", unique=True),
+    Index(
+        "ux_translation_memory_segment_review_key",
+        "review_key",
+        unique=True,
+        postgresql_where=text("review_key IS NOT NULL"),
+    ),
 )
 
 
