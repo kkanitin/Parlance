@@ -458,6 +458,60 @@ Thai-tuned local models are untested.
 `finished_at` 04:45:35 UTC): about an hour for the cloud variants, then
 about 55 minutes for the local ones.
 
+### Cheaper model: Haiku 5.5 vs Sonnet 5.5
+
+Does a cheaper model hold up once it is given context? One run on the full
+v0.2 set (622 items) compared `claude-sonnet-5-5` with `claude-haiku-5-5`
+in `glossary` and `full`, paired by item. Manifest, summary and comparisons
+are in
+[`docs/results/2026-11-08-haiku-vs-sonnet-oic-v0.2/`](docs/results/2026-11-08-haiku-vs-sonnet-oic-v0.2/).
+Same dataset, memory and prompt template (`translate.v1@8efe4b52`) as the
+baseline; both models at their default thinking and effort settings.
+
+> **Reviewed by an LLM, not a native speaker**, like the baseline above.
+
+| Pair | Mode | chrF Sonnet / Haiku | Term acc. Sonnet / Haiku | Cost / 1k segments (USD) Sonnet / Haiku | Cached input |
+|---|---|---|---|---|---|
+| en→th | glossary | 74.1 / 69.8 | 100% / 100% | 2.68 / 0.17 | 0% |
+| en→th | full | 78.5 / 75.2 | 100% / 100% | 4.03 / 0.26 | 0% |
+| th→en | glossary | 67.4 / 66.4 | 100% / 95% | 1.77 / 0.09 | 0% |
+| th→en | full | 68.0 / 67.1 | 100% / 98% | 2.51 / 0.13 | 0% |
+
+Haiku minus Sonnet in the same mode, with 95% intervals (`*` = p < 0.05
+after Holm correction):
+
+| Pair | Mode | Δ chrF | Δ Term acc. (pp) |
+|---|---|---|---|
+| en→th | glossary | −4.3 [−5.1, −3.5] * | +0 |
+| en→th | full | −3.3 [−4.0, −2.6] * | +0 |
+| th→en | glossary | −1.1 [−1.7, −0.5] * | −4 [−7, −3] * |
+| th→en | full | −0.8 [−1.5, −0.1] * | −2 [−4, −1] * |
+
+How to read it:
+
+- **Haiku is significantly worse, but not by much, and context narrows the
+  gap.** Into Thai it loses 4.3 chrF with the glossary and 3.3 with full
+  context; into English, about 1. Translation memory helps Haiku more than
+  Sonnet (+5.4 vs +4.4 chrF into Thai).
+- **It costs 15–20× less** per segment (USD 0.26 vs 4.03 per 1,000 in
+  en→th `full`; 0.13 vs 2.51 in th→en). Haiku with full context (75.2) scores above Sonnet with only
+  the glossary (74.1) into Thai, at a tenth of the cost; that comparison
+  crosses modes and models, so it has no interval in this run.
+- **Terminology:** into Thai Haiku uses every approved term; into English it
+  misses a few (95–98%), which the glossary check in the summary flags.
+- **Prompt caching saves nothing here** (Cached input 0%): the stable part
+  of the prompt is about 110 tokens, under the 512-token minimum, and making
+  it longer costs more than it saves. See
+  [ADR 0008](docs/adr/0008-no-prompt-caching-for-per-segment-prompts.md).
+- **Run:** about 71 minutes and USD 3.62 (Sonnet 3.42, Haiku 0.20). The
+  manifest says git `f87a1d1-dirty`: the uncommitted change was PAR-50's
+  cached-token recording, which adds usage fields and does not change
+  translations.
+
+So where cost matters, Haiku with glossary and memory is a reasonable
+default, especially into English. Where the last few chrF points matter
+(Thai output for customers), Sonnet `full` is still best.
+
 ## Known limitations (weekend 1)
 
 - Some models accept only `temperature=1`. LiteLLM drops the unsupported
