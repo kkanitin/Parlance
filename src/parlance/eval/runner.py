@@ -4,6 +4,7 @@ import random
 import time
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import Literal
 
@@ -14,6 +15,7 @@ from parlance.models import GlossaryTerm, Mode, TermReport, TranslationRequest, 
 from parlance.pipeline.modes import Variant, as_variant
 from parlance.pipeline.term_checker import check_terms
 from parlance.profiles import get_profile
+from parlance.tracing import NoopTracer, Tracer
 
 Translate = Callable[[TranslationRequest], TranslationResult]
 
@@ -111,6 +113,18 @@ class _Call:
     by_id: dict[str, GlossaryTerm]
     backoff: RateLimitBackoff
     sleep: Callable[[float], None]
+    tracer: Tracer
+    run_id: str | None
+
+
+def _trace_attributes(
+    call: _Call, item: EvalItem, variant: Variant
+) -> AbstractContextManager[None]:
+    """Tag the item's trace so one run can be filtered (session = run id) in the tracer."""
+    metadata = {"item_id": item.id, "variant": variant.label}
+    if call.run_id is not None:
+        metadata["run_id"] = call.run_id
+    return call.tracer.trace_attributes(session_id=call.run_id, tags=["eval"], metadata=metadata)
 
 
 def _evaluate(item: EvalItem, variant: Variant, call: _Call) -> ItemResult:
@@ -121,7 +135,8 @@ def _evaluate(item: EvalItem, variant: Variant, call: _Call) -> ItemResult:
     retries = 0
     while True:
         try:
-            result = call.translate(request)
+            with _trace_attributes(call, item, variant):  # inside the worker thread
+                result = call.translate(request)
             hypothesis: str | None = result.text
             error = None
         except Exception as exc:  # keep going; the summary reports error counts
@@ -165,6 +180,8 @@ def run_eval(
     concurrency: int = 1,
     backoff: RateLimitBackoff = DEFAULT_BACKOFF,
     sleep: Callable[[float], None] = time.sleep,
+    tracer: Tracer | None = None,
+    run_id: str | None = None,
 ) -> list[ItemResult]:
     """Translate every item with every variant. A failing item is recorded, not fatal.
 
@@ -173,14 +190,16 @@ def run_eval(
     calls run at once on worker threads (``translate`` must be thread-safe);
     ``on_progress`` is still called on the calling thread, one result at a time,
     in the order calls finish. Rate-limited calls are retried per ``backoff``
-    and counted in ``ItemResult.rate_limit_retries``.
+    and counted in ``ItemResult.rate_limit_retries``. With a ``tracer``, every
+    item's trace carries ``run_id`` (as its session), the item id and the variant.
 
     The leakage guard (``memory_exclude``) is set on every request, so it applies
     to every variant that uses translation memory, named or custom.
     """
     if concurrency < 1:
         raise ValueError(f"concurrency must be at least 1, got {concurrency}")
-    call = _Call(translate, {t.term_id: t for t in glossary}, backoff, sleep)
+    by_id = {t.term_id: t for t in glossary}
+    call = _Call(translate, by_id, backoff, sleep, tracer or NoopTracer(), run_id)
     jobs = [(item, variant) for variant in map(as_variant, variants) for item in items]
     if concurrency == 1:
         results: list[ItemResult] = []

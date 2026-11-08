@@ -25,3 +25,15 @@ def _no_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
     monkeypatch.setattr(socket.socket, "connect", guard)
     yield
+
+
+@pytest.fixture(autouse=True)
+def _no_langfuse_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A developer's real Langfuse settings (env or `.env`) must not turn tracing on in tests.
+
+    Blank values win over `.env` and count as unset (`Settings._blank_is_unset`).
+    """
+    keys = ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "LANGFUSE_HOST", "LANGFUSE_BASE_URL")
+    for name in keys:
+        monkeypatch.setenv(name, "")
+    monkeypatch.setenv("PARLANCE_TRACE_CONTENT", "false")

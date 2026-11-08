@@ -13,6 +13,7 @@ from parlance.glossary.repository import (
 )
 from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
+from parlance.tracing import Tracer, build_tracer
 from parlance.translation_memory.embedder import build_embedder
 from parlance.translation_memory.importer import read_memory_file, reverse_entries
 from parlance.translation_memory.repository import (
@@ -85,6 +86,7 @@ def build_pipeline(
     memory: TranslationMemoryRepository | None = None,
     *,
     models: Iterable[str] = (),
+    tracer: Tracer | None = None,
 ) -> TranslationPipeline:
     """Wire real back-ends. Google is created only when asked for (needs a key).
 
@@ -93,7 +95,8 @@ def build_pipeline(
     name). Requests naming any other model are refused.
 
     Pass ``memory`` to reuse an already built repository (the eval CLI does, to
-    record its snapshot without loading the embedder twice).
+    record its snapshot without loading the embedder twice). The tracer defaults
+    to `build_tracer(settings)`: Langfuse when its keys are set, else none.
     """
     extra = [
         m for m in dict.fromkeys([*settings.configured_models, *models]) if m != settings.llm_model
@@ -107,5 +110,6 @@ def build_pipeline(
         machine_translator=GoogleTranslator(settings.google_translate_api_key)
         if with_google
         else None,
+        tracer=tracer or build_tracer(settings),
         memory_limit=settings.memory_limit,
     )

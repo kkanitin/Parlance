@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import Field, field_validator
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -82,6 +82,28 @@ class Settings(BaseSettings):
     embedder: Literal["hashing", "bge-m3"] = "hashing"
     memory_min_score: float = Field(default=0.5, ge=0.0, le=1.0)  # drop weaker matches
     memory_limit: int = Field(default=3, ge=0)  # examples per prompt (0 disables retrieval)
+
+    # Langfuse tracing (`uv sync --extra langfuse`). Unprefixed, as the Langfuse SDK names
+    # them; read from the environment or `.env`. Tracing is on only when both keys are set.
+    langfuse_public_key: str | None = Field(
+        default=None, validation_alias="LANGFUSE_PUBLIC_KEY", repr=False
+    )
+    langfuse_secret_key: str | None = Field(
+        default=None, validation_alias="LANGFUSE_SECRET_KEY", repr=False
+    )
+    # Langfuse server, e.g. a self-hosted one; None = Langfuse Cloud (EU).
+    langfuse_host: str | None = Field(
+        default=None, validation_alias=AliasChoices("LANGFUSE_HOST", "LANGFUSE_BASE_URL")
+    )
+
+    # Off by default: traces carry metadata only (counts, tokens, cost). True also sends
+    # source text, prompts, outputs and provider error messages (personal and health data).
+    trace_content: bool = False
+
+    @field_validator("langfuse_public_key", "langfuse_secret_key", "langfuse_host")
+    @classmethod
+    def _blank_is_unset(cls, value: str | None) -> str | None:
+        return value.strip() or None if value is not None else None
 
     prompts_dir: Path = PROJECT_ROOT / "prompts"
     runs_dir: Path = PROJECT_ROOT / "runs"
