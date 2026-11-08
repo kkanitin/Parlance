@@ -5,25 +5,25 @@ Run: ``uv run uvicorn parlance.api.app:app --reload``
 
 import logging
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from pydantic import BaseModel, Field
-from sqlalchemy.exc import OperationalError
 
 from parlance import __version__
 from parlance.api.dependencies import (
+    MAX_REVIEW_SEGMENTS,
     PipelineDep,
     ReviewMemoryDep,
     get_pipeline,
     get_review_memory,
+    review_or_http_error,
     translate_or_http_error,
 )
 from parlance.models import ReviewDecision, ReviewOutcome, TranslationRequest, TranslationResult
 from parlance.profiles import available_languages
-from parlance.translation_memory.review import write_reviews
 from parlance.ui import routes as ui_routes
 
 # Re-exported: tests override these dependencies through this module.
-__all__ = ["app", "get_pipeline", "get_review_memory"]
+__all__ = ["MAX_REVIEW_SEGMENTS", "app", "get_pipeline", "get_review_memory"]
 
 logger = logging.getLogger(__name__)
 
@@ -34,8 +34,6 @@ app = FastAPI(
 )
 app.mount(ui_routes.STATIC_URL, ui_routes.static_files, name="ui_static")
 app.include_router(ui_routes.router)
-
-MAX_REVIEW_SEGMENTS = 500
 
 
 class ReviewRequest(BaseModel):
@@ -76,11 +74,7 @@ def review(request: ReviewRequest, memory: ReviewMemoryDep) -> ReviewResponse:
     not stop the others; its result says why. A later ``POST /translate`` with
     memory on retrieves the reviewed translation as an example.
     """
-    try:
-        results = write_reviews(memory, request.segments)
-    except OperationalError as exc:
-        logger.error("Translation memory write failed: %s", exc)
-        raise HTTPException(status_code=503, detail="Translation memory unavailable") from exc
+    results = review_or_http_error(memory, request.segments)
     statuses = [r.status for r in results]
     return ReviewResponse(
         results=results,

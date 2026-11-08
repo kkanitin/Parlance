@@ -5,16 +5,19 @@ two cannot drift: tests that override `get_pipeline` cover both.
 """
 
 import logging
+from collections.abc import Sequence
 from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends, HTTPException
+from sqlalchemy.exc import OperationalError
 
 from parlance.config import get_settings
-from parlance.models import TranslationRequest, TranslationResult
+from parlance.models import ReviewDecision, ReviewOutcome, TranslationRequest, TranslationResult
 from parlance.pipeline.factory import build_pipeline, build_writable_memory
 from parlance.pipeline.runner import ModelCallError, PipelineConfigError, TranslationPipeline
 from parlance.translation_memory.repository import WritableTranslationMemoryRepository
+from parlance.translation_memory.review import write_reviews
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +39,9 @@ def get_review_memory() -> WritableTranslationMemoryRepository:
 
 
 ReviewMemoryDep = Annotated[WritableTranslationMemoryRepository, Depends(get_review_memory)]
+
+# Segments per `POST /review` request, and per batch loaded into the review page.
+MAX_REVIEW_SEGMENTS = 500
 
 
 def translate_or_http_error(
@@ -59,3 +65,18 @@ def translate_or_http_error(
         ) from exc
     except ValueError as exc:  # unknown language, bad register, empty text
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+def review_or_http_error(
+    memory: WritableTranslationMemoryRepository, decisions: Sequence[ReviewDecision]
+) -> list[ReviewOutcome]:
+    """Write review decisions to memory, mapping a database outage to HTTP 503.
+
+    Only the error type is logged: database errors can carry the statement's
+    parameters, which are the reviewed texts.
+    """
+    try:
+        return write_reviews(memory, decisions)
+    except OperationalError as exc:
+        logger.error("Translation memory write failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Translation memory unavailable") from exc
