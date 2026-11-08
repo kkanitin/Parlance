@@ -19,6 +19,7 @@ from parlance.corpus.manifest import load_manifest
 from parlance.db import get_engine
 from parlance.eval.dataset import DatasetError, dataset_sha256, label_problems, load_dataset
 from parlance.eval.metrics import CometUnavailableError, comet_scores
+from parlance.eval.progress import ProgressReporter
 from parlance.eval.report import write_run
 from parlance.eval.runner import LEAKAGE_RULE, ItemResult, run_eval
 from parlance.eval.significance import DEFAULT_SEED, SignificanceConfig
@@ -415,6 +416,10 @@ def evaluate(
     seed: Annotated[
         int, typer.Option(help="Seed for resampling; recorded in the manifest.")
     ] = DEFAULT_SEED,
+    quiet: Annotated[
+        bool,
+        typer.Option(help="No per-item progress lines (warnings and errors still print)."),
+    ] = False,
 ) -> None:
     """Translate a test set in each mode; write results, summary table and manifest."""
     model_list = [m.strip() for m in models.split(",") if m.strip()] if models else None
@@ -468,11 +473,12 @@ def evaluate(
         v.label: v.model or settings.llm_model for v in variants if v.features.engine == "llm"
     }
 
+    reporter = ProgressReporter(total=len(variants) * len(items))
+
     def progress(r: ItemResult) -> None:
-        terms = r.expected_terms
-        expected = len(terms.hit) + len(terms.missed)
-        status = "ERR" if r.error else f"{len(terms.hit)}/{expected} terms"
-        typer.echo(f"  {r.mode:<21} {r.item_id:<10} {status}", err=True)
+        line = reporter.line(r)  # always counted, so --quiet changes nothing but output
+        if not quiet:
+            typer.echo(line, err=True)
 
     labels = ", ".join(v.label for v in variants)
     typer.echo(

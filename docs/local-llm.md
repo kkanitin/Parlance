@@ -158,6 +158,14 @@ uv run parlance eval --set data/public/v0.2/test_set.jsonl --limit 20 \
   --memory-file data/public/v0.2/translation_memory.csv
 ```
 
+While it runs, each finished item prints a progress line to stderr, such as
+`[412/1866  22%] full@ollama_chat/qwen3:8b  life-act-s18  3/3 terms  errors 0  ETA 11:46`.
+The finish time assumes the rest of the run goes at the pace so far, so it
+moves when the run switches from a fast model to a slow one. `--quiet` turns
+the lines off. When you log a long run, redirect stderr to a file
+(`2> eval.log`) rather than piping it through `tail`, which shows nothing
+until the run ends.
+
 In `summary.md`, look at **Errors**, **Numbering failures** and
 **Avg latency** first. If those look fine, look at chrF and term accuracy.
 
