@@ -1,0 +1,232 @@
+"""Translate page (PAR-99): form, result fragment, context used, readable errors.
+
+Stubbed model only; the page goes through the same `get_pipeline` dependency as
+`POST /translate`.
+"""
+
+import logging
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from parlance.api.app import app, get_pipeline
+from parlance.glossary.importer import reverse_terms
+from parlance.glossary.repository import InMemoryGlossaryRepository
+from parlance.models import GlossaryTerm, TranslationMemoryEntry
+from parlance.pipeline.prompt_builder import PromptBuilder
+from parlance.pipeline.runner import NUMBERING_WARNING, TranslationPipeline
+from parlance.translation_memory.embedder import HashingEmbedder
+from parlance.translation_memory.repository import InMemoryTranslationMemoryRepository
+from tests.fakes import FakeChatModel
+
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+
+EN_PARAGRAPH = "The insured must pay the premium. The insurer pays the claim."
+TH_PARAGRAPH = "ผู้เอาประกันภัยต้องชำระเบี้ยประกันภัย ผู้รับประกันภัยต้องจ่ายค่าสินไหมทดแทน"
+MEMORY_SOURCE = "The insured must pay the premium on time."
+MEMORY_TARGET = "ผู้เอาประกันภัยต้องชำระเบี้ยประกันภัยตรงเวลา"
+
+
+def _replies(segment: str) -> str:
+    """A stub model: a fixed translation per source sentence."""
+    return {
+        "The insured must pay the premium.": "ผู้เอาประกันภัยต้องชำระเบี้ยประกันภัย",
+        "The insurer pays the claim.": "ผู้รับประกันภัยจ่ายค่าสินไหม",
+    }.get(segment, "The insured must pay the premium.")
+
+
+def _pipeline(glossary_terms: list[GlossaryTerm], chat: object) -> TranslationPipeline:
+    memory = InMemoryTranslationMemoryRepository(HashingEmbedder())
+    memory.add(
+        [
+            TranslationMemoryEntry(
+                source_lang="en",
+                target_lang="th",
+                source_locale="en-GB",
+                target_locale="th-TH",
+                domain="insurance",
+                source_text=MEMORY_SOURCE,
+                target_text=MEMORY_TARGET,
+                origin="synthetic",
+            )
+        ]
+    )
+    return TranslationPipeline(
+        glossary=InMemoryGlossaryRepository(glossary_terms + reverse_terms(glossary_terms)),
+        memory=memory,
+        prompt_builder=PromptBuilder(PROMPTS_DIR),
+        chat_model=chat,  # type: ignore[arg-type]
+    )
+
+
+@pytest.fixture
+def chat() -> FakeChatModel:
+    return FakeChatModel(reply=_replies)
+
+
+@pytest.fixture
+def client(glossary_terms: list[GlossaryTerm], chat: FakeChatModel) -> Iterator[TestClient]:
+    pipeline = _pipeline(glossary_terms, chat)
+    app.dependency_overrides[get_pipeline] = lambda: pipeline
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+def _translate(client: TestClient, **form: str) -> tuple[int, str]:
+    response = client.post("/ui/translate", data={"pair": "en-th", "mode": "full"} | form)
+    assert response.headers["content-type"] == "text/html; charset=utf-8"
+    return response.status_code, response.text
+
+
+def test_page_renders_the_form(client: TestClient) -> None:
+    html = client.get("/ui/translate").text
+    assert 'hx-post="/ui/translate"' in html
+    assert '<option value="th-en">Thai → English</option>' in html
+    assert '<option value="en-th">English → Thai</option>' in html
+    assert '<option value="full" selected>' in html
+    assert 'name="domain" value="insurance"' in html
+    assert 'aria-current="page"' in html
+
+
+def test_page_swaps_error_responses_into_the_result(client: TestClient) -> None:
+    """htmx does not swap 4xx/5xx by default; the readable error must still appear."""
+    assert '"code":"...","swap":true' in client.get("/ui/translate").text
+
+
+def test_english_paragraph_shows_translation_terms_and_memory(
+    client: TestClient, chat: FakeChatModel
+) -> None:
+    status, html = _translate(client, text=EN_PARAGRAPH)
+
+    assert status == 200
+    assert 'lang="th">ผู้เอาประกันภัยต้องชำระเบี้ยประกันภัย ผู้รับประกันภัยจ่ายค่าสินไหม</div>' in html
+    assert 'data-copy-target="#translation-text"' in html
+    assert "en-GB-&gt;th-TH · full · fake/echo" in html  # escaped "->"
+    # Glossary terms found in the source, with the post-check outcome.
+    assert '<td lang="en">insured</td>' in html
+    assert '<td lang="th">ผู้เอาประกันภัย</td>' in html
+    assert "✓ used" in html
+    # The translation memory example that went into the prompt.
+    assert MEMORY_SOURCE in html
+    assert MEMORY_TARGET in html
+    assert MEMORY_SOURCE in chat.prompts[0][1]
+
+
+def test_thai_paragraph_marks_a_missing_term(glossary_terms: list[GlossaryTerm]) -> None:
+    pipeline = _pipeline(
+        glossary_terms, FakeChatModel(reply=lambda _: "The insured must pay the premium.")
+    )
+    app.dependency_overrides[get_pipeline] = lambda: pipeline
+    try:
+        response = TestClient(app).post(
+            "/ui/translate", data={"text": TH_PARAGRAPH, "pair": "th-en", "mode": "glossary"}
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    html = response.text
+    assert 'lang="en">The insured must pay the premium.' in html
+    assert '<td lang="th">ผู้รับประกันภัย</td>' in html  # insurer: not in the output
+    assert "✗ missing" in html
+    assert "✓ used" in html
+    assert "Not used in this mode." in html  # glossary mode retrieves no memory
+
+
+def test_warnings_are_shown(glossary_terms: list[GlossaryTerm]) -> None:
+    pipeline = _pipeline(glossary_terms, FakeChatModel(reply=_replies, keep_numbers=False))
+    app.dependency_overrides[get_pipeline] = lambda: pipeline
+    try:
+        response = TestClient(app).post(
+            "/ui/translate", data={"text": EN_PARAGRAPH, "pair": "en-th", "mode": "glossary"}
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert "Check this output" in response.text
+    assert NUMBERING_WARNING in response.text
+
+
+def test_plain_mode_says_terms_were_only_checked(client: TestClient) -> None:
+    _, html = _translate(client, text=EN_PARAGRAPH, mode="plain")
+    assert "Checked only: this mode does not put glossary terms in the prompt." in html
+    assert "Features on: none" in html
+
+
+def test_source_text_is_html_escaped(client: TestClient) -> None:
+    _, html = _translate(client, text='<script>alert("x")</script> The insured must pay.')
+    assert "<script>alert" not in html
+
+
+class _FailingChat:
+    name = "broken"
+
+    def complete(self, system: str, user: str) -> object:
+        raise TimeoutError("provider timed out")
+
+
+def test_provider_failure_is_a_readable_message(
+    glossary_terms: list[GlossaryTerm], caplog: pytest.LogCaptureFixture
+) -> None:
+    pipeline = _pipeline(glossary_terms, _FailingChat())
+    app.dependency_overrides[get_pipeline] = lambda: pipeline
+    try:
+        with caplog.at_level(logging.INFO):
+            response = TestClient(app).post(
+                "/ui/translate", data={"text": EN_PARAGRAPH, "pair": "en-th", "mode": "full"}
+            )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 502
+    assert 'role="alert"' in response.text
+    assert "The translation back-end failed" in response.text
+    assert "Translation back-end failed (TimeoutError)" in response.text
+    assert "Traceback" not in response.text
+    assert "provider timed out" not in response.text  # raw provider text stays server-side
+    assert EN_PARAGRAPH not in caplog.text  # no customer text in logs
+
+
+def test_unconfigured_google_is_a_readable_message(client: TestClient) -> None:
+    status, html = _translate(client, text=EN_PARAGRAPH, mode="google")
+    assert status == 503
+    assert "This mode is not available" in html
+    assert "No machine translator configured" in html
+
+
+def test_empty_text_is_a_readable_message(client: TestClient) -> None:
+    status, html = _translate(client, text="   ")
+    assert status == 422
+    assert "Nothing to translate" in html
+
+
+def test_unknown_mode_is_a_readable_message(client: TestClient) -> None:
+    status, html = _translate(client, text=EN_PARAGRAPH, mode="magic")
+    assert status == 422
+    assert "Unknown mode" in html
+
+
+class _BrokenPipeline:
+    def translate(self, request: object) -> object:
+        raise RuntimeError(f"bug while handling {EN_PARAGRAPH}")
+
+
+def test_unexpected_error_hides_details_and_logs_no_text(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    app.dependency_overrides[get_pipeline] = _BrokenPipeline
+    try:
+        with caplog.at_level(logging.INFO):
+            response = TestClient(app).post(
+                "/ui/translate", data={"text": EN_PARAGRAPH, "pair": "en-th"}
+            )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 500
+    assert "Something went wrong" in response.text
+    assert EN_PARAGRAPH not in response.text
+    assert EN_PARAGRAPH not in caplog.text
+    assert "RuntimeError" in caplog.text

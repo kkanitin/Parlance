@@ -161,7 +161,13 @@ Source → segment → glossary lookup → translation memory → build prompt �
   mounted on the API app (`GET /` redirects to `/ui`, static under
   `/ui/static`, UI routes kept out of the OpenAPI schema). A UI route parses
   form input, calls the **same** dependency and function as its JSON endpoint
-  (`get_pipeline`, `write_reviews`, ...) and renders a template; it holds no
+  (`api/dependencies.py`: `get_pipeline`, `translate_or_http_error`, which also
+  maps errors to 503/502/422; `write_reviews`, ...) and renders a template; it holds no
   logic of its own, so a page never does what the JSON API cannot. Never log
   customer text from a UI route (same rule as tracing). `pywebview` (the
   native window) is an optional `ui` extra, imported lazily.
+  Errors are rendered as an `_error.html` fragment with the real status code;
+  `base.html` sets htmx `responseHandling` so 4xx/5xx fragments are swapped in.
+  Pages: `/ui/translate` (PAR-99) shows the result, the glossary terms found
+  (`TranslationResult.matched_terms` with their post-check status), the memory
+  examples and warnings.
