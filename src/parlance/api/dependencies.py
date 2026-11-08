@@ -50,9 +50,10 @@ def translate_or_http_error(
     except PipelineConfigError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ModelCallError as exc:
-        # Provider error text can echo request details; keep it in server logs only.
-        logger.error("Model call failed: %s", exc)
+        # Provider error text can echo the request (customer text): log and return only
+        # the error type, as the tracer does.
         cause = type(exc.__cause__).__name__ if exc.__cause__ else "unknown"
+        logger.error("Model call failed: %s", cause)
         raise HTTPException(
             status_code=502, detail=f"Translation back-end failed ({cause})"
         ) from exc

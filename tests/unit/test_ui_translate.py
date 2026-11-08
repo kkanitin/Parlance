@@ -161,10 +161,12 @@ def test_source_text_is_html_escaped(client: TestClient) -> None:
 
 
 class _FailingChat:
+    """Fails the way real providers do: the error message echoes the request."""
+
     name = "broken"
 
     def complete(self, system: str, user: str) -> object:
-        raise TimeoutError("provider timed out")
+        raise TimeoutError(f"provider timed out on: {user}")
 
 
 def test_provider_failure_is_a_readable_message(
@@ -186,7 +188,8 @@ def test_provider_failure_is_a_readable_message(
     assert "Translation back-end failed (TimeoutError)" in response.text
     assert "Traceback" not in response.text
     assert "provider timed out" not in response.text  # raw provider text stays server-side
-    assert EN_PARAGRAPH not in caplog.text  # no customer text in logs
+    assert "The insured must pay" not in caplog.text  # no customer text in logs
+    assert "TimeoutError" in caplog.text
 
 
 def test_unconfigured_google_is_a_readable_message(client: TestClient) -> None:
