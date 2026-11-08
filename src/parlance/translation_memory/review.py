@@ -33,7 +33,8 @@ def _clean(value: str | None) -> str:
     return "" if value is None else " ".join(value.split())
 
 
-def _utc_now() -> datetime:
+def utc_now() -> datetime:
+    """The default review clock."""
     return datetime.now(UTC)
 
 
@@ -101,7 +102,7 @@ def write_reviews(
     memory: WritableTranslationMemoryRepository,
     decisions: Sequence[ReviewDecision],
     *,
-    clock: Clock = _utc_now,
+    clock: Clock = utc_now,
 ) -> list[ReviewOutcome]:
     """Validate every decision, write the valid ones in one call, report each one.
 
