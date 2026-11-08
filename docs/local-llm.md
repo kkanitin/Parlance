@@ -239,6 +239,16 @@ The summary's **Numbering failures** column counts those outputs per variant
 quietly lose segments. There is no one-segment-per-call fallback yet. It will
 be added only if real runs show frequent failures.
 
+**Extra text.** A small model may also explain its translation, repeat a
+sentence or invent content. These outputs can still score well on chrF and
+term accuracy. Parlance warns when an output is much longer than the source
+needs, or has markdown (headings, bold, bullets) that the source doesn't, and
+the summary's **Extra text** column counts those outputs per variant. In the
+v0.2 run it flagged 5 of 1,866 qwen3:8b outputs, all wrong, and none from the
+cloud model. With thinking on, qwen3:8b appended a markdown explanation; that
+is caught too. Review flagged outputs by hand; the warning never changes the
+text.
+
 ## Using a local model through the HTTP API
 
 The API uses `PARLANCE_LLM_MODEL` by default. A request may name another model
@@ -300,6 +310,7 @@ CLI options: `translate --model <m>` (one call); `eval --models <m1,m2>`
 | A cloud model's calls go to the local server | Don't put a local URL in `PARLANCE_LLM_API_BASE` while the default model is a cloud model. Use `PARLANCE_LLM_API_BASES` for the local model. |
 | Slow calls with many output tokens for a short sentence | A reasoning model is thinking first. Set `PARLANCE_LLM_COMPLETION_PARAMS` (see [Reasoning models](#2-point-parlance-at-it)). |
 | Thai prints as garbled characters on Windows | The console isn't UTF-8. Set `PYTHONUTF8=1`. |
+| High **Extra text** | The model adds explanations or repeats itself. For a reasoning model, turn thinking off; otherwise try a larger model. |
 | High **Numbering failures** | The model can't follow the `[n]` format reliably. Try a larger or instruction-tuned model. |
 | Cost shows **not priced** | Expected for local models. Set the `PARLANCE_LLM_USD_PER_1K_*` rates. |
 | Many errored items in a mixed run | The cloud model hit rate limits with retries at 0. Use 1–2 retries. |

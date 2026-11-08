@@ -20,6 +20,7 @@ from parlance.models import (
 )
 from parlance.pipeline import stages
 from parlance.pipeline.modes import resolve
+from parlance.pipeline.output_check import check_output
 from parlance.pipeline.prompt_builder import BuiltPrompt, PromptBuilder, parse_numbered_output
 from parlance.pipeline.term_checker import check_terms
 from parlance.profiles import LanguageProfile, get_profile, resolve_register
@@ -183,6 +184,7 @@ class TranslationPipeline:
             raise ValueError("Nothing to translate: input is empty")
 
         warnings: list[str] = []
+        raw: str | None = None  # the LLM's answer before reassembly
         # Chosen before the call so an unknown model is a request error, not a model failure.
         chat = None if prepared.prompt is None else self.chat_model_for(variant.model)
         started = time.perf_counter()
@@ -191,7 +193,9 @@ class TranslationPipeline:
                 if prepared.prompt is None or chat is None:
                     text, model, usage = self._call_machine(prepared)
                 else:
-                    text, model, usage, warnings = self._call_llm(prepared, prepared.prompt, chat)
+                    text, model, usage, warnings, raw = self._call_llm(
+                        prepared, prepared.prompt, chat
+                    )
             except PipelineConfigError:
                 raise
             except Exception as exc:  # provider SDKs raise many types; normalize them
@@ -200,6 +204,10 @@ class TranslationPipeline:
 
         with self._tracer.span("post_check"):
             report = check_terms(prepared.terms, text, prepared.target)
+            source_text = " ".join(s.text for s in prepared.segments)
+            warnings = warnings + check_output(
+                source_text, text, prepared.source, prepared.target, raw_output=raw
+            )
 
         return TranslationResult(
             text=text,
@@ -220,7 +228,7 @@ class TranslationPipeline:
 
     def _call_llm(
         self, prepared: PreparedTranslation, prompt: BuiltPrompt, chat: ChatModel
-    ) -> tuple[str, str, Usage, list[str]]:
+    ) -> tuple[str, str, Usage, list[str], str]:
         completion = chat.complete(prompt.system, prompt.user)
         parts = parse_numbered_output(completion.text, len(prepared.segments))
         if parts is None:
@@ -229,9 +237,9 @@ class TranslationPipeline:
                 line.split("] ", 1)[-1] if line.lstrip().startswith("[") else line
                 for line in completion.text.strip().splitlines()
             )
-            return raw, completion.model, completion.usage, [NUMBERING_WARNING]
+            return raw, completion.model, completion.usage, [NUMBERING_WARNING], completion.text
         text = stages.assemble(prepared.segments, parts, prepared.target)
-        return text, completion.model, completion.usage, []
+        return text, completion.model, completion.usage, [], completion.text
 
     def _call_machine(self, prepared: PreparedTranslation) -> tuple[str, str, Usage]:
         if self._machine is None:

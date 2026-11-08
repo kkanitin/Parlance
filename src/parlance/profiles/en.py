@@ -50,6 +50,7 @@ class EnglishProfile:
     default_locale = "en-GB"
     default_register = "formal"
     sentence_separator = " "
+    relative_length = 1.0  # the reference point
 
     def split_sentences(self, text: str) -> list[str]:
         sentences: list[str] = []

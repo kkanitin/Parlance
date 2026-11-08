@@ -82,6 +82,9 @@ class ThaiProfile:
     default_locale = "th-TH"
     default_register = "formal_written"
     sentence_separator = " "  # Thai marks sentence breaks with a space
+    # Thai needs about 0.76 English characters' worth: the median length ratio of the
+    # reference translations in the public v0.2 test set, in both directions.
+    relative_length = 0.76
 
     def split_sentences(self, text: str) -> list[str]:
         # crfcut treats spaces as candidate boundaries, which is how Thai marks
