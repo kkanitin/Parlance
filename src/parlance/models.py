@@ -147,10 +147,22 @@ Pricing = Literal["provider", "configured", "not priced"]
 class Usage(BaseModel):
     """Token/cost accounting for one or more model calls."""
 
-    input_tokens: int = 0
+    input_tokens: int = 0  # all input tokens, including cache reads and writes
     output_tokens: int = 0
+    # Prompt caching (PAR-50): input tokens served from the provider's cache (billed at
+    # about 0.1x) and written to it (about 1.25x). 0 when the provider reports none.
+    cache_read_input_tokens: int = 0
+    cache_creation_input_tokens: int = 0
     cost_usd: float | None = None  # None when the provider price is unknown
     pricing: Pricing | None = None  # None for results written before pricing was recorded
+
+    @property
+    def uncached_input_tokens(self) -> int:
+        """Input tokens neither read from nor written to the cache (full price)."""
+        return max(
+            self.input_tokens - self.cache_read_input_tokens - self.cache_creation_input_tokens,
+            0,
+        )
 
     def __add__(self, other: "Usage") -> "Usage":
         cost = (
@@ -161,6 +173,10 @@ class Usage(BaseModel):
         return Usage(
             input_tokens=self.input_tokens + other.input_tokens,
             output_tokens=self.output_tokens + other.output_tokens,
+            cache_read_input_tokens=self.cache_read_input_tokens + other.cache_read_input_tokens,
+            cache_creation_input_tokens=(
+                self.cache_creation_input_tokens + other.cache_creation_input_tokens
+            ),
             cost_usd=cost,
             pricing=self.pricing if self.pricing == other.pricing else None,
         )

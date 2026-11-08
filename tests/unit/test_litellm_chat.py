@@ -1,5 +1,7 @@
+import litellm
 import pytest
 
+from parlance.models import Usage
 from parlance.translators.litellm_chat import LiteLLMChatModel
 
 
@@ -45,3 +47,67 @@ def test_unpriced_model_uses_configured_rates() -> None:
     expected = (usage.input_tokens * 0.5 + usage.output_tokens * 2.0) / 1000
     assert usage.cost_usd == pytest.approx(expected)
     assert usage.cost_usd is not None and usage.cost_usd > 0
+
+
+# --- cached input tokens (PAR-50) -----------------------------------------------------
+
+
+class _Details:
+    def __init__(self, cached_tokens: int | None) -> None:
+        self.cached_tokens = cached_tokens
+
+
+class _CachedUsage:
+    """LiteLLM's usage shape for Anthropic: prompt_tokens includes cache reads and writes."""
+
+    def __init__(self, prompt: int, read: int | None, write: int | None) -> None:
+        self.prompt_tokens = prompt
+        self.completion_tokens = 20
+        self.prompt_tokens_details = _Details(read)
+        self.cache_read_input_tokens = read
+        self.cache_creation_input_tokens = write
+
+
+class _Response:
+    def __init__(self, usage: object) -> None:
+        message = type("Message", (), {"content": "[1] x"})()
+        self.choices = [type("Choice", (), {"message": message})()]
+        self.usage = usage
+        self.model = "anthropic/claude-sonnet-5-5"
+
+
+def _complete_with(monkeypatch: pytest.MonkeyPatch, usage: object) -> Usage:
+    monkeypatch.setattr(litellm, "completion", lambda **_: _Response(usage))
+    monkeypatch.setattr(litellm, "completion_cost", lambda **_: 0.001)
+    return LiteLLMChatModel("anthropic/claude-sonnet-5-5").complete("system", "[1] x").usage
+
+
+def test_cache_read_and_write_tokens_are_recorded(monkeypatch: pytest.MonkeyPatch) -> None:
+    usage = _complete_with(monkeypatch, _CachedUsage(prompt=1000, read=600, write=300))
+    assert usage.input_tokens == 1000
+    assert usage.cache_read_input_tokens == 600
+    assert usage.cache_creation_input_tokens == 300
+    assert usage.uncached_input_tokens == 100
+
+
+def test_cached_tokens_from_prompt_tokens_details_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    # OpenAI-compatible providers report reads only in prompt_tokens_details.
+    shape = _CachedUsage(prompt=500, read=200, write=None)
+    del shape.cache_read_input_tokens
+    usage = _complete_with(monkeypatch, shape)
+    assert (usage.cache_read_input_tokens, usage.cache_creation_input_tokens) == (200, 0)
+
+
+def test_providers_without_caching_report_zero(monkeypatch: pytest.MonkeyPatch) -> None:
+    plain = type("PlainUsage", (), {"prompt_tokens": 50, "completion_tokens": 5})()
+    usage = _complete_with(monkeypatch, plain)
+    assert (usage.cache_read_input_tokens, usage.cache_creation_input_tokens) == (0, 0)
+    assert usage.uncached_input_tokens == 50
+
+
+def test_usage_sums_cache_tokens() -> None:
+    total = Usage(input_tokens=10, cache_read_input_tokens=4) + Usage(
+        input_tokens=20, cache_read_input_tokens=6, cache_creation_input_tokens=3
+    )
+    assert (total.input_tokens, total.cache_read_input_tokens) == (30, 10)
+    assert total.cache_creation_input_tokens == 3

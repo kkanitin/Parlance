@@ -77,6 +77,16 @@ class SummaryRow(BaseModel):
     # (`EXTRA_TEXT_WARNINGS`); None when nothing succeeded.
     extra_text: int | None = None
     extra_text_rate: float | None = None
+    # Input tokens over successful translations (PAR-50): all of them, those read from the
+    # provider's prompt cache, and those written to it.
+    input_tokens: int = 0
+    cache_read_input_tokens: int = 0
+    cache_creation_input_tokens: int = 0
+
+    @property
+    def cached_input_share(self) -> float | None:
+        """Share of input tokens read from the cache; None when no input was counted."""
+        return self.cache_read_input_tokens / self.input_tokens if self.input_tokens else None
 
 
 def summarize(results: list[ItemResult]) -> list[SummaryRow]:
@@ -102,6 +112,7 @@ def summarize(results: list[ItemResult]) -> list[SummaryRow]:
         numbering_failures = sum(
             NUMBERING_WARNING in r.result.warnings for r in llm if r.result is not None
         )
+        usages = [r.result.usage for r in ok if r.result is not None]
         extra_text = sum(
             any(w in r.result.warnings for w in EXTRA_TEXT_WARNINGS)
             for r in ok
@@ -132,6 +143,9 @@ def summarize(results: list[ItemResult]) -> list[SummaryRow]:
                 numbering_failure_rate=numbering_failures / len(llm) if llm else None,
                 extra_text=extra_text if ok else None,
                 extra_text_rate=extra_text / len(ok) if ok else None,
+                input_tokens=sum(u.input_tokens for u in usages),
+                cache_read_input_tokens=sum(u.cache_read_input_tokens for u in usages),
+                cache_creation_input_tokens=sum(u.cache_creation_input_tokens for u in usages),
             )
         )
     return rows
@@ -188,7 +202,7 @@ def render_summary(
     header = ["Pair", "Mode", "N", "chrF", "Term acc.", "TM hit rate", "Forbidden", "Errors"]
     header += ["Numbering failures", "Extra text"]
     header += ["COMET"] if show_comet else []
-    header += ["Avg latency (ms)", "Cost (USD)", "Cost / 1k items (USD)"]
+    header += ["Avg latency (ms)", "Cached input", "Cost (USD)", "Cost / 1k items (USD)"]
     lines += ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
     for r in rows:
         cells = [
@@ -206,6 +220,7 @@ def render_summary(
         cells += [_fmt(r.comet, "{:.3f}")] if show_comet else []
         cells += [
             _fmt(r.avg_latency_ms, "{:.0f}"),
+            _fmt(r.cached_input_share, "{:.0%}"),
             _cost_cell(r, r.cost_usd, "{:.4f}"),
             _cost_cell(r, r.cost_per_1k_items, "{:.2f}"),
         ]
@@ -213,16 +228,16 @@ def render_summary(
     lines += [
         "",
         "Term acc. = labelled expected terms rendered with the approved translation "
-        "(micro-average). TM hit rate = items whose prompt had at least one translation "
-        "memory example. Forbidden = outputs using a banned variant. Numbering failures = "
-        "LLM outputs that lost the `[n]` segment numbering (the text is kept but not aligned "
-        "to segments; weak models do this more). Extra text = outputs much longer than the "
-        "source needs or with markdown the source does not have (often an added explanation, "
-        "a repeated sentence or invented content; review them). Cost / 1k items = mean cost "
-        'of a successful item x 1,000; "not priced" = LiteLLM has no price for the model '
-        "(usual for local models; set PARLANCE_LLM_USD_PER_1K_INPUT_TOKENS/_OUTPUT_TOKENS), "
-        'and "(configured)" marks a cost from those rates. '
-        "Quality columns exclude errored items.",
+        "(micro-average). TM hit rate = items whose prompt had at least one translation memory "
+        "example. Forbidden = outputs using a banned variant. Numbering failures = LLM outputs "
+        "that lost the `[n]` segment numbering (the text is kept but not aligned to segments; "
+        "weak models do this more). Extra text = outputs much longer than the source needs or "
+        "with markdown the source does not have (often an added explanation, a repeated "
+        "sentence or invented content; review them). Cached input = share of input tokens read "
+        "from the provider's prompt cache (billed at about a tenth). Cost / 1k items = mean "
+        'cost of a successful item x 1,000; "not priced" = LiteLLM has no price for the model '
+        "(usual for local models; set PARLANCE_LLM_USD_PER_1K_INPUT_TOKENS/_OUTPUT_TOKENS), and"
+        ' "(configured)" marks a cost from those rates. Quality columns exclude errored items.',
     ]
     lines += _render_differences(rows, Mode.GLOSSARY.value, comparisons)
     lines += render_contributions(rows, comparisons)
