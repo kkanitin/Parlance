@@ -92,7 +92,14 @@ Source → segment → glossary lookup → translation memory → build prompt �
   approximate-randomization p-values (Holm-corrected) from per-item
   sufficient statistics, so corpus chrF is recomputed per resample (ADR 0006).
   `report.py` renders them and writes `comparisons.json`. Resampling is
-  seeded, so keep any new randomness on the configured seed.
+  seeded, so keep any new randomness on the configured seed. `run_eval`'s
+  `concurrency` runs `translate` on a thread pool but returns results in
+  variant-then-item order and calls `on_progress` on the calling thread, so
+  output never depends on it. Everything a request touches must therefore be
+  thread-safe: repositories open one pooled connection per call (SQLAlchemy's
+  default pool is 5 + 10 overflow, so more than 15 workers wait for
+  connections) and `BGEM3Embedder` serializes `embed` with a lock (its
+  tokenizer is not thread-safe). Keep new back-ends safe to call from threads.
 - `corpus/` — builds public test sets (ADR 0007): `manifest.py`
   (`sources.json`: URL, sha256, licence, split, extraction filters,
   `exclude_units`), `download.py`, `extraction.py` (PDF spans filtered by

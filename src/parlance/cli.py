@@ -427,6 +427,14 @@ def evaluate(
         bool,
         typer.Option(help="No per-item progress lines (warnings and errors still print)."),
     ] = False,
+    concurrency: Annotated[
+        int,
+        typer.Option(
+            min=1,
+            help="Model calls in flight at once. Results are written in item order and are "
+            "the same as with 1 (the default); only the order of progress lines changes.",
+        ),
+    ] = 1,
 ) -> None:
     """Translate a test set in each mode; write results, summary table and manifest."""
     model_list = [m.strip() for m in models.split(",") if m.strip()] if models else None
@@ -490,11 +498,19 @@ def evaluate(
     labels = ", ".join(v.label for v in variants)
     typer.echo(
         f"{'Ablation: ' if ablation else ''}{len(variants)} modes ({labels}) x {len(items)} items "
-        f"= about {len(variants) * len(items)} model calls (one per item; retries not counted)",
+        f"= about {len(variants) * len(items)} model calls (one per item; retries not counted)"
+        + (f", {concurrency} at a time" if concurrency > 1 else ""),
         err=True,
     )
     started = datetime.now(UTC)
-    results = run_eval(items, variants, pipeline.translate, list(glossary.values()), progress)
+    results = run_eval(
+        items,
+        variants,
+        pipeline.translate,
+        list(glossary.values()),
+        progress,
+        concurrency=concurrency,
+    )
 
     if comet:
         ok = [r for r in results if r.hypothesis is not None]
@@ -520,6 +536,8 @@ def evaluate(
         "review_status": dict(Counter(i.review_status or "none" for i in items)),
         "origins": sorted({i.origin for i in items}),
         "modes": [v.label for v in variants],
+        # Model calls in flight at once (--concurrency); results are in item order either way.
+        "concurrency": concurrency,
         # Exact flags per mode / feature set, so the run can be reproduced.
         "feature_sets": {v.label: asdict(v.features) for v in variants},
         "llm_model": settings.llm_model,

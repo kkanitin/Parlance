@@ -2,6 +2,7 @@
 
 import hashlib
 import math
+import threading
 from typing import Protocol
 
 from parlance.db import EMBEDDING_DIM
@@ -63,9 +64,14 @@ class BGEM3Embedder:
 
         self.name = model_name
         self._model = BGEM3FlagModel(model_name, use_fp16=False)
+        # Hugging Face fast tokenizers fail ("Already borrowed") when two threads use one
+        # at once, as a concurrent eval run would (PAR-53); embedding is cheap next to the
+        # model call, so calls take turns.
+        self._lock = threading.Lock()
 
     def embed(self, texts: list[str]) -> list[list[float]]:
-        output = self._model.encode(texts, return_dense=True)
+        with self._lock:
+            output = self._model.encode(texts, return_dense=True)
         return [list(map(float, row)) for row in output["dense_vecs"]]
 
 

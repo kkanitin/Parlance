@@ -266,6 +266,18 @@ en→th from the start of the Act. Regenerate the subsets with
 `uv run parlance dataset subset data/public/v0.2/test_set.jsonl` (sizes and
 seed are options); don't edit them by hand.
 
+### Faster runs
+
+`--concurrency N` keeps up to N model calls in flight at once instead of one
+(the default). Results are written in item order and are the same as a
+sequential run's, so metrics and significance tests don't change; only the
+progress lines come out in the order calls finish. The manifest records the
+value.
+
+```bash
+uv run parlance eval --set data/public/v0.2/test_set.m.jsonl --modes plain,glossary,full   --glossary-csv data/public/v0.2/glossary.csv --concurrency 8
+```
+
 How v0.1 is built from its sources (`dataset download`, `dataset build`) and
 how v0.2 adds the review are in the dataset READMEs.
 
