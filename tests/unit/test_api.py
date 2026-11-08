@@ -51,6 +51,8 @@ def test_translate_returns_result_with_metadata(client: TestClient) -> None:
     assert body["text"] == "ผู้เอาประกันภัย"
     assert body["register"] == "formal_written"
     assert body["terms"]["hit"] == ["ins-001"]
+    assert [t["term_id"] for t in body["matched_terms"]] == ["ins-001"]
+    assert body["matched_terms"][0]["target_term"] == "ผู้เอาประกันภัย"
     assert body["model"] == "fake/echo"
     assert body["usage"]["cost_usd"] == 0.001
 

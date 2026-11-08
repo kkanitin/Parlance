@@ -4,22 +4,26 @@ Run: ``uv run uvicorn parlance.api.app:app --reload``
 """
 
 import logging
-from functools import lru_cache
-from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.exc import OperationalError
 
 from parlance import __version__
-from parlance.config import get_settings
+from parlance.api.dependencies import (
+    PipelineDep,
+    ReviewMemoryDep,
+    get_pipeline,
+    get_review_memory,
+    translate_or_http_error,
+)
 from parlance.models import ReviewDecision, ReviewOutcome, TranslationRequest, TranslationResult
-from parlance.pipeline.factory import build_pipeline, build_writable_memory
-from parlance.pipeline.runner import ModelCallError, PipelineConfigError, TranslationPipeline
 from parlance.profiles import available_languages
-from parlance.translation_memory.repository import WritableTranslationMemoryRepository
 from parlance.translation_memory.review import write_reviews
 from parlance.ui import routes as ui_routes
+
+# Re-exported: tests override these dependencies through this module.
+__all__ = ["app", "get_pipeline", "get_review_memory"]
 
 logger = logging.getLogger(__name__)
 
@@ -30,25 +34,6 @@ app = FastAPI(
 )
 app.mount(ui_routes.STATIC_URL, ui_routes.static_files, name="ui_static")
 app.include_router(ui_routes.router)
-
-
-@lru_cache
-def get_pipeline() -> TranslationPipeline:
-    """One pipeline per process; Google is enabled only when a key is configured."""
-    settings = get_settings()
-    return build_pipeline(settings, with_google=bool(settings.google_translate_api_key))
-
-
-PipelineDep = Annotated[TranslationPipeline, Depends(get_pipeline)]
-
-
-@lru_cache
-def get_review_memory() -> WritableTranslationMemoryRepository:
-    """The Postgres translation memory that `POST /review` writes to (and translate reads)."""
-    return build_writable_memory(get_settings())
-
-
-ReviewMemoryDep = Annotated[WritableTranslationMemoryRepository, Depends(get_review_memory)]
 
 MAX_REVIEW_SEGMENTS = 500
 
@@ -80,19 +65,7 @@ def translate(request: TranslationRequest, pipeline: PipelineDep) -> Translation
 
     Sync on purpose: FastAPI runs it in a worker thread, and the LLM client is sync.
     """
-    try:
-        return pipeline.translate(request)
-    except PipelineConfigError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except ModelCallError as exc:
-        # Provider error text can echo request details; keep it in server logs only.
-        logger.error("Model call failed: %s", exc)
-        cause = type(exc.__cause__).__name__ if exc.__cause__ else "unknown"
-        raise HTTPException(
-            status_code=502, detail=f"Translation back-end failed ({cause})"
-        ) from exc
-    except ValueError as exc:  # unknown language, bad register, empty text
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return translate_or_http_error(pipeline, request)
 
 
 @app.post("/review", response_model=ReviewResponse)

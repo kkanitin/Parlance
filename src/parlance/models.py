@@ -229,6 +229,8 @@ class TranslationResult(BaseModel):
     usage: Usage
     segments: int
     terms: TermReport
+    # Glossary terms found in the source (what `terms` checked; in the prompt only with `glossary`).
+    matched_terms: list[GlossaryTerm] = Field(default_factory=list)
     memory: list[TranslationMemoryMatch] = Field(default_factory=list)  # examples in the prompt
     warnings: list[str] = Field(default_factory=list)
 
