@@ -39,6 +39,24 @@ class ItemResult(BaseModel):
     comet: float | None = None
 
 
+def eval_request(item: EvalItem, variant: Variant) -> TranslationRequest:
+    """The request an eval run sends for ``item`` in ``variant``, with the leakage guard."""
+    return TranslationRequest(
+        text=item.source,
+        source_lang=item.source_lang,
+        target_lang=item.target_lang,
+        source_locale=item.source_locale,
+        target_locale=item.target_locale,
+        domain=item.domain,
+        register_id=item.register_id,
+        context_before=item.context_before or None,
+        mode=variant.mode or Mode.GLOSSARY,
+        features=variant.feature_names,
+        model=variant.model,
+        memory_exclude=[item.source, item.reference],  # see LEAKAGE_RULE
+    )
+
+
 def run_eval(
     items: list[EvalItem],
     variants: Sequence[Mode | Variant],
@@ -55,20 +73,7 @@ def run_eval(
     results: list[ItemResult] = []
     for variant in map(as_variant, variants):
         for item in items:
-            request = TranslationRequest(
-                text=item.source,
-                source_lang=item.source_lang,
-                target_lang=item.target_lang,
-                source_locale=item.source_locale,
-                target_locale=item.target_locale,
-                domain=item.domain,
-                register_id=item.register_id,
-                context_before=item.context_before or None,
-                mode=variant.mode or Mode.GLOSSARY,
-                features=variant.feature_names,
-                model=variant.model,
-                memory_exclude=[item.source, item.reference],  # see LEAKAGE_RULE
-            )
+            request = eval_request(item, variant)
             expected = [by_id[tid] for tid in item.expected_terms if tid in by_id]
             try:
                 result = translate(request)

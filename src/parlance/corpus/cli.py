@@ -6,7 +6,7 @@ from typing import Annotated
 
 import typer
 
-from parlance.config import PROJECT_ROOT
+from parlance.config import PROJECT_ROOT, get_settings
 from parlance.corpus.build import (
     build_corpus,
     reviewed_item_ids,
@@ -23,9 +23,11 @@ from parlance.corpus.review import (
     read_sheet,
     sample_items,
 )
+from parlance.corpus.subset import find_memory_hits, write_subsets
 from parlance.eval.dataset import DatasetError, label_problems, load_dataset
 from parlance.glossary.importer import GlossaryImportError, read_glossary_csv, reverse_terms
 from parlance.models import GlossaryTerm
+from parlance.pipeline.factory import build_pipeline
 
 dataset_app = typer.Typer(help="Build and review public test sets.", no_args_is_help=True)
 
@@ -121,6 +123,74 @@ def build(
         f"({summary['memory_dropped_for_leakage']} dropped for leakage). "
         f"Details: {out_dir / REPORT_NAME}"
     )
+
+
+DEFAULT_SUBSET_SIZES = "s=50,m=150"
+DEFAULT_SUBSET_SEED = 20261108
+
+
+def _parse_sizes(text: str) -> dict[str, int]:
+    sizes: dict[str, int] = {}
+    for part in text.split(","):
+        name, _, count = part.strip().partition("=")
+        if not name.isalnum() or not count.isdigit():
+            raise typer.BadParameter(f"expected name=count pairs like s=50,m=150, got {text!r}")
+        sizes[name.lower()] = int(count)
+    return sizes
+
+
+@dataset_app.command("subset")
+def subset(
+    test_set: Annotated[
+        Path, typer.Argument(exists=True, dir_okay=False, help="The full test set (JSONL).")
+    ],
+    sizes: Annotated[
+        str,
+        typer.Option(help="Comma-separated name=items, smallest first; each is inside the next."),
+    ] = DEFAULT_SUBSET_SIZES,
+    seed: Annotated[int, typer.Option(help="Seed for the draw; recorded in subsets.json.")] = (
+        DEFAULT_SUBSET_SEED
+    ),
+) -> None:
+    """Write smaller fixed test sets next to TEST_SET (test_set.<name>.jsonl).
+
+    They mirror the full set by direction, document, whether an item has expected terms
+    and whether translation memory finds a match for it (using glossary.csv and
+    translation_memory.csv next to TEST_SET, and the current memory settings; no model
+    is called). Cheaper and faster to run, but they show only larger differences; use
+    the full set for published numbers. Regenerate them rather than editing by hand.
+    """
+    size_map = _parse_sizes(sizes)
+    glossary_csv = test_set.parent / GLOSSARY_NAME
+    memory_csv = test_set.parent / MEMORY_NAME
+    try:
+        items = load_dataset(test_set)
+    except DatasetError as exc:
+        raise _fail(str(exc)) from exc
+    memory_hits: set[str] = set()
+    memory: dict[str, object] = {"file": None}
+    if memory_csv.exists():
+        settings = get_settings()
+        pipeline = build_pipeline(
+            settings,
+            glossary_csv=glossary_csv if glossary_csv.exists() else None,
+            memory_file=memory_csv,
+        )
+        memory_hits = find_memory_hits(items, pipeline.prepare)
+        memory = {
+            "file": MEMORY_NAME,
+            "embedder": settings.embedder,
+            "limit": settings.memory_limit,
+            "min_score": settings.memory_min_score,
+        }
+    try:
+        written = write_subsets(test_set, size_map, seed, memory_hits, memory)
+    except (DatasetError, ValueError) as exc:
+        raise _fail(str(exc)) from exc
+    for path in written:
+        items = load_dataset(path)
+        with_terms = sum(bool(i.expected_terms) for i in items)
+        typer.echo(f"{path}: {len(items)} items, {with_terms} with expected terms")
 
 
 @dataset_app.command("review-export")

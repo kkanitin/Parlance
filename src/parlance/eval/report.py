@@ -160,6 +160,7 @@ def render_summary(
         f"origin: {', '.join(manifest['origins'])}, sha256 `{manifest['dataset_sha256'][:12]}`"
         + (f", version `{manifest['dataset_version']}`" if manifest.get("dataset_version") else "")
         + ")",
+        *_subset_line(manifest.get("subset")),
         f"- LLM: `{manifest['llm_model']}`"
         + (f" at `{manifest['llm_endpoint']}`" if manifest.get("llm_endpoint") else "")
         + f" (requested temperature {manifest['llm_temperature']})",
@@ -255,6 +256,20 @@ def _count_cell(count: int | None, rate: float | None) -> str:
     if count is None or rate is None:
         return "–"
     return f"{count} ({rate:.0%})"
+
+
+def _subset_line(subset: dict[str, Any] | None) -> list[str]:
+    """Header line naming a smaller fixed test set, so it is never taken for the full one."""
+    if not subset:
+        return []
+    line = (
+        f"- Subset **{subset['name'].upper()}**: {subset['items']} of the {subset['of']} items "
+        f"in `{subset['source']}` (seed {subset['seed']}). It shows only larger differences "
+        "than the full set; use the full set for published numbers."
+    )
+    if not subset.get("matches_record"):
+        line += " **The file differs from what subsets.json records; regenerate it.**"
+    return [line]
 
 
 def _other_models(manifest: dict[str, Any]) -> list[str]:
