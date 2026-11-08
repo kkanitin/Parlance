@@ -108,6 +108,22 @@ whole generation. Use:
 In PowerShell, set a variable for the session with
 `$env:PARLANCE_LLM_MODEL = "ollama_chat/qwen3:8b"`, or use `.env`.
 
+**Reasoning models.** Qwen3 and other "thinking" models reason before they
+answer. Ollama keeps the reasoning out of the translation, but it still costs
+the tokens and the time: in the PAR-32 smoke test, about 90% of qwen3:8b's
+output tokens were reasoning. Turn it off per model:
+
+```bash
+PARLANCE_LLM_COMPLETION_PARAMS='{"ollama_chat/qwen3:8b": {"think": false}}'
+```
+
+On an RTX 3070 this cut one `full` call from 639 to 99 output tokens and from
+16 s to 6 s. The setting passes extra arguments to `litellm.completion` for the
+named model only, so a cloud model in the same run never receives them. It
+cannot override what Parlance sets itself (model, messages, temperature,
+timeout, retries, endpoint). Each run's manifest records the parameters per
+model.
+
 ## 3. Check that it works
 
 ```bash
@@ -250,7 +266,7 @@ So that a local run can be audited and repeated, `manifest.json` records:
 | `llm_endpoint` | The default model's endpoint as scheme, host and port only (no credentials or path). `null` for a cloud model on its provider's default. |
 | `llm_model_details` | For Ollama: digest, quantization and parameter size, as the server reports them. Best effort; `null` if the server can't be reached. |
 | `variant_models` | Which model each variant ran on. |
-| `llm_models` | Each model in the run, with its endpoint and (Ollama) details. |
+| `llm_models` | Each model in the run, with its endpoint, (Ollama) details and `completion_params`. |
 | `pricing` | The configured rates, if any. Each row under `summary` also has its `pricing` source: `provider`, `configured` or `not priced`. |
 
 The summary header names the default model and its endpoint, and lists any
@@ -264,6 +280,7 @@ other models with an `Also:` line.
 | `PARLANCE_LLM_API_BASE` | unset | Endpoint of the default model only |
 | `PARLANCE_LLM_API_BASES` | `{}` | JSON map of model to endpoint, for other models |
 | `PARLANCE_LLM_MODELS` | `[]` | JSON list of extra models the HTTP API accepts |
+| `PARLANCE_LLM_COMPLETION_PARAMS` | `{}` | JSON map of model to extra `litellm.completion` arguments, e.g. `{"think": false}` |
 | `PARLANCE_LLM_TIMEOUT_SECONDS` | 60 | Per call; shared by all models |
 | `PARLANCE_LLM_NUM_RETRIES` | 2 | Per call; shared by all models |
 | `PARLANCE_LLM_USD_PER_1K_INPUT_TOKENS` | unset | Rate for models without a LiteLLM price |
@@ -281,6 +298,8 @@ CLI options: `translate --model <m>` (one call); `eval --models <m1,m2>`
 | Model not found | The tag differs from what the server has. Use the exact name from `ollama list` or `/v1/models`. |
 | API returns 422 "model … is not configured" | Add the model to `PARLANCE_LLM_MODELS` or `PARLANCE_LLM_API_BASES` and restart the API. |
 | A cloud model's calls go to the local server | Don't put a local URL in `PARLANCE_LLM_API_BASE` while the default model is a cloud model. Use `PARLANCE_LLM_API_BASES` for the local model. |
+| Slow calls with many output tokens for a short sentence | A reasoning model is thinking first. Set `PARLANCE_LLM_COMPLETION_PARAMS` (see [Reasoning models](#2-point-parlance-at-it)). |
+| Thai prints as garbled characters on Windows | The console isn't UTF-8. Set `PYTHONUTF8=1`. |
 | High **Numbering failures** | The model can't follow the `[n]` format reliably. Try a larger or instruction-tuned model. |
 | Cost shows **not priced** | Expected for local models. Set the `PARLANCE_LLM_USD_PER_1K_*` rates. |
 | Many errored items in a mixed run | The cloud model hit rate limits with retries at 0. Use 1–2 retries. |

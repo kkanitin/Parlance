@@ -220,3 +220,40 @@ def test_ollama_variant_without_a_base_records_the_default_endpoint(
     assert manifest["llm_endpoint"] is None
     assert manifest["llm_models"]["ollama_chat/qwen3:8b"]["endpoint"] == "http://localhost:11434"
     assert manifest["llm_models"]["anthropic/claude-sonnet-5-5"]["endpoint"] is None
+
+
+def test_completion_params_reach_litellm_for_the_named_model_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = _capture_completion(monkeypatch)
+    local = "ollama_chat/qwen3:8b"
+    settings = _settings(llm_models=[local], llm_completion_params={local: {"think": False}})
+    pipeline = build_pipeline(settings, glossary_csv=GLOSSARY_CSV)
+
+    for model in (local, None):  # None = the default (cloud) model
+        pipeline.translate(
+            TranslationRequest(
+                text="insured", source_lang="en", target_lang="th", mode=Mode.PLAIN, model=model
+            )
+        )
+
+    local_call, cloud_call = calls
+    assert local_call["model"] == local
+    assert local_call["think"] is False
+    assert cloud_call["model"] == "anthropic/claude-sonnet-5-5"
+    assert "think" not in cloud_call
+
+
+@pytest.mark.parametrize("key", ["temperature", "api_base", "messages", "model", "drop_params"])
+def test_completion_params_refuse_keys_parlance_sets(key: str) -> None:
+    with pytest.raises(ValueError, match=key):
+        _settings(llm_completion_params={"ollama_chat/qwen3:8b": {key: 1}})
+
+
+def test_manifest_records_completion_params_per_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    local = "ollama_chat/qwen3:8b"
+    settings = _settings(llm_model=local, llm_completion_params={local: {"think": False}})
+    manifest, _ = _run_eval_cli(tmp_path, monkeypatch, settings)
+    assert manifest["llm_models"][local]["completion_params"] == {"think": False}

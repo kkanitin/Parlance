@@ -73,6 +73,7 @@ def build_chat_model(settings: Settings, model: str) -> ChatModel:
         api_base=settings.api_base_for(model),
         usd_per_1k_input_tokens=settings.llm_usd_per_1k_input_tokens,
         usd_per_1k_output_tokens=settings.llm_usd_per_1k_output_tokens,
+        completion_kwargs=settings.completion_params_for(model),
     )
 
 
