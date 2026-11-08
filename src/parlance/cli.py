@@ -523,6 +523,8 @@ def evaluate(
             model: {
                 "endpoint": model_endpoint(model, settings.api_base_for(model)),
                 "details": describe_local_model(model, settings.api_base_for(model)),
+                # Extra litellm.completion arguments (PARLANCE_LLM_COMPLETION_PARAMS).
+                "completion_params": settings.completion_params_for(model),
             }
             for model in dict.fromkeys(variant_models.values())
         },

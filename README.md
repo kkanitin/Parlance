@@ -204,8 +204,8 @@ uv run parlance eval --set data/public/v0.2/test_set.jsonl \
 **[Integrating a local LLM](docs/local-llm.md)** is the full guide. It
 covers server setup, timeouts, the smoke test, comparing with the cloud
 model, cost for local models, numbering failures, the HTTP API, what the
-manifest records, a settings reference and troubleshooting. No local model has
-been measured yet.
+manifest records, a settings reference and troubleshooting. Results for
+`qwen3:8b` are under [Local model vs cloud model](#local-model-vs-cloud-model).
 
 ### Development
 
@@ -356,6 +356,79 @@ three LLM modes. Cost:
 
 An `--ablation` run adds five `full-minus-*` LLM modes on top (3,110 more
 calls); expect roughly another 1.5–2 hours and USD 9–10 at the same rates.
+
+### Local model vs cloud model
+
+How close is a model on your own machine to the cloud model, and do the
+glossary and translation memory narrow the gap? One run on the same v0.2 set
+(622 items) compared `claude-sonnet-5-5` with `qwen3:8b` on a single desktop
+GPU, each in `plain`, `glossary` and `full`, paired by item. Manifest, summary
+and comparisons are in
+[`docs/results/2026-11-08-local-vs-cloud-oic-v0.2/`](docs/results/2026-11-08-local-vs-cloud-oic-v0.2/).
+
+| Run setting | Value |
+|---|---|
+| Cloud model | `anthropic/claude-sonnet-5-5`, requested temperature 0 |
+| Local model | `ollama_chat/qwen3:8b` (8.2B, Q4_K_M, digest `500a1f067a9f`), thinking off (`PARLANCE_LLM_COMPLETION_PARAMS={"ollama_chat/qwen3:8b": {"think": false}}`), requested temperature 0 |
+| Hardware | Intel Core i5-14500, 32 GB RAM, NVIDIA RTX 3070 8 GB (driver 621.01), Windows 11 |
+| Runtime | Ollama 0.40.15, LiteLLM 1.108.1 |
+| Code | git `09ec276`, prompt `translate.v1@8efe4b52` |
+| Dataset and memory | as in the baseline above |
+
+> **Reviewed by an LLM, not a native speaker**, like the baseline above.
+> One local model, one machine, statute text only.
+
+| Pair | Mode | chrF cloud | chrF local | Term acc. cloud | Term acc. local | Numbering failures (local) | Avg latency cloud / local (s) | Cost / 1k segments (USD) cloud / local |
+|---|---|---|---|---|---|---|---|---|
+| en→th | plain | 74.4 | 52.0 | 92% | 47% | 2 (1%) | 2.1 / 2.2 | 2.47 / not priced |
+| en→th | glossary | 73.5 | 54.7 | 100% | 97% | 2 (1%) | 2.2 / 2.2 | 2.67 / not priced |
+| en→th | full | 78.4 | 61.4 | 100% | 98% | 2 (1%) | 2.2 / 2.5 | 4.04 / not priced |
+| th→en | plain | 67.1 | 58.9 | 83% | 77% | 0 | 1.7 / 1.2 | 1.65 / not priced |
+| th→en | glossary | 67.7 | 60.4 | 100% | 99% | 0 | 1.7 / 1.2 | 1.77 / not priced |
+| th→en | full | 68.0 | 61.5 | 100% | 99% | 0 | 1.7 / 1.3 | 2.53 / not priced |
+
+The gap: local minus cloud in the same mode, with 95% intervals (`*` = p < 0.05
+after Holm correction):
+
+| Pair | Mode | Δ chrF | Δ Term acc. (pp) |
+|---|---|---|---|
+| en→th | plain | −22.5 [−23.8, −21.2] * | −45 [−50, −40] * |
+| en→th | glossary | −18.9 [−20.1, −17.6] * | −3 [−5, −1] * |
+| en→th | full | −17.0 [−18.3, −15.8] * | −2 [−3, −1] * |
+| th→en | plain | −8.2 [−9.0, −7.4] * | −6 [−10, −2] * |
+| th→en | glossary | −7.2 [−8.0, −6.4] * | −1 [−3, −0] |
+| th→en | full | −6.5 [−7.4, −5.7] * | −1 [−3, −0] |
+
+How to read it:
+
+- **The local model is clearly worse, most of all into Thai.** In en→th it
+  loses 17–23 chrF; in th→en, 6.5–8. Even `full` on the local model (61.4)
+  stays well below `plain` on the cloud model (74.4) in en→th.
+- **Context narrows the gap, mostly in terminology.** Without the glossary,
+  qwen3:8b uses the approved Thai term only 47% of the time (cloud: 92%). With
+  it, 97–98%, so the term-accuracy gap shrinks from −45 to −2 points. The
+  chrF gap shrinks less: from −22.5 to −17.0 in en→th, −8.2 to −6.5 in th→en.
+- **Translation memory helps the local model more than the cloud model.**
+  `full` vs `glossary` gains +6.7 chrF [+5.7, +7.8] locally against +4.9 in
+  the cloud (en→th), and +1.0 vs +0.3 in th→en.
+- **Latency is not the problem once thinking is off.** One request at a time,
+  qwen3:8b on an RTX 3070 is about as fast as the cloud API (1.2–2.5 s per
+  item). With thinking on, it took 15–27 s per item (PAR-32 smoke test).
+- **Few format failures.** 6 of 1,866 local outputs lost the `[n]`
+  numbering (all en→th); the cloud model lost none. One local `plain` output
+  used a forbidden term variant.
+- **Cost.** The cloud half cost about USD 4.71. The local half has no API
+  fee; it is labelled "not priced" because the GPU's cost was not configured
+  (see [Cost](docs/local-llm.md#cost)).
+
+So for this data a local 8B model with glossary and memory gets terminology
+almost right but not the rest of the translation. Treat its output as a draft
+for a human translator, not a replacement for the cloud model. Larger or
+Thai-tuned local models are untested.
+
+**Run time.** About 1 hour 55 minutes (`started_at` 02:50:44 to
+`finished_at` 04:45:35 UTC): about an hour for the cloud variants, then
+about 55 minutes for the local ones.
 
 ## Known limitations (weekend 1)
 

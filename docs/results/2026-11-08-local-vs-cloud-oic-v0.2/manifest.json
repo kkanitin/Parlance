@@ -1,0 +1,348 @@
+{
+  "started_at": "2026-11-08T02:50:44+00:00",
+  "finished_at": "2026-11-08T04:45:35+00:00",
+  "dataset": "data/public/v0.2/test_set.jsonl",
+  "dataset_sha256": "0eb34ffc7264591b0c5379620c888bda0c2edd2f18047819e423511b1bb0b849",
+  "dataset_version": "oic-insurance-acts@0.2",
+  "items": 622,
+  "review_status": {
+    "approved": 593,
+    "fixed": 29
+  },
+  "origins": [
+    "public"
+  ],
+  "modes": [
+    "plain",
+    "glossary",
+    "full",
+    "plain@ollama_chat/qwen3:8b",
+    "glossary@ollama_chat/qwen3:8b",
+    "full@ollama_chat/qwen3:8b"
+  ],
+  "feature_sets": {
+    "plain": {
+      "engine": "llm",
+      "domain": false,
+      "glossary": false,
+      "register": false,
+      "context": false,
+      "memory": false
+    },
+    "glossary": {
+      "engine": "llm",
+      "domain": false,
+      "glossary": true,
+      "register": false,
+      "context": false,
+      "memory": false
+    },
+    "full": {
+      "engine": "llm",
+      "domain": true,
+      "glossary": true,
+      "register": true,
+      "context": true,
+      "memory": true
+    },
+    "plain@ollama_chat/qwen3:8b": {
+      "engine": "llm",
+      "domain": false,
+      "glossary": false,
+      "register": false,
+      "context": false,
+      "memory": false
+    },
+    "glossary@ollama_chat/qwen3:8b": {
+      "engine": "llm",
+      "domain": false,
+      "glossary": true,
+      "register": false,
+      "context": false,
+      "memory": false
+    },
+    "full@ollama_chat/qwen3:8b": {
+      "engine": "llm",
+      "domain": true,
+      "glossary": true,
+      "register": true,
+      "context": true,
+      "memory": true
+    }
+  },
+  "llm_model": "anthropic/claude-sonnet-5-5",
+  "llm_temperature": 0.0,
+  "llm_endpoint": null,
+  "llm_model_details": null,
+  "variant_models": {
+    "plain": "anthropic/claude-sonnet-5-5",
+    "glossary": "anthropic/claude-sonnet-5-5",
+    "full": "anthropic/claude-sonnet-5-5",
+    "plain@ollama_chat/qwen3:8b": "ollama_chat/qwen3:8b",
+    "glossary@ollama_chat/qwen3:8b": "ollama_chat/qwen3:8b",
+    "full@ollama_chat/qwen3:8b": "ollama_chat/qwen3:8b"
+  },
+  "llm_models": {
+    "anthropic/claude-sonnet-5-5": {
+      "endpoint": null,
+      "details": null,
+      "completion_params": {}
+    },
+    "ollama_chat/qwen3:8b": {
+      "endpoint": "http://localhost:11434",
+      "details": {
+        "name": "qwen3:8b",
+        "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+        "quantization_level": "Q4_K_M",
+        "parameter_size": "8.2B",
+        "format": "gguf"
+      },
+      "completion_params": {
+        "think": false
+      }
+    }
+  },
+  "pricing": {
+    "usd_per_1k_input_tokens": null,
+    "usd_per_1k_output_tokens": null,
+    "applies_to": "models without a LiteLLM price (a 0.0 price for a local model counts as none)"
+  },
+  "prompt_template": "translate.v1@8efe4b52",
+  "glossary_source": "data/public/v0.2/glossary.csv",
+  "translation_memory": {
+    "source": "data/public/v0.2/translation_memory.csv",
+    "limit": 3,
+    "min_score": 0.5,
+    "snapshot": {
+      "rows": 118,
+      "sha256": "da76f791da74406f1077011b1037cf2f76c96a24408632c2ed48b4101f9e63d8",
+      "embedder": "hashing-trigram"
+    },
+    "leakage_rule": "Translation memory entries whose normalized source text occurs in the item's source, or whose normalized target text occurs in the item's reference, are never retrieved."
+  },
+  "git_sha": "09ec276",
+  "versions": {
+    "parlance": "0.1.0",
+    "python": "3.12.12",
+    "litellm": "1.108.1",
+    "sacrebleu": "2.6.0",
+    "numpy": "1.26.4",
+    "pythainlp": "5.4.0"
+  },
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "summary": [
+    {
+      "pair": "en->th",
+      "mode": "full",
+      "n": 311,
+      "errors": 0,
+      "chrf": 78.43688885530649,
+      "term_accuracy": 1.0,
+      "forbidden": 0,
+      "memory_hit_rate": 0.5884244372990354,
+      "comet": null,
+      "avg_latency_ms": 2158.1254019292605,
+      "cost_usd": 1.2570000000000001,
+      "cost_per_1k_items": 4.041800643086818,
+      "pricing": "provider",
+      "numbering_failures": 0,
+      "numbering_failure_rate": 0.0
+    },
+    {
+      "pair": "en->th",
+      "mode": "full@ollama_chat/qwen3:8b",
+      "n": 311,
+      "errors": 0,
+      "chrf": 61.39381054884654,
+      "term_accuracy": 0.9825870646766169,
+      "forbidden": 0,
+      "memory_hit_rate": 0.5884244372990354,
+      "comet": null,
+      "avg_latency_ms": 2524.3569131832796,
+      "cost_usd": null,
+      "cost_per_1k_items": null,
+      "pricing": "not priced",
+      "numbering_failures": 2,
+      "numbering_failure_rate": 0.006430868167202572
+    },
+    {
+      "pair": "en->th",
+      "mode": "glossary",
+      "n": 311,
+      "errors": 0,
+      "chrf": 73.52039525614194,
+      "term_accuracy": 1.0,
+      "forbidden": 0,
+      "memory_hit_rate": null,
+      "comet": null,
+      "avg_latency_ms": 2161.6430868167204,
+      "cost_usd": 0.83147,
+      "cost_per_1k_items": 2.6735369774919615,
+      "pricing": "provider",
+      "numbering_failures": 0,
+      "numbering_failure_rate": 0.0
+    },
+    {
+      "pair": "en->th",
+      "mode": "glossary@ollama_chat/qwen3:8b",
+      "n": 311,
+      "errors": 0,
+      "chrf": 54.65637005422524,
+      "term_accuracy": 0.972636815920398,
+      "forbidden": 0,
+      "memory_hit_rate": null,
+      "comet": null,
+      "avg_latency_ms": 2166.0353697749197,
+      "cost_usd": null,
+      "cost_per_1k_items": null,
+      "pricing": "not priced",
+      "numbering_failures": 2,
+      "numbering_failure_rate": 0.006430868167202572
+    },
+    {
+      "pair": "en->th",
+      "mode": "plain",
+      "n": 311,
+      "errors": 0,
+      "chrf": 74.42747777296753,
+      "term_accuracy": 0.917910447761194,
+      "forbidden": 0,
+      "memory_hit_rate": null,
+      "comet": null,
+      "avg_latency_ms": 2113.0257234726687,
+      "cost_usd": 0.7681180000000001,
+      "cost_per_1k_items": 2.469832797427653,
+      "pricing": "provider",
+      "numbering_failures": 0,
+      "numbering_failure_rate": 0.0
+    },
+    {
+      "pair": "en->th",
+      "mode": "plain@ollama_chat/qwen3:8b",
+      "n": 311,
+      "errors": 0,
+      "chrf": 51.95773598054245,
+      "term_accuracy": 0.46766169154228854,
+      "forbidden": 1,
+      "memory_hit_rate": null,
+      "comet": null,
+      "avg_latency_ms": 2233.684887459807,
+      "cost_usd": null,
+      "cost_per_1k_items": null,
+      "pricing": "not priced",
+      "numbering_failures": 2,
+      "numbering_failure_rate": 0.006430868167202572
+    },
+    {
+      "pair": "th->en",
+      "mode": "full",
+      "n": 311,
+      "errors": 0,
+      "chrf": 67.95974037497824,
+      "term_accuracy": 1.0,
+      "forbidden": 0,
+      "memory_hit_rate": 0.2508038585209003,
+      "comet": null,
+      "avg_latency_ms": 1682.2025723472668,
+      "cost_usd": 0.786798,
+      "cost_per_1k_items": 2.529897106109325,
+      "pricing": "provider",
+      "numbering_failures": 0,
+      "numbering_failure_rate": 0.0
+    },
+    {
+      "pair": "th->en",
+      "mode": "full@ollama_chat/qwen3:8b",
+      "n": 311,
+      "errors": 0,
+      "chrf": 61.474137662573625,
+      "term_accuracy": 0.9853300733496333,
+      "forbidden": 0,
+      "memory_hit_rate": 0.2508038585209003,
+      "comet": null,
+      "avg_latency_ms": 1348.3601286173634,
+      "cost_usd": null,
+      "cost_per_1k_items": null,
+      "pricing": "not priced",
+      "numbering_failures": 0,
+      "numbering_failure_rate": 0.0
+    },
+    {
+      "pair": "th->en",
+      "mode": "glossary",
+      "n": 311,
+      "errors": 0,
+      "chrf": 67.6891338823178,
+      "term_accuracy": 1.0,
+      "forbidden": 0,
+      "memory_hit_rate": null,
+      "comet": null,
+      "avg_latency_ms": 1674.8038585209003,
+      "cost_usd": 0.549486,
+      "cost_per_1k_items": 1.7668360128617362,
+      "pricing": "provider",
+      "numbering_failures": 0,
+      "numbering_failure_rate": 0.0
+    },
+    {
+      "pair": "th->en",
+      "mode": "glossary@ollama_chat/qwen3:8b",
+      "n": 311,
+      "errors": 0,
+      "chrf": 60.44780564409766,
+      "term_accuracy": 0.9853300733496333,
+      "forbidden": 0,
+      "memory_hit_rate": null,
+      "comet": null,
+      "avg_latency_ms": 1178.411575562701,
+      "cost_usd": null,
+      "cost_per_1k_items": null,
+      "pricing": "not priced",
+      "numbering_failures": 0,
+      "numbering_failure_rate": 0.0
+    },
+    {
+      "pair": "th->en",
+      "mode": "plain",
+      "n": 311,
+      "errors": 0,
+      "chrf": 67.05117742680616,
+      "term_accuracy": 0.8312958435207825,
+      "forbidden": 0,
+      "memory_hit_rate": null,
+      "comet": null,
+      "avg_latency_ms": 1655.903536977492,
+      "cost_usd": 0.514552,
+      "cost_per_1k_items": 1.6545080385852091,
+      "pricing": "provider",
+      "numbering_failures": 0,
+      "numbering_failure_rate": 0.0
+    },
+    {
+      "pair": "th->en",
+      "mode": "plain@ollama_chat/qwen3:8b",
+      "n": 311,
+      "errors": 0,
+      "chrf": 58.851883376806434,
+      "term_accuracy": 0.7701711491442543,
+      "forbidden": 0,
+      "memory_hit_rate": null,
+      "comet": null,
+      "avg_latency_ms": 1159.765273311897,
+      "cost_usd": null,
+      "cost_per_1k_items": null,
+      "pricing": "not priced",
+      "numbering_failures": 0,
+      "numbering_failure_rate": 0.0
+    }
+  ]
+}
