@@ -406,7 +406,24 @@ three LLM modes. Cost:
 | Total | 2,488 | about 7.99 |
 
 An `--ablation` run adds five `full-minus-*` LLM modes on top (3,110 more
-calls); expect roughly another 1.5–2 hours and USD 9–10 at the same rates.
+calls); run one at a time, expect roughly another 1.5–2 hours and USD 9–10
+at the same rates.
+
+**Rerun with `--concurrency 8`.** The same run repeated with 8 calls in
+flight
+([`docs/results/2026-11-08-baseline-concurrent-oic-v0.2/`](docs/results/2026-11-08-baseline-concurrent-oic-v0.2/))
+took **7.8 minutes instead of 64** (8.2x faster) for the same cost (about
+USD 7.98), with no errors and no rate-limit retries. Every prompt was the
+same as in the first run (same input tokens and translation memory matches
+on all 2,488 calls) and results are in the same order, but the provider's
+answers were not: 449–484 of 622 outputs differ per LLM mode even at
+requested temperature 0 (and 24 of 622 Google outputs). Per-mode chrF moved
+by at most 0.7 and term accuracy by at most 1 point; the conclusions above
+hold, except that two small differences changed significance: `full` vs
+`glossary` in th→en is now +0.7 [+0.2, +1.2] * (was +0.1, not significant),
+and `plain` vs `glossary` in en→th is +0.7 [−0.0, +1.6] (was +1.5 *).
+Differences under about 1 chrF are within what two runs of this model give
+on this set; don't read much into them.
 
 ### Local model vs cloud model
 
