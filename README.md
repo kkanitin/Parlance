@@ -115,6 +115,68 @@ manifest records the memory source, embedder, limit, minimum score, a snapshot
 Leakage guard: a test item can never retrieve itself. Memory entries whose
 normalized source text occurs in the item's source, or whose normalized target
 text occurs in the item's reference, are skipped before the limit applies.
+This holds for every entry, whatever its origin (imported or reviewed).
+
+### Review loop
+
+Approved and corrected translations go straight back into translation memory,
+so later translations of the same or similar segments use them as examples.
+Nothing is written automatically: only an explicit **approve** (the machine
+output is right) or **correct** (here is the right translation) decision is.
+
+```bash
+# One segment (both commands take --from/--to, --from-locale/--to-locale, --domain, --request-id)
+uv run parlance review approve "Your claim has been received." \
+  --target "เราได้รับการเรียกร้องค่าสินไหมทดแทนของท่านแล้ว" --reviewer reviewer-1
+uv run parlance review correct "The policy lapses." --target "กรมธรรม์สิ้นผลบังคับ" \
+  --machine-output "กรมธรรม์หมดอายุ" --reviewer reviewer-1
+
+# A reviewed sheet (.csv or .jsonl); options fill blank columns
+uv run parlance review import reviewed.csv --reviewer reviewer-1 --from en --to th
+```
+
+A sheet has the columns `source_text`, `machine_output`, `target_text` (the
+approved or corrected translation), `action` (`approve`, `correct`, `skip` or
+blank) and optionally `reviewer`, `source_lang`, `target_lang`,
+`source_locale`, `target_locale`, `domain` and `request_id`.
+
+- A row nobody decided on (blank `action` and blank `target_text`, or
+  `action=skip`) is **skipped, never approved**.
+- With a blank `action`, a target equal to the machine output counts as
+  approved and a different one as corrected.
+- The command prints approved, corrected (new or updated), skipped and
+  rejected counts, and lists the skipped and rejected rows by line number.
+- Valid rows are written even when others are rejected; the exit code is
+  then 1.
+
+Over HTTP, `POST /review` takes the same fields for 1–500 segments and returns
+one result per segment (`written`, `updated`, or `rejected` with a reason):
+
+```bash
+curl -X POST localhost:8000/review -H 'content-type: application/json' -d '{"segments": [
+  {"action": "correct", "source_text": "The policy lapses.", "target_text": "กรมธรรม์สิ้นผลบังคับ",
+   "machine_output": "กรมธรรม์หมดอายุ", "source_lang": "en", "target_lang": "th",
+   "reviewer": "reviewer-1", "request_id": "req-42"}]}'
+```
+
+How reviewed translations are stored:
+
+- **Provenance:** each entry is stored with origin `reviewed` and records the
+  reviewer, the time, approved or corrected, the machine output and the
+  request id.
+- **No duplicates:** reviewing the same source segment again (same direction,
+  locales and domain) replaces the earlier review.
+- **Corrections win:** a reviewed entry outranks an imported entry with the
+  same source text, so a correction takes effect at once.
+- **One direction only:** only the reviewed direction is stored. `memory
+  import` adds the reverse, but a reverse entry could not be replaced after a
+  later correction.
+- **Postgres only:** reviews are written to Postgres. A `--memory-file`
+  memory exists only for one command, so a review written there would be
+  lost.
+
+`parlance eval-write-back` measures the effect (see
+[Review write-back](#review-write-back)).
 
 ### Ablation study
 
@@ -680,6 +742,50 @@ So where cost matters, Haiku with glossary and memory is a reasonable
 default, especially into English. Where the last few chrF points matter
 (Thai output for customers), Sonnet `full` is still best.
 
+### Review write-back
+
+Does memory get better as reviewers use it? `parlance eval-write-back`
+simulates reviewers working through a document from the start:
+
+- **Split:** the v0.2 test set is split by unit (both directions of a clause
+  stay together). The first half of each document's units is the
+  "reviewed" part.
+- **Write-back:** the reviewed part's references are written back as
+  reviewed translations through the same path as `parlance review`.
+- **Comparison:** the second half is translated in `full` mode against the
+  v0.2 memory, with and without those entries, and compared item by item.
+
+v0.2 has a single document (the Life Insurance Act), so the split is by
+section within it, not by document. Results are in
+[`docs/results/2026-11-08-write-back-oic-v0.2/`](docs/results/2026-11-08-write-back-oic-v0.2/).
+
+| Run setting | Value |
+|---|---|
+| Dataset and memory | `oic-insurance-acts@0.2`; 312 items written back, 310 evaluated (155 per pair); v0.2 memory (118 rows), hashing embedder, limit 3, min score 0.5, leakage guard on |
+| Model | `anthropic/claude-sonnet-5-5`, requested temperature 0, mode `full` |
+| Code | git `bffc563` (the manifest says `-dirty`: only this README was being edited during the run), prompt `translate.v1@8efe4b52` |
+| Run | 620 translations, 8 at a time, 0 errors, USD 2.00 |
+
+| Pair | chrF without | chrF with write-back | Δ chrF [95% CI] | p (Holm) | TM hit rate without → with |
+|---|---|---|---|---|---|
+| en→th | 79.6 | 81.2 | **+1.6 [+0.8, +2.4]** * | <0.001 | 55% → 73% |
+| th→en | 67.4 | 68.8 | **+1.4 [+0.7, +2.2]** * | <0.001 | 27% → 45% |
+
+> **Reviewed by an LLM, not a native speaker.** The written-back "reviews"
+> are the v0.2 references, which were checked by an LLM, not by a native
+> speaker. A real reviewer's corrections may help more or less.
+
+- **Write-back helps both directions.** 18 percentage points more items find a memory
+  example, and chrF rises by 1.4–1.6 points. Both gains are significant.
+- **Terminology was already at the ceiling.** Term accuracy does not change
+  (en→th 100% in both conditions; th→en +1 pp, not significant).
+- **The leakage guard still applies.** An evaluated item can never retrieve
+  its own source or reference, whatever the entry's origin. The gain comes
+  from other, earlier sections that resemble it, not from the answer itself.
+- **This is one document of similar statute text.** Neighbouring sections
+  share wording, which is the best case for memory; the gain on mixed
+  documents is likely smaller.
+
 ## Known limitations (weekend 1)
 
 - Some models accept only `temperature=1`. LiteLLM drops the unsupported
@@ -689,9 +795,11 @@ default, especially into English. Where the last few chrF points matter
   clauses. All segments go to the model in one call to limit the damage.
 - The Docling path is written but not yet exercised in tests (needs the
   `docs` extra). The PyMuPDF fallback has an offline unit test.
-- Translation memory is not written back automatically after review; load
-  approved pairs with `parlance memory import`. Changing `PARLANCE_EMBEDDER`
-  needs a re-import (vectors are stored per embedder).
+- Changing `PARLANCE_EMBEDDER` needs a re-import of translation memory
+  (vectors are stored per embedder), and reviewed entries must be written
+  again too.
+- There is no review UI yet: reviews come in through `parlance review` or
+  `POST /review`.
 
 ## Decisions
 
