@@ -65,6 +65,7 @@ ignore = ["PLR0913", "PLR2004", "RUF001", "RUF002", "RUF003"]  # Thai text trigg
 "tests/**" = ["PLR2004", "S101"]
 "src/parlance/cli.py" = ["PLR0917"]  # Typer maps parameters to CLI options
 "src/parlance/corpus/cli.py" = ["PLR0917"]
+"src/parlance/translation_memory/cli.py" = ["PLR0917"]
 
 [tool.mypy]
 python_version = "3.12"

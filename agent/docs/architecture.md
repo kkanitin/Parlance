@@ -72,6 +72,19 @@ Source → segment → glossary lookup → translation memory → build prompt �
   (`embed` extra). Vectors are stored with the embedder name; rows carry a
   unique content hash so imports are idempotent. `search(..., exclude=...)` is
   the eval leakage guard (`eval/runner.py: LEAKAGE_RULE`); do not remove it.
+  Review write-back (PAR-44): `review.py: write_reviews` is the only path from
+  an approve/correct decision to memory (CLI and API both call it). It writes
+  `origin="reviewed"` entries, which must carry `ReviewProvenance` (and no other
+  origin may), through `save_reviewed` on `WritableTranslationMemoryRepository`:
+  an upsert on `review_key` (direction, domain, source text, embedder), so a
+  newer review replaces the older one. Only the reviewed direction is stored. A
+  reviewed row's `content_hash` also hashes its origin, so it never collides
+  with an imported row, and `rerank` drops other entries with the same
+  normalized source as a reviewed one (a correction wins).
+  `eval/writeback.py` (`parlance eval-write-back`) measures the effect: it
+  splits a test set by unit, writes the first part's references back through
+  `write_reviews` into an in-process copy of `--memory-file`, and compares
+  `full` with and without them on the rest. It never writes to Postgres.
 - `translators/` — `ChatModel` (LiteLLM, the only LLM client) and
   `SegmentTranslator` (Google Translate v2) protocols. `local.py` holds facts
   about self-hosted models for manifests: `endpoint_host()` (scheme, host and

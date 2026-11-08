@@ -1,0 +1,58 @@
+[
+  {
+    "table": "write-back",
+    "pair": "en->th",
+    "mode": "full+write-back",
+    "baseline": "full",
+    "metric": "chrf",
+    "n_paired": 155,
+    "delta": 1.6072417834242856,
+    "ci_low": 0.8237956943651185,
+    "ci_high": 2.4461052752024655,
+    "p_value": 0.00019998000199980003,
+    "p_adjusted": 0.00019998000199980003,
+    "significant": true
+  },
+  {
+    "table": "write-back",
+    "pair": "en->th",
+    "mode": "full+write-back",
+    "baseline": "full",
+    "metric": "term_accuracy",
+    "n_paired": 77,
+    "delta": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "p_value": 1.0,
+    "p_adjusted": 1.0,
+    "significant": false
+  },
+  {
+    "table": "write-back",
+    "pair": "th->en",
+    "mode": "full+write-back",
+    "baseline": "full",
+    "metric": "chrf",
+    "n_paired": 155,
+    "delta": 1.4101235147686282,
+    "ci_low": 0.6935701917215642,
+    "ci_high": 2.173617598210958,
+    "p_value": 0.00019998000199980003,
+    "p_adjusted": 0.00019998000199980003,
+    "significant": true
+  },
+  {
+    "table": "write-back",
+    "pair": "th->en",
+    "mode": "full+write-back",
+    "baseline": "full",
+    "metric": "term_accuracy",
+    "n_paired": 77,
+    "delta": 0.6578947368421098,
+    "ci_low": 0.0,
+    "ci_high": 2.097902097902093,
+    "p_value": 1.0,
+    "p_adjusted": 1.0,
+    "significant": false
+  }
+]

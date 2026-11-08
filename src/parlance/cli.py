@@ -1,5 +1,6 @@
 """Parlance command-line interface."""
 
+import json
 import platform
 import subprocess
 import sys
@@ -20,12 +21,19 @@ from parlance.corpus.cli import dataset_app
 from parlance.corpus.manifest import load_manifest
 from parlance.corpus.subset import subset_info
 from parlance.db import get_engine
-from parlance.eval.dataset import DatasetError, dataset_sha256, label_problems, load_dataset
+from parlance.eval.dataset import (
+    DatasetError,
+    EvalItem,
+    dataset_sha256,
+    label_problems,
+    load_dataset,
+)
 from parlance.eval.metrics import CometUnavailableError, comet_scores
 from parlance.eval.progress import ProgressReporter
 from parlance.eval.report import write_run
 from parlance.eval.runner import DEFAULT_BACKOFF, LEAKAGE_RULE, ItemResult, run_eval
 from parlance.eval.significance import DEFAULT_SEED, SignificanceConfig
+from parlance.eval.writeback import render_write_back_report, run_write_back_experiment
 from parlance.glossary.importer import GlossaryImportError, read_glossary_csv, reverse_terms
 from parlance.glossary.repository import PostgresGlossaryRepository
 from parlance.models import GlossaryTerm, LangPair, Mode, TranslationRequest
@@ -48,6 +56,7 @@ from parlance.profiles import get_profile
 from parlance.sources.base import Source
 from parlance.sources.document import DocumentSource
 from parlance.tracing import NoopTracer, Tracer, TracingConfigError
+from parlance.translation_memory.cli import review_app
 from parlance.translation_memory.embedder import EmbedderUnavailableError, build_embedder
 from parlance.translation_memory.importer import (
     TranslationMemoryImportError,
@@ -56,6 +65,7 @@ from parlance.translation_memory.importer import (
 )
 from parlance.translation_memory.repository import (
     EmptyTranslationMemoryRepository,
+    InMemoryTranslationMemoryRepository,
     PostgresTranslationMemoryRepository,
     TranslationMemoryRepository,
 )
@@ -68,6 +78,7 @@ app.add_typer(glossary_app, name="glossary")
 memory_app = typer.Typer(help="Manage the translation memory.", no_args_is_help=True)
 app.add_typer(memory_app, name="memory")
 app.add_typer(dataset_app, name="dataset")
+app.add_typer(review_app, name="review")
 
 GlossaryCsvOption = Annotated[
     Path | None,
@@ -382,6 +393,24 @@ def _variants(
     return list({v.label: v for v in variants}.values())
 
 
+def _eval_glossary(items: list[EvalItem], glossary_csv: Path | None) -> list[GlossaryTerm]:
+    """Every term an item's pair and domain can use; warns about bad expected_terms labels."""
+    repo = build_glossary(glossary_csv)
+    glossary: dict[str, GlossaryTerm] = {}
+    for item in items:
+        source, target = get_profile(item.source_lang), get_profile(item.target_lang)
+        pair = LangPair(
+            source_lang=source.code,
+            target_lang=target.code,
+            source_locale=item.source_locale or source.default_locale,
+            target_locale=item.target_locale or target.default_locale,
+        )
+        glossary.update({t.term_id: t for t in repo.terms_for(pair, item.domain)})
+    for problem in label_problems(items, list(glossary.values())):
+        typer.secho(f"label warning: {problem}", fg=typer.colors.YELLOW, err=True)
+    return list(glossary.values())
+
+
 def _git_sha() -> str | None:
     try:
         sha = subprocess.run(
@@ -485,19 +514,7 @@ def evaluate(
         raise typer.Exit(1) from exc
 
     settings = get_settings()
-    repo = build_glossary(glossary_csv)
-    glossary: dict[str, GlossaryTerm] = {}
-    for item in items:
-        source, target = get_profile(item.source_lang), get_profile(item.target_lang)
-        pair = LangPair(
-            source_lang=source.code,
-            target_lang=target.code,
-            source_locale=item.source_locale or source.default_locale,
-            target_locale=item.target_locale or target.default_locale,
-        )
-        glossary.update({t.term_id: t for t in repo.terms_for(pair, item.domain)})
-    for problem in label_problems(items, list(glossary.values())):
-        typer.secho(f"label warning: {problem}", fg=typer.colors.YELLOW, err=True)
+    glossary = _eval_glossary(items, glossary_csv)
 
     uses_memory = any(v.features.memory for v in variants) and settings.memory_limit > 0
     # Modes without the memory feature never touch Postgres or load an embedder.
@@ -533,7 +550,7 @@ def evaluate(
             items,
             variants,
             pipeline.translate,
-            list(glossary.values()),
+            glossary,
             progress,
             concurrency=concurrency,
             tracer=pipeline.tracer,
@@ -630,3 +647,129 @@ def evaluate(
 
 if __name__ == "__main__":
     app()
+
+
+@app.command("eval-write-back")
+def evaluate_write_back(
+    test_set: Annotated[
+        Path, typer.Option("--set", exists=True, dir_okay=False, help="Test set JSONL.")
+    ],
+    memory_file: Annotated[
+        Path,
+        typer.Option(
+            "--memory-file",
+            exists=True,
+            dir_okay=False,
+            help="Translation memory (.csv/.jsonl) both conditions start from.",
+        ),
+    ],
+    glossary_csv: GlossaryCsvOption = None,
+    review_fraction: Annotated[
+        float, typer.Option(help="Share of each document's units written back as reviewed.")
+    ] = 0.5,
+    concurrency: Annotated[int, typer.Option(min=1, help="Model calls in flight at once.")] = 1,
+    out_dir: Annotated[Path | None, typer.Option("--out", help="Runs directory.")] = None,
+    seed: Annotated[int, typer.Option(help="Seed for resampling.")] = DEFAULT_SEED,
+) -> None:
+    """Measure review write-back: does memory with reviewed earlier units help later ones?
+
+    Splits the test set by unit (both directions of a clause together), writes the
+    first part's references back as reviewed translations, then translates the rest
+    in full mode with and without them and compares item by item. Memory is held in
+    memory (from --memory-file); nothing is written to Postgres.
+    """
+    try:
+        items = load_dataset(test_set)
+    except DatasetError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(1) from exc
+    settings = get_settings()
+    glossary = _eval_glossary(items, glossary_csv)
+    memories = [_build_memory_or_exit(settings, memory_file, glossary_csv) for _ in range(2)]
+    baseline_memory, write_back_memory = memories
+    if not isinstance(write_back_memory, InMemoryTranslationMemoryRepository):
+        raise typer.BadParameter("needs a memory file", param_hint="--memory-file")
+    pipelines = [
+        _build_or_exit(settings, glossary_csv, with_google=False, memory=memory)
+        for memory in memories
+    ]
+    snapshot_before = write_back_memory.snapshot()
+    significance = SignificanceConfig(seed=seed)
+    reporter = ProgressReporter(total=2 * len(items))  # an upper bound: one part is translated
+
+    started = datetime.now(UTC)
+    with _flushing_traces(pipelines[0]), _flushing_traces(pipelines[1]):
+        run = run_write_back_experiment(
+            items,
+            baseline_translate=pipelines[0].translate,
+            write_back_translate=pipelines[1].translate,
+            write_back_memory=write_back_memory,
+            glossary=glossary,
+            review_fraction=review_fraction,
+            concurrency=concurrency,
+            significance=significance,
+            request_id=_run_id(started),
+            on_progress=lambda r: typer.echo(reporter.line(r), err=True),
+        )
+    manifest = {
+        "experiment": "write-back (PAR-63)",
+        "started_at": started.isoformat(timespec="seconds"),
+        "finished_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "dataset": test_set.as_posix(),
+        "dataset_sha256": dataset_sha256(test_set),
+        "dataset_version": _dataset_version(test_set),
+        "review_status": dict(Counter(i.review_status or "none" for i in items)),
+        "split": {
+            "rule": "units (item id without direction) in test set order; the first "
+            "review_fraction of each document's units is written back",
+            "review_fraction": review_fraction,
+            "reviewed_items": len(run.split.reviewed),
+            "evaluated_items": len(run.split.evaluated),
+            "reviewed_item_ids": [i.id for i in run.split.reviewed],
+        },
+        "write_back": dict(Counter(o.status for o in run.review_outcomes)),
+        "llm_model": settings.llm_model,
+        "llm_temperature": settings.llm_temperature,
+        "prompt_template": pipelines[0].prompt_template_id,
+        "glossary_source": glossary_csv.as_posix() if glossary_csv else "postgres",
+        "translation_memory": {
+            "source": memory_file.as_posix(),
+            "limit": settings.memory_limit,
+            "min_score": settings.memory_min_score,
+            "snapshot_without": baseline_memory.snapshot(),
+            "snapshot_before_write_back": snapshot_before,
+            "snapshot_with": write_back_memory.snapshot(),
+            "leakage_rule": LEAKAGE_RULE,
+        },
+        "concurrency": concurrency,
+        "significance": significance.to_manifest(),
+        "git_sha": _git_sha(),
+        "versions": {"parlance": __version__, "python": platform.python_version()},
+        "summary": [row.model_dump() for row in run.rows],
+    }
+    header = [
+        f"# Review write-back experiment — {manifest['started_at']}",
+        "",
+        f"- Dataset: `{test_set.as_posix()}` (version `{manifest['dataset_version']}`, "
+        f"sha256 `{str(manifest['dataset_sha256'])[:12]}`)",
+        f"- LLM: `{settings.llm_model}`; mode `full`; prompt `{manifest['prompt_template']}`",
+        f"- Memory: `{memory_file.as_posix()}` + {len(run.split.reviewed)} reviewed entries "
+        f"(write-back condition only); limit {settings.memory_limit}, "
+        f"min score {settings.memory_min_score}; leakage guard on",
+        f"- Git: `{manifest['git_sha']}`",
+    ]
+    run_dir = (out_dir or settings.runs_dir) / f"{_run_id(started)}-write-back"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    with (run_dir / "results.jsonl").open("w", encoding="utf-8") as handle:
+        for r in run.results:
+            handle.write(r.model_dump_json() + "\n")
+    (run_dir / "comparisons.json").write_text(
+        json.dumps([c.model_dump() for c in run.comparisons], indent=2), encoding="utf-8"
+    )
+    (run_dir / "manifest.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    summary = render_write_back_report(run, header)
+    (run_dir / "summary.md").write_text(summary, encoding="utf-8")
+    typer.echo(summary)
+    typer.echo(f"Wrote {run_dir}")

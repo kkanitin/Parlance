@@ -27,11 +27,14 @@ uv run mypy                               # strict, covers src/ and tests/
 docker compose up -d                      # Postgres 16 + pgvector; migrate service runs Alembic
 uv run parlance glossary import data/glossary.csv     # stores both directions; --one-way to opt out
 uv run parlance memory import data/translation_memory.csv   # approved pairs, both directions, idempotent
+uv run parlance review correct "..." --target "..." --reviewer me   # write back to memory (Postgres)
+uv run parlance review import reviewed.csv --reviewer me --from en --to th   # batch; blank rows skipped
 uv run parlance translate --mode glossary --from en --to th "..."   # --dry-run prints the prompt only
 uv run parlance eval --set tests/fixtures/smoke.jsonl --modes glossary,full   # → runs/<timestamp>/
 uv run parlance eval --set tests/fixtures/smoke.jsonl --ablation   # glossary, full, full-minus-*
 uv run parlance eval --set tests/fixtures/smoke.jsonl --concurrency 8   # 8 calls in flight, same results
-uv run uvicorn parlance.api.app:app --reload          # POST /translate
+uv run parlance eval-write-back --set data/public/v0.2/test_set.jsonl --memory-file data/public/v0.2/translation_memory.csv --glossary-csv data/public/v0.2/glossary.csv   # PAR-63 experiment
+uv run uvicorn parlance.api.app:app --reload          # POST /translate, POST /review
 uv run parlance dataset download data/public/v0.1/sources.json   # public sources → data/raw/
 uv run parlance dataset build data/public/v0.1/sources.json      # test set, memory, report
 uv run parlance dataset subset data/public/v0.2/test_set.jsonl   # S/M subsets + subsets.json

@@ -4,10 +4,11 @@ These are deliberately language-agnostic: nothing here knows about Thai or
 English. Language-specific behaviour lives in `parlance.profiles`.
 """
 
+from datetime import datetime
 from enum import StrEnum
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class Mode(StrEnum):
@@ -75,8 +76,26 @@ class GlossaryHit(BaseModel):
     fuzzy_score: float = 100.0  # 100 = exact (normalized) match
 
 
+ReviewAction = Literal["approved", "corrected"]
+
+
+class ReviewProvenance(BaseModel, frozen=True):
+    """Who reviewed a translation memory entry, when, and what the machine had said."""
+
+    reviewer: str = Field(min_length=1)
+    reviewed_at: datetime
+    action: ReviewAction  # approved as-is, or corrected by the reviewer
+    machine_output: str | None = None  # the translation the reviewer saw, when known
+    request_id: str | None = None  # the translate run/request the segment came from
+
+
 class TranslationMemoryEntry(BaseModel):
-    """One approved, one-directional segment translation stored in the memory."""
+    """One approved, one-directional segment translation stored in the memory.
+
+    ``origin="reviewed"`` entries come only from an explicit approve/correct action
+    (`translation_memory.review`) and always carry ``review`` provenance; other
+    origins never do.
+    """
 
     source_lang: str
     target_lang: str
@@ -85,7 +104,16 @@ class TranslationMemoryEntry(BaseModel):
     domain: str
     source_text: str
     target_text: str
-    origin: Literal["public", "synthetic"]
+    origin: Literal["public", "synthetic", "reviewed"]
+    review: ReviewProvenance | None = None
+
+    @model_validator(mode="after")
+    def _provenance_matches_origin(self) -> Self:
+        if self.origin == "reviewed" and self.review is None:
+            raise ValueError("a reviewed entry needs review provenance (reviewer, time, action)")
+        if self.origin != "reviewed" and self.review is not None:
+            raise ValueError(f"review provenance is only for reviewed entries, not {self.origin!r}")
+        return self
 
 
 class TranslationMemoryMatch(BaseModel):
@@ -203,3 +231,33 @@ class TranslationResult(BaseModel):
     terms: TermReport
     memory: list[TranslationMemoryMatch] = Field(default_factory=list)  # examples in the prompt
     warnings: list[str] = Field(default_factory=list)
+
+
+class ReviewDecision(BaseModel):
+    """A reviewer's verdict on one translated segment (CLI and API input).
+
+    ``approve`` keeps the machine output as the translation (``target_text`` may be
+    left out when ``machine_output`` is given); ``correct`` replaces it with
+    ``target_text``.
+    """
+
+    action: Literal["approve", "correct"]
+    source_text: str
+    target_text: str | None = None
+    machine_output: str | None = None
+    source_lang: str
+    target_lang: str
+    source_locale: str | None = None  # defaults to the language profile's locale
+    target_locale: str | None = None
+    domain: str = "insurance"
+    reviewer: str
+    request_id: str | None = None  # the translate run or request the segment came from
+
+
+class ReviewOutcome(BaseModel):
+    """What happened to one review decision, in input order."""
+
+    index: int  # position in the submitted list (CLI batch mode adds the file line)
+    status: Literal["written", "updated", "rejected"]
+    reason: str | None = None  # why it was rejected
+    action: ReviewAction | None = None  # approved | corrected, when not rejected
