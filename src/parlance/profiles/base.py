@@ -29,6 +29,9 @@ class LanguageProfile(Protocol):
     default_locale: str  # BCP-47, e.g. "th-TH"
     default_register: str  # id of one of register_options()
     sentence_separator: str  # joins translated sentences within a paragraph
+    # Characters this language usually needs for the same content as English (English =
+    # 1.0). Used to tell when an output is far longer than its source should need.
+    relative_length: float
 
     def split_sentences(self, text: str) -> list[str]:
         """Split one block of text into sentences (no empty strings)."""

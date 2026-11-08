@@ -47,6 +47,14 @@ Source → segment → glossary lookup → translation memory → build prompt �
   breaks (it returns a warning instead). Changing the template wording means
   bumping the version; the template id includes a content hash recorded in run
   manifests.
+- `pipeline/output_check.py` — flags output that is probably not just a
+  translation: much longer than the source needs (`MAX_LENGTH_RATIO` x the
+  length expected from the profiles' `relative_length`, plus `LENGTH_SLACK`),
+  or markdown the source lacks (looked for in the raw model answer, since
+  reassembly flattens line breaks). It runs on every result and only adds
+  warnings; the eval summary counts `EXTRA_TEXT_WARNINGS` as **Extra text**.
+  Thresholds were tuned on the v0.2 local-vs-cloud run; re-check that run
+  before changing them.
 - `profiles/` — each language implements the `LanguageProfile` protocol
   (`profiles/base.py`): sentence splitting, tokenizing, normalizing, term
   patterns, registers, date formatting. `profiles/registry.py` is the **only**

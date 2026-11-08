@@ -38,6 +38,7 @@ from parlance.pipeline.modes import (
     leave_one_out,
     split_label,
 )
+from parlance.pipeline.output_check import EXTRA_TEXT_WARNINGS
 from parlance.pipeline.runner import NUMBERING_WARNING
 
 DIFFERENCE_TABLE = "difference"
@@ -72,6 +73,10 @@ class SummaryRow(BaseModel):
     # None when the mode makes no LLM call.
     numbering_failures: int | None = None
     numbering_failure_rate: float | None = None
+    # Successful translations flagged as too long or with markdown the source lacks
+    # (`EXTRA_TEXT_WARNINGS`); None when nothing succeeded.
+    extra_text: int | None = None
+    extra_text_rate: float | None = None
 
 
 def summarize(results: list[ItemResult]) -> list[SummaryRow]:
@@ -97,6 +102,11 @@ def summarize(results: list[ItemResult]) -> list[SummaryRow]:
         numbering_failures = sum(
             NUMBERING_WARNING in r.result.warnings for r in llm if r.result is not None
         )
+        extra_text = sum(
+            any(w in r.result.warnings for w in EXTRA_TEXT_WARNINGS)
+            for r in ok
+            if r.result is not None
+        )
         rows.append(
             SummaryRow(
                 pair=pair,
@@ -120,6 +130,8 @@ def summarize(results: list[ItemResult]) -> list[SummaryRow]:
                 pricing="+".join(sources) if sources else None,
                 numbering_failures=numbering_failures if llm else None,
                 numbering_failure_rate=numbering_failures / len(llm) if llm else None,
+                extra_text=extra_text if ok else None,
+                extra_text_rate=extra_text / len(ok) if ok else None,
             )
         )
     return rows
@@ -173,7 +185,7 @@ def render_summary(
         ]
     show_comet = any(r.comet is not None for r in rows)
     header = ["Pair", "Mode", "N", "chrF", "Term acc.", "TM hit rate", "Forbidden", "Errors"]
-    header += ["Numbering failures"]
+    header += ["Numbering failures", "Extra text"]
     header += ["COMET"] if show_comet else []
     header += ["Avg latency (ms)", "Cost (USD)", "Cost / 1k items (USD)"]
     lines += ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
@@ -188,6 +200,7 @@ def render_summary(
             str(r.forbidden),
             str(r.errors),
             _numbering_cell(r),
+            _count_cell(r.extra_text, r.extra_text_rate),
         ]
         cells += [_fmt(r.comet, "{:.3f}")] if show_comet else []
         cells += [
@@ -202,10 +215,12 @@ def render_summary(
         "(micro-average). TM hit rate = items whose prompt had at least one translation "
         "memory example. Forbidden = outputs using a banned variant. Numbering failures = "
         "LLM outputs that lost the `[n]` segment numbering (the text is kept but not aligned "
-        "to segments; weak models do this more). Cost / 1k items = mean cost of a successful "
-        'item x 1,000; "not priced" = LiteLLM has no price for the model (usual for local '
-        'models; set PARLANCE_LLM_USD_PER_1K_INPUT_TOKENS/_OUTPUT_TOKENS), and "(configured)" '
-        "marks a cost from those rates. "
+        "to segments; weak models do this more). Extra text = outputs much longer than the "
+        "source needs or with markdown the source does not have (often an added explanation, "
+        "a repeated sentence or invented content; review them). Cost / 1k items = mean cost "
+        'of a successful item x 1,000; "not priced" = LiteLLM has no price for the model '
+        "(usual for local models; set PARLANCE_LLM_USD_PER_1K_INPUT_TOKENS/_OUTPUT_TOKENS), "
+        'and "(configured)" marks a cost from those rates. '
         "Quality columns exclude errored items.",
     ]
     lines += _render_differences(rows, Mode.GLOSSARY.value, comparisons)
@@ -233,9 +248,13 @@ def _cost_cell(row: SummaryRow, value: float | None, pattern: str) -> str:
 
 
 def _numbering_cell(row: SummaryRow) -> str:
-    if row.numbering_failures is None or row.numbering_failure_rate is None:
+    return _count_cell(row.numbering_failures, row.numbering_failure_rate)
+
+
+def _count_cell(count: int | None, rate: float | None) -> str:
+    if count is None or rate is None:
         return "–"
-    return f"{row.numbering_failures} ({row.numbering_failure_rate:.0%})"
+    return f"{count} ({rate:.0%})"
 
 
 def _other_models(manifest: dict[str, Any]) -> list[str]:
