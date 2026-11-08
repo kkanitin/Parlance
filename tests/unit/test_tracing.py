@@ -79,13 +79,27 @@ def test_missing_extra_fails_with_install_hint(monkeypatch: pytest.MonkeyPatch) 
 def test_cli_reports_tracing_misconfiguration(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-lf-test")
     get_settings.cache_clear()
-    args = ["translate", "--dry-run", "--glossary-csv", str(GLOSSARY_CSV), "Hello."]
+    args = ["translate", "--glossary-csv", str(GLOSSARY_CSV), "Hello."]  # fails before any call
     try:
         result = CliRunner().invoke(app, args)
     finally:
         get_settings.cache_clear()
     assert result.exit_code == 2
     assert "LANGFUSE_SECRET_KEY is not set" in result.output
+
+
+def test_dry_run_is_not_traced(monkeypatch: pytest.MonkeyPatch) -> None:
+    built: list[object] = []
+
+    def fake_build(settings: Settings, *args: Any, tracer: object = None, **kwargs: Any) -> Any:
+        built.append(tracer)
+        return build_pipeline(settings, *args, tracer=tracer, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr("parlance.cli.build_pipeline", fake_build)
+    args = ["translate", "--dry-run", "--glossary-csv", str(GLOSSARY_CSV), "Hello."]
+    assert CliRunner().invoke(app, args).exit_code == 0
+    [tracer] = built
+    assert isinstance(tracer, NoopTracer)
 
 
 def test_spans_nest_and_carry_attributes() -> None:

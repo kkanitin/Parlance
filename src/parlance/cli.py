@@ -47,7 +47,7 @@ from parlance.pipeline.runner import (
 from parlance.profiles import get_profile
 from parlance.sources.base import Source
 from parlance.sources.document import DocumentSource
-from parlance.tracing import TracingConfigError
+from parlance.tracing import NoopTracer, Tracer, TracingConfigError
 from parlance.translation_memory.embedder import EmbedderUnavailableError, build_embedder
 from parlance.translation_memory.importer import (
     TranslationMemoryImportError,
@@ -172,6 +172,7 @@ def _build_or_exit(
     memory_file: Path | None = None,
     memory: TranslationMemoryRepository | None = None,
     models: list[str] | None = None,
+    tracer: Tracer | None = None,
 ) -> TranslationPipeline:
     try:
         return build_pipeline(
@@ -181,6 +182,7 @@ def _build_or_exit(
             memory_file=memory_file,
             memory=memory,
             models=models or [],
+            tracer=tracer,
         )
     except (GoogleTranslateError, EmbedderUnavailableError, TracingConfigError) as exc:
         typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
@@ -291,6 +293,7 @@ def translate(
         with_google=variant.features.engine == "machine" and not dry_run,
         memory_file=memory_file,
         models=[variant.model] if variant.model else [],
+        tracer=NoopTracer() if dry_run else None,  # a local preview, nothing to trace
     )
 
     if dry_run:

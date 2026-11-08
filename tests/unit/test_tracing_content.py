@@ -101,6 +101,7 @@ def test_opt_in_sends_the_provider_error_message(glossary_terms: list[GlossaryTe
 
 
 def test_content_tracing_is_off_unless_set(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert Settings().trace_content is False
+    monkeypatch.delenv("PARLANCE_TRACE_CONTENT")
+    assert Settings(_env_file=None).trace_content is False
     monkeypatch.setenv("PARLANCE_TRACE_CONTENT", "true")
     assert Settings().trace_content is True
