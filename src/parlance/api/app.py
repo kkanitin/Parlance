@@ -19,6 +19,7 @@ from parlance.pipeline.runner import ModelCallError, PipelineConfigError, Transl
 from parlance.profiles import available_languages
 from parlance.translation_memory.repository import WritableTranslationMemoryRepository
 from parlance.translation_memory.review import write_reviews
+from parlance.ui import routes as ui_routes
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +28,8 @@ app = FastAPI(
     version=__version__,
     description="Context-aware translation for regulated industries.",
 )
+app.mount(ui_routes.STATIC_URL, ui_routes.static_files, name="ui_static")
+app.include_router(ui_routes.router)
 
 
 @lru_cache

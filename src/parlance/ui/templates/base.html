@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="{% block lang %}en{% endblock %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Parlance{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('ui_static', path='app.css') }}">
+  <script src="{{ url_for('ui_static', path='vendor/htmx.min.js') }}" defer></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/ui">Parlance</a>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="bottom">Parlance {{ version }}</footer>
+</body>
+</html>

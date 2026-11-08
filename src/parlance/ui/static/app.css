@@ -1,0 +1,45 @@
+/* Parlance UI. Font stack covers Thai: Leelawadee UI ships with Windows,
+   Noto Sans Thai / Sarabun where installed, Tahoma as the last Thai-capable fallback. */
+:root {
+  --font: "Segoe UI", "Leelawadee UI", "Noto Sans Thai", "Sarabun", Tahoma, system-ui, sans-serif;
+  --text: #1d2125;
+  --muted: #5e6670;
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --border: #d9dde3;
+  --accent: #1f5fbf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #e6e8eb;
+    --muted: #a0a8b2;
+    --bg: #16191d;
+    --surface: #1f2328;
+    --border: #353b43;
+    --accent: #7aa7f0;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 16px;
+  /* Thai vowels and tone marks stack above and below the line; give them room. */
+  line-height: 1.7;
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* Thai has no spaces between words; let the browser's dictionary line breaker
+   wrap it, and only break inside a word when nothing else fits. */
+main, textarea, pre { overflow-wrap: break-word; word-break: normal; }
+
+.top, .bottom { padding: 12px 24px; background: var(--surface); border-color: var(--border); }
+.top { border-bottom: 1px solid var(--border); }
+.bottom { border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+.brand { font-weight: 600; color: var(--accent); text-decoration: none; }
+main { max-width: 960px; margin: 0 auto; padding: 24px; }
+.muted { color: var(--muted); }

@@ -5,7 +5,7 @@
 >
 > **Contents:** pipeline flow, runner and factory, modes and variants, prompt template,
 > language profiles, glossary, translation memory, translators, sources, eval, corpus,
-> config, tracing.
+> config, tracing, UI.
 
 ## Pipeline
 
@@ -156,3 +156,12 @@ Source → segment → glossary lookup → translation memory → build prompt �
   Langfuse records it, sending only the type (provider errors echo requests),
   and exports only its own spans (`should_export_span=is_langfuse_span`).
   `tests/unit/test_tracing_content.py` guards this.
+- `ui/` — server-rendered UI (ADR 0009): Jinja2 `templates/`, `static/`
+  (`app.css`, vendored `vendor/htmx.min.js`; no CDN, no JS build) and `routes.py`,
+  mounted on the API app (`GET /` redirects to `/ui`, static under
+  `/ui/static`, UI routes kept out of the OpenAPI schema). A UI route parses
+  form input, calls the **same** dependency and function as its JSON endpoint
+  (`get_pipeline`, `write_reviews`, ...) and renders a template; it holds no
+  logic of its own, so a page never does what the JSON API cannot. Never log
+  customer text from a UI route (same rule as tracing). `pywebview` (the
+  native window) is an optional `ui` extra, imported lazily.

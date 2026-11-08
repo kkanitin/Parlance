@@ -24,7 +24,7 @@ Two stacks were compared:
 ## Decision
 - **Stack:** server-rendered Jinja2 templates with htmx 2.0.4 for partial
   updates. No JS build. htmx is vendored at
-  `src/parlance/ui/static/htmx.min.js` (from `unpkg.com/htmx.org@2.0.4`,
+  `src/parlance/ui/static/vendor/htmx.min.js` (from `unpkg.com/htmx.org@2.0.4`,
   sha256 `e209dda5c8235479f3166defc7750e1dbcd5a5c1808b7792fc2e6733768fb447`)
   so the desktop app works without a network and never loads a CDN.
 - **Where it lives:** `src/parlance/ui/` (router, `templates/`, `static/`),
