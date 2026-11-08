@@ -11,7 +11,8 @@
 Python 3.12, managed with `uv`. Always run tools through `uv run`.
 
 ```bash
-uv sync                                   # core deps (torch-free); extras: --extra docs|embed|comet
+uv sync                                   # core deps (torch-free); extras: --extra docs|embed|comet|langfuse
+                                          # comet and langfuse conflict (protobuf); never sync both
 uv run pytest                             # unit tests (integration excluded by default)
 uv run pytest tests/unit/test_pipeline.py::test_name   # single test
 uv run pytest -m integration              # needs Postgres: docker compose up -d

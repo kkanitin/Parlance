@@ -1,7 +1,11 @@
 """Test doubles: deterministic, offline."""
 
 import re
-from collections.abc import Callable
+import threading
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from typing import Any
 
 from parlance.models import Usage
 from parlance.translators.base import ChatCompletion, SegmentTranslation
@@ -40,3 +44,43 @@ class FakeSegmentTranslator:
         self, segments: list[str], source_lang: str, target_lang: str
     ) -> SegmentTranslation:
         return SegmentTranslation(texts=[s[::-1] for s in segments], model=self.name, usage=Usage())
+
+
+@dataclass
+class FakeObservation:
+    """One Langfuse observation as `FakeLangfuseClient` saw it."""
+
+    name: str
+    kwargs: dict[str, Any]
+    parent: "FakeObservation | None" = None
+    updates: list[dict[str, Any]] = field(default_factory=list)
+
+    def update(self, **kwargs: Any) -> None:
+        self.updates.append(kwargs)
+
+
+class FakeLangfuseClient:
+    """Records observations and their nesting (per thread, like OpenTelemetry context)."""
+
+    def __init__(self) -> None:
+        self.observations: list[FakeObservation] = []
+        self.flushes = 0
+        self._local = threading.local()
+        self._lock = threading.Lock()
+
+    @contextmanager
+    def start_as_current_observation(self, **kwargs: Any) -> Iterator[FakeObservation]:
+        stack: list[FakeObservation] = self._local.__dict__.setdefault("stack", [])
+        observation = FakeObservation(
+            name=kwargs["name"], kwargs=kwargs, parent=stack[-1] if stack else None
+        )
+        with self._lock:
+            self.observations.append(observation)
+        stack.append(observation)
+        try:
+            yield observation
+        finally:
+            stack.pop()
+
+    def flush(self) -> None:
+        self.flushes += 1

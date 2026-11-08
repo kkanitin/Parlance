@@ -4,6 +4,8 @@ import platform
 import subprocess
 import sys
 from collections import Counter
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import UTC, datetime
 from importlib.metadata import version as package_version
@@ -45,6 +47,7 @@ from parlance.pipeline.runner import (
 from parlance.profiles import get_profile
 from parlance.sources.base import Source
 from parlance.sources.document import DocumentSource
+from parlance.tracing import TracingConfigError
 from parlance.translation_memory.embedder import EmbedderUnavailableError, build_embedder
 from parlance.translation_memory.importer import (
     TranslationMemoryImportError,
@@ -179,12 +182,31 @@ def _build_or_exit(
             memory=memory,
             models=models or [],
         )
-    except (GoogleTranslateError, EmbedderUnavailableError) as exc:  # missing key or extra
+    except (GoogleTranslateError, EmbedderUnavailableError, TracingConfigError) as exc:
         typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
         raise typer.Exit(2) from exc
     except TranslationMemoryImportError as exc:
         typer.secho(str(exc), fg=typer.colors.RED, err=True)
         raise typer.Exit(1) from exc
+
+
+def _announce_run(variants: list[Variant], items: int, *, ablation: bool, concurrency: int) -> None:
+    labels = ", ".join(v.label for v in variants)
+    typer.echo(
+        f"{'Ablation: ' if ablation else ''}{len(variants)} modes ({labels}) x {items} items "
+        f"= about {len(variants) * items} model calls (one per item; retries not counted)"
+        + (f", {concurrency} at a time" if concurrency > 1 else ""),
+        err=True,
+    )
+
+
+@contextmanager
+def _flushing_traces(pipeline: TranslationPipeline) -> Iterator[None]:
+    """Send the run's trace spans at the end, even when it fails (those matter most)."""
+    try:
+        yield
+    finally:
+        pipeline.flush_traces()
 
 
 def _build_memory_or_exit(
@@ -280,7 +302,8 @@ def translate(
         return
 
     try:
-        result = pipeline.translate(request, source)
+        with _flushing_traces(pipeline):
+            result = pipeline.translate(request, source)
     except (ModelCallError, PipelineConfigError, UnknownModelError) as exc:
         typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
         raise typer.Exit(2) from exc
@@ -495,22 +518,17 @@ def evaluate(
         if not quiet:
             typer.echo(line, err=True)
 
-    labels = ", ".join(v.label for v in variants)
-    typer.echo(
-        f"{'Ablation: ' if ablation else ''}{len(variants)} modes ({labels}) x {len(items)} items "
-        f"= about {len(variants) * len(items)} model calls (one per item; retries not counted)"
-        + (f", {concurrency} at a time" if concurrency > 1 else ""),
-        err=True,
-    )
+    _announce_run(variants, len(items), ablation=ablation, concurrency=concurrency)
     started = datetime.now(UTC)
-    results = run_eval(
-        items,
-        variants,
-        pipeline.translate,
-        list(glossary.values()),
-        progress,
-        concurrency=concurrency,
-    )
+    with _flushing_traces(pipeline):
+        results = run_eval(
+            items,
+            variants,
+            pipeline.translate,
+            list(glossary.values()),
+            progress,
+            concurrency=concurrency,
+        )
 
     if comet:
         ok = [r for r in results if r.hypothesis is not None]

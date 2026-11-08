@@ -106,6 +106,10 @@ class TranslationPipeline:
             return self._chat_models[model]
         raise UnknownModelError(f"model {model!r} is not configured; available: {self.models}")
 
+    def flush_traces(self) -> None:
+        """Send buffered trace spans (call at the end of a CLI command or eval run)."""
+        self._tracer.flush()
+
     @property
     def prompt_template_id(self) -> str:
         """Id of the prompt template used by LLM modes."""

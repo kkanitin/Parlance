@@ -120,4 +120,12 @@ Source → segment → glossary lookup → translation memory → build prompt �
   `parlance dataset ...` in `corpus/cli.py`.
 - `config.py` — `Settings` from env/`.env`, prefix `PARLANCE_` (see
   `.env.example`). Default model is a LiteLLM model string.
-- `tracing.py` — `Tracer` protocol, no-op by default.
+- `tracing.py` — `Tracer` protocol: `span(name, **attrs)` yields a `Span`
+  whose `update(**attrs)` adds attributes once a stage knows them, and
+  `flush()` sends buffered spans (the CLI calls `pipeline.flush_traces()` in a
+  `finally`). `build_tracer(settings)` returns `NoopTracer` unless both
+  `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are set, then
+  `langfuse_tracer.LangfuseTracer` (`langfuse` extra, imported lazily; one key
+  alone or a missing extra raises `TracingConfigError`). Tests use
+  `FakeLangfuseClient` (`tests/fakes.py`); `tests/unit/conftest.py` blanks the
+  keys so a developer's `.env` never turns tracing on.
