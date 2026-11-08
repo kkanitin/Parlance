@@ -48,6 +48,7 @@ from parlance.profiles import get_profile
 from parlance.sources.base import Source
 from parlance.sources.document import DocumentSource
 from parlance.tracing import NoopTracer, Tracer, TracingConfigError
+from parlance.translation_memory.cli import review_app
 from parlance.translation_memory.embedder import EmbedderUnavailableError, build_embedder
 from parlance.translation_memory.importer import (
     TranslationMemoryImportError,
@@ -68,6 +69,7 @@ app.add_typer(glossary_app, name="glossary")
 memory_app = typer.Typer(help="Manage the translation memory.", no_args_is_help=True)
 app.add_typer(memory_app, name="memory")
 app.add_typer(dataset_app, name="dataset")
+app.add_typer(review_app, name="review")
 
 GlossaryCsvOption = Annotated[
     Path | None,

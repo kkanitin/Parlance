@@ -21,6 +21,7 @@ from parlance.translation_memory.repository import (
     InMemoryTranslationMemoryRepository,
     PostgresTranslationMemoryRepository,
     TranslationMemoryRepository,
+    WritableTranslationMemoryRepository,
 )
 from parlance.translators.base import ChatModel
 from parlance.translators.google_translate import GoogleTranslator
@@ -61,6 +62,17 @@ def build_memory(
         )
     return PostgresTranslationMemoryRepository(
         get_engine(), embedder, min_score=settings.memory_min_score
+    )
+
+
+def build_writable_memory(settings: Settings) -> WritableTranslationMemoryRepository:
+    """The Postgres memory that reviews are written back to (CLI ``review`` and API).
+
+    There is no file-backed variant: a ``--memory-file`` repository lives only for
+    one process, so a review written to it would be lost.
+    """
+    return PostgresTranslationMemoryRepository(
+        get_engine(), build_embedder(settings.embedder), min_score=settings.memory_min_score
     )
 
 

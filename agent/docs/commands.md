@@ -27,6 +27,8 @@ uv run mypy                               # strict, covers src/ and tests/
 docker compose up -d                      # Postgres 16 + pgvector; migrate service runs Alembic
 uv run parlance glossary import data/glossary.csv     # stores both directions; --one-way to opt out
 uv run parlance memory import data/translation_memory.csv   # approved pairs, both directions, idempotent
+uv run parlance review correct "..." --target "..." --reviewer me   # write back to memory (Postgres)
+uv run parlance review import reviewed.csv --reviewer me --from en --to th   # batch; blank rows skipped
 uv run parlance translate --mode glossary --from en --to th "..."   # --dry-run prints the prompt only
 uv run parlance eval --set tests/fixtures/smoke.jsonl --modes glossary,full   # → runs/<timestamp>/
 uv run parlance eval --set tests/fixtures/smoke.jsonl --ablation   # glossary, full, full-minus-*
