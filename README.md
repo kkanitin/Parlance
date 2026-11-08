@@ -274,6 +274,17 @@ sequential run's, so metrics and significance tests don't change; only the
 progress lines come out in the order calls finish. The manifest records the
 value.
 
+A call that hits a provider rate limit (HTTP 429) waits and is retried, up to
+6 times, with exponential backoff and jitter (2 s, 4 s, 8 s, … up to 60 s);
+other errors are recorded per item as before. The summary's **Concurrency**
+line counts the retries. Many retries mean the run is faster than your
+account's limit allows; lower `--concurrency`.
+
+| Model | Start with | Why |
+|---|---|---|
+| Cloud (e.g. `anthropic/claude-sonnet-5-5`) | `--concurrency 8` | Each call mostly waits on the network. Raise it while the run gets faster and rate-limit retries stay few. |
+| Local, one GPU (Ollama) | `--concurrency` = `OLLAMA_NUM_PARALLEL` (default 1) | The server runs that many requests at once and queues the rest. Raising `OLLAMA_NUM_PARALLEL` multiplies the context memory. See [docs/local-llm.md](docs/local-llm.md#parallel-requests). |
+
 ```bash
 uv run parlance eval --set data/public/v0.2/test_set.m.jsonl --modes plain,glossary,full   --glossary-csv data/public/v0.2/glossary.csv --concurrency 8
 ```

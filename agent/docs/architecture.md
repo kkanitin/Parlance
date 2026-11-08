@@ -100,6 +100,10 @@ Source → segment → glossary lookup → translation memory → build prompt �
   default pool is 5 + 10 overflow, so more than 15 workers wait for
   connections) and `BGEM3Embedder` serializes `embed` with a lock (its
   tokenizer is not thread-safe). Keep new back-ends safe to call from threads.
+  A call whose error (or the error it wraps) has `status_code == 429` is
+  retried per `RateLimitBackoff` and counted in `ItemResult.rate_limit_retries`;
+  a back-end that can be rate limited should set `status_code` on its error
+  (as `GoogleTranslateError` does).
 - `corpus/` — builds public test sets (ADR 0007): `manifest.py`
   (`sources.json`: URL, sha256, licence, split, extraction filters,
   `exclude_units`), `download.py`, `extraction.py` (PDF spans filtered by

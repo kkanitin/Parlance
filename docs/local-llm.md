@@ -19,6 +19,7 @@ a cloud API, and how to measure what that costs in quality.
 - [4. Compare it with the cloud model](#4-compare-it-with-the-cloud-model)
 - [Cost](#cost)
 - [Numbering failures](#numbering-failures)
+- [Parallel requests](#parallel-requests)
 - [Using a local model through the HTTP API](#using-a-local-model-through-the-http-api)
 - [What a run records](#what-a-run-records)
 - [Settings reference](#settings-reference)
@@ -207,9 +208,10 @@ PARLANCE_LLM_API_BASES='{"hosted_vllm/Qwen/Qwen3-8B": "http://localhost:8000/v1"
 ```
 
 **Retries in a mixed run.** Timeout and retries apply to every model in the
-run. With `PARLANCE_LLM_NUM_RETRIES=0`, a single rate-limit error from the
-cloud model becomes an errored item. For a long mixed run, keep 1–2 retries
-and a timeout long enough for the local model.
+run. `parlance eval` also waits out rate limits (HTTP 429) with backoff
+whatever `PARLANCE_LLM_NUM_RETRIES` is, but other transient errors (timeouts,
+overloaded servers) are only retried by it. For a long mixed run, keep 1–2
+retries and a timeout long enough for the local model.
 
 **Run time and cost.** The v0.2 baseline (622 items, three LLM modes on the
 cloud model) took about an hour and cost about USD 4.70 in LLM calls. A mixed
@@ -256,6 +258,25 @@ v0.2 run it flagged 5 of 1,866 qwen3:8b outputs, all wrong, and none from the
 cloud model. With thinking on, qwen3:8b appended a markdown explanation; that
 is caught too. Review flagged outputs by hand; the warning never changes the
 text.
+
+## Parallel requests
+
+`parlance eval --concurrency N` sends up to N calls at once. A local server
+only runs as many at once as it has slots; the rest wait in its queue, and
+the wait counts toward `PARLANCE_LLM_TIMEOUT_SECONDS`.
+
+- **Ollama:** `OLLAMA_NUM_PARALLEL` slots per model, default 1, so
+  `--concurrency` above 1 gains nothing until you raise it. Each slot adds a
+  full context's memory (`OLLAMA_NUM_PARALLEL` x `OLLAMA_CONTEXT_LENGTH`), so
+  raise it a step at a time and check with `ollama ps` that the model still
+  runs fully on the GPU. Set `--concurrency` to the same number.
+- **vLLM and other batching servers** run many requests together; try 4–8
+  and keep the value where the run stops getting faster.
+- Ollama answers 503 when its queue (`OLLAMA_MAX_QUEUE`, default 512) is
+  full. That is not a rate limit, so eval does not back off on it.
+
+In a mixed run the same `--concurrency` applies to the cloud and the local
+model; pick the value the local server can take.
 
 ## Using a local model through the HTTP API
 
@@ -321,4 +342,5 @@ CLI options: `translate --model <m>` (one call); `eval --models <m1,m2>`
 | High **Extra text** | The model adds explanations or repeats itself. For a reasoning model, turn thinking off; otherwise try a larger model. |
 | High **Numbering failures** | The model can't follow the `[n]` format reliably. Try a larger or instruction-tuned model. |
 | Cost shows **not priced** | Expected for local models. Set the `PARLANCE_LLM_USD_PER_1K_*` rates. |
-| Many errored items in a mixed run | The cloud model hit rate limits with retries at 0. Use 1–2 retries. |
+| Many errored items in a mixed run | Transient errors with retries at 0 (rate limits are retried by eval anyway). Use 1–2 retries; check `results.jsonl` for the error. |
+| Timeouts only with `--concurrency` | Calls are waiting in the server's queue. Set `--concurrency` to the server's parallel slots (`OLLAMA_NUM_PARALLEL`) or raise the timeout. |

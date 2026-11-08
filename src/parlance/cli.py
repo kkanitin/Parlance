@@ -22,7 +22,7 @@ from parlance.eval.dataset import DatasetError, dataset_sha256, label_problems, 
 from parlance.eval.metrics import CometUnavailableError, comet_scores
 from parlance.eval.progress import ProgressReporter
 from parlance.eval.report import write_run
-from parlance.eval.runner import LEAKAGE_RULE, ItemResult, run_eval
+from parlance.eval.runner import DEFAULT_BACKOFF, LEAKAGE_RULE, ItemResult, run_eval
 from parlance.eval.significance import DEFAULT_SEED, SignificanceConfig
 from parlance.glossary.importer import GlossaryImportError, read_glossary_csv, reverse_terms
 from parlance.glossary.repository import PostgresGlossaryRepository
@@ -538,6 +538,9 @@ def evaluate(
         "modes": [v.label for v in variants],
         # Model calls in flight at once (--concurrency); results are in item order either way.
         "concurrency": concurrency,
+        # Calls retried after a rate limit (HTTP 429), and the backoff used (PAR-54).
+        "rate_limit_retries": sum(r.rate_limit_retries for r in results),
+        "rate_limit_backoff": asdict(DEFAULT_BACKOFF),
         # Exact flags per mode / feature set, so the run can be reproduced.
         "feature_sets": {v.label: asdict(v.features) for v in variants},
         "llm_model": settings.llm_model,

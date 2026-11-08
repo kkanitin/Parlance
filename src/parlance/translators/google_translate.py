@@ -21,6 +21,10 @@ USD_PER_CHARACTER = 20 / 1_000_000
 class GoogleTranslateError(RuntimeError):
     """Google API returned an error or is not configured."""
 
+    def __init__(self, message: str, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code  # HTTP status; 429 is a rate limit (eval retries it)
+
 
 class GoogleTranslator:
     """Context-free NMT baseline."""
@@ -46,7 +50,8 @@ class GoogleTranslator:
             )
             if response.status_code != 200:
                 raise GoogleTranslateError(
-                    f"Google Translate {response.status_code}: {response.text}"
+                    f"Google Translate {response.status_code}: {response.text}",
+                    status_code=response.status_code,
                 )
             # format=text should return plain text; unescape defensively anyway.
             texts += [

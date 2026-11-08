@@ -171,7 +171,12 @@ def test_eval_cli_records_concurrency_and_keeps_results(
     [one] = (tmp_path / "one").iterdir()
     [four] = (tmp_path / "four").iterdir()
     assert json.loads((one / "manifest.json").read_text(encoding="utf-8"))["concurrency"] == 1
-    assert json.loads((four / "manifest.json").read_text(encoding="utf-8"))["concurrency"] == 4
+    manifest = json.loads((four / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["concurrency"] == 4
+    assert manifest["rate_limit_retries"] == 0
+    assert manifest["rate_limit_backoff"]["max_retries"] > 0
+    summary = (four / "summary.md").read_text(encoding="utf-8")
+    assert "- Concurrency: 4 model calls at a time; 0 rate-limit retries" in summary
     assert _outputs(four) == _outputs(one)
 
 
