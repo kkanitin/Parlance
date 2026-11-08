@@ -1,15 +1,16 @@
 """`Tracer` that sends pipeline spans to Langfuse (``uv sync --extra langfuse``).
 
 Imported only when the Langfuse keys are set (`parlance.tracing.build_tracer`).
-The ``langfuse`` package itself is imported only in `create_langfuse_client`,
+The ``langfuse`` package itself is imported only in `create_langfuse_tracer`,
 so this module and its tests work without the extra.
 """
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import AbstractContextManager, contextmanager
 from typing import Any, Protocol, cast
 
-from parlance.tracing import Span, TracingConfigError
+from parlance.models import Usage
+from parlance.tracing import Span, SpanKind, TracingConfigError
 
 INSTALL_HINT = "uv sync --extra langfuse"
 
@@ -30,47 +31,89 @@ class LangfuseClient(Protocol):
     def flush(self) -> None: ...
 
 
+# ``langfuse.propagate_attributes``: trace attributes for observations started inside it.
+PropagateAttributes = Callable[..., AbstractContextManager[Any]]
+
+
+def usage_details(usage: Usage) -> dict[str, int]:
+    """Langfuse usage types. Langfuse sums them for the total, so ``input`` is only the
+    uncached part (`Usage.input_tokens` already includes cache reads and writes)."""
+    details = {"input": usage.uncached_input_tokens, "output": usage.output_tokens}
+    if usage.cache_read_input_tokens:
+        details["cache_read_input_tokens"] = usage.cache_read_input_tokens
+    if usage.cache_creation_input_tokens:
+        details["cache_creation_input_tokens"] = usage.cache_creation_input_tokens
+    return details
+
+
+def _present(attrs: dict[str, Any]) -> dict[str, Any]:
+    """Attributes without the unset (None) ones, which would only clutter the trace."""
+    return {key: value for key, value in attrs.items() if value is not None}
+
+
 class _LangfuseSpan:
     def __init__(self, observation: LangfuseObservation) -> None:
         self._observation = observation
 
     def update(self, **attrs: Any) -> None:
-        if attrs:
-            self._observation.update(metadata=attrs)
+        metadata = _present(attrs)
+        if metadata:
+            self._observation.update(metadata=metadata)
+
+    def record_usage(self, model: str, usage: Usage) -> None:
+        cost = {} if usage.cost_usd is None else {"cost_details": {"total": usage.cost_usd}}
+        self._observation.update(model=model, usage_details=usage_details(usage), **cost)
 
 
 class LangfuseTracer:
     """Each `span` becomes a Langfuse observation; nested spans nest (OpenTelemetry context).
 
-    Attributes go to the observation's metadata. Thread-safe: the current span
-    is kept per thread, so concurrent eval items never share a parent.
+    Attributes go to the observation's metadata; a ``generation`` span also
+    gets the model, token usage and cost (our cost, so Langfuse does not
+    re-price it). Thread-safe: the current span is kept per thread, so
+    concurrent eval items never share a parent.
     """
 
-    def __init__(self, client: LangfuseClient) -> None:
+    def __init__(self, client: LangfuseClient, propagate_attributes: PropagateAttributes) -> None:
         self._client = client
+        self._propagate = propagate_attributes
 
     @contextmanager
-    def span(self, name: str, **attrs: Any) -> Iterator[Span]:
+    def span(self, name: str, *, kind: SpanKind = "span", **attrs: Any) -> Iterator[Span]:
         with self._client.start_as_current_observation(
-            name=name, as_type="span", metadata=attrs or None
+            name=name, as_type=kind, metadata=_present(attrs) or None
         ) as observation:
             yield _LangfuseSpan(observation)
+
+    @contextmanager
+    def trace_attributes(
+        self,
+        *,
+        session_id: str | None = None,
+        tags: Sequence[str] = (),
+        metadata: Mapping[str, str] | None = None,
+    ) -> Iterator[None]:
+        with self._propagate(
+            session_id=session_id, tags=list(tags) or None, metadata=dict(metadata or {}) or None
+        ):
+            yield
 
     def flush(self) -> None:
         self._client.flush()
 
 
-def create_langfuse_client(public_key: str, secret_key: str, host: str | None) -> LangfuseClient:
-    """A real Langfuse client; TracingConfigError if the extra is not installed."""
+def create_langfuse_tracer(public_key: str, secret_key: str, host: str | None) -> LangfuseTracer:
+    """A tracer on a real Langfuse client; TracingConfigError if the extra is not installed."""
     try:
-        from langfuse import Langfuse  # noqa: PLC0415
+        from langfuse import Langfuse, propagate_attributes  # noqa: PLC0415
     except ImportError as exc:
         raise TracingConfigError(
             f"LANGFUSE_PUBLIC_KEY/LANGFUSE_SECRET_KEY are set but Langfuse is not installed; "
             f"run `{INSTALL_HINT}` or unset the keys"
         ) from exc
-    # The real signatures are richer than our Protocol (keyword-only, Literal types); a
-    # cast keeps strict mypy giving the same answer with and without the extra installed.
-    return cast(
+    # The real signatures are richer than our Protocols (keyword-only, Literal types); casts
+    # keep strict mypy giving the same answer with and without the extra installed.
+    client = cast(
         LangfuseClient, Langfuse(public_key=public_key, secret_key=secret_key, base_url=host)
     )
+    return LangfuseTracer(client, cast(PropagateAttributes, propagate_attributes))

@@ -5,11 +5,15 @@
 pipeline changes and the core install never imports Langfuse.
 """
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import AbstractContextManager, contextmanager
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from parlance.config import Settings
+from parlance.models import Usage
+
+# "generation" marks the model call, so a tracer can show its model, tokens and cost.
+SpanKind = Literal["span", "generation"]
 
 
 class TracingConfigError(RuntimeError):
@@ -23,12 +27,30 @@ class Span(Protocol):
         """Add or overwrite attributes on this span."""
         ...
 
+    def record_usage(self, model: str, usage: Usage) -> None:
+        """Model, tokens and cost of the call this span timed."""
+        ...
+
 
 class Tracer(Protocol):
-    """Records named spans with attributes."""
+    """Records named spans with attributes. Spans opened inside a span are its children;
+    a span opened outside any span starts a new trace."""
 
-    def span(self, name: str, **attrs: Any) -> AbstractContextManager[Span]:
+    def span(
+        self, name: str, *, kind: SpanKind = "span", **attrs: Any
+    ) -> AbstractContextManager[Span]:
         """Context manager timing one stage."""
+        ...
+
+    def trace_attributes(
+        self,
+        *,
+        session_id: str | None = None,
+        tags: Sequence[str] = (),
+        metadata: Mapping[str, str] | None = None,
+    ) -> AbstractContextManager[None]:
+        """Attributes for every trace started inside this block on the current thread
+        (an eval run tags its traces with the run and item id this way)."""
         ...
 
     def flush(self) -> None:
@@ -40,31 +62,41 @@ class _NoopSpan:
     def update(self, **attrs: Any) -> None:
         pass
 
+    def record_usage(self, model: str, usage: Usage) -> None:
+        pass
+
 
 class NoopTracer:
     """Default tracer: does nothing."""
 
     @contextmanager
-    def span(self, name: str, **attrs: Any) -> Iterator[Span]:
+    def span(self, name: str, *, kind: SpanKind = "span", **attrs: Any) -> Iterator[Span]:
         yield _NoopSpan()
+
+    @contextmanager
+    def trace_attributes(
+        self,
+        *,
+        session_id: str | None = None,
+        tags: Sequence[str] = (),
+        metadata: Mapping[str, str] | None = None,
+    ) -> Iterator[None]:
+        yield
 
     def flush(self) -> None:
         pass
 
 
-class RecordingTracer:
+class RecordingTracer(NoopTracer):
     """Keeps span names in memory; handy in tests."""
 
     def __init__(self) -> None:
         self.spans: list[str] = []
 
     @contextmanager
-    def span(self, name: str, **attrs: Any) -> Iterator[Span]:
+    def span(self, name: str, *, kind: SpanKind = "span", **attrs: Any) -> Iterator[Span]:
         self.spans.append(name)
         yield _NoopSpan()
-
-    def flush(self) -> None:
-        pass
 
 
 def build_tracer(settings: Settings) -> Tracer:
@@ -79,9 +111,6 @@ def build_tracer(settings: Settings) -> Tracer:
     if public_key is None or secret_key is None:
         missing = "LANGFUSE_PUBLIC_KEY" if public_key is None else "LANGFUSE_SECRET_KEY"
         raise TracingConfigError(f"Langfuse tracing needs both keys; {missing} is not set")
-    from parlance.langfuse_tracer import (  # noqa: PLC0415 (only with the extra)
-        LangfuseTracer,
-        create_langfuse_client,
-    )
+    from parlance.langfuse_tracer import create_langfuse_tracer  # noqa: PLC0415
 
-    return LangfuseTracer(create_langfuse_client(public_key, secret_key, settings.langfuse_host))
+    return create_langfuse_tracer(public_key, secret_key, settings.langfuse_host)

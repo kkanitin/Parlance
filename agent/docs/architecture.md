@@ -129,3 +129,10 @@ Source → segment → glossary lookup → translation memory → build prompt �
   alone or a missing extra raises `TracingConfigError`). Tests use
   `FakeLangfuseClient` (`tests/fakes.py`); `tests/unit/conftest.py` blanks the
   keys so a developer's `.env` never turns tracing on.
+  `TranslationPipeline.translate` opens a `translate` span, so each
+  translation is one trace with the stages as children; `model_call` is a
+  `kind="generation"` span whose `record_usage` sends model, tokens (cached
+  tokens split out of `input`) and our cost. `run_eval(tracer=, run_id=)`
+  wraps each item's call in `trace_attributes` **inside the worker thread**
+  (OpenTelemetry context does not cross threads): session = run id (the
+  `runs/<run id>/` directory name), tag `eval`, item id and variant.

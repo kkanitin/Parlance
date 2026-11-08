@@ -159,6 +159,7 @@ def test_stages_are_traced(glossary_terms: list[GlossaryTerm]) -> None:
     tracer = RecordingTracer()
     _pipeline(glossary_terms, tracer=tracer).translate(_request("Hi.", Mode.FULL))
     assert tracer.spans == [
+        "translate",
         "segment",
         "glossary_lookup",
         "translation_memory_retrieval",

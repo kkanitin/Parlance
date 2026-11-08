@@ -7,7 +7,7 @@ from typer.testing import CliRunner
 
 from parlance.cli import app
 from parlance.config import Settings, get_settings
-from parlance.langfuse_tracer import LangfuseTracer, create_langfuse_client
+from parlance.langfuse_tracer import LangfuseTracer, create_langfuse_tracer
 from parlance.models import TranslationRequest
 from parlance.pipeline.factory import build_pipeline
 from parlance.tracing import NoopTracer, TracingConfigError, build_tracer
@@ -49,11 +49,11 @@ def test_one_key_alone_is_a_configuration_error() -> None:
 def test_both_keys_select_the_langfuse_tracer(monkeypatch: pytest.MonkeyPatch) -> None:
     created: list[tuple[str, str, str | None]] = []
 
-    def fake_create(public_key: str, secret_key: str, host: str | None) -> FakeLangfuseClient:
+    def fake_create(public_key: str, secret_key: str, host: str | None) -> LangfuseTracer:
         created.append((public_key, secret_key, host))
-        return FakeLangfuseClient()
+        return _tracer(FakeLangfuseClient())
 
-    monkeypatch.setattr("parlance.langfuse_tracer.create_langfuse_client", fake_create)
+    monkeypatch.setattr("parlance.langfuse_tracer.create_langfuse_tracer", fake_create)
     tracer = build_tracer(_settings(LANGFUSE_PUBLIC_KEY="pk", LANGFUSE_SECRET_KEY="sk"))
     assert isinstance(tracer, LangfuseTracer)
     assert created == [("pk", "sk", None)]
@@ -69,7 +69,7 @@ def test_missing_extra_fails_with_install_hint(monkeypatch: pytest.MonkeyPatch) 
 
     monkeypatch.setattr(builtins, "__import__", no_langfuse)
     with pytest.raises(TracingConfigError, match="uv sync --extra langfuse"):
-        create_langfuse_client("pk", "sk", None)
+        create_langfuse_tracer("pk", "sk", None)
 
 
 def test_cli_reports_tracing_misconfiguration(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -86,7 +86,7 @@ def test_cli_reports_tracing_misconfiguration(monkeypatch: pytest.MonkeyPatch) -
 
 def test_spans_nest_and_carry_attributes() -> None:
     client = FakeLangfuseClient()
-    tracer = LangfuseTracer(client)
+    tracer = _tracer(client)
     with tracer.span("outer", mode="full") as outer:
         with tracer.span("inner"):
             pass
@@ -103,11 +103,15 @@ def test_spans_nest_and_carry_attributes() -> None:
 
 def test_pipeline_sends_every_stage_to_langfuse() -> None:
     client = FakeLangfuseClient()
-    pipeline = build_pipeline(_settings(), glossary_csv=GLOSSARY_CSV, tracer=LangfuseTracer(client))
+    pipeline = build_pipeline(_settings(), glossary_csv=GLOSSARY_CSV, tracer=_tracer(client))
     pipeline.prepare(_request())
     pipeline.flush_traces()
     assert [o.name for o in client.observations] == ["segment", "glossary_lookup", "build_prompt"]
     assert client.flushes == 1
+
+
+def _tracer(client: FakeLangfuseClient) -> LangfuseTracer:
+    return LangfuseTracer(client, client.propagate_attributes)
 
 
 def _request() -> TranslationRequest:

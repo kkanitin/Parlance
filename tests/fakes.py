@@ -68,12 +68,19 @@ class FakeLangfuseClient:
         self._local = threading.local()
         self._lock = threading.Lock()
 
+    def _stack(self, name: str) -> list[Any]:
+        stack: list[Any] = self._local.__dict__.setdefault(name, [])
+        return stack
+
     @contextmanager
     def start_as_current_observation(self, **kwargs: Any) -> Iterator[FakeObservation]:
-        stack: list[FakeObservation] = self._local.__dict__.setdefault("stack", [])
-        observation = FakeObservation(
-            name=kwargs["name"], kwargs=kwargs, parent=stack[-1] if stack else None
-        )
+        stack: list[FakeObservation] = self._stack("observations")
+        parent = stack[-1] if stack else None
+        # Like `propagate_attributes`: a trace started inside it gets its attributes.
+        attributes = self._stack("attributes")
+        if parent is None and attributes:
+            kwargs = kwargs | {"trace_attributes": attributes[-1]}
+        observation = FakeObservation(name=kwargs["name"], kwargs=kwargs, parent=parent)
         with self._lock:
             self.observations.append(observation)
         stack.append(observation)
@@ -84,3 +91,20 @@ class FakeLangfuseClient:
 
     def flush(self) -> None:
         self.flushes += 1
+
+    @contextmanager
+    def propagate_attributes(self, **kwargs: Any) -> Iterator[None]:
+        """Stands in for ``langfuse.propagate_attributes``."""
+        stack = self._stack("attributes")
+        stack.append(kwargs)
+        try:
+            yield
+        finally:
+            stack.pop()
+
+    def traces(self) -> list[FakeObservation]:
+        """Root observations, one per trace."""
+        return [o for o in self.observations if o.parent is None]
+
+    def children(self, parent: FakeObservation) -> list[FakeObservation]:
+        return [o for o in self.observations if o.parent is parent]

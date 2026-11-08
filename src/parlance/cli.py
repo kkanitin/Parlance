@@ -190,6 +190,11 @@ def _build_or_exit(
         raise typer.Exit(1) from exc
 
 
+def _run_id(started: datetime) -> str:
+    """Names the run directory and, when tracing, the run's trace session."""
+    return started.strftime("%Y%m%dT%H%M%SZ")
+
+
 def _announce_run(variants: list[Variant], items: int, *, ablation: bool, concurrency: int) -> None:
     labels = ", ".join(v.label for v in variants)
     typer.echo(
@@ -528,6 +533,8 @@ def evaluate(
             list(glossary.values()),
             progress,
             concurrency=concurrency,
+            tracer=pipeline.tracer,
+            run_id=_run_id(started),
         )
 
     if comet:
@@ -609,7 +616,7 @@ def evaluate(
             "pythainlp": package_version("pythainlp"),
         },
     }
-    run_dir = (out_dir or settings.runs_dir) / started.strftime("%Y%m%dT%H%M%SZ")
+    run_dir = (out_dir or settings.runs_dir) / _run_id(started)
     write_run(run_dir, results, manifest, significance)
     typer.echo((run_dir / "summary.md").read_text(encoding="utf-8"))
     typer.echo(f"Wrote {run_dir}")

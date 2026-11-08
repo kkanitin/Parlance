@@ -19,7 +19,7 @@ from parlance.models import (
     Usage,
 )
 from parlance.pipeline import stages
-from parlance.pipeline.modes import resolve
+from parlance.pipeline.modes import Variant, resolve
 from parlance.pipeline.output_check import check_output
 from parlance.pipeline.prompt_builder import BuiltPrompt, PromptBuilder, parse_numbered_output
 from parlance.pipeline.term_checker import check_terms
@@ -106,6 +106,11 @@ class TranslationPipeline:
             return self._chat_models[model]
         raise UnknownModelError(f"model {model!r} is not configured; available: {self.models}")
 
+    @property
+    def tracer(self) -> Tracer:
+        """Where pipeline spans go (the eval runner adds run and item ids through it)."""
+        return self._tracer
+
     def flush_traces(self) -> None:
         """Send buffered trace spans (call at the end of a CLI command or eval run)."""
         self._tracer.flush()
@@ -181,8 +186,34 @@ class TranslationPipeline:
     def translate(
         self, request: TranslationRequest, source: Source | None = None
     ) -> TranslationResult:
-        """Full run, including the model call and terminology post-check."""
+        """Full run, including the model call and terminology post-check.
+
+        One trace per call: every stage is a child of the ``translate`` span.
+        """
         variant = resolve(request)
+        with self._tracer.span(
+            "translate",
+            mode=variant.label,
+            source_lang=request.source_lang,
+            target_lang=request.target_lang,
+            domain=request.domain,
+        ) as span:
+            result = self._translate(request, variant, source)
+            span.update(
+                model=result.model,
+                lang_pair=result.lang_pair,
+                segments=result.segments,
+                terms_hit=len(result.terms.hit),
+                terms_missed=len(result.terms.missed),
+                forbidden_used=len(result.terms.forbidden_used),
+                memory_matches=len(result.memory),
+                warnings=len(result.warnings),
+            )
+        return result
+
+    def _translate(
+        self, request: TranslationRequest, variant: Variant, source: Source | None
+    ) -> TranslationResult:
         prepared = self.prepare(request, source)
         if not prepared.segments:
             raise ValueError("Nothing to translate: input is empty")
@@ -192,7 +223,13 @@ class TranslationPipeline:
         # Chosen before the call so an unknown model is a request error, not a model failure.
         chat = None if prepared.prompt is None else self.chat_model_for(variant.model)
         started = time.perf_counter()
-        with self._tracer.span("model_call", mode=variant.label):
+        with self._tracer.span(
+            "model_call",
+            kind="generation",
+            mode=variant.label,
+            prompt_version=prepared.prompt.template_id if prepared.prompt else None,
+            segments=len(prepared.segments),
+        ) as span:
             try:
                 if prepared.prompt is None or chat is None:
                     text, model, usage = self._call_machine(prepared)
@@ -204,7 +241,9 @@ class TranslationPipeline:
                 raise
             except Exception as exc:  # provider SDKs raise many types; normalize them
                 raise ModelCallError(f"{type(exc).__name__}: {exc}") from exc
-        latency_ms = round((time.perf_counter() - started) * 1000)
+            latency_ms = round((time.perf_counter() - started) * 1000)
+            span.record_usage(model, usage)
+            span.update(latency_ms=latency_ms, pricing=usage.pricing)
 
         with self._tracer.span("post_check"):
             report = check_terms(prepared.terms, text, prepared.target)
