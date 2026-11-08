@@ -425,9 +425,9 @@ How to read it:
   uses the approved term 92% (en→th) and 83% (th→en) of the time; with it,
   100%. chrF barely moves, and in en→th it is lower than `plain` (−1.5).
 - **`full` gains +5.2 chrF in en→th and nothing measurable in th→en.** That
-  matches the translation memory hit rate (59% vs 25% of items), but this
-  run does not separate memory from context, register and domain; run
-  `--ablation` for that.
+  matches the translation memory hit rate (59% vs 25% of items). The
+  [ablation run](#which-context-feature-helps-ablation) separates the
+  features: the en→th gain is translation memory.
 - **Term accuracy is partly by construction.** Expected terms are labelled
   only where the reference uses the glossary's target term, so modes that
   are given the glossary are scored against the same glossary.
@@ -454,7 +454,9 @@ three LLM modes. Cost:
 
 An `--ablation` run adds five `full-minus-*` LLM modes on top (3,110 more
 calls); run one at a time, expect roughly another 1.5–2 hours and USD 9–10
-at the same rates.
+at the same rates. The [ablation run](#which-context-feature-helps-ablation)
+below, at `--concurrency 8`, took 20 minutes, and its five `full-minus-*`
+modes cost USD 9.46.
 
 **Rerun with `--concurrency 8`.** The same run repeated with 8 calls in
 flight
@@ -471,6 +473,85 @@ hold, except that two small differences changed significance: `full` vs
 and `plain` vs `glossary` in en→th is +0.7 [−0.0, +1.6] (was +1.5 *).
 Differences under about 1 chrF are within what two runs of this model give
 on this set; don't read much into them.
+
+### Which context feature helps (ablation)
+
+`full` turns on five features at once: domain, glossary, register, document
+context and translation memory. To find which of them make the difference, one
+run on the same v0.2 set (622 items) translated every item with `glossary`,
+`full`, and `full` with each feature removed in turn (`--ablation`, 7 modes,
+4,354 translations), on 2026-11-08. Manifest, summary and comparisons are in
+[`docs/results/2026-11-08-ablation-oic-v0.2/`](docs/results/2026-11-08-ablation-oic-v0.2/).
+
+| Run setting | Value |
+|---|---|
+| Dataset and memory | as in the baseline above (`oic-insurance-acts@0.2`, 118 memory rows, hashing embedder, limit 3, min score 0.5, leakage guard on) |
+| Model | `anthropic/claude-sonnet-5-5`, requested temperature 0 |
+| Code | git `f7a1315`, prompt `translate.v1@8efe4b52` |
+| Concurrency | 8; 0 errors, 0 rate-limit retries |
+| Significance | as in the baseline above (seed 20261107), Holm-corrected over the five features per pair and metric |
+
+> **Reviewed by an LLM, not a native speaker**, like the baseline above.
+> One model, statute text only.
+
+What each feature adds: `full` minus `full` without that feature, with 95%
+intervals (`*` = p < 0.05 after Holm correction). p chrF and p Term are the
+Holm-corrected p-values (paired approximate randomization). Paired N is 311
+items per pair for chrF and 187 items with labelled terms for term accuracy.
+Δ Cost is per 1,000 segments; `full` itself costs USD 4.03 (en→th) and 2.52
+(th→en).
+
+| Pair | Feature | Δ chrF | Δ Term acc. (pp) | p chrF | p Term | Δ Cost / 1k segments (USD) |
+|---|---|---|---|---|---|---|
+| en→th | memory | **+3.6 [+3.0, +4.4]** * | +0 [+0, +0] | <0.001 | 1.000 | +1.05 |
+| en→th | glossary | +0.4 [−0.2, +0.9] | **+7 [+5, +10]** * | 0.838 | <0.001 | +0.07 |
+| en→th | register | +0.2 [−0.2, +0.6] | +0 [+0, +0] | 1.000 | 1.000 | +0.15 |
+| en→th | context | +0.0 [−0.4, +0.4] | +0 [+0, +0] | 1.000 | 1.000 | +0.20 |
+| en→th | domain | −0.0 [−0.4, +0.4] | +0 [+0, +0] | 1.000 | 1.000 | +0.01 |
+| th→en | memory | +0.2 [−0.2, +0.7] | −0 [−1, +0] | 0.803 | 1.000 | +0.26 |
+| th→en | glossary | +0.5 [+0.1, +1.0] | **+13 [+10, +17]** * | 0.129 | <0.001 | +0.10 |
+| th→en | register | +0.3 [−0.0, +0.7] | +0 [+0, +0] | 0.386 | 1.000 | +0.07 |
+| th→en | context | +0.1 [−0.3, +0.4] | +0 [+0, +0] | 0.803 | 1.000 | +0.35 |
+| th→en | domain | +0.2 [−0.1, +0.7] | −0 [−1, +0] | 0.803 | 1.000 | +0.07 |
+
+How to read it:
+
+- **Translation memory is the en→th gain.** `full` beats `glossary` by
+  +4.5 chrF in this run; removing memory alone takes away +3.6 of it, and
+  `full` without memory is only +0.8 [+0.2, +1.7] * above `glossary`.
+  Removing any other single feature keeps en→th within 0.4 chrF of `full`.
+- **The glossary is the terminology gain, in both directions.** It is the
+  only feature that changes term accuracy: +7 pp in en→th and +13 pp in
+  th→en, even with translation memory on. Its chrF effect is small and not
+  significant.
+- **In th→en no feature changes chrF significantly.** `full` vs `glossary`
+  is +0.5 [+0.0, +1.0], not significant here (+0.1 in the first baseline,
+  +0.7 * in the concurrent rerun): under 1 chrF, which is run-to-run noise
+  on this set. Memory finds a match for only 25% of th→en items (59% in
+  en→th).
+- **Domain, register and document context show no measurable effect** in
+  either direction, while context is the most expensive of them (+0.20 and
+  +0.35 per 1k segments, 5–14% of `full`'s cost). This set is a weak test of
+  them, though: every item has the same domain (`insurance`) and one register
+  per direction, so these features add little the model can't infer from the
+  text. A set with mixed document types could show more.
+- **Leave-one-out deltas don't add up.** Each row is the feature's
+  contribution *given all the others*; features overlap (memory examples
+  already use the approved terms), so a feature can look unneeded only
+  because another covers for it.
+- **Ignore the en→th latency deltas in `summary.md`.** en→th `full` took
+  5.3 s per item on average in this run, against 2.2 s for every other en→th
+  mode and for `full` in the baseline runs. The median moved too (5.3 s
+  against 1.8–1.9 s), so the whole mode was slow, not a few calls. Its
+  prompts and answers were the same size as in the baseline (941 input and
+  214 output tokens per item on average, against 941 and 213–216), so the
+  provider was slower while that mode ran. The +3.1 s it adds to every en→th
+  row is not a cost of the features.
+
+**Run time and cost.** 20 minutes (manifest `started_at` 12:57:36 to
+`finished_at` 13:17:34 UTC) and **about USD 12.88**: USD 9.46 for the five
+`full-minus-*` modes (the estimate above was USD 9–10) and USD 3.42 for
+`glossary` and `full`.
 
 ### Local model vs cloud model
 
