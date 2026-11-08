@@ -3,11 +3,11 @@
 How to run Parlance on a model hosted on your own machine or server instead of
 a cloud API, and how to measure what that costs in quality.
 
-> **Not yet measured.** Everything below follows the LiteLLM docs and is
-> covered by offline tests, but no run against a real local server has been
-> published yet (PAR-32, PAR-37). Which local models handle Thai well is still
-> an open question. Treat model suggestions as candidates to measure, not
-> recommendations.
+> **One model measured so far.** `qwen3:8b` on Ollama (RTX 3070, thinking
+> off) was compared with the cloud model on the public v0.2 test set; see
+> [Local model vs cloud model](../README.md#local-model-vs-cloud-model) in the
+> README. Other models in this guide are untested. Treat them as candidates
+> to measure, not recommendations.
 
 ## Contents
 
