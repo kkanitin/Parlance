@@ -16,6 +16,7 @@ from parlance import __version__
 from parlance.config import PROJECT_ROOT, Settings, get_settings
 from parlance.corpus.cli import dataset_app
 from parlance.corpus.manifest import load_manifest
+from parlance.corpus.subset import subset_info
 from parlance.db import get_engine
 from parlance.eval.dataset import DatasetError, dataset_sha256, label_problems, load_dataset
 from parlance.eval.metrics import CometUnavailableError, comet_scores
@@ -507,6 +508,8 @@ def evaluate(
         "dataset": test_set.as_posix(),
         "dataset_sha256": dataset_sha256(test_set),
         "dataset_version": _dataset_version(test_set),
+        # A smaller fixed test set (`dataset subset`): name, size, source, seed; else None.
+        "subset": subset_info(test_set),
         "items": len(items),
         "review_status": dict(Counter(i.review_status or "none" for i in items)),
         "origins": sorted({i.origin for i in items}),

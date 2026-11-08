@@ -100,8 +100,13 @@ Source → segment → glossary lookup → translation memory → build prompt �
   (number-based clause/section alignment; `FORMATS` are document-genre
   markers, not language behaviour), `build.py` (test items in both
   directions, memory from `memory` documents only, leakage filter) and
-  `review.py` (review sheet round trip, Cohen's kappa). CLI: `parlance
-  dataset ...` in `corpus/cli.py`.
+  `review.py` (review sheet round trip, Cohen's kappa) and `subset.py` (S/M
+  test sets: seeded, stratified by direction, document, expected terms and
+  translation memory match, each inside the next; `subset_info()` lets the
+  eval manifest and summary name the subset). Memory matches come from
+  `TranslationPipeline.prepare` with the eval's own request
+  (`eval/runner.py: eval_request`), so they are what a run retrieves. CLI:
+  `parlance dataset ...` in `corpus/cli.py`.
 - `config.py` — `Settings` from env/`.env`, prefix `PARLANCE_` (see
   `.env.example`). Default model is a LiteLLM model string.
 - `tracing.py` — `Tracer` protocol, no-op by default.

@@ -238,6 +238,34 @@ uv run parlance eval --set data/public/v0.2/test_set.jsonl --modes plain,glossar
   --glossary-csv data/public/v0.2/glossary.csv --memory-file data/public/v0.2/translation_memory.csv
 ```
 
+### Test set sizes
+
+A full run is the most precise but costs about an hour and USD 8 (Claude in
+three modes plus Google). Two smaller fixed versions sit next to it:
+
+| Size | File | Items (per direction) | Time | Cost | Reliably shows a difference of | Use for |
+|---|---|---|---|---|---|---|
+| S | `test_set.s.jsonl` | 50 (25) | ~5 min | ~USD 0.65 | ~3–4 chrF | checking a change broke nothing |
+| M | `test_set.m.jsonl` | 150 (75) | ~15 min | ~USD 2 | ~2 chrF | everyday comparisons of settings or models |
+| L | `test_set.jsonl` | 622 (311) | ~64 min | ~USD 8 | ~1 chrF | published results |
+
+Time and cost are for the baseline's modes; without Google, about 40% less.
+S and M mirror the full set by direction, by whether an item has glossary
+terms and by whether translation memory finds a match for it, and S is
+inside M. They are fixed (seed and hashes in `subsets.json`), so runs on the
+same size compare over time; the summary names the subset. Swap the file in
+`--set` to use one:
+
+```bash
+uv run parlance eval --set data/public/v0.2/test_set.m.jsonl --modes plain,glossary,full \
+  --glossary-csv data/public/v0.2/glossary.csv --memory-file data/public/v0.2/translation_memory.csv
+```
+
+`--limit N` is not a substitute: it takes the first N items, which are all
+en→th from the start of the Act. Regenerate the subsets with
+`uv run parlance dataset subset data/public/v0.2/test_set.jsonl` (sizes and
+seed are options); don't edit them by hand.
+
 How v0.1 is built from its sources (`dataset download`, `dataset build`) and
 how v0.2 adds the review are in the dataset READMEs.
 

@@ -32,6 +32,7 @@ uv run parlance eval --set tests/fixtures/smoke.jsonl --ablation   # glossary, f
 uv run uvicorn parlance.api.app:app --reload          # POST /translate
 uv run parlance dataset download data/public/v0.1/sources.json   # public sources → data/raw/
 uv run parlance dataset build data/public/v0.1/sources.json      # test set, memory, report
+uv run parlance dataset subset data/public/v0.2/test_set.jsonl   # S/M subsets + subsets.json
 ```
 
 Pass `--glossary-csv data/glossary.csv` (and `--memory-file
