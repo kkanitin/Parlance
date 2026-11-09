@@ -2,17 +2,21 @@
 (tests/ocr_samples.py)."""
 
 from pathlib import Path
+from types import SimpleNamespace
 
+import pymupdf
 import pytest
 
 from parlance.profiles import get_profile
 from parlance.sources.base import Block, Document
-from parlance.sources.document import DocumentSource, NoTextLayerError
+from parlance.sources.document import DocumentSource, NoTextLayerError, _render_dpi
 from parlance.sources.ocr import (
     OCR_KEY,
     ImageTooLargeError,
+    OcrEngineError,
     OcrLine,
     OcrUnavailableError,
+    RapidOcrEngine,
     image_size,
     layout_blocks,
     read_image,
@@ -226,3 +230,65 @@ def test_ocr_tables_are_numbered_after_the_documents_own_tables() -> None:
     ocr_tables = {b.metadata["table"] for b in merged.blocks if "table" in b.metadata}
     assert ocr_tables == {"0", "1"}  # the scanned page's table follows table 0
     assert merged.blocks[0].text == "Cover"
+
+
+# --- page size, stamped scans, engine failures ------------------------------------------
+
+
+def test_a_large_page_is_rendered_at_a_lower_dpi_or_refused() -> None:
+    a4 = SimpleNamespace(width=595, height=842)  # points, as pymupdf's Rect
+    assert _render_dpi(a4, 300, 50_000_000, page=1) == 300
+    poster = SimpleNamespace(width=72 * 40, height=72 * 40)  # 40 x 40 inches
+    assert _render_dpi(poster, 300, 50_000_000, page=1) == 176
+    with pytest.raises(ImageTooLargeError, match="page 3 is 200x200 inches"):
+        _render_dpi(SimpleNamespace(width=72 * 200, height=72 * 200), 300, 50_000_000, page=3)
+
+
+def _stamped_scan(tmp_path: Path) -> Path:
+    """The scanned English page with a stamped page number in the text layer."""
+    path = tmp_path / "stamped.pdf"
+    with pymupdf.open(FIXTURES / "scanned_en.pdf") as pdf:  # type: ignore[no-untyped-call]
+        pdf[0].insert_text((500, 820), "Page 1")
+        pdf.save(path)
+    return path
+
+
+def test_a_scan_with_a_stamped_page_number_is_still_a_scan(tmp_path: Path) -> None:
+    path = _stamped_scan(tmp_path)
+
+    with pytest.raises(NoTextLayerError):
+        DocumentSource(path, prefer_docling=False, language=EN).load()
+    document = DocumentSource(
+        path, prefer_docling=False, ocr=FakeOcrEngine(ENGLISH_PAGE), language=EN
+    ).load()
+
+    assert "Page 1" not in [b.text for b in document.blocks]  # OCR reads the stamp itself
+    assert len(document.blocks) == 12
+
+
+def test_a_text_page_is_not_a_scan(tmp_path: Path) -> None:
+    from parlance.sources.document import _scanned_pages  # noqa: PLC0415
+
+    assert _scanned_pages(FIXTURES / "policy_en.pdf") == (1, [])
+    assert _scanned_pages(FIXTURES / "mixed_en.pdf") == (2, [2])
+    assert _scanned_pages(_stamped_scan(tmp_path)) == (1, [1])
+
+
+def test_rapidocr_failures_become_ocr_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    engine = RapidOcrEngine()
+
+    def no_models(script: str) -> object:
+        raise TimeoutError("https://example.invalid/model.onnx timed out")
+
+    monkeypatch.setattr(engine, "_build", no_models)
+    with pytest.raises(OcrEngineError, match=r"could not start \(TimeoutError\)"):
+        engine.read(b"png", "thai")
+    with pytest.raises(OcrUnavailableError, match="no OCR model for the 'cyrillic' script"):
+        engine.read(b"png", "cyrillic")
+
+    def broken(image: bytes) -> object:
+        raise RuntimeError("onnxruntime exploded")
+
+    monkeypatch.setattr(engine, "_build", lambda script: broken)
+    with pytest.raises(OcrEngineError, match=r"failed \(RuntimeError\)"):
+        engine.read(b"png", "latin")

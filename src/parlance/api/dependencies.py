@@ -28,7 +28,7 @@ from parlance.models import ReviewDecision, ReviewOutcome, TranslationRequest, T
 from parlance.pipeline.factory import build_glossary, build_pipeline, build_writable_memory
 from parlance.pipeline.runner import ModelCallError, PipelineConfigError, TranslationPipeline
 from parlance.sources.base import DocumentSourceError
-from parlance.sources.ocr import build_ocr_engine
+from parlance.sources.ocr import OcrEngineError, build_ocr_engine
 from parlance.terminology_qa import PairReport, TerminologyChecker, TerminologyQaRequest
 from parlance.translation_memory.repository import WritableTranslationMemoryRepository
 from parlance.translation_memory.review import write_reviews
@@ -130,7 +130,7 @@ def document_or_http_error(
 
     415 unsupported type or content, 413 over a limit, 422 unreadable file, scanned
     PDF or image without OCR, or a bad request (language, register, model), 503 no
-    back-end or database.
+    back-end, database or a failing OCR engine.
     A block whose model call fails does not fail the request: it is in the report.
     Only error types are logged; no file name or document text.
     """
@@ -149,6 +149,8 @@ def document_or_http_error(
         raise HTTPException(status_code=415, detail=str(exc)) from exc
     except DocumentTooLargeError as exc:
         raise HTTPException(status_code=413, detail=str(exc)) from exc
+    except OcrEngineError as exc:  # installed but failing: a server problem, not the file
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except DocumentSourceError as exc:  # unreadable, or no text layer
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except PipelineConfigError as exc:

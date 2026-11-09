@@ -191,10 +191,25 @@ def _read_pdf(
     with tempfile.TemporaryDirectory(prefix="parlance-") as directory:
         path = Path(directory) / "document.pdf"
         path.write_bytes(data)
-        return DocumentSource(
-            path,
-            prefer_docling=prefer_docling,
-            ocr=ocr.engine,
-            language=profile,
-            ocr_dpi=ocr.dpi,
-        ).load()
+        try:
+            return _load_pdf(path, profile, limits, ocr, prefer_docling=prefer_docling)
+        except ImageTooLargeError as exc:
+            raise DocumentTooLargeError(str(exc)) from exc
+
+
+def _load_pdf(
+    path: Path,
+    profile: LanguageProfile,
+    limits: DocumentLimits,
+    ocr: OcrOptions,
+    *,
+    prefer_docling: bool,
+) -> Document:
+    return DocumentSource(
+        path,
+        prefer_docling=prefer_docling,
+        ocr=ocr.engine,
+        language=profile,
+        ocr_dpi=ocr.dpi,
+        ocr_max_pixels=limits.max_image_pixels,
+    ).load()

@@ -27,6 +27,7 @@ onnxruntime, no torch) unless ``PARLANCE_OCR=off``. Which model reads which lang
 comes from the language profile's ``ocr_script``, never a language code.
 """
 
+import logging
 import statistics
 import struct
 import threading
@@ -46,6 +47,8 @@ from parlance.sources.base import (
     DocumentSourceError,
 )
 
+logger = logging.getLogger(__name__)
+
 OCR_KEY = "ocr"  # Block.metadata key set on every block read by OCR
 OCR_SETUP_HINT = "install OCR with `uv sync --extra ocr`"
 
@@ -60,6 +63,10 @@ FULL_LINE = 0.85  # a line reaching this share of the page's right edge ran to t
 
 class OcrUnavailableError(DocumentSourceError):
     """OCR is needed (an image, a scanned page) but no engine is installed or on."""
+
+
+class OcrEngineError(OcrUnavailableError):
+    """The OCR engine is installed but failed (models missing, download, runtime)."""
 
 
 class ImageTooLargeError(DocumentSourceError):
@@ -318,28 +325,41 @@ def read_image(
 class RapidOcrEngine:
     """RapidOCR on onnxruntime (``uv sync --extra ocr``); models load on first use.
 
-    With ``models_dir`` the model files are read from there (offline); otherwise
-    RapidOCR downloads its defaults on first use. One recogniser per script.
+    RapidOCR picks each model from (language, version, size) and downloads it on first
+    use, into ``models_dir`` when given (RapidOCR's ``Global.model_root_dir``; fill it
+    once with `prepare`, e.g. ``parlance download-ocr-models``, then it works offline)
+    or into its package directory. One recogniser per script. Any engine failure (a
+    download, a missing model, onnxruntime) is an `OcrEngineError`; only its type is
+    logged, since messages can carry paths or URLs.
     """
 
     name = "rapidocr"
 
-    # script -> (RapidOCR LangRec name, OCRVersion name, recognition model file)
+    # script -> RapidOCR (LangRec, OCRVersion, ModelType) names for the recogniser.
     RECOGNISERS: ClassVar[dict[str, tuple[str, str, str]]] = {
-        "thai": ("TH", "PPOCRV5", "th_PP-OCRv5_rec_mobile.onnx"),
-        "latin": ("CH", "PPOCRV6", "PP-OCRv6_rec_small.onnx"),  # CH models read Latin well
+        "thai": ("TH", "PPOCRV5", "MOBILE"),
+        "latin": ("CH", "PPOCRV6", "SMALL"),  # the CH models read Latin script well
     }
-    DETECTOR = "ch_PP-OCRv5_det_mobile.onnx"
-    CLASSIFIER = "ch_ppocr_mobile_v2.0_cls_mobile.onnx"
 
     def __init__(self, models_dir: Path | None = None) -> None:
         self._models_dir = models_dir
         self._engines: dict[str, Any] = {}
         self._lock = threading.Lock()
 
+    def prepare(self, scripts: Sequence[str] = ("thai", "latin")) -> None:
+        """Load (and download, if missing) the models for ``scripts`` now."""
+        with self._lock:
+            for script in scripts:
+                self._engine(script)
+
     def read(self, image: bytes, script: str) -> list[OcrLine]:
         with self._lock:  # one page at a time per engine; sessions are not shared safely
-            result = self._engine(script)(image)
+            engine = self._engine(script)
+            try:
+                result = engine(image)
+            except Exception as exc:  # onnxruntime and image decoding raise many types
+                logger.error("OCR failed: %s", type(exc).__name__)
+                raise OcrEngineError(f"the OCR engine failed ({type(exc).__name__})") from exc
         boxes = result.boxes if result.boxes is not None else []
         lines = []
         for box, text in zip(boxes, result.txts or (), strict=False):
@@ -352,13 +372,20 @@ class RapidOcrEngine:
         if script not in self.RECOGNISERS:
             raise OcrUnavailableError(f"no OCR model for the {script!r} script")
         if script not in self._engines:
-            self._engines[script] = self._build(script)
+            try:
+                self._engines[script] = self._build(script)
+            except Exception as exc:  # download timeouts, missing files, onnxruntime
+                logger.error("OCR engine could not start: %s", type(exc).__name__)
+                raise OcrEngineError(
+                    f"the OCR engine could not start ({type(exc).__name__}); "
+                    "its models may be missing: see PARLANCE_OCR_MODELS_DIR"
+                ) from exc
         return self._engines[script]
 
     def _build(self, script: str) -> Any:
         import rapidocr  # noqa: PLC0415
 
-        language, version, recogniser = self.RECOGNISERS[script]
+        language, version, size = self.RECOGNISERS[script]
         params: dict[str, Any] = {
             "Det.engine_type": rapidocr.EngineType.ONNXRUNTIME,
             "Det.lang_type": rapidocr.LangDet.CH,
@@ -367,17 +394,12 @@ class RapidOcrEngine:
             "Rec.engine_type": rapidocr.EngineType.ONNXRUNTIME,
             "Rec.lang_type": getattr(rapidocr.LangRec, language),
             "Rec.ocr_version": getattr(rapidocr.OCRVersion, version),
-            "Rec.model_type": (
-                rapidocr.ModelType.MOBILE if version == "PPOCRV5" else rapidocr.ModelType.SMALL
-            ),
+            "Rec.model_type": getattr(rapidocr.ModelType, size),
             "Global.use_cls": False,  # scans are upright; rotated pages are not handled
         }
         if self._models_dir is not None:
-            params |= {
-                "Det.model_path": str(self._models_dir / self.DETECTOR),
-                "Rec.model_path": str(self._models_dir / recogniser),
-                "Cls.model_path": str(self._models_dir / self.CLASSIFIER),
-            }
+            self._models_dir.mkdir(parents=True, exist_ok=True)
+            params["Global.model_root_dir"] = str(self._models_dir)
         return rapidocr.RapidOCR(params=params)
 
 

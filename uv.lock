@@ -1998,7 +1998,7 @@ requires-dist = [
     { name = "python-multipart", specifier = ">=0.0.9" },
     { name = "pywebview", marker = "extra == 'ui'", specifier = ">=6.2" },
     { name = "rapidfuzz", specifier = ">=3.9" },
-    { name = "rapidocr", marker = "extra == 'ocr'", specifier = ">=3.4" },
+    { name = "rapidocr", marker = "extra == 'ocr'", specifier = ">=3.10" },
     { name = "sacrebleu", specifier = ">=2.4" },
     { name = "sqlalchemy", specifier = ">=2.0" },
     { name = "tenacity", specifier = ">=8.5" },

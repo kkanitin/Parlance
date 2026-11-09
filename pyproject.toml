@@ -35,7 +35,7 @@ comet = ["unbabel-comet>=2.2"]
 docs = ["docling>=2.0"]
 embed = ["FlagEmbedding>=1.2"]
 # OCR for scanned PDFs and PNG/JPG uploads (sources/ocr.py): onnxruntime, no torch.
-ocr = ["rapidocr>=3.4", "onnxruntime>=1.20"]
+ocr = ["rapidocr>=3.10", "onnxruntime>=1.20"]  # tested: rapidocr 3.10, onnxruntime 1.31
 # Tracing to Langfuse (`LangfuseTracer`); used only when LANGFUSE_* keys are set.
 langfuse = ["langfuse>=5.2"]
 # Native desktop window for `parlance ui` (ADR 0009); the pages work in any browser without it.

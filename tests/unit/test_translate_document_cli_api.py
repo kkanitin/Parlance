@@ -28,7 +28,7 @@ from parlance.models import GlossaryTerm, TranslationRequest
 from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.sources.docx_source import DocxSource, open_word
-from parlance.sources.ocr import OcrLine, OcrUnavailableError
+from parlance.sources.ocr import OcrEngineError, OcrLine, OcrUnavailableError, RapidOcrEngine
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from tests.fakes import FakeChatModel, FakeOcrEngine
 from tests.ocr_samples import ENGLISH_PAGE
@@ -368,3 +368,45 @@ def test_api_refuses_an_image_without_ocr(client: Callable[..., TestClient]) -> 
     response = _post(client(), "ocr_th.png")
     assert response.status_code == 422
     assert "an image needs OCR" in response.json()["detail"]
+
+
+def test_api_reports_a_failing_ocr_engine_as_503(
+    client: Callable[..., TestClient], glossary_terms: list[GlossaryTerm]
+) -> None:
+    class Broken(FakeOcrEngine):
+        def read(self, image: bytes, script: str) -> list[OcrLine]:
+            raise OcrEngineError("the OCR engine failed (RuntimeError)")
+
+    api = client()
+    app.dependency_overrides[get_document_options] = lambda: DocumentOptions(
+        limits=LIMITS, concurrency=1, prefer_docling=False, ocr=OcrOptions(engine=Broken([]))
+    )
+
+    response = _post(api, "ocr_en.jpg")
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "the OCR engine failed (RuntimeError)"
+
+
+def test_download_ocr_models_needs_the_extra_then_loads_both_scripts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    result = CliRunner().invoke(cli.app, ["download-ocr-models"])
+    assert result.exit_code == 2
+    assert "uv sync --extra ocr" in result.output
+
+    engine = RapidOcrEngine()
+    built: list[str] = []
+
+    def build(script: str) -> object:
+        built.append(script)
+        return object()
+
+    monkeypatch.setattr(engine, "_build", build)
+    monkeypatch.setattr(cli, "build_ocr_engine", lambda settings: engine)
+
+    result = CliRunner().invoke(cli.app, ["download-ocr-models"])
+
+    assert result.exit_code == 0, result.output
+    assert built == ["thai", "latin"]
+    assert "OCR models ready" in result.output

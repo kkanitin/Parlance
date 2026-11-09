@@ -56,7 +56,7 @@ from parlance.pipeline.runner import (
 from parlance.profiles import get_profile
 from parlance.sources.base import DocumentSourceError, Source
 from parlance.sources.document import DocumentSource
-from parlance.sources.ocr import build_ocr_engine
+from parlance.sources.ocr import OcrUnavailableError, RapidOcrEngine, build_ocr_engine
 from parlance.terminology_qa.cli import qa
 from parlance.tracing import NoopTracer, Tracer, TracingConfigError
 from parlance.translation_memory.cli import review_app
@@ -490,6 +490,31 @@ def translate_document_command(
             fg=typer.colors.YELLOW,
             err=True,
         )
+
+
+@app.command("download-ocr-models")
+def download_ocr_models() -> None:
+    """Download the OCR models (Thai and Latin) now, into PARLANCE_OCR_MODELS_DIR if set.
+
+    Run it once while online; with PARLANCE_OCR_MODELS_DIR set, OCR then works offline.
+    """
+    settings = get_settings()
+    engine = build_ocr_engine(settings)
+    if not isinstance(engine, RapidOcrEngine):
+        typer.secho(
+            "error: OCR is not installed or is off: run `uv sync --extra ocr` "
+            "and leave PARLANCE_OCR unset",
+            fg=typer.colors.RED,
+            err=True,
+        )
+        raise typer.Exit(2)
+    try:
+        engine.prepare()
+    except OcrUnavailableError as exc:
+        typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(2) from exc
+    where = settings.ocr_models_dir or "RapidOCR's package directory"
+    typer.echo(f"OCR models ready in {where}")
 
 
 def _parse_modes(value: str) -> list[Variant]:

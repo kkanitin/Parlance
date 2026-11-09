@@ -21,7 +21,13 @@ from parlance.sources.base import (
     DocumentSourceError,
 )
 from parlance.sources.docx_source import DocxSource
-from parlance.sources.ocr import OCR_SETUP_HINT, OcrEngine, layout_blocks, with_headings
+from parlance.sources.ocr import (
+    OCR_SETUP_HINT,
+    ImageTooLargeError,
+    OcrEngine,
+    layout_blocks,
+    with_headings,
+)
 
 __all__ = ["DocumentSource", "DocumentSourceError", "NoTextLayerError"]
 
@@ -56,12 +62,14 @@ class DocumentSource:
         ocr: OcrEngine | None = None,
         language: LanguageProfile | None = None,
         ocr_dpi: int = 300,
+        ocr_max_pixels: int = 50_000_000,
     ) -> None:
         self._path = path
         self._prefer_docling = prefer_docling
         self._ocr = ocr if language is not None else None
         self._language = language
         self._ocr_dpi = ocr_dpi
+        self._ocr_max_pixels = ocr_max_pixels
 
     def load(self) -> Document:
         suffix = self._path.suffix.lower()
@@ -70,7 +78,7 @@ class DocumentSource:
         if suffix == ".docx":
             # python-docx keeps a locator per block, so a translation can go back in place.
             return DocxSource(self._path).load()
-        page_count, empty = _pages_without_text(self._path)
+        page_count, empty = _scanned_pages(self._path)
         if len(empty) == page_count:
             if self._ocr is None or self._language is None:
                 raise NoTextLayerError(
@@ -97,7 +105,8 @@ class DocumentSource:
         table = first_table
         with pymupdf.open(self._path) as pdf:  # type: ignore[no-untyped-call]
             for page in pages:
-                image = pdf[page - 1].get_pixmap(dpi=self._ocr_dpi).tobytes("png")
+                dpi = _render_dpi(pdf[page - 1].rect, self._ocr_dpi, self._ocr_max_pixels, page)
+                image = pdf[page - 1].get_pixmap(dpi=dpi).tobytes("png")
                 lines = self._ocr.read(image, self._language.ocr_script)
                 page_blocks = layout_blocks(lines, self._language, page=page, first_table=table)
                 table = 1 + max(
@@ -108,10 +117,15 @@ class DocumentSource:
         return blocks
 
     def _insert_ocr_pages(self, document: Document, pages: list[int]) -> Document:
-        """OCR the text-less pages of a text PDF and put their blocks in page order."""
+        """OCR the scanned pages of a text PDF and put their blocks in page order.
+
+        Text-layer blocks of those pages (a stamped page number) are replaced: OCR
+        reads the whole rendered page, stamp included.
+        """
         tables = [int(b.metadata["table"]) for b in document.blocks if "table" in b.metadata]
         scanned = with_headings(self._ocr_pages(pages, first_table=max(tables, default=-1) + 1))
-        blocks = list(document.blocks)
+        replaced = {str(page) for page in pages}
+        blocks = [b for b in document.blocks if b.metadata.get("page") not in replaced]
         for page in pages:
             position = sum(1 for b in blocks if int(b.metadata.get("page", "0")) <= page)
             page_blocks = [b for b in scanned if b.metadata["page"] == str(page)]
@@ -119,8 +133,15 @@ class DocumentSource:
         return document.model_copy(update={"blocks": blocks})
 
 
-def _pages_without_text(path: Path) -> tuple[int, list[int]]:
-    """Page count and the pages (from 1) with no text; refuses an unreadable PDF."""
+# A page is a scan when it has no text, or only a stamp's worth of text (a page or Bates
+# number, a header) over images covering most of it.
+STAMP_CHARS = 40
+SCANNED_IMAGE_SHARE = 0.6
+MIN_OCR_DPI = 100  # below this, OCR is not worth running: refuse the page instead
+
+
+def _scanned_pages(path: Path) -> tuple[int, list[int]]:
+    """Page count and the scanned pages (from 1); refuses an unreadable PDF."""
     import pymupdf  # noqa: PLC0415
 
     try:
@@ -128,8 +149,37 @@ def _pages_without_text(path: Path) -> tuple[int, list[int]]:
     except (pymupdf.FileDataError, RuntimeError, ValueError) as exc:
         raise DocumentSourceError("not a readable PDF file") from exc
     with pdf:
-        texts = [pdf[i].get_text("text").strip() for i in range(pdf.page_count)]  # type: ignore[no-untyped-call]
-    return len(texts), [number for number, text in enumerate(texts, start=1) if not text]
+        scanned = [number + 1 for number in range(pdf.page_count) if _is_scan(pdf[number])]
+        return pdf.page_count, scanned
+
+
+def _is_scan(page: Any) -> bool:
+    text = "".join(page.get_text("text").split())
+    if not text:
+        return True
+    if len(text) > STAMP_CHARS:
+        return False
+    page_area = page.rect.width * page.rect.height or 1.0
+    covered = 0.0
+    for image in page.get_image_info():
+        x0, y0, x1, y1 = image["bbox"]
+        width = max(0.0, min(x1, page.rect.x1) - max(x0, page.rect.x0))
+        height = max(0.0, min(y1, page.rect.y1) - max(y0, page.rect.y0))
+        covered += width * height
+    return covered / page_area >= SCANNED_IMAGE_SHARE
+
+
+def _render_dpi(rect: Any, dpi: int, max_pixels: int, page: int) -> int:
+    """``dpi``, lowered so the rendered page stays under ``max_pixels``."""
+    pixels = (rect.width * dpi / 72) * (rect.height * dpi / 72)
+    if pixels <= max_pixels:
+        return dpi
+    fitted = int(72 * (max_pixels / (rect.width * rect.height)) ** 0.5)
+    if fitted < MIN_OCR_DPI:
+        raise ImageTooLargeError(
+            f"page {page} is {rect.width / 72:.0f}x{rect.height / 72:.0f} inches, too large to OCR"
+        )
+    return fitted
 
 
 def _docling_available() -> bool:
