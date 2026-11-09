@@ -103,6 +103,43 @@ Without Postgres: pass `--glossary-csv data/glossary.csv` to `translate` or
 `translate --dry-run` prints how many memory examples were retrieved, and the
 prompt shows them.
 
+### Desktop UI
+
+Translators and reviewers can use Parlance without a terminal. The UI is a set
+of pages served by the same FastAPI app as the API, built on the same calls
+(ADR 0009). It runs locally and is not deployed anywhere.
+
+```bash
+uv sync --extra ui                       # adds pywebview (Edge WebView2 on Windows)
+uv run parlance ui                       # opens a desktop window; close it to stop the server
+uv run parlance serve                    # or: the same pages in any browser at http://127.0.0.1:8000/ui
+```
+
+`parlance ui` starts the app on a free localhost port and opens `/ui` in a
+native window. `parlance serve` needs no extra. Both use your `.env` like the
+CLI: translation needs a model key, and saving reviews needs Postgres
+(`docker compose up -d`). Eval results need neither.
+
+| Page | What it does |
+|---|---|
+| **Translate** | Paste Thai or English text, pick the direction, domain and mode, and see the translation with the context it used: glossary terms found (and whether the output used them), translation memory examples and warnings. |
+| **Review** | Load a sheet in the `parlance review import` format (CSV or JSONL) and go through it one segment at a time: approve, correct or skip. Approved and corrected segments are written to translation memory with your name as reviewer. |
+| **Eval results** | Browse finished eval runs, both the committed write-ups in `docs/results/` and your local `runs/`. Each run shows the scores per mode and the difference vs `glossary`, plus the feature contribution table with 95% intervals and significance, cost and tokens. The tables use the same cells as the run's `summary.md`. You can open any test item to compare its source, reference and each mode's output. The test set's review status is shown on every page: v0.2 is LLM-reviewed, not native-reviewed. Read-only: the page never starts a run. |
+
+Terminology QA is not in the UI yet: that page (PAR-101) waits for `POST /qa`
+(PAR-40).
+
+![Eval results: an ablation run with the LLM-reviewed note](docs/images/ui/eval-run.jpg)
+
+![Feature contribution with intervals and significance](docs/images/ui/eval-contribution.jpg)
+
+![One test item: Thai source and English reference wrap cleanly](docs/images/ui/eval-item-thai.jpg)
+
+Thai renders with the Windows Thai font (Leelawadee UI, then Noto Sans Thai,
+Sarabun or Tahoma). Lines break at word boundaries using the browser's Thai
+dictionary, so words are not split. The UI never logs source or target text,
+the same rule as tracing: errors are logged by type only.
+
 ### Measuring translation memory
 
 `uv run parlance eval --set … --modes glossary,full` reports, per pair and mode,

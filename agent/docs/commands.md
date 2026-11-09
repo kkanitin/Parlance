@@ -11,7 +11,7 @@
 Python 3.12, managed with `uv`. Always run tools through `uv run`.
 
 ```bash
-uv sync                                   # core deps (torch-free); extras: --extra docs|embed|comet|langfuse
+uv sync                                   # core deps (torch-free); extras: --extra docs|embed|comet|langfuse|ui
                                           # comet and langfuse conflict (protobuf); never sync both
 uv run pytest                             # unit tests (integration excluded by default)
 uv run pytest tests/unit/test_pipeline.py::test_name   # single test
@@ -35,6 +35,8 @@ uv run parlance eval --set tests/fixtures/smoke.jsonl --ablation   # glossary, f
 uv run parlance eval --set tests/fixtures/smoke.jsonl --concurrency 8   # 8 calls in flight, same results
 uv run parlance eval-write-back --set data/public/v0.2/test_set.jsonl --memory-file data/public/v0.2/translation_memory.csv --glossary-csv data/public/v0.2/glossary.csv   # PAR-63 experiment
 uv run uvicorn parlance.api.app:app --reload          # POST /translate, POST /review
+uv run parlance serve                                 # API + UI at http://127.0.0.1:8000/ui
+uv sync --extra ui && uv run parlance ui              # UI in a desktop window (pywebview)
 uv run parlance dataset download data/public/v0.1/sources.json   # public sources → data/raw/
 uv run parlance dataset build data/public/v0.1/sources.json      # test set, memory, report
 uv run parlance dataset subset data/public/v0.2/test_set.jsonl   # S/M subsets + subsets.json

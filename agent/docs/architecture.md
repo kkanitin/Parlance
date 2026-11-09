@@ -169,7 +169,14 @@ Source → segment → glossary lookup → translation memory → build prompt �
   does what the JSON API cannot. Never log customer text from a UI route.
   Errors are an `_error.html` fragment with the real status code; `base.html`
   sets htmx `responseHandling` so 4xx/5xx fragments are swapped in.
-  `pywebview` (the native window) is an optional `ui` extra, imported lazily.
+  `pywebview` (the native window) is an optional `ui` extra, imported lazily
+  by name (`importlib`) in `ui/desktop.py`, so mypy and CI never need it.
+  `parlance ui` runs uvicorn in a background thread on a free loopback port,
+  opens `/ui` with `text_select` and `ALLOW_DOWNLOADS` on, and stops the server
+  when the window closes; `parlance serve` runs the same app in the foreground.
+  Cross-page checks (Thai font stack, `lang` on customer text, no `break-all`,
+  no customer text in logs on success or failure) are in
+  `tests/unit/test_ui_thai_and_logs.py`; keep them passing when adding a page.
   - `/ui/translate` (PAR-99): the result, the glossary terms found
     (`TranslationResult.matched_terms` with their post-check status), memory
     examples and warnings.
