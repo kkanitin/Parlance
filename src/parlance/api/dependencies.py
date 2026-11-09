@@ -14,9 +14,11 @@ from sqlalchemy.exc import OperationalError
 
 from parlance.config import get_settings
 from parlance.eval.runs import RunNotFoundError, RunStore
+from parlance.glossary.repository import GlossaryRepository
 from parlance.models import ReviewDecision, ReviewOutcome, TranslationRequest, TranslationResult
-from parlance.pipeline.factory import build_pipeline, build_writable_memory
+from parlance.pipeline.factory import build_glossary, build_pipeline, build_writable_memory
 from parlance.pipeline.runner import ModelCallError, PipelineConfigError, TranslationPipeline
+from parlance.terminology_qa import PairReport, TerminologyChecker, TerminologyQaRequest
 from parlance.translation_memory.repository import WritableTranslationMemoryRepository
 from parlance.translation_memory.review import write_reviews
 
@@ -81,6 +83,41 @@ def review_or_http_error(
     except OperationalError as exc:
         logger.error("Translation memory write failed: %s", type(exc).__name__)
         raise HTTPException(status_code=503, detail="Translation memory unavailable") from exc
+
+
+@lru_cache
+def get_glossary() -> GlossaryRepository:
+    """The glossary `POST /qa` checks against: Postgres, the same back-end `/translate` uses."""
+    return build_glossary(None)
+
+
+GlossaryDep = Annotated[GlossaryRepository, Depends(get_glossary)]
+
+# Pairs per `POST /qa` request.
+MAX_QA_PAIRS = 500
+
+
+def qa_or_http_error(
+    glossary: GlossaryRepository, requests: Sequence[TerminologyQaRequest], *, batch: bool
+) -> list[PairReport]:
+    """Check pairs against the glossary, mapping an unknown language to 422 and an outage to 503.
+
+    A batch's 422 names the pair by its index. Only the error type of a database
+    failure is logged; no pair text reaches a log or an error detail.
+    """
+    checker = TerminologyChecker(glossary)
+    reports: list[PairReport] = []
+    try:
+        for index, request in enumerate(requests):
+            try:
+                reports.append(checker.check(request))
+            except ValueError as exc:  # unknown language
+                where = f"pairs[{index}]: " if batch else ""
+                raise HTTPException(status_code=422, detail=f"{where}{exc}") from exc
+    except OperationalError as exc:
+        logger.error("Glossary read failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Glossary unavailable") from exc
+    return reports
 
 
 @lru_cache

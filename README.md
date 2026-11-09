@@ -126,8 +126,8 @@ CLI: translation needs a model key, and saving reviews needs Postgres
 | **Review** | Load a sheet in the `parlance review import` format (CSV or JSONL) and go through it one segment at a time: approve, correct or skip. Approved and corrected segments are written to translation memory with your name as reviewer. |
 | **Eval results** | Browse finished eval runs, both the committed write-ups in `docs/results/` and your local `runs/`. Each run shows the scores per mode and the difference vs `glossary`, plus the feature contribution table with 95% intervals and significance, cost and tokens. The tables use the same cells as the run's `summary.md`. You can open any test item to compare its source, reference and each mode's output. The test set's review status is shown on every page: v0.2 is LLM-reviewed, not native-reviewed. Read-only: the page never starts a run. |
 
-Terminology QA is not in the UI yet: that page (PAR-101) waits for `POST /qa`
-(PAR-40).
+Terminology QA is not in the UI yet (PAR-101); use `parlance qa` or `POST /qa`
+(see [Check existing translations](#check-existing-translations)).
 
 ![Eval results: an ablation run with the LLM-reviewed note](docs/images/ui/eval-run.jpg)
 
@@ -214,6 +214,52 @@ How reviewed translations are stored:
 
 `parlance eval-write-back` measures the effect (see
 [Review write-back](#review-write-back)).
+
+### Check existing translations
+
+Terminology QA checks translations you already have, human or machine, against
+the approved glossary. It makes no model call. For each glossary term found in
+the source, the report says whether the target uses the approved term (**hit**
+or **missed**) and which **forbidden variant** it uses, if any. Lookup and
+check are the pipeline's own, so the result equals the post-check `translate`
+reports for the same target text.
+
+```bash
+# One pair (--json prints the full report)
+uv run parlance qa --from en --to th --glossary-csv data/glossary.csv   "The insured must read the policy." "ผู้เอาประกันภัยต้องอ่านนโยบาย"
+# en-GB->th-TH | 1 segments | 2 terms | term accuracy 50%
+#   hit     ins-001  insured → ผู้เอาประกันภัย
+#   missed  ins-004  policy → กรมธรรม์  forbidden: นโยบาย
+
+# A batch (.csv or .jsonl) → runs/<timestamp>-qa/{results.jsonl,summary.md,summary.json}
+uv run parlance qa --file pairs.jsonl --glossary-csv data/glossary.csv
+```
+
+A pairs file has the columns `id`, `source` (or `source_text`), `target` (or
+`target_text`, or `reference`, so an eval test set can be checked as is) and
+optionally `direction` (`en->th`, `en-th` or `en-GB->th-TH`) or `source_lang`
+and `target_lang`, plus `source_locale`, `target_locale` and `domain`. The
+`--from`/`--to`/`--domain` options fill blank values. A bad file is rejected
+before any pair is checked, with the file and line. `summary.md` gives the
+term accuracy (micro-averaged, as in eval), per direction, the forbidden
+variants found and the terms missed most often. Without `--glossary-csv` the
+glossary is read from Postgres.
+
+Over HTTP, `POST /qa` takes one pair and returns its report. With
+`{"pairs": [...]}` (1–500 pairs) it returns a report per pair plus the summary:
+
+```bash
+curl -X POST localhost:8000/qa -H 'content-type: application/json'   -d '{"source_text": "The insured must read the policy.", "target_text": "ผู้เอาประกันภัยต้องอ่านนโยบาย",
+       "source_lang": "en", "target_lang": "th", "domain": "insurance"}'
+```
+
+An unknown language returns 422. If the glossary database is down, the
+response is 503. Error details never contain pair text.
+
+A term counts as missed only against the approved glossary, so a legitimate
+synonym in the target shows up as a miss. See
+[Terminology QA on the human references](#terminology-qa-on-the-human-references)
+for a run on the public test set.
 
 ### Ablation study
 
@@ -822,6 +868,52 @@ section within it, not by document. Results are in
 - **This is one document of similar statute text.** Neighbouring sections
   share wording, which is the best case for memory; the gain on mixed
   documents is likely smaller.
+
+### Terminology QA on the human references
+
+`parlance qa` run on the public test set's own human translations: each item's
+source against its reference, with the public glossary. No model is called.
+Run on 2026-11-09. The report is in
+[`docs/results/2026-11-09-terminology-qa-v0.2-references/`](docs/results/2026-11-09-terminology-qa-v0.2-references/)
+(`summary.md`, `summary.json`, and `results.jsonl` with one report per pair).
+
+```bash
+uv run parlance qa --file data/public/v0.2/test_set.jsonl   --glossary-csv data/public/v0.2/glossary.csv   --out docs/results/2026-11-09-terminology-qa-v0.2-references
+```
+
+| Direction | Pairs | Terms found | Term accuracy | Forbidden |
+| --- | ---: | ---: | ---: | ---: |
+| en→th | 311 | 418 | 97.1% | 0 |
+| th→en | 311 | 438 | 93.4% | 0 |
+| **All** | 622 | 856 | **95.2%** (815 hit, 41 missed) | 0 |
+
+> **Reviewed by an LLM, not a native speaker.** The references are those of
+> `oic-insurance-acts@0.2`, checked by two ChatGPT reviewers, not by a native
+> insurance translator.
+
+What the 41 misses are:
+
+- **19 are false matches in the source, not translation errors.** Every
+  fuzzy match in the run was wrong: each matched part of a different word or
+  phrase. รับอนุญาต ("receive permission") was taken for ใบอนุญาต ("licence")
+  9 times, and ทางการเงิน or แสดงการเงิน ("financial") for งบการเงิน
+  ("financial statement") 4 times. In English, "insure(r)" was taken for
+  "insured", "actuar(ial)" for "actuary", "registra(tion)" for "Registrar",
+  "capital und(er)" for "capital fund" and "(th)e insurance contract" for
+  "life insurance contract". Two exact matches went wrong the same way: "life
+  insurance business" inside "non-life insurance business". The pipeline
+  uses this matcher too, so these terms also reach its prompts. That is a
+  matcher problem to fix separately; QA reports it faithfully.
+- **Some are legitimate wording the glossary does not cover.** These
+  include a shared head noun ("agents or brokers" for
+  ตัวแทนประกันชีวิตหรือนายหน้าประกันชีวิต, 4), an inflection ("licensed" for
+  ใบอนุญาต, 2), and a reference that rephrases or drops the term.
+- **No forbidden variant appears** in any reference.
+
+**Limitation:** a term counts as missed only against the approved glossary.
+A legitimate synonym or inflection in the target shows up as a miss, so read
+a miss as "check this pair", not as an error. `summary.md` lists the terms
+missed most often, so a reviewer can start with those.
 
 ## Known limitations (weekend 1)
 

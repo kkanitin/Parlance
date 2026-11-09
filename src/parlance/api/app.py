@@ -11,13 +11,17 @@ from pydantic import BaseModel, Field
 
 from parlance import __version__
 from parlance.api.dependencies import (
+    MAX_QA_PAIRS,
     MAX_REVIEW_SEGMENTS,
+    GlossaryDep,
     PipelineDep,
     ReviewMemoryDep,
     RunStoreDep,
+    get_glossary,
     get_pipeline,
     get_review_memory,
     get_run_store,
+    qa_or_http_error,
     review_or_http_error,
     run_or_http_error,
     translate_or_http_error,
@@ -25,10 +29,20 @@ from parlance.api.dependencies import (
 from parlance.eval.runs import ItemDetail, ItemPage, RunDetail, RunInfo
 from parlance.models import ReviewDecision, ReviewOutcome, TranslationRequest, TranslationResult
 from parlance.profiles import available_languages
+from parlance.terminology_qa import PairReport, TerminologyQaRequest
+from parlance.terminology_qa.summary import BatchSummary, summarize
 from parlance.ui import routes as ui_routes
 
 # Re-exported: tests override these dependencies through this module.
-__all__ = ["MAX_REVIEW_SEGMENTS", "app", "get_pipeline", "get_review_memory", "get_run_store"]
+__all__ = [
+    "MAX_QA_PAIRS",
+    "MAX_REVIEW_SEGMENTS",
+    "app",
+    "get_glossary",
+    "get_pipeline",
+    "get_review_memory",
+    "get_run_store",
+]
 
 logger = logging.getLogger(__name__)
 
@@ -87,6 +101,37 @@ def review(request: ReviewRequest, memory: ReviewMemoryDep) -> ReviewResponse:
         updated=statuses.count("updated"),
         rejected=statuses.count("rejected"),
     )
+
+
+class QaBatchRequest(BaseModel):
+    """Several existing translations to check in one request."""
+
+    pairs: list[TerminologyQaRequest] = Field(min_length=1, max_length=MAX_QA_PAIRS)
+
+
+class QaBatchResponse(BaseModel):
+    """One report per pair, in order, plus the batch summary (as `parlance qa --file`)."""
+
+    results: list[PairReport]
+    summary: BatchSummary
+
+
+@app.post("/qa", response_model=PairReport | QaBatchResponse)
+def terminology_qa(
+    request: TerminologyQaRequest | QaBatchRequest, glossary: GlossaryDep
+) -> PairReport | QaBatchResponse:
+    """Check existing translations against the approved glossary. No model call.
+
+    Send one pair (`source_text`, `target_text`, `source_lang`, `target_lang`,
+    `domain`) for its report, or `{"pairs": [...]}` (up to 500) for a report per
+    pair plus a summary. Same check as `parlance qa`: per glossary term found in
+    the source, whether the target uses the approved term and any forbidden
+    variant it uses instead.
+    """
+    if isinstance(request, QaBatchRequest):
+        results = qa_or_http_error(glossary, request.pairs, batch=True)
+        return QaBatchResponse(results=results, summary=summarize(results))
+    return qa_or_http_error(glossary, [request], batch=False)[0]
 
 
 # Eval results (PAR-102): read-only views of finished runs. Nothing here starts a run.
