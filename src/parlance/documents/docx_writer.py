@@ -145,7 +145,7 @@ def replace_text(paragraph: Paragraph, text: str, fonts: Mapping[str, str]) -> N
     for run in runs:
         if run is not dominant and all(child.tag == qn("w:rPr") for child in run):
             run.getparent().remove(run)  # nothing left in it
-    _set_fonts(dominant, fonts)
+    apply_fonts(dominant, fonts)
 
 
 def _is_text(child: Any) -> bool:
@@ -154,7 +154,8 @@ def _is_text(child: Any) -> bool:
     return bool(child.tag == qn("w:br") and child.get(qn("w:type")) in _LINE_BREAKS)
 
 
-def _set_fonts(run: Any, fonts: Mapping[str, str]) -> None:
+def apply_fonts(run: Any, fonts: Mapping[str, str]) -> None:
+    """Set a profile's ``docx_fonts`` on a ``w:r`` element (see the module docstring)."""
     if not fonts:
         return
     r_pr = run.get_or_add_rPr()
