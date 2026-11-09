@@ -16,6 +16,7 @@ import math
 import statistics
 from collections import defaultdict
 from collections.abc import Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -151,6 +152,25 @@ def summarize(results: list[ItemResult]) -> list[SummaryRow]:
     return rows
 
 
+@dataclass(frozen=True)
+class Table:
+    """One results table as display strings: what summary.md and the eval results page show.
+
+    Both render these same cells, so the page never shows a number the summary does not.
+    """
+
+    header: list[str]
+    rows: list[list[str]] = field(default_factory=list)
+
+
+def markdown_table(table: Table) -> list[str]:
+    return [
+        "| " + " | ".join(table.header) + " |",
+        "|" + "---|" * len(table.header),
+        *("| " + " | ".join(cells) + " |" for cells in table.rows),
+    ]
+
+
 def _fmt(value: float | None, pattern: str) -> str:
     if value is None or (isinstance(value, float) and math.isnan(value)):
         return "–"
@@ -199,33 +219,7 @@ def render_summary(
             "native speaker; treat the numbers as preliminary.",
             "",
         ]
-    show_comet = any(r.comet is not None for r in rows)
-    header = ["Pair", "Mode", "N", "chrF", "Term acc.", "TM hit rate", "Forbidden", "Errors"]
-    header += ["Numbering failures", "Extra text"]
-    header += ["COMET"] if show_comet else []
-    header += ["Avg latency (ms)", "Cached input", "Cost (USD)", "Cost / 1k items (USD)"]
-    lines += ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
-    for r in rows:
-        cells = [
-            r.pair,
-            r.mode,
-            str(r.n),
-            _fmt(r.chrf, "{:.1f}"),
-            _fmt(r.term_accuracy, "{:.0%}"),
-            _fmt(r.memory_hit_rate, "{:.0%}"),
-            str(r.forbidden),
-            str(r.errors),
-            _numbering_cell(r),
-            _count_cell(r.extra_text, r.extra_text_rate),
-        ]
-        cells += [_fmt(r.comet, "{:.3f}")] if show_comet else []
-        cells += [
-            _fmt(r.avg_latency_ms, "{:.0f}"),
-            _fmt(r.cached_input_share, "{:.0%}"),
-            _cost_cell(r, r.cost_usd, "{:.4f}"),
-            _cost_cell(r, r.cost_per_1k_items, "{:.2f}"),
-        ]
-        lines.append("| " + " | ".join(cells) + " |")
+    lines += markdown_table(summary_table(rows))
     lines += [
         "",
         "Term acc. = labelled expected terms rendered with the approved translation "
@@ -255,6 +249,38 @@ def render_summary(
             f"min score {memory['min_score']}. Leakage guard: {memory['leakage_rule']}",
         ]
     return "\n".join(lines) + "\n"
+
+
+def summary_table(rows: Sequence[SummaryRow]) -> Table:
+    """Mode x metric x language pair: the first table of summary.md."""
+    show_comet = any(r.comet is not None for r in rows)
+    header = ["Pair", "Mode", "N", "chrF", "Term acc.", "TM hit rate", "Forbidden", "Errors"]
+    header += ["Numbering failures", "Extra text"]
+    header += ["COMET"] if show_comet else []
+    header += ["Avg latency (ms)", "Cached input", "Cost (USD)", "Cost / 1k items (USD)"]
+    table = Table(header)
+    for r in rows:
+        cells = [
+            r.pair,
+            r.mode,
+            str(r.n),
+            _fmt(r.chrf, "{:.1f}"),
+            _fmt(r.term_accuracy, "{:.0%}"),
+            _fmt(r.memory_hit_rate, "{:.0%}"),
+            str(r.forbidden),
+            str(r.errors),
+            _numbering_cell(r),
+            _count_cell(r.extra_text, r.extra_text_rate),
+        ]
+        cells += [_fmt(r.comet, "{:.3f}")] if show_comet else []
+        cells += [
+            _fmt(r.avg_latency_ms, "{:.0f}"),
+            _fmt(r.cached_input_share, "{:.0%}"),
+            _cost_cell(r, r.cost_usd, "{:.4f}"),
+            _cost_cell(r, r.cost_per_1k_items, "{:.2f}"),
+        ]
+        table.rows.append(cells)
+    return table
 
 
 def _cost_cell(row: SummaryRow, value: float | None, pattern: str) -> str:
@@ -394,22 +420,26 @@ def _render_differences(
     rows: list[SummaryRow], baseline: str, comparisons: Sequence[Comparison] = ()
 ) -> list[str]:
     """Per pair: each other mode minus the baseline mode on the same model."""
+    table = difference_table(rows, baseline, comparisons)
+    if table is None:
+        return []
+    return ["", f"## Difference vs `{baseline}`", "", *markdown_table(table)]
+
+
+def difference_table(
+    rows: Sequence[SummaryRow], baseline: str, comparisons: Sequence[Comparison] = ()
+) -> Table | None:
+    """Each mode minus `baseline` on the same model; None when the run has no such pair."""
     by_key = {(r.pair, r.mode): r for r in rows}
     pairs = _difference_pairs(rows, baseline)
     if not pairs:
-        return []
+        return None
     index = _index(comparisons)
     multi_model = any(_model_of(r.mode) for r in rows)
     header = ["Pair", "Mode"] + (["vs"] if multi_model else [])
     header += ["Δ chrF", "Δ Term acc. (pp)", "TM hit rate"]
     header += SIGNIFICANCE_HEADER if index else []
-    lines = [
-        "",
-        f"## Difference vs `{baseline}`",
-        "",
-        "| " + " | ".join(header) + " |",
-        "|" + "---|" * len(header),
-    ]
+    table = Table(header)
     for pair, mode, base_label in pairs:
         r, b = by_key[(pair, mode)], by_key[(pair, base_label)]
         found = _SignificanceCells(index, DIFFERENCE_TABLE, pair, mode, base_label)
@@ -420,8 +450,8 @@ def _render_differences(
             _fmt(r.memory_hit_rate, "{:.0%}"),
         ]
         cells += found.extra_cells() if index else []
-        lines.append("| " + " | ".join(cells) + " |")
-    return lines
+        table.rows.append(cells)
+    return table
 
 
 def _is_ablation_mode(mode: str) -> bool:
@@ -448,10 +478,56 @@ def render_contributions(
     """
     if not any(_is_ablation_mode(r.mode) for r in rows):
         return []
+    table, missing = contribution_table(rows, comparisons)
+    lines = ["", "## Feature contribution (`full` minus `full-minus-<feature>`)", ""]
+    if table.rows:
+        lines += [
+            *markdown_table(table),
+            "",
+            "Each row is `full` minus `full` without that feature, so a positive Δ chrF or "
+            "Δ Term acc. means the feature helps, and a negative Δ Forbidden means it prevents "
+            "banned variants. Δ Cost and Δ Avg latency are what the feature adds. Errored items "
+            "are excluded from both sides, as in the table above."
+            + (
+                " Δ chrF and Δ Term acc. use only items both modes translated; the other "
+                "columns come from the main table, so they can cover different items when "
+                "the error counts differ."
+                if comparisons
+                else ""
+            ),
+        ]
+    if missing:
+        modes = ", ".join(f"`{m}`" for m in missing)
+        lines += ([""] if table.rows else []) + [
+            f"> Add {modes} to `--modes` (or run `--ablation`) to measure every "
+            "feature's contribution."
+        ]
+    return lines
+
+
+def contribution_table(
+    rows: Sequence[SummaryRow], comparisons: Sequence[Comparison] = ()
+) -> tuple[Table, list[str]]:
+    """`full` minus `full-minus-<feature>` per pair and feature, and the modes it lacks.
+
+    A feature whose modes are missing gets no row; its missing modes are returned,
+    sorted, so the caller can say which to add.
+    """
     index = _index(comparisons)
     by_key = {(r.pair, r.mode): r for r in rows}
     features = FEATURES[Mode.FULL].enabled
-    table: list[str] = []
+    header = [
+        "Pair",
+        "Feature",
+        "Δ chrF",
+        "Δ Term acc. (pp)",
+        "Δ Forbidden",
+        "Δ Cost (USD)",
+        "Δ Avg latency (ms)",
+        "Errors (full / without)",
+    ]
+    header += SIGNIFICANCE_HEADER if index else []
+    table = Table(header)
     missing: set[str] = set()
     for pair, model in itertools.product(sorted({r.pair for r in rows}), _ablation_models(rows)):
         full_mode = join_label(Mode.FULL.value, model)
@@ -476,45 +552,8 @@ def render_contributions(
                 f"{full.errors} / {without.errors}",
             ]
             cells += found.extra_cells() if index else []
-            table.append("| " + " | ".join(cells) + " |")
-
-    lines = ["", "## Feature contribution (`full` minus `full-minus-<feature>`)", ""]
-    if table:
-        header = [
-            "Pair",
-            "Feature",
-            "Δ chrF",
-            "Δ Term acc. (pp)",
-            "Δ Forbidden",
-            "Δ Cost (USD)",
-            "Δ Avg latency (ms)",
-            "Errors (full / without)",
-        ]
-        header += SIGNIFICANCE_HEADER if index else []
-        lines += [
-            "| " + " | ".join(header) + " |",
-            "|" + "---|" * len(header),
-            *table,
-            "",
-            "Each row is `full` minus `full` without that feature, so a positive Δ chrF or "
-            "Δ Term acc. means the feature helps, and a negative Δ Forbidden means it prevents "
-            "banned variants. Δ Cost and Δ Avg latency are what the feature adds. Errored items "
-            "are excluded from both sides, as in the table above."
-            + (
-                " Δ chrF and Δ Term acc. use only items both modes translated; the other "
-                "columns come from the main table, so they can cover different items when "
-                "the error counts differ."
-                if index
-                else ""
-            ),
-        ]
-    if missing:
-        modes = ", ".join(f"`{m}`" for m in sorted(missing))
-        lines += ([""] if table else []) + [
-            f"> Add {modes} to `--modes` (or run `--ablation`) to measure every "
-            "feature's contribution."
-        ]
-    return lines
+            table.rows.append(cells)
+    return table, sorted(missing)
 
 
 def _significance_notes(
@@ -562,9 +601,26 @@ def render_model_comparison(
     Shown only when the run has both. A positive Δ chrF means the named model
     scores higher than the default one with the same context.
     """
+    table = model_table(rows, comparisons)
+    if table is None:
+        return []
+    return [
+        "",
+        "## Model comparison (`<mode>@<model>` minus `<mode>` on the default model)",
+        "",
+        *markdown_table(table),
+        "",
+        "Each row is the named model minus the default model in the same mode, so a "
+        "negative Δ chrF is what switching models costs, and comparing rows across modes "
+        "shows whether glossary and memory narrow the gap. Errored items are excluded.",
+    ]
+
+
+def model_table(rows: Sequence[SummaryRow], comparisons: Sequence[Comparison] = ()) -> Table | None:
+    """``<mode>@<model>`` minus ``<mode>`` on the default model; None without such a pair."""
     pairs = _model_pairs(rows)
     if not pairs:
-        return []
+        return None
     index = _index(comparisons)
     by_key = {(r.pair, r.mode): r for r in rows}
     header = [
@@ -578,13 +634,7 @@ def render_model_comparison(
         "Errors (model / default)",
     ]
     header += SIGNIFICANCE_HEADER if index else []
-    lines = [
-        "",
-        "## Model comparison (`<mode>@<model>` minus `<mode>` on the default model)",
-        "",
-        "| " + " | ".join(header) + " |",
-        "|" + "---|" * len(header),
-    ]
+    table = Table(header)
     for pair, mode, base_label in pairs:
         r, b = by_key[(pair, mode)], by_key[(pair, base_label)]
         found = _SignificanceCells(index, MODEL_TABLE, pair, mode, base_label)
@@ -599,14 +649,8 @@ def render_model_comparison(
             f"{r.errors} / {b.errors}",
         ]
         cells += found.extra_cells() if index else []
-        lines.append("| " + " | ".join(cells) + " |")
-    lines += [
-        "",
-        "Each row is the named model minus the default model in the same mode, so a "
-        "negative Δ chrF is what switching models costs, and comparing rows across modes "
-        "shows whether glossary and memory narrow the gap. Errored items are excluded.",
-    ]
-    return lines
+        table.rows.append(cells)
+    return table
 
 
 def comparison_requests(rows: Sequence[SummaryRow]) -> list[ComparisonRequest]:
