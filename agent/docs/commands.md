@@ -11,12 +11,13 @@
 Python 3.12, managed with `uv`. Always run tools through `uv run`.
 
 ```bash
-uv sync                                   # core deps (torch-free); extras: --extra docs|embed|comet|langfuse|ui
+uv sync                                   # core deps (torch-free); extras: --extra docs|embed|comet|langfuse|ui|audio
                                           # comet and langfuse conflict (protobuf); never sync both
 uv run pytest                             # unit tests (integration excluded by default)
 uv run pytest tests/unit/test_pipeline.py::test_name   # single test
 uv run pytest -m integration              # needs Postgres: docker compose up -d
 uv run pytest -m local_llm                # needs a local LLM server, see docs/local-llm.md
+uv run --extra audio pytest -m audio      # real ffmpeg + faster-whisper (downloads Whisper tiny)
 uv run ruff check . && uv run ruff format --check .
 uv run mypy                               # strict, covers src/ and tests/
 ```
@@ -36,6 +37,7 @@ uv run parlance eval --set tests/fixtures/smoke.jsonl --concurrency 8   # 8 call
 uv run parlance eval-write-back --set data/public/v0.2/test_set.jsonl --memory-file data/public/v0.2/translation_memory.csv --glossary-csv data/public/v0.2/glossary.csv   # PAR-63 experiment
 uv run parlance qa --from en --to th "..." "..." --glossary-csv data/glossary.csv   # terminology QA, no model call
 uv run parlance qa --file pairs.jsonl --glossary-csv data/glossary.csv   # batch → runs/<timestamp>-qa/
+uv run --extra audio parlance download-speech-models   # th,en models (into PARLANCE_SPEECH_TO_TEXT_MODELS_DIR)
 uv run uvicorn parlance.api.app:app --reload          # POST /translate, POST /review, POST /qa
 uv run parlance serve                                 # API + UI at http://127.0.0.1:8000/ui
 uv sync --extra ui && uv run parlance ui              # UI in a desktop window (pywebview)

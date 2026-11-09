@@ -120,6 +120,21 @@ Source → segment → glossary lookup → translation memory → build prompt �
   post-check or public glossary.
 - `sources/` — adapters that turn input (plain text, PDF/DOCX via Docling or
   PyMuPDF fallback) into `Document` blocks.
+  `audio.py` (PAR-90): `AudioSource` turns audio, or video via ffmpeg
+  (`ffmpeg_extract_audio`, injectable), into one `caption` block per
+  `TranscriptSegment`, times in `metadata["start"]`/`["end"]` (seconds, 3
+  decimals as text; read them with `block_times`). A segment the transcriber
+  distrusts carries `metadata["transcription_warning"]`. `Transcriber` is the
+  protocol; `FasterWhisperTranscriber` (`audio` extra, imported lazily) runs
+  with VAD and `condition_on_previous_text=False`, flags compression ratio over
+  2.4 as repeated text, and serialises decoding with a lock. Its model per
+  language is the profile's `speech_to_text_model` unless
+  `Settings.speech_to_text_models` overrides it (PAR-89 chose the defaults);
+  with `speech_to_text_models_dir` set it loads only local copies
+  (`parlance download-speech-models`). Tests use `FakeTranscriber`
+  (`tests/fakes.py`) and `tests/fixtures/audio/` (synthetic tones, built by its
+  `build_fixtures.py`); real ffmpeg/Whisper checks are
+  `tests/integration/test_audio_smoke.py` (`-m audio`).
 - `eval/` — dataset loading, metrics (chrF, terminology accuracy, optional
   COMET), runner and report writing to `runs/<timestamp>/`. `significance.py`
   pairs items both modes translated and computes bootstrap intervals and
