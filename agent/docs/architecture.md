@@ -118,8 +118,17 @@ Source → segment → glossary lookup → translation memory → build prompt �
   run; `tests/unit/test_terminology_qa_demo.py` checks it matches a fresh run,
   so regenerate it (command in the README) after changing the matcher,
   post-check or public glossary.
-- `sources/` — adapters that turn input (plain text, PDF/DOCX via Docling or
-  PyMuPDF fallback) into `Document` blocks. For a PDF, Docling (`docs` extra,
+- `sources/` — adapters that turn input (plain text, PDF via Docling or
+  PyMuPDF fallback, DOCX via python-docx) into `Document` blocks.
+  `docx_source.py` (PAR-79): each block carries `metadata["locator"]` (story,
+  then block-item index, `r<row>/c<cell>` inside tables; see the module
+  docstring), and `iter_paragraphs` is the **one** walk the reader and any
+  writer use, so locators cannot drift. Body first, then headers/footers not
+  linked to the previous section; footnotes, text boxes, content controls,
+  tracked insertions and field results (page numbers) are skipped and left
+  untouched. Kinds come from styles (Title, Heading N with nested heading
+  paths, numbering → `list_item`) and `base.CLAUSE_NUMBER` for typed numbers.
+  For a PDF, Docling (`docs` extra,
   OCR off) decides the structure, and each item's or table cell's text is read
   by PyMuPDF from the PDF's text layer inside the box Docling found
   (`_pdf_text_at`): Docling's own parser splits Thai tone marks and upper vowels

@@ -21,7 +21,7 @@ media-agnostic.
 flowchart LR
     subgraph Input
         T[Plain text] --> S
-        D[PDF / DOCX<br/>Docling · PyMuPDF] --> S
+        D[PDF / DOCX<br/>Docling · PyMuPDF · python-docx] --> S
         AV[Audio / video<br/><i>extension point</i>] -.-> S
     end
     S[Source adapter<br/>→ Document blocks] --> SEG
