@@ -255,6 +255,11 @@ curl -X POST localhost:8000/qa -H 'content-type: application/json'   -d '{"sourc
 An unknown language returns 422. If the glossary database is down, the
 response is 503. Error details never contain pair text.
 
+A term counts as missed only against the approved glossary, so a legitimate
+synonym in the target shows up as a miss. See
+[Terminology QA on the human references](#terminology-qa-on-the-human-references)
+for a run on the public test set.
+
 ### Ablation study
 
 `full` switches on five context features at once, so `full` vs `glossary` says
@@ -862,6 +867,51 @@ section within it, not by document. Results are in
 - **This is one document of similar statute text.** Neighbouring sections
   share wording, which is the best case for memory; the gain on mixed
   documents is likely smaller.
+
+### Terminology QA on the human references
+
+`parlance qa` run on the public test set's own human translations: each item's
+source against its reference, with the public glossary. No model is called.
+Run on 2026-11-09. The report is in
+[`docs/results/2026-11-09-terminology-qa-v0.2-references/`](docs/results/2026-11-09-terminology-qa-v0.2-references/)
+(`summary.md`, `summary.json`, and `results.jsonl` with one report per pair).
+
+```bash
+uv run parlance qa --file data/public/v0.2/test_set.jsonl   --glossary-csv data/public/v0.2/glossary.csv   --out docs/results/2026-11-09-terminology-qa-v0.2-references
+```
+
+| Direction | Pairs | Terms found | Term accuracy | Forbidden |
+| --- | ---: | ---: | ---: | ---: |
+| en→th | 311 | 418 | 97.1% | 0 |
+| th→en | 311 | 438 | 93.4% | 0 |
+| **All** | 622 | 856 | **95.2%** (815 hit, 41 missed) | 0 |
+
+> **Reviewed by an LLM, not a native speaker.** The references are those of
+> `oic-insurance-acts@0.2`, checked by two ChatGPT reviewers, not by a native
+> insurance translator.
+
+What the 41 misses are:
+
+- **19 are false matches in the source, not translation errors.** Every
+  fuzzy match in the run was wrong, and each one matched a fragment of a
+  different word. รับอนุญาต ("receive permission") was taken for ใบอนุญาต
+  ("licence") 9 times, and ทางการเงิน or แสดงการเงิน ("financial") for งบการเงิน ("financial
+  statement") 4 times. In English, "insure(r)" was taken for "insured",
+  "actuar(ial)" for "actuary" and "registra(tion)" for "Registrar". Two
+  exact matches went wrong the same way: "life insurance business" inside
+  "non-life insurance business". The pipeline uses this matcher too, so
+  these terms also reach its prompts. That is a matcher problem to fix
+  separately; QA reports it faithfully.
+- **Some are legitimate wording the glossary does not cover.** These
+  include a shared head noun ("agents or brokers" for
+  ตัวแทนประกันชีวิตหรือนายหน้าประกันชีวิต, 4), an inflection ("licensed" for
+  ใบอนุญาต, 2), and a reference that rephrases or drops the term.
+- **No forbidden variant appears** in any reference.
+
+**Limitation:** a term counts as missed only against the approved glossary.
+A legitimate synonym or inflection in the target shows up as a miss, so read
+a miss as "check this pair", not as an error. `summary.md` lists the terms
+missed most often, so a reviewer can start with those.
 
 ## Known limitations (weekend 1)
 

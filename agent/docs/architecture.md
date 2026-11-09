@@ -113,6 +113,11 @@ Source → segment → glossary lookup → translation memory → build prompt �
   `{"pairs": [...]}` up to `MAX_QA_PAIRS`) goes through
   `api/dependencies.py: get_glossary` + `qa_or_http_error` (422 unknown
   language, 503 database, error type logged only); a UI page must use the same.
+  The committed demo (`docs/results/2026-11-09-terminology-qa-v0.2-references/`,
+  PAR-41) has no `manifest.json`, so `RunStore` does not list it as an eval
+  run; `tests/unit/test_terminology_qa_demo.py` checks it matches a fresh run,
+  so regenerate it (command in the README) after changing the matcher,
+  post-check or public glossary.
 - `sources/` — adapters that turn input (plain text, PDF/DOCX via Docling or
   PyMuPDF fallback) into `Document` blocks.
 - `eval/` — dataset loading, metrics (chrF, terminology accuracy, optional

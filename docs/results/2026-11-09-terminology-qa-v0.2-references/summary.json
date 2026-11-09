@@ -1,0 +1,104 @@
+{
+  "pairs_file": "data/public/v0.2/test_set.jsonl",
+  "glossary": "data/public/v0.2/glossary.csv",
+  "checked_at": "2026-11-09T02:35:15.204756+00:00",
+  "pairs": 622,
+  "pairs_with_terms": 387,
+  "terms_found": 856,
+  "hits": 815,
+  "misses": 41,
+  "term_accuracy": 0.9521028037383178,
+  "forbidden": 0,
+  "pairs_with_forbidden": 0,
+  "directions": [
+    {
+      "lang_pair": "en-GB->th-TH",
+      "pairs": 311,
+      "terms_found": 418,
+      "hits": 406,
+      "term_accuracy": 0.9712918660287081,
+      "forbidden": 0
+    },
+    {
+      "lang_pair": "th-TH->en-GB",
+      "pairs": 311,
+      "terms_found": 438,
+      "hits": 409,
+      "term_accuracy": 0.9337899543378996,
+      "forbidden": 0
+    }
+  ],
+  "most_missed": [
+    {
+      "term_id": "pub-010~rev",
+      "source_term": "ใบอนุญาต",
+      "target_term": "license",
+      "count": 14,
+      "forbidden_variant": null
+    },
+    {
+      "term_id": "pub-006~rev",
+      "source_term": "นายหน้าประกันชีวิต",
+      "target_term": "life insurance broker",
+      "count": 4,
+      "forbidden_variant": null
+    },
+    {
+      "term_id": "pub-007",
+      "source_term": "life insurance business",
+      "target_term": "ธุรกิจประกันชีวิต",
+      "count": 4,
+      "forbidden_variant": null
+    },
+    {
+      "term_id": "pub-021~rev",
+      "source_term": "งบการเงิน",
+      "target_term": "financial statement",
+      "count": 4,
+      "forbidden_variant": null
+    },
+    {
+      "term_id": "pub-001",
+      "source_term": "insured",
+      "target_term": "ผู้เอาประกันภัย",
+      "count": 2,
+      "forbidden_variant": null
+    },
+    {
+      "term_id": "pub-017",
+      "source_term": "actuary",
+      "target_term": "นักคณิตศาสตร์ประกันภัย",
+      "count": 2,
+      "forbidden_variant": null
+    },
+    {
+      "term_id": "pub-026~rev",
+      "source_term": "ล้มละลาย",
+      "target_term": "bankrupt",
+      "count": 2,
+      "forbidden_variant": null
+    },
+    {
+      "term_id": "pub-008",
+      "source_term": "life insurance contract",
+      "target_term": "สัญญาประกันชีวิต",
+      "count": 1,
+      "forbidden_variant": null
+    },
+    {
+      "term_id": "pub-009",
+      "source_term": "Registrar",
+      "target_term": "นายทะเบียน",
+      "count": 1,
+      "forbidden_variant": null
+    },
+    {
+      "term_id": "pub-013",
+      "source_term": "capital fund",
+      "target_term": "เงินกองทุน",
+      "count": 1,
+      "forbidden_variant": null
+    }
+  ],
+  "forbidden_variants": []
+}
