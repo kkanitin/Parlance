@@ -312,7 +312,11 @@ def translate(
     )
 
     if dry_run:
-        prepared = pipeline.prepare(request, source)
+        try:
+            prepared = pipeline.prepare(request, source)
+        except DocumentSourceError as exc:  # unsupported, unreadable or scanned file
+            typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
+            raise typer.Exit(2) from exc
         typer.echo(f"# {prepared.pair} | {len(prepared.segments)} segments")
         typer.echo(f"# terms: {', '.join(t.term_id for t in prepared.terms) or '-'}")
         scores = ", ".join(f"{m.score:.2f}" for m in prepared.memory)
@@ -327,7 +331,7 @@ def translate(
     try:
         with _flushing_traces(pipeline):
             result = pipeline.translate(request, source)
-    except (ModelCallError, PipelineConfigError, UnknownModelError) as exc:
+    except (ModelCallError, PipelineConfigError, UnknownModelError, DocumentSourceError) as exc:
         typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
         raise typer.Exit(2) from exc
     if as_json:

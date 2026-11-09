@@ -41,3 +41,12 @@ def test_empty_feature_set_is_a_clean_cli_error() -> None:
     result = CliRunner().invoke(cli.app, [*args, "--features", ",", "Hi."])
     assert result.exit_code == 2
     assert "no features given" in result.output
+
+
+def test_a_scanned_pdf_is_a_clean_cli_error() -> None:
+    scanned = Path(__file__).resolve().parents[1] / "fixtures" / "documents" / "scanned_en.pdf"
+    args = ["translate", "--dry-run", "--glossary-csv", str(GLOSSARY_CSV), "--file", str(scanned)]
+    result = CliRunner().invoke(cli.app, args)
+    assert result.exit_code == 2
+    assert "no text layer" in result.output
+    assert "Traceback" not in result.output
