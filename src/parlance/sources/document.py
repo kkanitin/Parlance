@@ -1,11 +1,15 @@
 """PDF/DOCX input.
 
 Docling (``uv sync --extra docs``) is preferred because it recovers headings,
-list items and table cells. Without it, PDFs fall back to PyMuPDF text blocks
-with a numbering heuristic for clauses; DOCX requires Docling.
+list items and table cells. For a PDF, Docling decides the structure and the text
+of each item or cell is read from the PDF's text layer by PyMuPDF inside the box
+Docling found (Docling's own parser breaks Thai words apart). Without Docling,
+PDFs fall back to PyMuPDF text blocks with a numbering heuristic for clauses;
+DOCX requires Docling.
 """
 
 import re
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -53,41 +57,105 @@ def _docling_available() -> bool:
     return True
 
 
-def _load_with_docling(path: Path) -> Document:
-    from docling.document_converter import DocumentConverter  # noqa: PLC0415
+# Reads the PDF's own text inside a box: (page number from 1, Docling bounding box).
+TextAt = Callable[[int, Any], str]
 
-    doc = DocumentConverter().convert(path).document
+
+def _load_with_docling(path: Path) -> Document:
+    from docling.datamodel.base_models import InputFormat  # noqa: PLC0415
+    from docling.datamodel.pipeline_options import PdfPipelineOptions  # noqa: PLC0415
+    from docling.document_converter import DocumentConverter, PdfFormatOption  # noqa: PLC0415
+
+    # OCR is off: a text PDF has a text layer, and OCR would only add a slow pass.
+    pdf_option = PdfFormatOption(pipeline_options=PdfPipelineOptions(do_ocr=False))
+    converter = DocumentConverter(format_options={InputFormat.PDF: pdf_option})
+    doc = converter.convert(path).document
+    if path.suffix.lower() != ".pdf":
+        return _docling_blocks(doc, path.name)
+    import pymupdf  # noqa: PLC0415
+
+    with pymupdf.open(path) as pdf:  # type: ignore[no-untyped-call]
+        return _docling_blocks(doc, path.name, text_at=_pdf_text_at(pdf, doc))
+
+
+def _pdf_text_at(pdf: Any, doc: Any) -> TextAt:
+    """Docling decides the structure; the text comes from the PDF's text layer.
+
+    Docling's PDF parser splits Thai combining marks (tone marks, upper vowels) off
+    their words and inserts spaces; PyMuPDF reads the same boxes intact.
+    """
+
+    def text_at(page_no: int, bbox: Any) -> str:
+        box = bbox.to_top_left_origin(page_height=doc.pages[page_no].size.height)
+        rect = (box.l, box.t, box.r, box.b)
+        return " ".join(pdf[page_no - 1].get_text("text", clip=rect).split())
+
+    return text_at
+
+
+def _docling_blocks(doc: Any, source_name: str, text_at: TextAt | None = None) -> Document:
+    """Blocks from a converted Docling document, in reading order."""
     blocks: list[Block] = []
     headings: list[str] = []
     for item, _level in doc.iterate_items():
         label = str(getattr(item, "label", "text")).split(".")[-1].lower()
         if label == "table":
-            blocks.extend(_table_blocks(item, headings))
+            blocks.extend(_table_blocks(item, headings, text_at))
             continue
-        text = (getattr(item, "text", "") or "").strip()
+        text = _item_text(item, text_at)
         if not text:
             continue
         kind = _DOCLING_KINDS.get(label, "paragraph")
-        if kind == "paragraph" and _CLAUSE_NUMBER.match(text):
+        if kind in ("paragraph", "list_item") and _CLAUSE_NUMBER.match(text):
             kind = "clause"
         if kind in ("title", "heading"):
             headings = [text]  # flat for now; nested heading levels can come later
-        blocks.append(Block(kind=kind, text=text, path=list(headings)))
-    return Document(blocks=blocks, source_name=path.name)
+        blocks.append(Block(kind=kind, text=text, path=list(headings), metadata=_page(item)))
+    return Document(blocks=blocks, source_name=source_name)
 
 
-def _table_blocks(item: Any, headings: list[str]) -> list[Block]:
+def _item_text(item: Any, text_at: TextAt | None) -> str:
+    provenance = getattr(item, "prov", None) or []
+    if text_at is not None and provenance:
+        return " ".join(
+            part for prov in provenance if (part := text_at(prov.page_no, prov.bbox))
+        ).strip()
+    text = (getattr(item, "text", "") or "").strip()
+    marker = (getattr(item, "marker", "") or "").strip()
+    if text and marker and getattr(item, "enumerated", False):
+        text = f"{marker} {text}"  # Docling moves "4.2" into `marker`; it is clause text
+    return text
+
+
+def _page(item: Any) -> dict[str, str]:
+    provenance = getattr(item, "prov", None) or []
+    return {"page": str(provenance[0].page_no)} if provenance else {}
+
+
+def _table_blocks(item: Any, headings: list[str], text_at: TextAt | None = None) -> list[Block]:
     blocks = []
+    page = _page(item)
     for row_index, row in enumerate(item.data.grid):
         for col_index, cell in enumerate(row):
-            text = (cell.text or "").strip()
+            # A merged cell repeats in every grid position it spans; keep its first one.
+            start = (
+                getattr(cell, "start_row_offset_idx", row_index),
+                getattr(cell, "start_col_offset_idx", col_index),
+            )
+            if start != (row_index, col_index):
+                continue
+            bbox = getattr(cell, "bbox", None)
+            if text_at is not None and bbox is not None and page:
+                text = text_at(int(page["page"]), bbox)
+            else:
+                text = (cell.text or "").strip()
             if text:
                 blocks.append(
                     Block(
                         kind="table_cell",
                         text=text,
                         path=list(headings),
-                        metadata={"row": str(row_index), "col": str(col_index)},
+                        metadata={**page, "row": str(row_index), "col": str(col_index)},
                     )
                 )
     return blocks

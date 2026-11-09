@@ -87,8 +87,9 @@ testpaths = ["tests"]
 markers = [
     "integration: needs a running Postgres (docker compose up)",
     "local_llm: needs a running local LLM server; set PARLANCE_SMOKE_LOCAL_MODEL",
+    "docling: needs the docs extra and Docling's models (downloaded on first use)",
 ]
-addopts = "-m 'not integration and not local_llm'"
+addopts = "-m 'not integration and not local_llm and not docling'"
 filterwarnings = [
     # LiteLLM's own TypedDicts; not actionable here.
     "ignore:.*is using the `ReadOnly` qualifier:UserWarning",
