@@ -107,7 +107,12 @@ Source → segment → glossary lookup → translation memory → build prompt �
   the two paths shared: `check_terms` is `check_terms_detailed(...).report`.
   A checker caches glossary terms and the matcher per (direction, domain), so
   use one per request or batch. Finding offsets are into the normalized
-  segment text.
+  segment text. `batch_file.py` reads CSV/JSONL pairs (all rows validated
+  before any check), `summary.py` aggregates with `eval.metrics`
+  (micro-averaged), `cli.py` is `parlance qa`. `POST /qa` (one pair, or
+  `{"pairs": [...]}` up to `MAX_QA_PAIRS`) goes through
+  `api/dependencies.py: get_glossary` + `qa_or_http_error` (422 unknown
+  language, 503 database, error type logged only); a UI page must use the same.
 - `sources/` — adapters that turn input (plain text, PDF/DOCX via Docling or
   PyMuPDF fallback) into `Document` blocks.
 - `eval/` — dataset loading, metrics (chrF, terminology accuracy, optional

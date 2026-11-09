@@ -126,8 +126,8 @@ CLI: translation needs a model key, and saving reviews needs Postgres
 | **Review** | Load a sheet in the `parlance review import` format (CSV or JSONL) and go through it one segment at a time: approve, correct or skip. Approved and corrected segments are written to translation memory with your name as reviewer. |
 | **Eval results** | Browse finished eval runs, both the committed write-ups in `docs/results/` and your local `runs/`. Each run shows the scores per mode and the difference vs `glossary`, plus the feature contribution table with 95% intervals and significance, cost and tokens. The tables use the same cells as the run's `summary.md`. You can open any test item to compare its source, reference and each mode's output. The test set's review status is shown on every page: v0.2 is LLM-reviewed, not native-reviewed. Read-only: the page never starts a run. |
 
-Terminology QA is not in the UI yet: that page (PAR-101) waits for `POST /qa`
-(PAR-40).
+Terminology QA is not in the UI yet (PAR-101); use `parlance qa` or `POST /qa`
+(see [Check existing translations](#check-existing-translations)).
 
 ![Eval results: an ablation run with the LLM-reviewed note](docs/images/ui/eval-run.jpg)
 
@@ -214,6 +214,46 @@ How reviewed translations are stored:
 
 `parlance eval-write-back` measures the effect (see
 [Review write-back](#review-write-back)).
+
+### Check existing translations
+
+Terminology QA checks translations you already have, human or machine, against
+the approved glossary. It makes no model call. For each glossary term found in
+the source, the report says whether the target uses the approved term (**hit**
+or **missed**) and which **forbidden variant** it uses, if any. Lookup and
+check are the pipeline's own, so the result equals the post-check `translate`
+reports for the same target text.
+
+```bash
+# One pair (--json prints the full report)
+uv run parlance qa --from en --to th --glossary-csv data/glossary.csv   "The insured must read the policy." "ผู้เอาประกันภัยต้องอ่านนโยบาย"
+# en-GB->th-TH | 1 segments | 2 terms | term accuracy 50%
+#   hit     ins-001  insured → ผู้เอาประกันภัย
+#   missed  ins-004  policy → กรมธรรม์  forbidden: นโยบาย
+
+# A batch (.csv or .jsonl) → runs/<timestamp>-qa/{results.jsonl,summary.md,summary.json}
+uv run parlance qa --file pairs.jsonl --glossary-csv data/glossary.csv
+```
+
+A pairs file has the columns `id`, `source` (or `source_text`), `target` (or
+`target_text`, or `reference`, so an eval test set can be checked as is) and
+optionally `source_lang`, `target_lang`, `source_locale`, `target_locale` and
+`domain`. The `--from`/`--to`/`--domain` options fill blank values. A bad file
+is rejected before any pair is checked, with the file and line. `summary.md`
+gives the term accuracy (micro-averaged, as in eval), per direction, the
+forbidden variants found and the terms missed most often. Without
+`--glossary-csv` the glossary is read from Postgres.
+
+Over HTTP, `POST /qa` takes one pair and returns its report. With
+`{"pairs": [...]}` (1–500 pairs) it returns a report per pair plus the summary:
+
+```bash
+curl -X POST localhost:8000/qa -H 'content-type: application/json'   -d '{"source_text": "The insured must read the policy.", "target_text": "ผู้เอาประกันภัยต้องอ่านนโยบาย",
+       "source_lang": "en", "target_lang": "th", "domain": "insurance"}'
+```
+
+An unknown language returns 422. If the glossary database is down, the
+response is 503. Error details never contain pair text.
 
 ### Ablation study
 
