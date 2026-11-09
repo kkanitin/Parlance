@@ -9,6 +9,10 @@
   --border: #d9dde3;
   --accent: #1f5fbf;
   --on-accent: #ffffff;
+  --found-bg: #d8f0dc;
+  --missing-bg: #fbdcd8;
+  --wrong-bg: #fbe3c4;
+  --wrong-line: #c0392b;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -20,6 +24,10 @@
     --border: #353b43;
     --accent: #7aa7f0;
     --on-accent: #0b1a33;
+    --found-bg: #1f4a2a;
+    --missing-bg: #5a2620;
+    --wrong-bg: #5a3a12;
+    --wrong-line: #f08a7e;
   }
 }
 
@@ -125,3 +133,14 @@ td.significant, span.significant { font-weight: 600; }
 .pager { display: flex; gap: 12px; align-items: center; }
 main.wide { max-width: 1400px; }
 table.results th { vertical-align: bottom; }
+
+/* Terminology QA (PAR-101) */
+mark.term { color: inherit; border-radius: 3px; padding: 0 2px; }
+mark.term-found { background: var(--found-bg); }
+mark.term-missing { background: var(--missing-bg); }
+mark.term-wrong { background: var(--wrong-bg); text-decoration: underline wavy var(--wrong-line); }
+.qa-text { font-size: 17px; }
+.qa-missing { margin: 8px 0 0; padding-left: 20px; color: var(--wrong-line); }
+.term-row-missing td:last-child, .term-row-wrong td:last-child { color: var(--wrong-line); }
+details.qa-pair { border-top: 1px solid var(--border); padding: 8px 0; }
+details.qa-pair summary { cursor: pointer; }
