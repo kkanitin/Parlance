@@ -70,27 +70,27 @@ def _apply_direction(
     return filled
 
 
-def _csv_rows(path: Path, text: str) -> Iterator[tuple[int, dict[str, Any]]]:
+def _csv_rows(name: str, text: str) -> Iterator[tuple[int, dict[str, Any]]]:
     reader = csv.DictReader(io.StringIO(text, newline=""))
     columns = set(reader.fieldnames or [])
     if not columns & set(SOURCE_COLUMNS) or not columns & set(TARGET_COLUMNS):
         raise PairFileError(
-            f"{path}: needs a source (or source_text) column and a target "
+            f"{name}: needs a source (or source_text) column and a target "
             "(or target_text, reference) column"
         )
     yield from enumerate(reader, start=2)
 
 
-def _jsonl_rows(path: Path, text: str) -> Iterator[tuple[int, dict[str, Any]]]:
+def _jsonl_rows(name: str, text: str) -> Iterator[tuple[int, dict[str, Any]]]:
     for line_no, line in enumerate(text.splitlines(), start=1):
         if not line.strip():
             continue
         try:
             row = json.loads(line)
         except json.JSONDecodeError as exc:
-            raise PairFileError(f"{path}:{line_no}: invalid JSON ({exc.msg})") from exc
+            raise PairFileError(f"{name}:{line_no}: invalid JSON ({exc.msg})") from exc
         if not isinstance(row, dict):
-            raise PairFileError(f"{path}:{line_no}: expected a JSON object")
+            raise PairFileError(f"{name}:{line_no}: expected a JSON object")
         yield line_no, row
 
 
@@ -104,11 +104,39 @@ def read_pairs_file(
     target_locale: str | None = None,
 ) -> list[TerminologyQaRequest]:
     """Every pair in the file, validated; raises `PairFileError` on the first bad row."""
-    suffix = path.suffix.lower()
+    _check_suffix(str(path))
+    return read_pairs_text(
+        str(path),
+        path.read_text(encoding="utf-8"),
+        source_lang=source_lang,
+        target_lang=target_lang,
+        domain=domain,
+        source_locale=source_locale,
+        target_locale=target_locale,
+    )
+
+
+def _check_suffix(name: str) -> str:
+    suffix = Path(name).suffix.lower()
     if suffix not in SUFFIXES:
-        raise PairFileError(f"{path}: unsupported file type {suffix!r}; use .csv or .jsonl")
-    text = path.read_text(encoding="utf-8").removeprefix(BOM)
-    rows = _csv_rows(path, text) if suffix == ".csv" else _jsonl_rows(path, text)
+        raise PairFileError(f"{name}: unsupported file type {suffix!r}; use .csv or .jsonl")
+    return suffix
+
+
+def read_pairs_text(
+    name: str,
+    text: str,
+    *,
+    source_lang: str,
+    target_lang: str,
+    domain: str,
+    source_locale: str | None = None,
+    target_locale: str | None = None,
+) -> list[TerminologyQaRequest]:
+    """`read_pairs_file` for text already read (an upload); ``name`` gives the type and messages."""
+    suffix = _check_suffix(name)
+    text = text.removeprefix(BOM)
+    rows = _csv_rows(name, text) if suffix == ".csv" else _jsonl_rows(name, text)
     defaults: dict[str, str | None] = {
         "source_lang": source_lang,
         "target_lang": target_lang,
@@ -120,18 +148,18 @@ def read_pairs_file(
     pairs: list[TerminologyQaRequest] = []
     seen: set[str] = set()
     for line_no, row in rows:
-        where = f"{path}:{line_no}"
+        where = f"{name}:{line_no}"
         source = _first(row, SOURCE_COLUMNS)
         target = _first(row, TARGET_COLUMNS)
         if source is None:
             raise PairFileError(f"{where}: empty source")
         if target is None:
             raise PairFileError(f"{where}: empty target")
-        given = {name: _first(row, (name,)) for name in defaults}
+        given = {column: _first(row, (column,)) for column in defaults}
         direction = _first(row, ("direction",))
         if direction is not None:
             given = _apply_direction(where, direction, given)
-        values = {name: given[name] or default for name, default in defaults.items()}
+        values = {column: given[column] or default for column, default in defaults.items()}
         pair_id = _first(row, ("id",)) or f"line-{line_no}"
         if pair_id in seen:
             raise PairFileError(f"{where}: duplicate id {pair_id!r}")
@@ -147,5 +175,5 @@ def read_pairs_file(
         except (ValidationError, ValueError) as exc:
             raise PairFileError(f"{where}: {exc}") from exc
     if not pairs:
-        raise PairFileError(f"{path}: no pairs")
+        raise PairFileError(f"{name}: no pairs")
     return pairs

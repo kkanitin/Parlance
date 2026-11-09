@@ -118,16 +118,15 @@ uv run parlance serve                    # or: the same pages in any browser at 
 `parlance ui` starts the app on a free localhost port and opens `/ui` in a
 native window. `parlance serve` needs no extra. Both use your `.env` like the
 CLI: translation needs a model key, and saving reviews needs Postgres
-(`docker compose up -d`). Eval results need neither.
+(`docker compose up -d`), as does terminology QA (it reads the glossary from
+there). Eval results need neither.
 
 | Page | What it does |
 |---|---|
 | **Translate** | Paste Thai or English text, pick the direction, domain and mode, and see the translation with the context it used: glossary terms found (and whether the output used them), translation memory examples and warnings. |
 | **Review** | Load a sheet in the `parlance review import` format (CSV or JSONL) and go through it one segment at a time: approve, correct or skip. Approved and corrected segments are written to translation memory with your name as reviewer. |
+| **Terminology QA** | Check an existing translation against the glossary, without translating again. Paste a source and target, or upload a pairs file in the `parlance qa --file` format (CSV or JSONL, up to 500 pairs). Each glossary term is marked in both texts: found, missing or wrong term used, with missing terms listed next to the target. A term matched fuzzily or inside a longer word ("license" in "licensed") is marked where it was matched and flagged as a loose match, so you can spot a false match. A batch shows the summary and only the pairs with a problem, and **Download report (CSV)** gives one row per term found (`pair_id`, `direction`, `source_term`, `approved_term`, `status`, `wrong_variant`). Same check as `parlance qa` and `POST /qa` (see [Check existing translations](#check-existing-translations)). |
 | **Eval results** | Browse finished eval runs, both the committed write-ups in `docs/results/` and your local `runs/`. Each run shows the scores per mode and the difference vs `glossary`, plus the feature contribution table with 95% intervals and significance, cost and tokens. The tables use the same cells as the run's `summary.md`. You can open any test item to compare its source, reference and each mode's output. The test set's review status is shown on every page: v0.2 is LLM-reviewed, not native-reviewed. Read-only: the page never starts a run. |
-
-Terminology QA is not in the UI yet (PAR-101); use `parlance qa` or `POST /qa`
-(see [Check existing translations](#check-existing-translations)).
 
 ![Eval results: an ablation run with the LLM-reviewed note](docs/images/ui/eval-run.jpg)
 
@@ -255,6 +254,10 @@ curl -X POST localhost:8000/qa -H 'content-type: application/json'   -d '{"sourc
 
 An unknown language returns 422. If the glossary database is down, the
 response is 503. Error details never contain pair text.
+
+The **Terminology QA** page in `parlance ui` runs the same check from a form or
+an uploaded pairs file, with each term marked in the text and a CSV report to
+download (see [Desktop UI](#desktop-ui)).
 
 A term counts as missed only against the approved glossary, so a legitimate
 synonym in the target shows up as a miss. See

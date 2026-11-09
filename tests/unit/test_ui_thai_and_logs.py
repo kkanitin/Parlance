@@ -19,10 +19,10 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 
-from parlance.api.app import app, get_pipeline, get_review_memory, get_run_store
+from parlance.api.app import app, get_glossary, get_pipeline, get_review_memory, get_run_store
 from parlance.eval.runs import RunStore
 from parlance.glossary.repository import InMemoryGlossaryRepository
-from parlance.models import TranslationMemoryEntry
+from parlance.models import GlossaryTerm, LangPair, TranslationMemoryEntry
 from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.translation_memory.embedder import HashingEmbedder
@@ -38,7 +38,7 @@ EN_SOURCE = "The policy lapses if the premium is not paid within thirty days."
 EN_OUTPUT = "The insured must pay the premium within the grace period."
 CUSTOMER_TEXT = [TH_SOURCE, TH_OUTPUT, EN_SOURCE, EN_OUTPUT]
 
-PAGES = ["/ui", "/ui/translate", "/ui/review", "/ui/results"]
+PAGES = ["/ui", "/ui/translate", "/ui/review", "/ui/qa", "/ui/results"]
 
 
 def _pipeline(reply: str, chat_model: object | None = None) -> TranslationPipeline:
@@ -59,6 +59,7 @@ def client() -> Iterator[TestClient]:
     app.dependency_overrides[get_run_store] = lambda: RunStore(
         {"results": ROOT / "docs" / "results"}
     )
+    app.dependency_overrides[get_glossary] = lambda: InMemoryGlossaryRepository([])
     yield TestClient(app)
     app.dependency_overrides.clear()
 
@@ -115,6 +116,14 @@ def test_review_segment_marks_both_languages(client: TestClient) -> None:
     assert 'lang="th">' in html.split('id="target_text"', 1)[1][:200]
 
 
+def test_terminology_qa_marks_both_languages(client: TestClient) -> None:
+    html = client.post(
+        "/ui/qa/check", data={"source_text": EN_SOURCE, "target_text": TH_OUTPUT, "pair": "en-th"}
+    ).text
+    assert f'<div class="segment-text qa-text" lang="en">{EN_SOURCE}</div>' in html
+    assert f'<div class="segment-text qa-text" lang="th">{TH_OUTPUT}</div>' in html
+
+
 # --- No customer text in logs -------------------------------------------------
 
 
@@ -140,6 +149,13 @@ def test_no_customer_text_logged_on_success(
             files={"sheet": ("batch.csv", sheet.encode("utf-8"), "text/csv")},
         )
         client.get("/ui/results/results/2026-11-08-ablation-oic-v0.2")
+        client.post("/ui/qa/check", data={"source_text": EN_SOURCE, "target_text": TH_OUTPUT})
+        pairs = f"source,target\n{EN_SOURCE},{TH_OUTPUT}\n{TH_SOURCE},{EN_OUTPUT}\n"
+        client.post(
+            "/ui/qa/batch",
+            data={"pair": "en-th"},
+            files={"pairs_file": ("pairs.csv", pairs.encode("utf-8"), "text/csv")},
+        )
     _assert_no_customer_text(caplog)
 
 
@@ -165,6 +181,15 @@ def test_no_customer_text_logged_on_failures(
 
     app.dependency_overrides[get_review_memory] = lambda: DownMemory(HashingEmbedder())
 
+    class DownGlossary:
+        def terms_for(self, pair: LangPair, domain: str) -> list[GlossaryTerm]:
+            raise OperationalError(f"SELECT ... ({TH_SOURCE})", {"text": EN_SOURCE}, Exception())
+
+        def upsert(self, terms: object) -> int:
+            return 0
+
+    app.dependency_overrides[get_glossary] = DownGlossary
+
     with caplog.at_level(logging.DEBUG):
         failed = client.post(
             "/ui/translate", data={"text": EN_SOURCE, "pair": "en-th", "mode": "plain"}
@@ -189,7 +214,19 @@ def test_no_customer_text_logged_on_failures(
             data={"reviewer": "a", "pair": "en-th", "domain": "insurance"},
             files={"sheet": ("bad.csv", f"wrong_column\n{TH_SOURCE}\n".encode(), "text/csv")},
         )
+        checked = client.post(
+            "/ui/qa/check", data={"source_text": EN_SOURCE, "target_text": TH_OUTPUT}
+        )
+        assert checked.status_code == 503
+        # A pairs file that cannot be read names lines, not text.
+        client.post(
+            "/ui/qa/batch",
+            files={
+                "pairs_file": ("bad.csv", f"source,target\n,{TH_OUTPUT}\n".encode(), "text/csv")
+            },
+        )
     # The failures were logged, by error type only.
     assert "Model call failed: _EchoingError" in caplog.text
     assert "Translation memory write failed: OperationalError" in caplog.text
+    assert "Glossary read failed: OperationalError" in caplog.text
     _assert_no_customer_text(caplog)

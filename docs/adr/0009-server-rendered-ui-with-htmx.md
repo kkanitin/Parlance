@@ -63,8 +63,9 @@ Two stacks were compared:
   first form (PAR-99).
 - Customer text must not be logged by UI routes, the same rule as tracing
   (PAR-27): no source or target text in log messages or error details.
-- The terminology QA page (PAR-101) depends on `POST /qa` (PAR-40), which does
-  not exist yet.
+- The terminology QA page (PAR-101) calls the same check as `POST /qa` (PAR-40).
+  Its batch report is a file download, so `parlance ui` turns on pywebview's
+  `ALLOW_DOWNLOADS`.
 - Rich client-side interaction (live diffing, drag and drop) would be awkward
   in htmx. Revisit this if a page needs it; the JSON API stays usable by an
   SPA.
