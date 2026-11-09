@@ -68,3 +68,32 @@ def test_docling_keeps_thai_words_whole() -> None:
         "ค่ารักษาพยาบาล",
         "๕๐,๐๐๐",
     ]
+
+
+def test_a_text_pdf_is_rebuilt_as_a_docx_with_headings_clauses_and_tables(
+    tmp_path: Path,
+) -> None:
+    from parlance.documents.docx_builder import build_docx  # noqa: PLC0415
+    from parlance.profiles import get_profile  # noqa: PLC0415
+    from parlance.sources.docx_source import DocxSource, open_word  # noqa: PLC0415
+
+    for name, language in (("policy_en.pdf", "en"), ("policy_th.pdf", "th")):
+        document = DocumentSource(FIXTURES / name).load()
+        path = tmp_path / f"{name}.docx"
+        build_docx(document, get_profile(language)).save(str(path))
+
+        blocks = DocxSource(path).load().blocks
+        assert [b.text for b in blocks] == [b.text for b in document.blocks]
+        kinds = [b.kind for b in blocks]
+        assert kinds[:2] == ["heading", "heading"]
+        assert kinds[-7:] == ["table_cell"] * 6 + ["paragraph"]
+        table = open_word(path).tables[0]
+        assert (len(table.rows), len(table.columns)) == (3, 2)
+        clauses = [b.text for b in blocks if b.kind == "clause"]
+        if language == "en":
+            assert kinds[2:5] == ["clause", "clause", "heading"]
+        else:
+            # Docling's layout model joins the two Thai clauses into one item; both
+            # survive, in order, with their numbers.
+            assert len(clauses) == 1
+            assert clauses[0].startswith("๑.๑ ") and " ๑.๒ " in clauses[0]

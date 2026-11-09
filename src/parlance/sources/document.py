@@ -21,7 +21,7 @@ from parlance.sources.base import (
 )
 from parlance.sources.docx_source import DocxSource
 
-__all__ = ["DocumentSource", "DocumentSourceError"]
+__all__ = ["DocumentSource", "DocumentSourceError", "NoTextLayerError"]
 
 
 # Docling item labels -> our block kinds. Anything unlisted becomes a paragraph.
@@ -31,6 +31,10 @@ _DOCLING_KINDS: dict[str, BlockKind] = {
     "list_item": "list_item",
     "caption": "caption",
 }
+
+
+class NoTextLayerError(DocumentSourceError):
+    """A PDF whose pages carry no text, only images (a scan or a photo)."""
 
 
 class DocumentSource:
@@ -47,9 +51,27 @@ class DocumentSource:
         if suffix == ".docx":
             # python-docx keeps a locator per block, so a translation can go back in place.
             return DocxSource(self._path).load()
+        _check_text_layer(self._path)
         if self._prefer_docling and _docling_available():
             return _load_with_docling(self._path)
         return _load_with_pymupdf(self._path)
+
+
+def _check_text_layer(path: Path) -> None:
+    """Refuse a PDF that cannot be opened, or whose pages have no text at all."""
+    import pymupdf  # noqa: PLC0415
+
+    try:
+        pdf = pymupdf.open(path)  # type: ignore[no-untyped-call]
+    except (pymupdf.FileDataError, RuntimeError, ValueError) as exc:
+        raise DocumentSourceError("not a readable PDF file") from exc
+    with pdf:
+        pages = range(pdf.page_count)
+        if not any(pdf[i].get_text("text").strip() for i in pages):  # type: ignore[no-untyped-call]
+            raise NoTextLayerError(
+                "the PDF has no text layer (scanned or image-only pages); "
+                "scanned documents need OCR, which is not available yet"
+            )
 
 
 def _docling_available() -> bool:
@@ -100,10 +122,12 @@ def _docling_blocks(doc: Any, source_name: str, text_at: TextAt | None = None) -
     """Blocks from a converted Docling document, in reading order."""
     blocks: list[Block] = []
     headings: list[str] = []
+    tables = 0
     for item, _level in doc.iterate_items():
         label = str(getattr(item, "label", "text")).split(".")[-1].lower()
         if label == "table":
-            blocks.extend(_table_blocks(item, headings, text_at))
+            blocks.extend(_table_blocks(item, headings, text_at, table=tables))
+            tables += 1
             continue
         text = _item_text(item, text_at)
         if not text:
@@ -135,7 +159,10 @@ def _page(item: Any) -> dict[str, str]:
     return {"page": str(provenance[0].page_no)} if provenance else {}
 
 
-def _table_blocks(item: Any, headings: list[str], text_at: TextAt | None = None) -> list[Block]:
+def _table_blocks(
+    item: Any, headings: list[str], text_at: TextAt | None = None, *, table: int = 0
+) -> list[Block]:
+    """One block per table cell, with the table's number and the cell's span if merged."""
     blocks = []
     page = _page(item)
     for row_index, row in enumerate(item.data.grid):
@@ -152,15 +179,15 @@ def _table_blocks(item: Any, headings: list[str], text_at: TextAt | None = None)
                 text = text_at(int(page["page"]), bbox)
             else:
                 text = (cell.text or "").strip()
-            if text:
-                blocks.append(
-                    Block(
-                        kind="table_cell",
-                        text=text,
-                        path=list(headings),
-                        metadata={**page, "row": str(row_index), "col": str(col_index)},
-                    )
-                )
+            if not text:
+                continue
+            metadata = {**page, "table": str(table), "row": str(row_index), "col": str(col_index)}
+            for key, span in (("row_span", "row_span"), ("col_span", "col_span")):
+                if (value := getattr(cell, span, 1) or 1) > 1:
+                    metadata[key] = str(value)
+            blocks.append(
+                Block(kind="table_cell", text=text, path=list(headings), metadata=metadata)
+            )
     return blocks
 
 

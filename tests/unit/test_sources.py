@@ -5,7 +5,12 @@ import pymupdf
 import pytest
 
 from parlance.sources import document as document_module
-from parlance.sources.document import DocumentSource, DocumentSourceError, _docling_blocks
+from parlance.sources.document import (
+    DocumentSource,
+    DocumentSourceError,
+    NoTextLayerError,
+    _docling_blocks,
+)
 from parlance.sources.plain_text import PlainTextSource
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "documents"
@@ -79,9 +84,17 @@ def test_pymupdf_reads_thai_fixture_text_exactly() -> None:
     ]
 
 
-def test_pymupdf_finds_no_text_in_a_scanned_pdf() -> None:
-    doc = DocumentSource(FIXTURES / "scanned_en.pdf", prefer_docling=False).load()
-    assert doc.blocks == []
+@pytest.mark.parametrize("prefer_docling", [True, False])
+def test_a_scanned_pdf_is_refused_with_a_clear_error(prefer_docling: bool) -> None:
+    with pytest.raises(NoTextLayerError, match="no text layer"):
+        DocumentSource(FIXTURES / "scanned_en.pdf", prefer_docling=prefer_docling).load()
+
+
+def test_a_file_that_is_not_a_pdf_is_a_clear_error(tmp_path: Path) -> None:
+    path = tmp_path / "policy.pdf"
+    path.write_bytes(b"%PDF-1.7 truncated nonsense")
+    with pytest.raises(DocumentSourceError, match="not a readable PDF"):
+        DocumentSource(path).load()
 
 
 def test_pdf_falls_back_to_pymupdf_without_docling(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -115,6 +128,8 @@ class FakeCell:
     start_row_offset_idx: int
     start_col_offset_idx: int
     bbox: str | None = None
+    row_span: int = 1
+    col_span: int = 1
 
 
 @dataclass
@@ -158,7 +173,7 @@ def test_docling_blocks_keep_headings_markers_and_kinds() -> None:
 
 
 def test_docling_table_cells_are_blocks_and_merged_cells_appear_once() -> None:
-    merged = FakeCell("Cover", 0, 0)  # spans both columns of row 0
+    merged = FakeCell("Cover", 0, 0, col_span=2)  # spans both columns of row 0
     table = FakeTable(
         grid=[
             [merged, merged],
@@ -167,16 +182,21 @@ def test_docling_table_cells_are_blocks_and_merged_cells_appear_once() -> None:
         ]
     )
     doc = FakeDoclingDocument(
-        [FakeItem("section_header", "Schedule"), FakeItem("table", data=table)]
+        [
+            FakeItem("section_header", "Schedule"),
+            FakeItem("table", data=table),
+            FakeItem("table", data=FakeTable(grid=[[FakeCell("Second table", 0, 0)]])),
+        ]
     )
 
     cells = [b for b in _docling_blocks(doc, "x.pdf").blocks if b.kind == "table_cell"]
 
     assert [(b.text, b.metadata) for b in cells] == [
-        ("Cover", {"row": "0", "col": "0"}),
-        ("Medical expenses", {"row": "1", "col": "0"}),
-        ("50,000", {"row": "1", "col": "1"}),
-        ("note", {"row": "2", "col": "1"}),
+        ("Cover", {"table": "0", "row": "0", "col": "0", "col_span": "2"}),
+        ("Medical expenses", {"table": "0", "row": "1", "col": "0"}),
+        ("50,000", {"table": "0", "row": "1", "col": "1"}),
+        ("note", {"table": "0", "row": "2", "col": "1"}),
+        ("Second table", {"table": "1", "row": "0", "col": "0"}),
     ]
     assert all(b.path == ["Schedule"] for b in cells)
 
@@ -210,5 +230,5 @@ def test_pdf_text_comes_from_the_text_layer_inside_each_box() -> None:
     assert [(b.kind, b.text, b.metadata) for b in blocks] == [
         ("heading", "กรมธรรม์ประกันภัย", {"page": "1"}),
         ("clause", "๑.๑ ผู้เอาประกันภัยต้องแจ้ง ที่อยู่", {"page": "1"}),
-        ("table_cell", "วงเงิน", {"page": "1", "row": "0", "col": "0"}),
+        ("table_cell", "วงเงิน", {"page": "1", "table": "0", "row": "0", "col": "0"}),
     ]
