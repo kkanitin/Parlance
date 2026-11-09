@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_results_macros.html" import review_note, results_table %}
+{% block main_attrs %} class="wide"{% endblock %}
+{% block title %}{{ info.id }} · Eval results · Parlance{% endblock %}
+{% block content %}
+<p><a href="/ui/results">← All runs</a></p>
+<h1>{{ info.id }}</h1>
+{{ review_note(info.review) }}
+<div class="panel">
+  <dl class="facts">
+    <dt>Started</dt><dd>{{ info.started_at or "–" }}</dd>
+    {% if info.experiment %}<dt>Experiment</dt><dd>{{ info.experiment }}</dd>{% endif %}
+    <dt>Test set</dt><dd><code>{{ info.dataset or "–" }}</code>{% if info.dataset_version %} · {{ info.dataset_version }}{% endif %}{% if info.items %} · {{ info.items }} items{% endif %}</dd>
+    {% if run.manifest.subset %}<dt>Subset</dt><dd>{{ run.manifest.subset.name|upper }}: {{ run.manifest.subset.items }} of {{ run.manifest.subset.of }} items (shows only larger differences than the full set)</dd>{% endif %}
+    <dt>Model</dt><dd>{{ info.models|join(", ") or "–" }}</dd>
+    <dt>Prompt</dt><dd><code>{{ run.manifest.prompt_template or "–" }}</code></dd>
+    <dt>Git</dt><dd><code>{{ run.manifest.git_sha or "unknown" }}</code></dd>
+    <dt>Per-item results</dt><dd>
+      {% if info.items_run_id %}<a href="/ui/results/{{ info.id }}/items">Browse items</a>{% if info.items_run_id != info.id %} <span class="muted">(from the local run {{ info.items_run_id }})</span>{% endif %}
+      {% else %}<span class="muted">Not available: this run's <code>results.jsonl</code> is not here (committed write-ups leave it out).</span>{% endif %}
+    </dd>
+  </dl>
+</div>
+
+{% for named in run.tables %}
+<section class="panel">
+  <h2>{{ named.title }}</h2>
+  {{ results_table(named.table) }}
+  {% if named.key == "summary" %}
+  <p class="muted hint">Term acc. = labelled expected terms rendered with the approved translation (micro-average).
+    TM hit rate = items whose prompt had at least one translation memory example. Forbidden = outputs using a banned variant.
+    Cached input = share of input tokens read from the provider's prompt cache. Quality columns exclude errored items.</p>
+  {% elif named.key == "contribution" %}
+  <p class="muted hint">Each row is <code>full</code> minus <code>full</code> without that feature: a positive Δ chrF or
+    Δ Term acc. means the feature helps; Δ Cost and Δ Avg latency are what it adds.</p>
+  {% elif named.key == "tokens" %}
+  <p class="muted hint">Input tokens over successful translations. Output tokens are in each item's result.</p>
+  {% endif %}
+</section>
+{% endfor %}
+
+{% if run.missing_for_contribution %}
+<div class="panel warning" role="note">Feature contribution needs {{ run.missing_for_contribution|join(", ") }}:
+  run the eval with <code>--ablation</code> to measure every feature.</div>
+{% endif %}
+
+{% if run.significance %}
+<p class="muted hint">Δ cells read <code>difference [{{ "%.0f"|format(100 * run.significance.confidence) }}% interval]</code>
+  over the items both modes translated (Paired N). <span class="significant">*</span> marks p &lt; {{ run.significance.alpha }}
+  after Holm correction within each table, language pair and metric; p columns are those corrected p-values
+  ({{ run.significance.test }}).</p>
+{% endif %}
+{% endblock %}

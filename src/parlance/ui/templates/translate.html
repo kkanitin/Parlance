@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Translate · Parlance{% endblock %}
+{% block content %}
+<h1>Translate</h1>
+<form class="panel" hx-post="/ui/translate" hx-target="#result" hx-indicator="#working"
+      hx-disabled-elt="find button[type=submit]">
+  <label for="text">Source text</label>
+  <textarea id="text" name="text" rows="8" required
+            placeholder="Paste Thai or English text"></textarea>
+  <div class="row">
+    <label>Direction
+      <select name="pair">
+        {% for pair in pairs %}<option value="{{ pair.value }}">{{ pair.label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Domain
+      <input name="domain" value="{{ default_domain }}" list="domains">
+      <datalist id="domains"><option value="insurance"></option></datalist>
+    </label>
+    <label>Mode
+      <select name="mode">
+        {% for mode in modes %}
+        <option value="{{ mode.value }}" {% if mode.value == default_mode %}selected{% endif %}>{{ mode.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <button type="submit">Translate</button>
+  <span id="working" class="htmx-indicator muted">Translating…</span>
+</form>
+<section id="result" aria-live="polite"></section>
+{% endblock %}

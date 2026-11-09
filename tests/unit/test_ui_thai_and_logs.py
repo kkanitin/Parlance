@@ -1,0 +1,195 @@
+"""Cross-page UI checks (PAR-103): Thai renders and wraps, and no customer text is logged.
+
+Rendering is checked on what decides it in the browser (WebView2 is Chromium):
+UTF-8, `lang` on every block of customer text so the Thai line breaker and
+fonts apply, a Thai-capable font stack, and no CSS that breaks inside words.
+How the text actually looks was checked by hand in the `parlance ui` window
+(see the README). Logs are captured at DEBUG for every logger while each page
+handles Thai and English text, including its failure paths.
+"""
+
+import logging
+import re
+from collections.abc import Iterator, Sequence
+from html import unescape
+from pathlib import Path
+from typing import Literal
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.exc import OperationalError
+
+from parlance.api.app import app, get_pipeline, get_review_memory, get_run_store
+from parlance.eval.runs import RunStore
+from parlance.glossary.repository import InMemoryGlossaryRepository
+from parlance.models import TranslationMemoryEntry
+from parlance.pipeline.prompt_builder import PromptBuilder
+from parlance.pipeline.runner import TranslationPipeline
+from parlance.translation_memory.embedder import HashingEmbedder
+from parlance.translation_memory.repository import InMemoryTranslationMemoryRepository
+from tests.fakes import FakeChatModel
+
+ROOT = Path(__file__).resolve().parents[2]
+CSS = (ROOT / "src" / "parlance" / "ui" / "static" / "app.css").read_text(encoding="utf-8")
+
+TH_SOURCE = "ผู้เอาประกันภัยต้องชำระเบี้ยประกันภัยภายในระยะเวลาผ่อนผันสามสิบวัน"
+TH_OUTPUT = "กรมธรรม์สิ้นผลบังคับหากไม่ชำระเบี้ยประกันภัย"
+EN_SOURCE = "The policy lapses if the premium is not paid within thirty days."
+EN_OUTPUT = "The insured must pay the premium within the grace period."
+CUSTOMER_TEXT = [TH_SOURCE, TH_OUTPUT, EN_SOURCE, EN_OUTPUT]
+
+PAGES = ["/ui", "/ui/translate", "/ui/review", "/ui/results"]
+
+
+def _pipeline(reply: str, chat_model: object | None = None) -> TranslationPipeline:
+    return TranslationPipeline(
+        glossary=InMemoryGlossaryRepository([]),
+        memory=InMemoryTranslationMemoryRepository(HashingEmbedder()),
+        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        chat_model=chat_model or FakeChatModel(reply=lambda _: reply),  # type: ignore[arg-type]
+    )
+
+
+@pytest.fixture
+def client() -> Iterator[TestClient]:
+    app.dependency_overrides[get_pipeline] = lambda: _pipeline(TH_OUTPUT)
+    app.dependency_overrides[get_review_memory] = lambda: InMemoryTranslationMemoryRepository(
+        HashingEmbedder()
+    )
+    app.dependency_overrides[get_run_store] = lambda: RunStore(
+        {"results": ROOT / "docs" / "results"}
+    )
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+# --- Thai rendering -----------------------------------------------------------
+
+
+@pytest.mark.parametrize("path", PAGES)
+def test_every_page_is_utf8_with_a_document_language(client: TestClient, path: str) -> None:
+    response = client.get(path)
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "text/html; charset=utf-8"
+    assert '<html lang="en">' in response.text
+    assert '<meta charset="utf-8">' in response.text
+
+
+def test_font_stack_covers_thai_on_windows_and_elsewhere() -> None:
+    font = re.search(r"--font:\s*([^;]+);", CSS)
+    assert font is not None
+    stack = font.group(1)
+    # Leelawadee UI ships with Windows (WebView2); the others cover Linux/macOS browsers.
+    for family in ["Leelawadee UI", "Noto Sans Thai", "Tahoma"]:
+        assert family in stack
+    assert "font-family: var(--font)" in CSS
+
+
+def test_css_never_breaks_inside_words_or_crowds_thai_marks() -> None:
+    # Thai has no spaces: `break-all` or `anywhere` would split words (and look like
+    # split characters); the browser's dictionary line breaker must decide.
+    assert "break-all" not in CSS
+    assert "line-break: anywhere" not in CSS
+    assert "overflow-wrap: anywhere" not in CSS
+    assert "word-break: normal" in CSS
+    line_height = re.search(r"body\s*{[^}]*line-height:\s*([\d.]+)", CSS)
+    assert line_height is not None and float(line_height.group(1)) >= 1.5  # stacked vowels
+
+
+def test_translation_result_marks_both_languages(client: TestClient) -> None:
+    html = client.post(
+        "/ui/translate", data={"text": EN_SOURCE, "pair": "en-th", "mode": "plain"}
+    ).text
+    assert f'lang="th">{TH_OUTPUT}</div>' in html
+
+
+def test_review_segment_marks_both_languages(client: TestClient) -> None:
+    sheet = f"source_text,machine_output\n{EN_SOURCE},{TH_OUTPUT}\n"
+    html = client.post(
+        "/ui/review/load",
+        data={"reviewer": "a", "pair": "en-th", "domain": "insurance"},
+        files={"sheet": ("batch.csv", sheet.encode("utf-8"), "text/csv")},
+    ).text
+    assert f'<div class="segment-text" lang="en">{EN_SOURCE}</div>' in html
+    assert f'<div class="segment-text" lang="th">{TH_OUTPUT}</div>' in html
+    assert 'lang="th">' in html.split('id="target_text"', 1)[1][:200]
+
+
+# --- No customer text in logs -------------------------------------------------
+
+
+def _assert_no_customer_text(caplog: pytest.LogCaptureFixture) -> None:
+    logged = "\n".join(
+        [r.getMessage() for r in caplog.records] + [str(r.args) for r in caplog.records]
+    )
+    for text in CUSTOMER_TEXT:
+        assert text not in logged
+        assert text[:20] not in logged
+
+
+def test_no_customer_text_logged_on_success(
+    client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.DEBUG):
+        client.post("/ui/translate", data={"text": EN_SOURCE, "pair": "en-th", "mode": "full"})
+        client.post("/ui/translate", data={"text": TH_SOURCE, "pair": "th-en", "mode": "glossary"})
+        sheet = f"source_text,machine_output\n{EN_SOURCE},{TH_OUTPUT}\n"
+        client.post(
+            "/ui/review/load",
+            data={"reviewer": "a", "pair": "en-th", "domain": "insurance"},
+            files={"sheet": ("batch.csv", sheet.encode("utf-8"), "text/csv")},
+        )
+        client.get("/ui/results/results/2026-11-08-ablation-oic-v0.2")
+    _assert_no_customer_text(caplog)
+
+
+class _EchoingError(Exception):
+    """A provider or database error whose message echoes the request, as real ones do."""
+
+
+def test_no_customer_text_logged_on_failures(
+    client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    class FailingModel:
+        def complete(self, system: str, user: str) -> object:
+            raise _EchoingError(f"provider rejected: {user}")
+
+    pipeline = _pipeline("", FailingModel())
+    app.dependency_overrides[get_pipeline] = lambda: pipeline
+
+    class DownMemory(InMemoryTranslationMemoryRepository):
+        def save_reviewed(
+            self, entries: Sequence[TranslationMemoryEntry]
+        ) -> list[Literal["written", "updated"]]:
+            raise OperationalError(f"INSERT ... ({TH_OUTPUT})", {"text": EN_SOURCE}, Exception())
+
+    app.dependency_overrides[get_review_memory] = lambda: DownMemory(HashingEmbedder())
+
+    with caplog.at_level(logging.DEBUG):
+        failed = client.post(
+            "/ui/translate", data={"text": EN_SOURCE, "pair": "en-th", "mode": "plain"}
+        )
+        assert failed.status_code >= 500
+        sheet = f"source_text,machine_output\n{EN_SOURCE},{TH_OUTPUT}\n"
+        loaded = client.post(
+            "/ui/review/load",
+            data={"reviewer": "a", "pair": "en-th", "domain": "insurance"},
+            files={"sheet": ("batch.csv", sheet.encode("utf-8"), "text/csv")},
+        ).text
+        fields = dict(re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)">', loaded))
+        decided = client.post(
+            "/ui/review/decide",
+            data={k: unescape(v) for k, v in fields.items()}
+            | {"action": "approve", "target_text": TH_OUTPUT},
+        )
+        assert decided.status_code == 503
+        # A sheet that cannot be read names lines, not text.
+        client.post(
+            "/ui/review/load",
+            data={"reviewer": "a", "pair": "en-th", "domain": "insurance"},
+            files={"sheet": ("bad.csv", f"wrong_column\n{TH_SOURCE}\n".encode(), "text/csv")},
+        )
+    # The failures were logged, by error type only.
+    assert "Model call failed: _EchoingError" in caplog.text
+    assert "Translation memory write failed: OperationalError" in caplog.text
+    _assert_no_customer_text(caplog)

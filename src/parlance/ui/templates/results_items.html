@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_results_macros.html" import review_note %}
+{% block main_attrs %} class="wide"{% endblock %}
+{% block title %}Items · {{ info.id }} · Parlance{% endblock %}
+{% block content %}
+<p><a href="/ui/results/{{ info.id }}">← {{ info.id }}</a></p>
+<h1>Items</h1>
+{{ review_note(info.review) }}
+<form class="row" method="get" action="/ui/results/{{ info.id }}/items">
+  <label>Direction
+    <select name="pair" onchange="this.form.submit()">
+      <option value="" {% if not pair %}selected{% endif %}>All</option>
+      {% for p in items.pairs %}<option value="{{ p }}" {% if p == pair %}selected{% endif %}>{{ p }}</option>{% endfor %}
+    </select>
+  </label>
+  <noscript><button type="submit">Filter</button></noscript>
+</form>
+<p class="muted">{{ items.total }} items{% if items.items_run_id != info.id %}, from the local run {{ items.items_run_id }}{% endif %}.
+  Scores are <strong>sentence-level chrF</strong> of each output: noisy, and not comparable with the run's corpus chrF.</p>
+<div class="table-scroll">
+<table class="results">
+  <thead><tr><th>Item</th><th>Source</th>{% for mode in items.modes %}<th>{{ mode }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for row in items.rows %}
+    {% set source_lang = row.pair.partition("->")[0] %}
+    <tr>
+      <td><a href="/ui/results/{{ info.id }}/items/{{ row.item_id|urlencode }}">{{ row.item_id }}</a><br><span class="muted">{{ row.pair }}</span></td>
+      <td lang="{{ source_lang }}" class="excerpt">{{ row.source|truncate(160) }}</td>
+      {% for mode in items.modes %}
+      {% set score = row.sentence_chrf.get(mode) %}
+      <td>{% if mode not in row.sentence_chrf %}–{% elif score is none %}error{% else %}{{ "%.1f"|format(score) }}{% endif %}</td>
+      {% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="pager">
+  {% set query = "&pair=" ~ (pair|urlencode) if pair else "" %}
+  {% if items.offset > 0 %}<a class="button secondary" href="?offset={{ [items.offset - items.limit, 0]|max }}{{ query }}">← Previous</a>{% endif %}
+  <span class="muted">{{ items.offset + 1 if items.total else 0 }}–{{ [items.offset + items.limit, items.total]|min }} of {{ items.total }}</span>
+  {% if items.offset + items.limit < items.total %}<a class="button secondary" href="?offset={{ items.offset + items.limit }}{{ query }}">Next →</a>{% endif %}
+</p>
+{% endblock %}

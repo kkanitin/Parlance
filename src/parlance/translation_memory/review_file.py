@@ -12,6 +12,7 @@ the machine output means approve and a different one means correct.
 """
 
 import csv
+import io
 import json
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
@@ -23,6 +24,7 @@ from pydantic import ValidationError
 from parlance.models import ReviewDecision
 
 TEXT_COLUMNS = ("target_text", "machine_output")
+BOM = "\ufeff"  # Excel writes one at the start of a UTF-8 CSV
 ACTIONS = ("approve", "correct", "skip")
 
 
@@ -44,19 +46,18 @@ def _clean(value: Any) -> str:
     return "" if value is None else " ".join(str(value).split())
 
 
-def _csv_rows(path: Path) -> Iterator[tuple[int, dict[str, Any] | str]]:
-    with path.open(encoding="utf-8-sig", newline="") as handle:  # -sig tolerates Excel BOMs
-        reader = csv.DictReader(handle)
-        columns = set(reader.fieldnames or [])
-        if "source_text" not in columns or not columns & set(TEXT_COLUMNS):
-            raise ReviewFileError(
-                f"{path}: needs a source_text column and target_text or machine_output"
-            )
-        yield from enumerate(reader, start=2)
+def _csv_rows(name: str, text: str) -> Iterator[tuple[int, dict[str, Any] | str]]:
+    reader = csv.DictReader(io.StringIO(text, newline=""))
+    columns = set(reader.fieldnames or [])
+    if "source_text" not in columns or not columns & set(TEXT_COLUMNS):
+        raise ReviewFileError(
+            f"{name}: needs a source_text column and target_text or machine_output"
+        )
+    yield from enumerate(reader, start=2)
 
 
-def _jsonl_rows(path: Path) -> Iterator[tuple[int, dict[str, Any] | str]]:
-    for line_no, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), start=1):
+def _jsonl_rows(text: str) -> Iterator[tuple[int, dict[str, Any] | str]]:
+    for line_no, line in enumerate(text.splitlines(), start=1):
         if not line.strip():
             continue
         try:
@@ -65,6 +66,21 @@ def _jsonl_rows(path: Path) -> Iterator[tuple[int, dict[str, Any] | str]]:
             yield line_no, f"invalid JSON ({exc.msg})"
             continue
         yield line_no, row if isinstance(row, dict) else "expected a JSON object"
+
+
+def read_sheet_rows(name: str, text: str) -> list[tuple[int, dict[str, Any] | str]]:
+    """Raw rows of a sheet's text with their line numbers; a string is a row's error.
+
+    ``name`` picks the format by its suffix (.csv, .jsonl, .ndjson) and names the
+    sheet in errors. The UI reads uploaded sheets with this; ``read_review_file``
+    turns the rows into decisions.
+    """
+    suffix = Path(name).suffix.lower()
+    if suffix == ".csv":
+        return list(_csv_rows(name, text.removeprefix(BOM)))
+    if suffix in {".jsonl", ".ndjson"}:
+        return list(_jsonl_rows(text.removeprefix(BOM)))
+    raise ReviewFileError(f"{name}: expected a .csv or .jsonl file")
 
 
 def _decision(row: Mapping[str, Any], defaults: Mapping[str, str | None]) -> ReviewRow | str:
@@ -103,13 +119,11 @@ def read_review_file(path: Path, defaults: Mapping[str, str | None]) -> list[Rev
     ``defaults`` maps decision fields (``reviewer``, ``source_lang``, ``domain``, …)
     to the value used when a row leaves them blank.
     """
-    suffix = path.suffix.lower()
-    if suffix == ".csv":
-        rows = _csv_rows(path)
-    elif suffix in {".jsonl", ".ndjson"}:
-        rows = _jsonl_rows(path)
-    else:
+    if path.suffix.lower() not in {".csv", ".jsonl", ".ndjson"}:
         raise ReviewFileError(f"{path}: expected a .csv or .jsonl file")
+    # -sig tolerates Excel BOMs; newline="" keeps line breaks inside quoted CSV fields.
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        rows = read_sheet_rows(str(path), handle.read())
     result: list[ReviewRow] = []
     for line, row in rows:
         parsed = row if isinstance(row, str) else _decision(row, defaults)

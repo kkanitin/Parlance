@@ -39,6 +39,8 @@ jobs:
 
   unit-tests:
     # Torch-free core install; unit tests block all non-loopback network access.
+    # Includes the UI tests (tests/unit/test_ui*.py) against the served pages, without the
+    # `ui` extra: pywebview is never needed in CI.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

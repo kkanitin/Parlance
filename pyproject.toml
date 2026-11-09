@@ -24,6 +24,8 @@ dependencies = [
     "numpy>=1.26",           # resampling for eval significance; already a sacrebleu dependency
     "pymupdf>=1.24",         # light PDF fallback; Docling lives in the `docs` extra
     "tenacity>=8.5",
+    "jinja2>=3.1",           # UI templates (ADR 0009); already a FastAPI-ecosystem dependency
+    "python-multipart>=0.0.9",
 ]
 
 [project.optional-dependencies]
@@ -33,6 +35,8 @@ docs = ["docling>=2.0"]
 embed = ["FlagEmbedding>=1.2"]
 # Tracing to Langfuse (`LangfuseTracer`); used only when LANGFUSE_* keys are set.
 langfuse = ["langfuse>=5.2"]
+# Native desktop window for `parlance ui` (ADR 0009); the pages work in any browser without it.
+ui = ["pywebview>=6.2"]
 
 [project.scripts]
 parlance = "parlance.cli:app"

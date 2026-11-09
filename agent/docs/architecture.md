@@ -5,7 +5,7 @@
 >
 > **Contents:** pipeline flow, runner and factory, modes and variants, prompt template,
 > language profiles, glossary, translation memory, translators, sources, eval, corpus,
-> config, tracing.
+> config, tracing, UI.
 
 ## Pipeline
 
@@ -156,3 +156,45 @@ Source → segment → glossary lookup → translation memory → build prompt �
   Langfuse records it, sending only the type (provider errors echo requests),
   and exports only its own spans (`should_export_span=is_langfuse_span`).
   `tests/unit/test_tracing_content.py` guards this.
+- `ui/` — server-rendered UI (ADR 0009): Jinja2 `templates/`, `static/`
+  (`app.css`, `app.js`, vendored `vendor/htmx.min.js`; no CDN, no JS build).
+  `routes.py` mounts one module per page (`translate.py`, `review.py`, `results.py`) and
+  `common.py` holds the templates, form choices and the `error()` panel.
+  `GET /` redirects to `/ui`, static files are under `/ui/static`, and UI routes
+  stay out of the OpenAPI schema. A UI route parses form input, calls the
+  **same** dependency and function as its JSON endpoint (`api/dependencies.py`:
+  `get_pipeline` + `translate_or_http_error`, `get_review_memory` +
+  `review_or_http_error`, `get_run_store` + `run_or_http_error`; they map errors to HTTP codes and log only error
+  types) and renders a template. It holds no logic of its own, so a page never
+  does what the JSON API cannot. Never log customer text from a UI route.
+  Errors are an `_error.html` fragment with the real status code; `base.html`
+  sets htmx `responseHandling` so 4xx/5xx fragments are swapped in.
+  `pywebview` (the native window) is an optional `ui` extra, imported lazily
+  by name (`importlib`) in `ui/desktop.py`, so mypy and CI never need it.
+  `parlance ui` runs uvicorn in a background thread on a free loopback port,
+  opens `/ui` with `text_select` and `ALLOW_DOWNLOADS` on, and stops the server
+  when the window closes; `parlance serve` runs the same app in the foreground.
+  Cross-page checks (Thai font stack, `lang` on customer text, no `break-all`,
+  no customer text in logs on success or failure) are in
+  `tests/unit/test_ui_thai_and_logs.py`; keep them passing when adding a page.
+  - `/ui/translate` (PAR-99): the result, the glossary terms found
+    (`TranslationResult.matched_terms` with their post-check status), memory
+    examples and warnings.
+  - `/ui/review` (PAR-100): loads a sheet in the `review import` format
+    (`review_file.read_sheet_rows`), then one segment at a time. No server-side
+    state: the batch travels in the form as JSON. Each approve/correct goes
+    through `write_reviews` with the reviewer named on the page; `write_reviews`
+    decides what is valid. Only the decide route opens the memory.
+  - `/ui/results` (PAR-102): read-only views of finished eval runs, over
+    `GET /runs`, `GET /runs/{id}` and `GET /runs/{id}/items[/{item_id}]`.
+    `eval/runs.py: RunStore` finds every `manifest.json` under
+    `Settings.results_dir` (`docs/results`, ids `results/...`) and `runs_dir`
+    (ids `runs/...`); ids resolve only through that listing, never as paths.
+    Tables are `report.py`'s own cells (`summary_table`, `difference_table`,
+    `contribution_table`, `model_table`, the same strings summary.md joins), so
+    the page cannot disagree with summary.md. Per-item views need
+    `results.jsonl`; a committed write-up borrows it from the local run with the
+    same `started_at` and dataset sha256. Item scores are sentence-level chrF,
+    labelled as such. Every page shows `review_note()`: who reviewed the test set
+    comes from `DATASET_REVIEWS` by dataset version (v0.2 is LLM-reviewed), never
+    from the review counts alone. No route here builds a pipeline.

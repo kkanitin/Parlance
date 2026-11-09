@@ -7,7 +7,10 @@ repos:
         # Versioned public test sets are reviewed text data (Thai is 3 bytes per character).
         exclude: ^data/public/v[0-9.]+/test_set\.jsonl$
       - id: end-of-file-fixer
+        # Vendored third-party files stay byte-identical to upstream (hash in ADR 0009).
+        exclude: ^src/parlance/ui/static/vendor/
       - id: trailing-whitespace
+        exclude: ^src/parlance/ui/static/vendor/
       - id: check-yaml
       - id: check-toml
   - repo: local

@@ -272,6 +272,7 @@ class TranslationPipeline:
             usage=usage,
             segments=len(prepared.segments),
             terms=report,
+            matched_terms=prepared.terms,
             memory=prepared.memory,
             warnings=warnings,
         )

@@ -1,0 +1,127 @@
+/* Parlance UI. Font stack covers Thai: Leelawadee UI ships with Windows,
+   Noto Sans Thai / Sarabun where installed, Tahoma as the last Thai-capable fallback. */
+:root {
+  --font: "Segoe UI", "Leelawadee UI", "Noto Sans Thai", "Sarabun", Tahoma, system-ui, sans-serif;
+  --text: #1d2125;
+  --muted: #5e6670;
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --border: #d9dde3;
+  --accent: #1f5fbf;
+  --on-accent: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #e6e8eb;
+    --muted: #a0a8b2;
+    --bg: #16191d;
+    --surface: #1f2328;
+    --border: #353b43;
+    --accent: #7aa7f0;
+    --on-accent: #0b1a33;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 16px;
+  /* Thai vowels and tone marks stack above and below the line; give them room. */
+  line-height: 1.7;
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* Thai has no spaces between words; let the browser's dictionary line breaker
+   wrap it, and only break inside a word when nothing else fits. */
+main, textarea, pre { overflow-wrap: break-word; word-break: normal; }
+
+.top, .bottom { padding: 12px 24px; background: var(--surface); border-color: var(--border); }
+.top { border-bottom: 1px solid var(--border); }
+.bottom { border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+.brand { font-weight: 600; color: var(--accent); text-decoration: none; }
+main { max-width: 960px; margin: 0 auto; padding: 24px; }
+.muted { color: var(--muted); }
+a { color: var(--accent); }
+
+.top { display: flex; gap: 24px; align-items: baseline; }
+nav a { color: var(--muted); text-decoration: none; margin-right: 16px; }
+nav a[aria-current="page"] { color: var(--text); font-weight: 600; }
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+}
+.panel.warning { border-left: 4px solid #c98a00; }
+.panel.error { border-left: 4px solid #c0392b; }
+.panel h2, .panel h3 { margin-top: 0; }
+
+label { display: block; font-weight: 600; margin-bottom: 4px; }
+.row { display: flex; flex-wrap: wrap; gap: 16px; margin: 12px 0; }
+.row label { font-weight: 600; }
+textarea, input, select {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+textarea { width: 100%; resize: vertical; }
+.row select, .row input { display: block; margin-top: 4px; font-weight: 400; }
+
+button, .button {
+  font: inherit;
+  cursor: pointer;
+  color: var(--on-accent);
+  background: var(--accent);
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 16px;
+  text-decoration: none;
+  display: inline-block;
+}
+button[disabled] { opacity: 0.6; cursor: progress; }
+.htmx-indicator { display: none; margin-left: 8px; }
+.htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: inline; }
+
+.result-head { display: flex; justify-content: space-between; align-items: center; }
+.translation { white-space: pre-wrap; font-size: 18px; }
+.meta { font-size: 13px; margin-bottom: 0; }
+
+table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-size: 13px; color: var(--muted); }
+.term-missed td:last-child, .term-forbidden td:last-child { color: #c0392b; }
+
+.hint { font-size: 13px; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.columns h3 { font-size: 14px; color: var(--muted); margin: 8px 0; }
+.segment-text { white-space: pre-wrap; }
+.progress { margin-top: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.summary { width: auto; }
+.summary th { padding-right: 32px; font-size: 16px; color: var(--text); }
+code { font-size: 13px; }
+
+/* Eval results (PAR-102) */
+.table-scroll { overflow-x: auto; }
+table.results { font-size: 14px; }
+table.results td { white-space: nowrap; }
+table.results td.excerpt { white-space: normal; min-width: 240px; }
+td.significant, span.significant { font-weight: 600; }
+.review-cell.review-llm-reviewed, .review-cell.review-pending, .review-cell.review-unknown,
+.review-cell.review-synthetic { color: #9a6a00; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+.facts dt { font-weight: 600; }
+.facts dd { margin: 0; }
+.pager { display: flex; gap: 12px; align-items: center; }
+main.wide { max-width: 1400px; }
+table.results th { vertical-align: bottom; }
