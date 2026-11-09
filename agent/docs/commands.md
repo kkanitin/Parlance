@@ -11,7 +11,7 @@
 Python 3.12, managed with `uv`. Always run tools through `uv run`.
 
 ```bash
-uv sync                                   # core deps (torch-free); extras: --extra docs|embed|comet|langfuse|ui
+uv sync                                   # core deps (torch-free); extras: --extra docs|ocr|embed|comet|langfuse|ui
                                           # comet and langfuse conflict (protobuf); never sync both
 uv run pytest                             # unit tests (integration excluded by default)
 uv run pytest tests/unit/test_pipeline.py::test_name   # single test
@@ -19,6 +19,8 @@ uv run pytest -m integration              # needs Postgres: docker compose up -d
 uv run pytest -m local_llm                # needs a local LLM server, see docs/local-llm.md
 uv run pytest -m docling                  # needs --extra docs; Docling fetches its models on
                                           # first use (or set DOCLING_ARTIFACTS_PATH, see the test)
+uv run pytest -m ocr                      # needs --extra ocr; RapidOCR fetches its models on
+                                          # first use (or set PARLANCE_OCR_MODELS_DIR)
 uv run ruff check . && uv run ruff format --check .
 uv run mypy                               # strict, covers src/ and tests/
 ```

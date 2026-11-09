@@ -58,7 +58,9 @@ Source → segment → glossary lookup → translation memory → build prompt �
   before changing them.
 - `profiles/` — each language implements the `LanguageProfile` protocol
   (`profiles/base.py`): sentence splitting, tokenizing, normalizing, term
-  patterns, registers, date formatting, DOCX fonts (`docx_fonts`). `profiles/registry.py` is the **only**
+  patterns, registers, date formatting, DOCX fonts (`docx_fonts`), the OCR
+  script (`ocr_script`) and OCR repairs (`fix_ocr_text`: Thai turns a Latin `0`
+  in a Thai number back into `๐`). `profiles/registry.py` is the **only**
   place a language code is resolved. Never write `if lang == "th"` in core
   code; add behaviour to the profile instead (ADR 0004). Adding a protocol
   method means implementing it in every profile.
@@ -134,9 +136,25 @@ Source → segment → glossary lookup → translation memory → build prompt �
   by PyMuPDF from the PDF's text layer inside the box Docling found
   (`_pdf_text_at`): Docling's own parser splits Thai tone marks and upper vowels
   off their words. Merged table cells appear once, with `table` (number in
-  reading order) and `row_span`/`col_span`. A PDF with no text on any page
-  raises `NoTextLayerError` before Docling runs (OCR: PAR-104); a corrupt one
-  raises `DocumentSourceError`. Tests:
+  reading order) and `row_span`/`col_span`. A corrupt PDF raises
+  `DocumentSourceError`. Pages without text are scans (PAR-104): with an
+  `OcrEngine` and the source `language` they are OCR'd (a fully scanned PDF
+  skips Docling; a scanned page of a text PDF is inserted in page order, its
+  tables numbered after the document's); without one, a PDF with no text at
+  all raises `NoTextLayerError` and other text-less pages go to
+  `Document.unread_pages` (the report lists them, never drop them silently).
+  `ocr.py`: `OcrEngine.read(image, script) -> list[OcrLine]` (boxes);
+  `layout_blocks` turns boxes into blocks by geometry only (rows, word
+  joining, tables, wrapped cells, wrapped paragraphs, tall-line headings),
+  thresholds in median line heights calibrated on real RapidOCR output of the
+  fixtures (module docstring); it prefers splitting to merging. Every OCR block
+  has `metadata["ocr"]`. `read_image` checks pixels from the header before
+  decoding. `RapidOcrEngine` (`ocr` extra: rapidocr + onnxruntime, no torch,
+  imported lazily) maps the profile's `ocr_script` to a model; never pick a
+  model by language code. `build_ocr_engine(settings)` returns None when the
+  extra is missing or `PARLANCE_OCR=off`. Tests replay measured boxes
+  (`tests/ocr_samples.py`, `FakeOcrEngine`); `tests/integration/test_ocr_rapidocr.py`
+  (`-m ocr`) asserts Thai words stay whole (no inserted spaces) on real OCR. Tests:
   `tests/unit/test_sources.py` (offline, PyMuPDF and fake Docling items) and
   `tests/integration/test_docling_documents.py` (`-m docling`), both on the
   synthetic fixtures from `tests/fixtures/documents/build_fixtures.py`.
@@ -172,9 +190,10 @@ Source → segment → glossary lookup → translation memory → build prompt �
   `parlance translate-document` and `POST /translate/document` both call it
   (the API through `api/dependencies.py: document_or_http_error`, which a UI
   page must reuse). It checks the upload first (suffix, `DocumentLimits` from
-  `PARLANCE_DOCUMENT_*`, magic bytes, then PDF pages and block count), validates
-  the request, then PDF → `build_docx` → `DocxSource` → `translate_document` →
-  `write_docx`. HTTP: 415 type, 413 limit, 422 unreadable/scanned/bad request,
+  `PARLANCE_DOCUMENT_*`, magic bytes, then PDF pages, image pixels and block
+  count), validates the request, then PDF or PNG/JPEG (`OcrOptions`) →
+  `build_docx` → `DocxSource` → `translate_document` → `write_docx`, and adds
+  `ocr_blocks` and `unread_pages` (from the source `Document`) to the report. HTTP: 415 type, 413 limit, 422 unreadable/scanned/bad request,
   503 back-end or database. The report goes in `X-Parlance-Report` (failed
   blocks capped at `MAX_HEADER_FAILED_BLOCKS`); the download name is generic,
   so the uploaded file name is never echoed or logged.

@@ -266,8 +266,8 @@ for a run on the public test set.
 
 ### Translate a document
 
-Hand over a DOCX or a PDF and get back a translated DOCX that keeps the layout,
-plus a report. Each paragraph and table cell is translated with the same
+Hand over a DOCX, a PDF or a page image (PNG/JPG) and get back a translated DOCX
+that keeps the layout, plus a report. Each paragraph and table cell is translated with the same
 glossary, translation memory and register as a single request. Its heading
 path and the previous paragraph are passed as document context, so the default
 mode is `full`.
@@ -276,6 +276,7 @@ mode is `full`.
 uv run parlance translate-document policy.docx --from en --to th \
   --glossary-csv data/glossary.csv          # -> policy.th.docx + policy.th.docx.report.json
 uv run parlance translate-document wording.pdf --from th --to en --out wording.en.docx
+uv sync --extra ocr && uv run parlance translate-document claim-letter.jpg --from th --to en
 curl -F file=@policy.docx -F source_lang=en -F target_lang=th \
   -o policy.th.docx -D - http://127.0.0.1:8000/translate/document
 ```
@@ -288,8 +289,29 @@ DOCX with the report as JSON in the `X-Parlance-Report` header.
 | --- | --- |
 | DOCX | The same file with each paragraph's text replaced. Styles, numbering and list levels, tables (merged and nested cells), headers and footers, images, page breaks and section layout are kept. |
 | PDF with a text layer | A new DOCX rebuilt from the structure: title, headings, paragraphs, numbered clauses, bullet lists and tables (with merged cells), in reading order. Install Docling (`uv sync --extra docs`) for headings and tables; without it you get paragraphs and clauses only. Page layout, fonts and columns are not kept. |
-| Scanned or image-only PDF | Refused: "no text layer". OCR for scans and images is planned (PAR-104). |
+| Scanned PDF, or scanned pages in a text PDF | Read by OCR (needs `uv sync --extra ocr`) and rebuilt like a text PDF: headings, paragraphs, clauses and tables, in page order. Without OCR, a PDF with no text at all is refused ("no text layer"), and scanned pages inside a text PDF are left out and listed in the report (`unread_pages`). |
+| PNG or JPG (a photographed or scanned page) | Read by OCR, as one page. Without OCR, refused ("an image needs OCR"). |
 | Anything else | Refused (HTTP 415). |
+
+**OCR** is RapidOCR on onnxruntime (no torch), with a Thai and a Latin
+recognition model chosen by the source language. `uv sync --extra ocr` installs
+it, and it downloads its models on first use. To work offline, point
+`PARLANCE_OCR_MODELS_DIR` at downloaded model files. `PARLANCE_OCR=off` turns it
+off, and scanned pages render at `PARLANCE_OCR_DPI` (300). OCR only sees text
+boxes, so layout comes from geometry:
+
+- Lines side by side are table cells.
+- A line that ran to the margin, followed closely by another, is one wrapped
+  paragraph.
+- A clearly taller line is a heading.
+- Otherwise, each line is its own paragraph. When unsure it splits, because a
+  wrong merge would mix two clauses.
+
+On the clean synthetic fixtures, Thai comes back with about 2% character errors
+(an occasional dropped tone mark) and no spaces inserted inside words; English
+comes back exact. A real scan will do worse, so the report counts OCR-read
+blocks (`ocr_blocks`). A Latin `0` read in a Thai number (`๑,000`) is turned
+back into `๐`. Rotated pages and handwriting are not handled.
 
 What is not kept:
 
@@ -308,16 +330,19 @@ codes, are kept as they are and cost no model call.
 **Report** (`report.json`, or the header): blocks translated, skipped and failed
 (with the index and error type of each failed block), segments, glossary term
 hits, misses and forbidden variants, term accuracy, translation memory hit rate,
-tokens and cost, warnings, and probable Thai over-splits. It contains no
+tokens and cost, warnings, probable Thai over-splits, blocks read by OCR and
+scanned pages left unread. It contains no
 document text, so it is safe to log. A block whose model call fails stays in
 the source language and is listed. The rest of the document is still
 translated, and the CLI warns.
 
 **Limits** (`.env`): `PARLANCE_DOCUMENT_MAX_MB` (20), `PARLANCE_DOCUMENT_MAX_PAGES`
 (200 PDF pages), `PARLANCE_DOCUMENT_MAX_BLOCKS` (5000 paragraphs and cells) and
-`PARLANCE_DOCUMENT_CONCURRENCY` (4 blocks at a time). Over a limit, the API
-returns 413 and the CLI exits with an error. Unreadable files, scanned PDFs and
-a bad language, register or model return 422.
+`PARLANCE_DOCUMENT_CONCURRENCY` (4 blocks at a time), plus
+`PARLANCE_DOCUMENT_MAX_IMAGE_MEGAPIXELS` (50), checked from the image header
+before decoding. Over a limit, the API returns 413 and the CLI exits with an
+error. Unreadable files, scans and images without OCR, and a bad language,
+register or model return 422.
 
 ### Ablation study
 
@@ -989,8 +1014,10 @@ missed most often, so a reviewer can start with those.
   runs in the offline suite; the Docling path runs with `uv run pytest -m
   docling` after `uv sync --extra docs` (not in CI). Without Docling, a PDF
   has no headings or table structure, only text blocks and numbered clauses.
-- A scanned or image-only PDF (no text layer) is refused with a "no text
-  layer" error; OCR is not built yet (PAR-104). Docling's layout model can
+- Scanned PDFs and page images need the `ocr` extra. Without it, a PDF with no
+  text layer is refused, and scanned pages inside a text PDF are listed as
+  unread. OCR layout is a geometry heuristic (see
+  [Translate a document](#translate-a-document)). Docling's layout model can
   join neighbouring Thai clauses into one block; their text and numbers are
   kept, in order.
 - Changing `PARLANCE_EMBEDDER` needs a re-import of translation memory
