@@ -36,6 +36,8 @@ class LanguageProfile(Protocol):
     # name, Hugging Face id or local CTranslate2 directory; PAR-89 chose them).
     # `Settings.speech_to_text_models` overrides it per language.
     speech_to_text_model: str
+    # Most visible characters on one subtitle line (combining marks not counted).
+    subtitle_line_length: int
 
     def split_sentences(self, text: str) -> list[str]:
         """Split one block of text into sentences (no empty strings)."""
@@ -63,4 +65,8 @@ class LanguageProfile(Protocol):
 
     def format_date(self, value: date, locale: str) -> str:
         """Format a date the way a reader in `locale` expects."""
+        ...
+
+    def line_breaks(self, text: str) -> list[int]:
+        """Offsets into `text` where a subtitle line may break (word boundaries)."""
         ...

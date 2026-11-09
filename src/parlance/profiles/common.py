@@ -20,3 +20,11 @@ def display_text(text: str) -> str:
 def base_normalize(text: str) -> str:
     """NFC, strip zero-width characters, collapse whitespace, casefold."""
     return display_text(text).casefold()
+
+
+def space_breaks(text: str) -> list[int]:
+    """Line-break offsets at each run of whitespace (start and end of the run)."""
+    offsets: list[int] = []
+    for match in _SPACES.finditer(text):
+        offsets.extend((match.start(), match.end()))
+    return [o for o in dict.fromkeys(offsets) if 0 < o < len(text)]

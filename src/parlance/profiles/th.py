@@ -12,7 +12,7 @@ from datetime import date
 from pythainlp.tokenize import sent_tokenize, word_tokenize
 
 from parlance.profiles.base import RegisterOption
-from parlance.profiles.common import base_normalize
+from parlance.profiles.common import base_normalize, space_breaks
 
 SENTENCE_ENGINE = "crfcut"
 WORD_ENGINE = "newmm"
@@ -88,6 +88,7 @@ class ThaiProfile:
     # Thonburian Whisper medium (biodatlab, Apache-2.0) as CTranslate2: best Thai CER on
     # the PAR-89 spike sample. A third-party conversion; see README "Audio and video".
     speech_to_text_model = "Vinxscribe/biodatlab-whisper-th-medium-faster"
+    subtitle_line_length = 35  # common Thai subtitle guideline (vs 42 for English)
 
     def split_sentences(self, text: str) -> list[str]:
         # crfcut treats spaces as candidate boundaries, which is how Thai marks
@@ -124,3 +125,15 @@ class ThaiProfile:
             year = value.year + BUDDHIST_ERA_OFFSET
             return f"{value.day} {_THAI_MONTHS[value.month - 1]} {year}"
         return value.isoformat()
+
+    def line_breaks(self, text: str) -> list[int]:
+        # Word boundaries from the tokenizer (newmm keeps whitespace, so the tokens
+        # rebuild the text); if they ever do not, fall back to the spaces.
+        tokens = word_tokenize(text, engine=WORD_ENGINE, keep_whitespace=True)
+        if "".join(tokens) != text:
+            return space_breaks(text)
+        offsets, position = [], 0
+        for token in tokens[:-1]:
+            position += len(token)
+            offsets.append(position)
+        return offsets

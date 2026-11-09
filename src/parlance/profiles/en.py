@@ -4,7 +4,7 @@ import re
 from datetime import date
 
 from parlance.profiles.base import RegisterOption
-from parlance.profiles.common import base_normalize
+from parlance.profiles.common import base_normalize, space_breaks
 
 # Abbreviations that end with a period but do not end a sentence.
 _ABBREVIATIONS = ("e.g.", "i.e.", "etc.", "no.", "vs.", "mr.", "mrs.", "ms.", "dr.", "art.", "sec.")
@@ -52,6 +52,7 @@ class EnglishProfile:
     sentence_separator = " "
     relative_length = 1.0  # the reference point
     speech_to_text_model = "large-v3-turbo"  # OpenAI Whisper (MIT), PAR-89
+    subtitle_line_length = 42  # common subtitle guideline
 
     def split_sentences(self, text: str) -> list[str]:
         sentences: list[str] = []
@@ -95,3 +96,6 @@ class EnglishProfile:
         if locale == "en-US":
             return f"{month} {value.day}, {value.year}"
         return f"{value.day} {month} {value.year}"
+
+    def line_breaks(self, text: str) -> list[int]:
+        return space_breaks(text)
