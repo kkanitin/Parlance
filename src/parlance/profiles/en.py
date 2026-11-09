@@ -1,7 +1,9 @@
 """English language profile (rule-based; no external models)."""
 
 import re
+from collections.abc import Mapping
 from datetime import date
+from types import MappingProxyType
 
 from parlance.profiles.base import RegisterOption
 from parlance.profiles.common import base_normalize
@@ -51,6 +53,7 @@ class EnglishProfile:
     default_register = "formal"
     sentence_separator = " "
     relative_length = 1.0  # the reference point
+    docx_fonts: Mapping[str, str] = MappingProxyType({})  # the document's fonts cover Latin
 
     def split_sentences(self, text: str) -> list[str]:
         sentences: list[str] = []

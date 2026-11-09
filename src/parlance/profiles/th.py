@@ -7,7 +7,9 @@ cannot silently change segmentation.
 """
 
 import re
+from collections.abc import Mapping
 from datetime import date
+from types import MappingProxyType
 
 from pythainlp.tokenize import sent_tokenize, word_tokenize
 
@@ -85,6 +87,9 @@ class ThaiProfile:
     # Thai needs about 0.76 English characters' worth: the median length ratio of the
     # reference translations in the public v0.2 test set, in both directions.
     relative_length = 0.76
+    # Word draws Thai with the complex-script ("cs") font. Tahoma has Thai glyphs and
+    # ships with Windows and macOS, so a translated document renders without font setup.
+    docx_fonts: Mapping[str, str] = MappingProxyType({"cs": "Tahoma"})
 
     def split_sentences(self, text: str) -> list[str]:
         # crfcut treats spaces as candidate boundaries, which is how Thai marks

@@ -6,6 +6,7 @@ language means adding one module, never an ``if lang == ...`` branch.
 """
 
 import re
+from collections.abc import Mapping
 from datetime import date
 from typing import Protocol, runtime_checkable
 
@@ -32,6 +33,10 @@ class LanguageProfile(Protocol):
     # Characters this language usually needs for the same content as English (English =
     # 1.0). Used to tell when an output is far longer than its source should need.
     relative_length: float
+    # Word font slots (``w:rFonts`` attributes: ascii, hAnsi, eastAsia, cs) a translated
+    # DOCX run gets so this language's script renders, e.g. Thai {"cs": "Tahoma"}. Empty
+    # keeps the document's own fonts.
+    docx_fonts: Mapping[str, str]
 
     def split_sentences(self, text: str) -> list[str]:
         """Split one block of text into sentences (no empty strings)."""
