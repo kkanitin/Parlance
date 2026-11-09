@@ -199,3 +199,23 @@ def test_memory_hit_rate_is_none_without_translation_memory(
     )
     assert result.report.memory_hit_rate is None
     assert result.report.mode == "glossary"
+
+
+def test_an_error_stops_queued_blocks_instead_of_translating_them(
+    glossary_terms: list[GlossaryTerm],
+) -> None:
+    document = Document(blocks=[Block(text=f"Clause number {n}.") for n in range(40)])
+    chat = FakeChatModel(reply=_tagged)
+
+    def stop(_outcome: object) -> None:
+        raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        translate_document(
+            _pipeline(glossary_terms, chat),
+            document,
+            _request("en", "th"),
+            concurrency=2,
+            on_block=stop,
+        )
+    assert len(chat.prompts) < 40

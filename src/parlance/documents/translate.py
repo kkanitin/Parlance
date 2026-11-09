@@ -90,11 +90,18 @@ def translate_document(
             if on_block:
                 on_block(outcome)
     else:
-        with ThreadPoolExecutor(max_workers=concurrency, thread_name_prefix="parlance-doc") as pool:
+        pool = ThreadPoolExecutor(max_workers=concurrency, thread_name_prefix="parlance-doc")
+        try:
             for outcome in pool.map(run, jobs):  # map keeps block order
                 outcomes.append(outcome)
                 if on_block:
                     on_block(outcome)
+        except BaseException:
+            # Ctrl-C, a database error or a failing callback: drop queued blocks instead
+            # of paying for model calls whose results would be thrown away.
+            pool.shutdown(wait=False, cancel_futures=True)
+            raise
+        pool.shutdown()
 
     report = build_report(
         outcomes,
