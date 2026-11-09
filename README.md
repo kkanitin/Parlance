@@ -264,6 +264,61 @@ synonym in the target shows up as a miss. See
 [Terminology QA on the human references](#terminology-qa-on-the-human-references)
 for a run on the public test set.
 
+### Translate a document
+
+Hand over a DOCX or a PDF and get back a translated DOCX that keeps the layout,
+plus a report. Each paragraph and table cell is translated with the same
+glossary, translation memory and register as a single request. Its heading
+path and the previous paragraph are passed as document context, so the default
+mode is `full`.
+
+```bash
+uv run parlance translate-document policy.docx --from en --to th \
+  --glossary-csv data/glossary.csv          # -> policy.th.docx + policy.th.docx.report.json
+uv run parlance translate-document wording.pdf --from th --to en --out wording.en.docx
+curl -F file=@policy.docx -F source_lang=en -F target_lang=th \
+  -o policy.th.docx -D - http://127.0.0.1:8000/translate/document
+```
+
+`POST /translate/document` takes a multipart upload (`file`, `source_lang`,
+`target_lang`, optional `mode`, `domain`, `register`, `model`). It returns the
+DOCX with the report as JSON in the `X-Parlance-Report` header.
+
+| Input | What comes back |
+| --- | --- |
+| DOCX | The same file with each paragraph's text replaced. Styles, numbering and list levels, tables (merged and nested cells), headers and footers, images, page breaks and section layout are kept. |
+| PDF with a text layer | A new DOCX rebuilt from the structure: title, headings, paragraphs, numbered clauses, bullet lists and tables (with merged cells), in reading order. Install Docling (`uv sync --extra docs`) for headings and tables; without it you get paragraphs and clauses only. Page layout, fonts and columns are not kept. |
+| Scanned or image-only PDF | Refused: "no text layer". OCR for scans and images is planned (PAR-104). |
+| Anything else | Refused (HTTP 415). |
+
+What is not kept:
+
+- **Formatting inside a sentence.** A translation cannot be matched word for
+  word to the source's runs, so each paragraph takes the formatting of its
+  longest run. A bold term inside a sentence loses its bold. Tabs and line
+  breaks inside a paragraph become spaces.
+- **Not translated:** footnotes and endnotes, comments, text boxes, content
+  controls, and field results such as page numbers (Word recomputes them).
+  They stay in the source language.
+
+For a Thai target, translated text gets a Thai-capable font (Tahoma, on Windows
+and macOS). Paragraphs with no letters, such as amounts, dates in digits and
+codes, are kept as they are and cost no model call.
+
+**Report** (`report.json`, or the header): blocks translated, skipped and failed
+(with the index and error type of each failed block), segments, glossary term
+hits, misses and forbidden variants, term accuracy, translation memory hit rate,
+tokens and cost, warnings, and probable Thai over-splits. It contains no
+document text, so it is safe to log. A block whose model call fails stays in
+the source language and is listed. The rest of the document is still
+translated, and the CLI warns.
+
+**Limits** (`.env`): `PARLANCE_DOCUMENT_MAX_MB` (20), `PARLANCE_DOCUMENT_MAX_PAGES`
+(200 PDF pages), `PARLANCE_DOCUMENT_MAX_BLOCKS` (5000 paragraphs and cells) and
+`PARLANCE_DOCUMENT_CONCURRENCY` (4 blocks at a time). Over a limit, the API
+returns 413 and the CLI exits with an error. Unreadable files, scanned PDFs and
+a bad language, register or model return 422.
+
 ### Ablation study
 
 `full` switches on five context features at once, so `full` vs `glossary` says

@@ -168,6 +168,16 @@ Source → segment → glossary lookup → translation memory → build prompt �
   table, merged by `row_span`/`col_span`), which then goes through the DOCX
   path above, so PDF and DOCX share one translate-and-write path. Exact PDF
   layout is out of scope.
+  `service.py: translate_file` (PAR-83) is the **only** entry point for a file:
+  `parlance translate-document` and `POST /translate/document` both call it
+  (the API through `api/dependencies.py: document_or_http_error`, which a UI
+  page must reuse). It checks the upload first (suffix, `DocumentLimits` from
+  `PARLANCE_DOCUMENT_*`, magic bytes, then PDF pages and block count), validates
+  the request, then PDF → `build_docx` → `DocxSource` → `translate_document` →
+  `write_docx`. HTTP: 415 type, 413 limit, 422 unreadable/scanned/bad request,
+  503 back-end or database. The report goes in `X-Parlance-Report` (failed
+  blocks capped at `MAX_HEADER_FAILED_BLOCKS`); the download name is generic,
+  so the uploaded file name is never echoed or logged.
 - `eval/` — dataset loading, metrics (chrF, terminology accuracy, optional
   COMET), runner and report writing to `runs/<timestamp>/`. `significance.py`
   pairs items both modes translated and computes bootstrap intervals and
