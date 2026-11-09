@@ -58,7 +58,7 @@ Source → segment → glossary lookup → translation memory → build prompt �
   before changing them.
 - `profiles/` — each language implements the `LanguageProfile` protocol
   (`profiles/base.py`): sentence splitting, tokenizing, normalizing, term
-  patterns, registers, date formatting. `profiles/registry.py` is the **only**
+  patterns, registers, date formatting, DOCX fonts (`docx_fonts`). `profiles/registry.py` is the **only**
   place a language code is resolved. Never write `if lang == "th"` in core
   code; add behaviour to the profile instead (ADR 0004). Adding a protocol
   method means implementing it in every profile.
@@ -150,6 +150,16 @@ Source → segment → glossary lookup → translation memory → build prompt �
   (counts, block indices, kinds, error *types*, warning constants), so it can
   go in a header or a log; keep it that way. `short_segments` counts probable
   Thai over-splits (segments under `SHORT_SEGMENT_CHARS` in a split block).
+  `docx_writer.py` (PAR-81) writes translated blocks into a copy of the
+  original DOCX through their locators, refusing (`DocxWriteError`) a block
+  without a locator or a paragraph whose text differs from the block (wrong
+  file). Only paragraph text changes: `pPr`, tables, sections and unread parts
+  stay byte-identical (`tests/unit/test_docx_writer.py` compares them). The
+  paragraph takes its **dominant run**'s formatting (most source characters,
+  outside hyperlinks first); other text runs are emptied, keeping images and
+  footnote references; field runs are never touched. The target profile's
+  `docx_fonts` go on that run (Thai: complex-script Tahoma, with `bCs`/`iCs`/
+  `szCs` mirrored in schema order); never pick a font by language code.
 - `eval/` — dataset loading, metrics (chrF, terminology accuracy, optional
   COMET), runner and report writing to `runs/<timestamp>/`. `significance.py`
   pairs items both modes translated and computes bootstrap intervals and
