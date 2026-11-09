@@ -37,6 +37,7 @@ uv run parlance eval --set tests/fixtures/smoke.jsonl --concurrency 8   # 8 call
 uv run parlance eval-write-back --set data/public/v0.2/test_set.jsonl --memory-file data/public/v0.2/translation_memory.csv --glossary-csv data/public/v0.2/glossary.csv   # PAR-63 experiment
 uv run parlance qa --from en --to th "..." "..." --glossary-csv data/glossary.csv   # terminology QA, no model call
 uv run parlance qa --file pairs.jsonl --glossary-csv data/glossary.csv   # batch → runs/<timestamp>-qa/
+uv run --extra audio parlance translate-media call.mp4 --from th --to en --format both   # SRT/VTT + transcript
 uv run --extra audio parlance download-speech-models   # th,en models (into PARLANCE_SPEECH_TO_TEXT_MODELS_DIR)
 uv run uvicorn parlance.api.app:app --reload          # POST /translate, POST /review, POST /qa
 uv run parlance serve                                 # API + UI at http://127.0.0.1:8000/ui

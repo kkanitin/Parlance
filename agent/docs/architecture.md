@@ -4,8 +4,8 @@
 > `src/parlance/` is responsible for, including the invariants not to break.
 >
 > **Contents:** pipeline flow, runner and factory, modes and variants, prompt template,
-> language profiles, glossary, translation memory, terminology QA, translators, sources, eval,
-> corpus, config, tracing, UI.
+> language profiles, glossary, translation memory, terminology QA, translators, sources
+> (including audio), subtitles, eval, corpus, config, tracing, UI.
 
 ## Pipeline
 
@@ -127,7 +127,7 @@ Source → segment → glossary lookup → translation memory → build prompt �
   distrusts carries `metadata["transcription_warning"]`. `Transcriber` is the
   protocol; `FasterWhisperTranscriber` (`audio` extra, imported lazily) runs
   with VAD and `condition_on_previous_text=False`, flags compression ratio over
-  2.4 as repeated text, and serialises decoding with a lock. Its model per
+  2.6 as repeated text (2.4 flags correct Thai), and serialises decoding with a lock. Its model per
   language is the profile's `speech_to_text_model` unless
   `Settings.speech_to_text_models` overrides it (PAR-89 chose the defaults);
   with `speech_to_text_models_dir` set it loads only local copies
@@ -135,6 +135,22 @@ Source → segment → glossary lookup → translation memory → build prompt �
   (`tests/fakes.py`) and `tests/fixtures/audio/` (synthetic tones, built by its
   `build_fixtures.py`); real ffmpeg/Whisper checks are
   `tests/integration/test_audio_smoke.py` (`-m audio`).
+- `subtitles/` (PAR-91) — `translate.py: translate_captions` sends caption
+  blocks in windows of `WINDOW_CUES` per `TranslationPipeline.translate` call
+  (neighbouring cues are context in every mode; `full` also gets the previous
+  `CONTEXT_CUES` as `context_before`) and splits the window's text back per cue
+  on `stages.PARAGRAPH_SEPARATOR`. That relies on `stages.assemble` giving one
+  chunk per block (`test_assemble_keeps_one_chunk_per_block`); keep it so. The
+  split is used only without `NUMBERING_WARNING` and with one chunk per cue;
+  otherwise the window is retried cue by cue, and a cue whose call fails keeps
+  its source text with a "not translated" warning. Text never moves to another
+  cue's times; cues are never split or merged. `formats.py`: times are integer
+  milliseconds (`parse_seconds` uses `Decimal`), `to_srt`/`to_vtt`/
+  `to_transcript`, `parse_subtitles` (for tests and checks). Lines wrap at the
+  target profile's `line_breaks` within `subtitle_line_length` visible
+  characters (`visible_width` skips Thai vowel and tone marks); a cue needing
+  more than two lines is flagged in the transcript, not split. CLI:
+  `parlance translate-media`.
 - `eval/` — dataset loading, metrics (chrF, terminology accuracy, optional
   COMET), runner and report writing to `runs/<timestamp>/`. `significance.py`
   pairs items both modes translated and computes bootstrap intervals and
