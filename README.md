@@ -925,6 +925,10 @@ missed most often, so a reviewer can start with those.
   is recorded in each run manifest.
 - Thai sentence splitting (PyThaiNLP `crfcut`) can over-split long legal
   clauses. All segments go to the model in one call to limit the damage.
+  Measured on six public OIC Thai PDFs (PyMuPDF blocks, 2026-11-09): 15–39%
+  of blocks have a segment under 12 characters, against about 1.6% for two
+  English acts. Document translation counts these per document
+  (`short_segments` in the report).
 - PDF input is tested on synthetic fixtures (`tests/fixtures/documents/`,
   English and Thai, headings, numbered clauses, a table). The PyMuPDF fallback
   runs in the offline suite; the Docling path runs with `uv run pytest -m

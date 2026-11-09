@@ -4,7 +4,8 @@
 > `src/parlance/` is responsible for, including the invariants not to break.
 >
 > **Contents:** pipeline flow, runner and factory, modes and variants, prompt template,
-> language profiles, glossary, translation memory, terminology QA, translators, sources, eval,
+> language profiles, glossary, translation memory, terminology QA, translators, sources,
+> documents (whole-document translation and DOCX output), eval,
 > corpus, config, tracing, UI.
 
 ## Pipeline
@@ -136,6 +137,19 @@ Source → segment → glossary lookup → translation memory → build prompt �
   `tests/unit/test_sources.py` (offline, PyMuPDF and fake Docling items) and
   `tests/integration/test_docling_documents.py` (`-m docling`), both on the
   synthetic fixtures from `tests/fixtures/documents/build_fixtures.py`.
+- `documents/` — whole-document translation (PAR-75). `translate.py:
+  translate_document` runs one `TranslationPipeline.translate` per block
+  (a one-block `Source`, so segments keep kind and heading path), with the
+  heading path and the previous block's source text as `context_before`
+  (used only with the `context` feature, so documents default to `full`).
+  Request errors (mode, language, register, model) are checked once up front
+  and fail the document; only `ModelCallError` fails a block, which keeps its
+  source text. Blocks with no letters (amounts, Thai digits, codes) are
+  skipped without a call. `concurrency` uses a thread pool; outcomes stay in
+  block order. `report.py: DocumentReport` carries **no customer text**
+  (counts, block indices, kinds, error *types*, warning constants), so it can
+  go in a header or a log; keep it that way. `short_segments` counts probable
+  Thai over-splits (segments under `SHORT_SEGMENT_CHARS` in a split block).
 - `eval/` — dataset loading, metrics (chrF, terminology accuracy, optional
   COMET), runner and report writing to `runs/<timestamp>/`. `significance.py`
   pairs items both modes translated and computes bootstrap intervals and
