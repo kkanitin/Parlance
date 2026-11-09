@@ -9,6 +9,7 @@ PDF base fonts have no Thai glyphs. Tests read the committed files; rerun this
 script after changing the content below and commit the results.
 """
 
+import zipfile
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -125,6 +126,71 @@ def _write_scanned(source: Path, path: Path) -> None:
     pdf.close()
 
 
+# --- Page images for OCR: shaped text (HarfBuzz via insert_htmlbox), like a real scan ---
+
+OCR_DPI = 200
+_OCR_CSS = (
+    "@font-face {font-family: thai; src: url(NotoSansThai-Regular.ttf);}"
+    "body {font-family: thai, sans-serif; font-size: 12pt;}"
+    "h1 {font-size: 18pt;} h2 {font-size: 14pt;}"
+    "td {border: 1px solid black; padding: 4px 8px;} table {border-collapse: collapse;}"
+)
+ENDORSEMENT_EN = "Endorsement 1 The excess for a young driver is THB 5,000."
+
+
+def _policy_html(policy: list[tuple[str, object]]) -> str:
+    tags = {"title": "h1", "heading": "h2", "body": "p"}
+    parts = []
+    for kind, value in policy:
+        if kind == "table":
+            assert isinstance(value, list)
+            rows = "".join(
+                "<tr>" + "".join(f"<td>{cell}</td>" for cell in row) + "</tr>" for row in value
+            )
+            parts.append(f"<table>{rows}</table>")
+        else:
+            parts.append(f"<{tags[kind]}>{value}</{tags[kind]}>")
+    return "".join(parts)
+
+
+def _render_html(html: str, height: float = 320.0) -> pymupdf.Pixmap:
+    """The HTML set on a page and rendered in grey at OCR_DPI, cropped to ``height`` pt."""
+    pdf = pymupdf.open()
+    page = pdf.new_page()
+    archive = pymupdf.Archive(str(HERE / "fonts"))
+    page.insert_htmlbox(
+        pymupdf.Rect(LEFT, 60, 540, 60 + height), html, css=_OCR_CSS, archive=archive
+    )
+    clip = pymupdf.Rect(LEFT - 20, 40, 560, 80 + height)
+    pixmap = page.get_pixmap(dpi=OCR_DPI, clip=clip, colorspace=pymupdf.csGRAY)
+    pdf.close()
+    return pixmap
+
+
+def _image_pdf(pixmaps: list[pymupdf.Pixmap], path: Path, text_page: Path | None = None) -> None:
+    """A PDF whose pages are images (after a text page from ``text_page``, if given)."""
+    pdf = pymupdf.open()
+    if text_page is not None:
+        with pymupdf.open(text_page) as source:
+            pdf.insert_pdf(source)
+    for pixmap in pixmaps:
+        width, height = pixmap.width * 72 / OCR_DPI, pixmap.height * 72 / OCR_DPI
+        page = pdf.new_page(width=width, height=height)
+        page.insert_image(page.rect, pixmap=pixmap)
+    _save_pdf(pdf, path)
+    pdf.close()
+
+
+def _write_ocr_fixtures() -> None:
+    thai = _render_html(_policy_html(TH_POLICY))
+    (HERE / "ocr_th.png").write_bytes(thai.tobytes("png"))
+    english = _render_html(_policy_html(EN_POLICY))
+    (HERE / "ocr_en.jpg").write_bytes(english.tobytes("jpeg", jpg_quality=85))
+    _image_pdf([thai], HERE / "scanned_th.pdf")
+    endorsement = _render_html(f"<h2>{ENDORSEMENT_EN}</h2>", height=40)
+    _image_pdf([endorsement], HERE / "mixed_en.pdf", text_page=HERE / "policy_en.pdf")
+
+
 @dataclass(frozen=True)
 class WordPolicy:
     """The text of a DOCX fixture; the layout is the same in both languages."""
@@ -222,6 +288,18 @@ def _write_word(path: Path, policy: WordPolicy) -> None:
     properties.created = properties.modified = FIXED_DATE
     properties.last_modified_by = properties.author = "Parlance fixtures"
     document.save(str(path))
+    _fix_zip_dates(path)
+
+
+def _fix_zip_dates(path: Path) -> None:
+    """Rewrite the DOCX package with fixed entry dates (python-docx stamps the clock)."""
+    with zipfile.ZipFile(path) as source:
+        entries = [(info, source.read(info)) for info in source.infolist()]
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as target:
+        for info, data in entries:
+            fixed = zipfile.ZipInfo(info.filename, date_time=FIXED_DATE.timetuple()[:6])
+            fixed.compress_type = zipfile.ZIP_DEFLATED
+            target.writestr(fixed, data)
 
 
 def main() -> None:
@@ -230,6 +308,7 @@ def main() -> None:
     _write_scanned(HERE / "policy_en.pdf", HERE / "scanned_en.pdf")
     _write_word(HERE / "policy_en.docx", EN_WORD)
     _write_word(HERE / "policy_th.docx", TH_WORD)
+    _write_ocr_fixtures()
 
 
 if __name__ == "__main__":

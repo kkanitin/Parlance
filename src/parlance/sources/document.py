@@ -12,6 +12,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from parlance.profiles import LanguageProfile
 from parlance.sources.base import (
     CLAUSE_NUMBER,
     Block,
@@ -20,6 +21,7 @@ from parlance.sources.base import (
     DocumentSourceError,
 )
 from parlance.sources.docx_source import DocxSource
+from parlance.sources.ocr import OCR_SETUP_HINT, OcrEngine, layout_blocks, with_headings
 
 __all__ = ["DocumentSource", "DocumentSourceError", "NoTextLayerError"]
 
@@ -38,11 +40,28 @@ class NoTextLayerError(DocumentSourceError):
 
 
 class DocumentSource:
-    """Loads a PDF or DOCX file, preserving headings, clauses and tables."""
+    """Loads a PDF or DOCX file, preserving headings, clauses and tables.
 
-    def __init__(self, path: Path, prefer_docling: bool = True) -> None:
+    PDF pages without text (scans) are read by ``ocr`` in the script of ``language``
+    (the document's source language). Without an engine, a PDF with no text at all
+    raises `NoTextLayerError`, and text-less pages of a text PDF are listed in
+    ``Document.unread_pages``.
+    """
+
+    def __init__(
+        self,
+        path: Path,
+        prefer_docling: bool = True,
+        *,
+        ocr: OcrEngine | None = None,
+        language: LanguageProfile | None = None,
+        ocr_dpi: int = 300,
+    ) -> None:
         self._path = path
         self._prefer_docling = prefer_docling
+        self._ocr = ocr if language is not None else None
+        self._language = language
+        self._ocr_dpi = ocr_dpi
 
     def load(self) -> Document:
         suffix = self._path.suffix.lower()
@@ -51,14 +70,57 @@ class DocumentSource:
         if suffix == ".docx":
             # python-docx keeps a locator per block, so a translation can go back in place.
             return DocxSource(self._path).load()
-        _check_text_layer(self._path)
+        page_count, empty = _pages_without_text(self._path)
+        if len(empty) == page_count:
+            if self._ocr is None or self._language is None:
+                raise NoTextLayerError(
+                    "the PDF has no text layer (scanned or image-only pages); "
+                    f"{OCR_SETUP_HINT} to read it"
+                )
+            blocks = self._ocr_pages(empty, first_table=0)
+            return Document(blocks=with_headings(blocks), source_name=self._path.name)
         if self._prefer_docling and _docling_available():
-            return _load_with_docling(self._path)
-        return _load_with_pymupdf(self._path)
+            document = _load_with_docling(self._path)
+        else:
+            document = _load_with_pymupdf(self._path)
+        if not empty:
+            return document
+        if self._ocr is None:
+            return document.model_copy(update={"unread_pages": empty})
+        return self._insert_ocr_pages(document, empty)
+
+    def _ocr_pages(self, pages: list[int], first_table: int) -> list[Block]:
+        import pymupdf  # noqa: PLC0415
+
+        assert self._ocr is not None and self._language is not None
+        blocks: list[Block] = []
+        table = first_table
+        with pymupdf.open(self._path) as pdf:  # type: ignore[no-untyped-call]
+            for page in pages:
+                image = pdf[page - 1].get_pixmap(dpi=self._ocr_dpi).tobytes("png")
+                lines = self._ocr.read(image, self._language.ocr_script)
+                page_blocks = layout_blocks(lines, self._language, page=page, first_table=table)
+                table = 1 + max(
+                    (int(b.metadata["table"]) for b in page_blocks if "table" in b.metadata),
+                    default=table - 1,
+                )
+                blocks.extend(page_blocks)
+        return blocks
+
+    def _insert_ocr_pages(self, document: Document, pages: list[int]) -> Document:
+        """OCR the text-less pages of a text PDF and put their blocks in page order."""
+        tables = [int(b.metadata["table"]) for b in document.blocks if "table" in b.metadata]
+        scanned = with_headings(self._ocr_pages(pages, first_table=max(tables, default=-1) + 1))
+        blocks = list(document.blocks)
+        for page in pages:
+            position = sum(1 for b in blocks if int(b.metadata.get("page", "0")) <= page)
+            page_blocks = [b for b in scanned if b.metadata["page"] == str(page)]
+            blocks[position:position] = page_blocks
+        return document.model_copy(update={"blocks": blocks})
 
 
-def _check_text_layer(path: Path) -> None:
-    """Refuse a PDF that cannot be opened, or whose pages have no text at all."""
+def _pages_without_text(path: Path) -> tuple[int, list[int]]:
+    """Page count and the pages (from 1) with no text; refuses an unreadable PDF."""
     import pymupdf  # noqa: PLC0415
 
     try:
@@ -66,12 +128,8 @@ def _check_text_layer(path: Path) -> None:
     except (pymupdf.FileDataError, RuntimeError, ValueError) as exc:
         raise DocumentSourceError("not a readable PDF file") from exc
     with pdf:
-        pages = range(pdf.page_count)
-        if not any(pdf[i].get_text("text").strip() for i in pages):  # type: ignore[no-untyped-call]
-            raise NoTextLayerError(
-                "the PDF has no text layer (scanned or image-only pages); "
-                "scanned documents need OCR, which is not available yet"
-            )
+        texts = [pdf[i].get_text("text").strip() for i in range(pdf.page_count)]  # type: ignore[no-untyped-call]
+    return len(texts), [number for number, text in enumerate(texts, start=1) if not text]
 
 
 def _docling_available() -> bool:

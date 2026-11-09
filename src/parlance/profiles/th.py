@@ -23,7 +23,9 @@ WORD_ENGINE = "newmm"
 _DECOMPOSED_SARA_AM = "\u0e4d\u0e32"
 _SARA_AM = "\u0e33"
 
-_THAI_LETTER = re.compile("[ก-ฮ]")  # Thai consonants ko kai .. ho nokhuk
+_THAI_LETTER = re.compile("[ก-ฮ]")
+_THAI_DIGIT = re.compile("[๐-๙]")
+_NUMBER = re.compile("[0-9๐-๙][0-9๐-๙,.]*")  # Thai consonants ko kai .. ho nokhuk
 
 # Buddhist Era = Common Era + 543. Thai official documents use BE years.
 BUDDHIST_ERA_OFFSET = 543
@@ -90,6 +92,7 @@ class ThaiProfile:
     # Word draws Thai with the complex-script ("cs") font. Tahoma has Thai glyphs and
     # ships with Windows and macOS, so a translated document renders without font setup.
     docx_fonts: Mapping[str, str] = MappingProxyType({"cs": "Tahoma"})
+    ocr_script = "thai"
 
     def split_sentences(self, text: str) -> list[str]:
         # crfcut treats spaces as candidate boundaries, which is how Thai marks
@@ -126,3 +129,11 @@ class ThaiProfile:
             year = value.year + BUDDHIST_ERA_OFFSET
             return f"{value.day} {_THAI_MONTHS[value.month - 1]} {year}"
         return value.isoformat()
+
+    def fix_ocr_text(self, text: str) -> str:
+        # Thai zero (U+0E50) and Latin "0" look alike, so OCR reads "๑,๐๐๐" as "๑,000".
+        # A number that already uses Thai digits gets its Latin zeros back as Thai ones.
+        return _NUMBER.sub(
+            lambda m: m.group().replace("0", "๐") if _THAI_DIGIT.search(m.group()) else m.group(),
+            text,
+        )

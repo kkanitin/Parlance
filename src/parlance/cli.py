@@ -21,7 +21,7 @@ from parlance.corpus.cli import dataset_app
 from parlance.corpus.manifest import load_manifest
 from parlance.corpus.subset import subset_info
 from parlance.db import get_engine
-from parlance.documents.service import DocumentLimits, translate_file
+from parlance.documents.service import DocumentLimits, OcrOptions, translate_file
 from parlance.eval.dataset import (
     DatasetError,
     EvalItem,
@@ -56,6 +56,7 @@ from parlance.pipeline.runner import (
 from parlance.profiles import get_profile
 from parlance.sources.base import DocumentSourceError, Source
 from parlance.sources.document import DocumentSource
+from parlance.sources.ocr import build_ocr_engine
 from parlance.terminology_qa.cli import qa
 from parlance.tracing import NoopTracer, Tracer, TracingConfigError
 from parlance.translation_memory.cli import review_app
@@ -366,7 +367,8 @@ def translate(
 @app.command("translate-document")
 def translate_document_command(
     file: Annotated[
-        Path, typer.Argument(exists=True, dir_okay=False, help="DOCX or PDF to translate.")
+        Path,
+        typer.Argument(exists=True, dir_okay=False, help="DOCX, PDF, PNG or JPG to translate."),
     ],
     source_lang: Annotated[str, typer.Option("--from", help="Source language, e.g. en")] = "en",
     target_lang: Annotated[str, typer.Option("--to", help="Target language, e.g. th")] = "th",
@@ -404,10 +406,11 @@ def translate_document_command(
         typer.Option(help="Read PDF structure with Docling when installed (--extra docs)."),
     ] = True,
 ) -> None:
-    """Translate a DOCX or PDF into a DOCX that keeps its layout, plus a JSON report.
+    """Translate a DOCX, PDF or page image into a DOCX that keeps its layout, plus a report.
 
     A DOCX keeps its styles, numbering and tables; a PDF is rebuilt from its
-    structure (headings, clauses, tables). Scanned PDFs are not supported yet.
+    structure (headings, clauses, tables). Scanned PDFs and PNG/JPG images are read
+    by OCR (`uv sync --extra ocr`).
     """
     variant = mode_variant(mode) if features is None else _parse_feature_set(features)
     try:
@@ -448,6 +451,7 @@ def translate_document_command(
                 DocumentLimits.from_settings(settings),
                 concurrency=concurrency or settings.document_concurrency,
                 prefer_docling=docling,
+                ocr=OcrOptions(build_ocr_engine(settings), settings.ocr_dpi),
             )
     except (DocumentSourceError, PipelineConfigError, ValueError) as exc:
         typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
@@ -466,6 +470,19 @@ def translate_document_command(
         fg=typer.colors.BRIGHT_BLACK,
         err=True,
     )
+    if report.ocr_blocks:
+        typer.secho(
+            f"note: {report.ocr_blocks} blocks were read by OCR; check them against the scan",
+            fg=typer.colors.YELLOW,
+            err=True,
+        )
+    if report.unread_pages:
+        pages = ", ".join(map(str, report.unread_pages))
+        typer.secho(
+            f"warning: pages with no text were not read (no OCR installed): {pages}",
+            fg=typer.colors.YELLOW,
+            err=True,
+        )
     if report.failed:
         indices = ", ".join(str(f.index) for f in report.failed_blocks)
         typer.secho(

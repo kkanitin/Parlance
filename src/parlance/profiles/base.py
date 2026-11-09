@@ -37,6 +37,9 @@ class LanguageProfile(Protocol):
     # DOCX run gets so this language's script renders, e.g. Thai {"cs": "Tahoma"}. Empty
     # keeps the document's own fonts.
     docx_fonts: Mapping[str, str]
+    # The script an OCR engine must recognise for this language ("thai", "latin"); the
+    # engine maps it to a model (sources/ocr.py).
+    ocr_script: str
 
     def split_sentences(self, text: str) -> list[str]:
         """Split one block of text into sentences (no empty strings)."""
@@ -64,4 +67,8 @@ class LanguageProfile(Protocol):
 
     def format_date(self, value: date, locale: str) -> str:
         """Format a date the way a reader in `locale` expects."""
+        ...
+
+    def fix_ocr_text(self, text: str) -> str:
+        """Repair OCR confusions this script is known for (identity when there are none)."""
         ...

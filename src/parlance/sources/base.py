@@ -40,6 +40,9 @@ class Document(BaseModel):
 
     blocks: list[Block]
     source_name: str = "<text>"
+    # PDF pages with no text that were not read by OCR (no engine): their content is
+    # missing from `blocks`, and the document report lists them.
+    unread_pages: list[int] = Field(default_factory=list)
 
 
 class Source(Protocol):

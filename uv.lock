@@ -1959,6 +1959,10 @@ embed = [
 langfuse = [
     { name = "langfuse" },
 ]
+ocr = [
+    { name = "onnxruntime" },
+    { name = "rapidocr" },
+]
 ui = [
     { name = "pywebview" },
 ]
@@ -1982,6 +1986,7 @@ requires-dist = [
     { name = "langfuse", marker = "extra == 'langfuse'", specifier = ">=5.2" },
     { name = "litellm", specifier = ">=1.50" },
     { name = "numpy", specifier = ">=1.26" },
+    { name = "onnxruntime", marker = "extra == 'ocr'", specifier = ">=1.20" },
     { name = "pgvector", specifier = ">=0.3" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "pydantic", specifier = ">=2.8" },
@@ -1993,6 +1998,7 @@ requires-dist = [
     { name = "python-multipart", specifier = ">=0.0.9" },
     { name = "pywebview", marker = "extra == 'ui'", specifier = ">=6.2" },
     { name = "rapidfuzz", specifier = ">=3.9" },
+    { name = "rapidocr", marker = "extra == 'ocr'", specifier = ">=3.4" },
     { name = "sacrebleu", specifier = ">=2.4" },
     { name = "sqlalchemy", specifier = ">=2.0" },
     { name = "tenacity", specifier = ">=8.5" },
@@ -2000,7 +2006,7 @@ requires-dist = [
     { name = "unbabel-comet", marker = "extra == 'comet'", specifier = ">=2.2" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.30" },
 ]
-provides-extras = ["comet", "docs", "embed", "langfuse", "ui"]
+provides-extras = ["comet", "docs", "embed", "ocr", "langfuse", "ui"]
 
 [package.metadata.requires-dev]
 dev = [

@@ -66,6 +66,10 @@ class DocumentReport(BaseModel):
     memory_hit_rate: float | None
     usage: Usage
     warnings: dict[str, int] = Field(default_factory=dict)  # warning constant -> blocks
+    # Blocks read by OCR (scanned pages, images): their text is only as good as the OCR.
+    ocr_blocks: int = 0
+    # PDF pages with no text that OCR did not read (no engine): missing from the output.
+    unread_pages: list[int] = Field(default_factory=list)
 
 
 def build_report(

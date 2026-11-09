@@ -54,6 +54,7 @@ class EnglishProfile:
     sentence_separator = " "
     relative_length = 1.0  # the reference point
     docx_fonts: Mapping[str, str] = MappingProxyType({})  # the document's fonts cover Latin
+    ocr_script = "latin"
 
     def split_sentences(self, text: str) -> list[str]:
         sentences: list[str] = []
@@ -97,3 +98,6 @@ class EnglishProfile:
         if locale == "en-US":
             return f"{month} {value.day}, {value.year}"
         return f"{value.day} {month} {value.year}"
+
+    def fix_ocr_text(self, text: str) -> str:
+        return text

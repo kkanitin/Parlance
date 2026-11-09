@@ -111,7 +111,7 @@ MAX_HEADER_FAILED_BLOCKS = 100
             f"{MAX_HEADER_FAILED_BLOCKS} failed blocks listed).",
         },
         413: {"description": "Over the size, page or block limit"},
-        415: {"description": "Not a DOCX or PDF"},
+        415: {"description": "Not a DOCX, PDF, PNG or JPEG"},
         422: {"description": "Unreadable or scanned file, or a bad language, register or model"},
     },
 )
@@ -119,7 +119,7 @@ def translate_document_file(
     *,
     pipeline: PipelineDep,
     options: DocumentOptionsDep,
-    file: Annotated[UploadFile, File(description="DOCX or PDF to translate")],
+    file: Annotated[UploadFile, File(description="DOCX, PDF, PNG or JPEG to translate")],
     source_lang: Annotated[str, Form()],
     target_lang: Annotated[str, Form()],
     mode: Annotated[Mode, Form()] = Mode.FULL,
@@ -127,10 +127,11 @@ def translate_document_file(
     register_id: Annotated[str | None, Form(alias="register")] = None,
     model: Annotated[str | None, Form()] = None,
 ) -> Response:
-    """Translate a DOCX or PDF; the response is a DOCX that keeps the layout.
+    """Translate a DOCX, PDF or page image; the response is a DOCX that keeps the layout.
 
     A DOCX keeps its styles, numbering, tables, headers and footers; a PDF is rebuilt
-    from its structure. A block whose model call fails stays in the source language
+    from its structure; scanned pages and PNG/JPEG images are read by OCR (when the
+    `ocr` extra is installed). A block whose model call fails stays in the source language
     and is listed in the report. Mode defaults to `full` (uses headings and the
     previous block as context).
     """

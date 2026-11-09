@@ -17,6 +17,7 @@ from parlance.documents.service import (
     DOCX_MEDIA_TYPE,
     DocumentLimits,
     DocumentTooLargeError,
+    OcrOptions,
     UnsupportedDocumentError,
     check_upload,
     translate_file,
@@ -26,9 +27,11 @@ from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, TranslationRequest
 from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
-from parlance.sources.docx_source import DocxSource
+from parlance.sources.docx_source import DocxSource, open_word
+from parlance.sources.ocr import OcrLine, OcrUnavailableError
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
-from tests.fakes import FakeChatModel
+from tests.fakes import FakeChatModel, FakeOcrEngine
+from tests.ocr_samples import ENGLISH_PAGE
 
 PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "documents"
@@ -274,3 +277,94 @@ def test_api_logs_no_customer_text_and_reports_failed_blocks(
     assert report["failed_blocks"] == [{"index": 4, "kind": "clause", "error": "TimeoutError"}]
     assert SECRET not in response.headers["x-parlance-report"]
     assert SECRET not in caplog.text and "policy_en" not in caplog.text
+
+
+# --- OCR: page images and scanned pages (PAR-104) --------------------------------------
+
+
+@pytest.fixture(autouse=True)
+def _no_real_ocr(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A developer's installed `ocr` extra must not change what these tests see."""
+    monkeypatch.setattr(cli, "build_ocr_engine", lambda settings: None)
+
+
+def _ocr(lines: list[OcrLine] = ENGLISH_PAGE) -> OcrOptions:
+    return OcrOptions(engine=FakeOcrEngine(lines), dpi=72)
+
+
+@pytest.mark.parametrize("name", ["ocr_th.png", "ocr_en.jpg", "scanned_en.pdf"])
+def test_images_and_scans_are_read_by_ocr_into_a_translated_docx(
+    name: str, glossary_terms: list[GlossaryTerm]
+) -> None:
+    data = (FIXTURES / name).read_bytes()
+
+    result = translate_file(data, name, _request(), _pipeline(glossary_terms), LIMITS, ocr=_ocr())
+
+    blocks = DocxSource(BytesIO(result.docx)).load().blocks
+    assert [b.text for b in blocks][:2] == [
+        "แปล Sample Motor Insurance Policy",
+        "แปล Part A General Conditions",
+    ]
+    assert result.report.ocr_blocks == 12
+    assert result.report.unread_pages == []
+    assert len(open_word(BytesIO(result.docx)).tables) == 1
+
+
+def test_an_image_needs_ocr_and_a_sane_size(glossary_terms: list[GlossaryTerm]) -> None:
+    data = (FIXTURES / "ocr_th.png").read_bytes()
+    with pytest.raises(OcrUnavailableError, match="an image needs OCR"):
+        translate_file(data, "scan.png", _request(), _pipeline(glossary_terms), LIMITS)
+    small = DocumentLimits(
+        max_bytes=LIMITS.max_bytes, max_pages=50, max_blocks=500, max_image_pixels=1000
+    )
+    with pytest.raises(DocumentTooLargeError, match="1412x1001 pixels"):
+        translate_file(data, "scan.png", _request(), _pipeline(glossary_terms), small, ocr=_ocr())
+
+
+def test_a_scanned_page_without_ocr_is_reported(glossary_terms: list[GlossaryTerm]) -> None:
+    data = (FIXTURES / "mixed_en.pdf").read_bytes()
+
+    result = translate_file(
+        data, "m.pdf", _request(), _pipeline(glossary_terms), LIMITS, prefer_docling=False
+    )
+
+    assert result.report.unread_pages == [2]
+    assert result.report.ocr_blocks == 0
+
+
+def test_cli_reads_an_image_with_ocr_and_warns_about_unread_pages(
+    run_cli: Callable[..., Result], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cli, "build_ocr_engine", lambda settings: FakeOcrEngine(ENGLISH_PAGE))
+    out = tmp_path / "scan.docx"
+    result = run_cli(str(FIXTURES / "ocr_en.jpg"), "--out", str(out))
+    assert result.exit_code == 0, result.output
+    assert "note: 12 blocks were read by OCR" in result.output
+    assert DocxSource(out).load().blocks[0].text == "แปล Sample Motor Insurance Policy"
+
+    monkeypatch.setattr(cli, "build_ocr_engine", lambda settings: None)
+    result = run_cli(str(FIXTURES / "mixed_en.pdf"), "--out", str(out), "--no-docling")
+    assert result.exit_code == 0, result.output
+    assert "pages with no text were not read (no OCR installed): 2" in result.output
+
+
+def test_api_reads_an_uploaded_image_with_ocr(
+    client: Callable[..., TestClient], glossary_terms: list[GlossaryTerm]
+) -> None:
+    api = client()
+    pipeline = _pipeline(glossary_terms)
+    app.dependency_overrides[get_pipeline] = lambda: pipeline
+    app.dependency_overrides[get_document_options] = lambda: DocumentOptions(
+        limits=LIMITS, concurrency=1, prefer_docling=False, ocr=_ocr()
+    )
+
+    response = _post(api, "ocr_en.jpg")
+
+    assert response.status_code == 200, response.text
+    assert json.loads(response.headers["x-parlance-report"])["ocr_blocks"] == 12
+
+
+def test_api_refuses_an_image_without_ocr(client: Callable[..., TestClient]) -> None:
+    response = _post(client(), "ocr_th.png")
+    assert response.status_code == 422
+    assert "an image needs OCR" in response.json()["detail"]

@@ -6,7 +6,7 @@ two cannot drift: tests that override `get_pipeline` cover both.
 
 import logging
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Annotated
 
@@ -18,6 +18,7 @@ from parlance.documents.service import (
     DocumentLimits,
     DocumentTooLargeError,
     DocumentTranslation,
+    OcrOptions,
     UnsupportedDocumentError,
     translate_file,
 )
@@ -27,6 +28,7 @@ from parlance.models import ReviewDecision, ReviewOutcome, TranslationRequest, T
 from parlance.pipeline.factory import build_glossary, build_pipeline, build_writable_memory
 from parlance.pipeline.runner import ModelCallError, PipelineConfigError, TranslationPipeline
 from parlance.sources.base import DocumentSourceError
+from parlance.sources.ocr import build_ocr_engine
 from parlance.terminology_qa import PairReport, TerminologyChecker, TerminologyQaRequest
 from parlance.translation_memory.repository import WritableTranslationMemoryRepository
 from parlance.translation_memory.review import write_reviews
@@ -101,13 +103,16 @@ class DocumentOptions:
     limits: DocumentLimits
     concurrency: int
     prefer_docling: bool = True
+    ocr: OcrOptions = field(default_factory=OcrOptions)
 
 
 @lru_cache
 def get_document_options() -> DocumentOptions:
     settings = get_settings()
     return DocumentOptions(
-        limits=DocumentLimits.from_settings(settings), concurrency=settings.document_concurrency
+        limits=DocumentLimits.from_settings(settings),
+        concurrency=settings.document_concurrency,
+        ocr=OcrOptions(build_ocr_engine(settings), settings.ocr_dpi),
     )
 
 
@@ -123,8 +128,9 @@ def document_or_http_error(
 ) -> DocumentTranslation:
     """Translate an uploaded document, mapping errors to HTTP codes.
 
-    415 unsupported type or content, 413 over a limit, 422 unreadable or scanned
-    file or a bad request (language, register, model), 503 no back-end or database.
+    415 unsupported type or content, 413 over a limit, 422 unreadable file, scanned
+    PDF or image without OCR, or a bad request (language, register, model), 503 no
+    back-end or database.
     A block whose model call fails does not fail the request: it is in the report.
     Only error types are logged; no file name or document text.
     """
@@ -137,6 +143,7 @@ def document_or_http_error(
             options.limits,
             concurrency=options.concurrency,
             prefer_docling=options.prefer_docling,
+            ocr=options.ocr,
         )
     except UnsupportedDocumentError as exc:
         raise HTTPException(status_code=415, detail=str(exc)) from exc

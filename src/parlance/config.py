@@ -88,6 +88,12 @@ class Settings(BaseSettings):
     document_max_pages: int = Field(default=200, ge=1)  # PDF pages
     document_max_blocks: int = Field(default=5000, ge=1)  # paragraphs and cells to translate
     document_concurrency: int = Field(default=4, ge=1)  # blocks translated at once
+    document_max_image_megapixels: float = Field(default=50.0, gt=0)  # image uploads
+
+    # OCR for scanned PDF pages and images (`uv sync --extra ocr`); "off" refuses them.
+    ocr: Literal["rapidocr", "off"] = "rapidocr"
+    ocr_models_dir: Path | None = None  # model files for offline use; None = download
+    ocr_dpi: int = Field(default=300, ge=72, le=600)  # scanned PDF pages are rendered at this
 
     # Langfuse tracing (`uv sync --extra langfuse`). Unprefixed, as the Langfuse SDK names
     # them; read from the environment or `.env`. Tracing is on only when both keys are set.
