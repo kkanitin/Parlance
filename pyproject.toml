@@ -35,6 +35,8 @@ docs = ["docling>=2.0"]
 embed = ["FlagEmbedding>=1.2"]
 # Tracing to Langfuse (`LangfuseTracer`); used only when LANGFUSE_* keys are set.
 langfuse = ["langfuse>=5.2"]
+# Native desktop window for `parlance ui` (ADR 0009); the pages work in any browser without it.
+ui = ["pywebview>=6.2"]
 
 [project.scripts]
 parlance = "parlance.cli:app"

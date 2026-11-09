@@ -71,6 +71,7 @@ from parlance.translation_memory.repository import (
 )
 from parlance.translators.google_translate import GoogleTranslateError
 from parlance.translators.local import describe_local_model, model_endpoint
+from parlance.ui import desktop
 
 app = typer.Typer(help="Context-aware translation for regulated industries.", no_args_is_help=True)
 glossary_app = typer.Typer(help="Manage glossaries.", no_args_is_help=True)
@@ -773,3 +774,29 @@ def evaluate_write_back(
     (run_dir / "summary.md").write_text(summary, encoding="utf-8")
     typer.echo(summary)
     typer.echo(f"Wrote {run_dir}")
+
+
+@app.command("ui")
+def ui(
+    port: Annotated[int, typer.Option(help="Port on 127.0.0.1; 0 picks a free one.")] = 0,
+) -> None:
+    """Open the Parlance UI in a desktop window (needs the `ui` extra). Close it to stop."""
+    try:
+        url = desktop.run_desktop(port=port)
+    except desktop.DesktopUnavailableError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"Closed the Parlance window ({url}).")
+
+
+@app.command("serve")
+def serve(
+    host: Annotated[
+        str, typer.Option(help="Interface to listen on. Keep the default: it is not secured.")
+    ] = "127.0.0.1",
+    port: Annotated[int, typer.Option(help="Port to listen on.")] = 8000,
+    reload: Annotated[bool, typer.Option(help="Restart on code changes (development).")] = False,
+) -> None:
+    """Serve the API and UI for a normal browser at http://<host>:<port>/ui."""
+    typer.echo(f"Parlance UI: http://{host}:{port}/ui (Ctrl+C to stop)")
+    desktop.serve(host=host, port=port, reload=reload)
