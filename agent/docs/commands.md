@@ -34,6 +34,8 @@ uv run parlance eval --set tests/fixtures/smoke.jsonl --modes glossary,full   # 
 uv run parlance eval --set tests/fixtures/smoke.jsonl --ablation   # glossary, full, full-minus-*
 uv run parlance eval --set tests/fixtures/smoke.jsonl --concurrency 8   # 8 calls in flight, same results
 uv run parlance eval-write-back --set data/public/v0.2/test_set.jsonl --memory-file data/public/v0.2/translation_memory.csv --glossary-csv data/public/v0.2/glossary.csv   # PAR-63 experiment
+uv run parlance qa --from en --to th "..." "..." --glossary-csv data/glossary.csv   # terminology QA, no model call
+uv run parlance qa --file pairs.jsonl --glossary-csv data/glossary.csv   # batch → runs/<timestamp>-qa/
 uv run uvicorn parlance.api.app:app --reload          # POST /translate, POST /review
 uv run parlance serve                                 # API + UI at http://127.0.0.1:8000/ui
 uv sync --extra ui && uv run parlance ui              # UI in a desktop window (pywebview)
@@ -43,7 +45,7 @@ uv run parlance dataset subset data/public/v0.2/test_set.jsonl   # S/M subsets +
 ```
 
 Pass `--glossary-csv data/glossary.csv` (and `--memory-file
-data/translation_memory.csv` for translation memory) to `translate`/`eval` to
+data/translation_memory.csv` for translation memory) to `translate`/`eval`/`qa` to
 run without Postgres. Schema changes go through Alembic (`migrations/versions/`).
 
 ## CI

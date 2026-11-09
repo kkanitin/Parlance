@@ -55,6 +55,7 @@ from parlance.pipeline.runner import (
 from parlance.profiles import get_profile
 from parlance.sources.base import Source
 from parlance.sources.document import DocumentSource
+from parlance.terminology_qa.cli import qa
 from parlance.tracing import NoopTracer, Tracer, TracingConfigError
 from parlance.translation_memory.cli import review_app
 from parlance.translation_memory.embedder import EmbedderUnavailableError, build_embedder
@@ -80,6 +81,7 @@ memory_app = typer.Typer(help="Manage the translation memory.", no_args_is_help=
 app.add_typer(memory_app, name="memory")
 app.add_typer(dataset_app, name="dataset")
 app.add_typer(review_app, name="review")
+app.command("qa")(qa)
 
 GlossaryCsvOption = Annotated[
     Path | None,
