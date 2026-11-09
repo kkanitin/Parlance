@@ -893,15 +893,16 @@ uv run parlance qa --file data/public/v0.2/test_set.jsonl   --glossary-csv data/
 What the 41 misses are:
 
 - **19 are false matches in the source, not translation errors.** Every
-  fuzzy match in the run was wrong, and each one matched a fragment of a
-  different word. รับอนุญาต ("receive permission") was taken for ใบอนุญาต
-  ("licence") 9 times, and ทางการเงิน or แสดงการเงิน ("financial") for งบการเงิน ("financial
-  statement") 4 times. In English, "insure(r)" was taken for "insured",
-  "actuar(ial)" for "actuary" and "registra(tion)" for "Registrar". Two
-  exact matches went wrong the same way: "life insurance business" inside
-  "non-life insurance business". The pipeline uses this matcher too, so
-  these terms also reach its prompts. That is a matcher problem to fix
-  separately; QA reports it faithfully.
+  fuzzy match in the run was wrong: each matched part of a different word or
+  phrase. รับอนุญาต ("receive permission") was taken for ใบอนุญาต ("licence")
+  9 times, and ทางการเงิน or แสดงการเงิน ("financial") for งบการเงิน
+  ("financial statement") 4 times. In English, "insure(r)" was taken for
+  "insured", "actuar(ial)" for "actuary", "registra(tion)" for "Registrar",
+  "capital und(er)" for "capital fund" and "(th)e insurance contract" for
+  "life insurance contract". Two exact matches went wrong the same way: "life
+  insurance business" inside "non-life insurance business". The pipeline
+  uses this matcher too, so these terms also reach its prompts. That is a
+  matcher problem to fix separately; QA reports it faithfully.
 - **Some are legitimate wording the glossary does not cover.** These
   include a shared head noun ("agents or brokers" for
   ตัวแทนประกันชีวิตหรือนายหน้าประกันชีวิต, 4), an inflection ("licensed" for
