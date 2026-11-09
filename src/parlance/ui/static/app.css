@@ -45,6 +45,7 @@ main, textarea, pre { overflow-wrap: break-word; word-break: normal; }
 .brand { font-weight: 600; color: var(--accent); text-decoration: none; }
 main { max-width: 960px; margin: 0 auto; padding: 24px; }
 .muted { color: var(--muted); }
+a { color: var(--accent); }
 
 .top { display: flex; gap: 24px; align-items: baseline; }
 nav a { color: var(--muted); text-decoration: none; margin-right: 16px; }
