@@ -148,3 +148,35 @@ def test_pair_and_file_together_is_a_usage_error(tmp_path: Path) -> None:
     code, output = _qa("--file", str(pairs), "a", "b")
     assert code == 2
     assert "not both" in output
+
+
+def test_direction_column_sets_the_languages(tmp_path: Path) -> None:
+    pairs = tmp_path / "pairs.csv"
+    pairs.write_text(
+        "id,source,target,direction\n"
+        "a,โปรดอ่านกรมธรรม์,Read your policy.,th->en\n"
+        "b,Read your policy.,โปรดอ่านกรมธรรม์,en-th\n"
+        "c,Read your policy.,โปรดอ่านกรมธรรม์,en-US->th-TH\n",
+        encoding="utf-8",
+    )
+    code, output = _qa("--file", str(pairs), "--out", str(tmp_path / "out"))
+    assert code == 0, output
+    lines = (tmp_path / "out" / "results.jsonl").read_text("utf-8").splitlines()
+    results = [json.loads(line) for line in lines]
+    assert [r["lang_pair"] for r in results] == ["th-TH->en-GB", "en-GB->th-TH", "en-US->th-TH"]
+    assert [r["report"]["hit"] for r in results] == [["ins-004~rev"], ["ins-004"], ["ins-004"]]
+
+
+def test_bad_or_conflicting_direction_is_a_clear_error(tmp_path: Path) -> None:
+    pairs = tmp_path / "pairs.jsonl"
+    for row, message in [
+        ({"id": "a", "source": "x", "target": "y", "direction": "english"}, "is not like en->th"),
+        (
+            {"id": "a", "source": "x", "target": "y", "direction": "th->en", "source_lang": "en"},
+            "contradicts source_lang 'en'",
+        ),
+    ]:
+        pairs.write_text(json.dumps(row) + "\n", encoding="utf-8")
+        code, output = _qa("--file", str(pairs))
+        assert code == 1, row
+        assert f"{pairs}:1: direction" in output and message in output, output

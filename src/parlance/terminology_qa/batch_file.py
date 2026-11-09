@@ -2,10 +2,10 @@
 
 Columns: ``id``; ``source`` (or ``source_text``); ``target`` (or ``target_text``,
 or ``reference``, so an eval test set can be checked as is); and optionally
-``source_lang``, ``target_lang`` (the direction), ``source_locale``,
-``target_locale`` and ``domain``. Missing optional values fall back to the
-defaults the caller passes (the CLI options). A missing ``id`` becomes
-``line-<n>``.
+``direction`` (``en->th``, ``en-th`` or ``en-GB->th-TH``) or ``source_lang`` and
+``target_lang``, ``source_locale``, ``target_locale`` and ``domain``. Missing
+optional values fall back to the defaults the caller passes (the CLI options).
+A missing ``id`` becomes ``line-<n>``.
 
 The file is checked in full before any pair is: the first bad row stops the
 read with its line number, so a report never covers only part of a file.
@@ -40,6 +40,34 @@ def _first(row: dict[str, Any], columns: tuple[str, ...]) -> str | None:
         if value is not None and str(value).strip():
             return str(value)
     return None
+
+
+def _apply_direction(
+    where: str, direction: str, given: dict[str, str | None]
+) -> dict[str, str | None]:
+    """Fill source/target language (and locale) from ``en->th``, ``en-th`` or ``en-GB->th-TH``.
+
+    A ``source_lang``/``target_lang`` on the same row must agree with it.
+    """
+    value = direction.strip()
+    parts = value.split("->") if "->" in value else value.split("-")
+    if len(parts) != 2 or not all(part.strip() for part in parts):
+        raise PairFileError(
+            f"{where}: direction {direction!r} is not like en->th, en-th or en-GB->th-TH"
+        )
+    filled = dict(given)
+    for side, part in zip(("source", "target"), parts, strict=True):
+        locale = part.strip()
+        language = locale.split("-", maxsplit=1)[0].lower()
+        stated = given[f"{side}_lang"]
+        if stated is not None and stated.split("-", maxsplit=1)[0].lower() != language:
+            raise PairFileError(
+                f"{where}: direction {direction!r} contradicts {side}_lang {stated!r}"
+            )
+        filled[f"{side}_lang"] = stated or language
+        if "-" in locale and given[f"{side}_locale"] is None:
+            filled[f"{side}_locale"] = locale
+    return filled
 
 
 def _csv_rows(path: Path, text: str) -> Iterator[tuple[int, dict[str, Any]]]:
@@ -99,7 +127,11 @@ def read_pairs_file(
             raise PairFileError(f"{where}: empty source")
         if target is None:
             raise PairFileError(f"{where}: empty target")
-        values = {name: _first(row, (name,)) or default for name, default in defaults.items()}
+        given = {name: _first(row, (name,)) for name in defaults}
+        direction = _first(row, ("direction",))
+        if direction is not None:
+            given = _apply_direction(where, direction, given)
+        values = {name: given[name] or default for name, default in defaults.items()}
         pair_id = _first(row, ("id",)) or f"line-{line_no}"
         if pair_id in seen:
             raise PairFileError(f"{where}: duplicate id {pair_id!r}")

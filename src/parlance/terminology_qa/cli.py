@@ -114,8 +114,9 @@ def qa(
             "--file",
             exists=True,
             dir_okay=False,
-            help="Aligned pairs (.csv/.jsonl: id, source, target or reference, "
-            "optional source_lang, target_lang, domain) instead of SOURCE TARGET.",
+            help="Aligned pairs (.csv/.jsonl: id, source, target or reference, optional "
+            "direction such as en->th or source_lang/target_lang, domain) "
+            "instead of SOURCE TARGET.",
         ),
     ] = None,
     out_dir: Annotated[

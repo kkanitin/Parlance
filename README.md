@@ -237,12 +237,13 @@ uv run parlance qa --file pairs.jsonl --glossary-csv data/glossary.csv
 
 A pairs file has the columns `id`, `source` (or `source_text`), `target` (or
 `target_text`, or `reference`, so an eval test set can be checked as is) and
-optionally `source_lang`, `target_lang`, `source_locale`, `target_locale` and
-`domain`. The `--from`/`--to`/`--domain` options fill blank values. A bad file
-is rejected before any pair is checked, with the file and line. `summary.md`
-gives the term accuracy (micro-averaged, as in eval), per direction, the
-forbidden variants found and the terms missed most often. Without
-`--glossary-csv` the glossary is read from Postgres.
+optionally `direction` (`en->th`, `en-th` or `en-GB->th-TH`) or `source_lang`
+and `target_lang`, plus `source_locale`, `target_locale` and `domain`. The
+`--from`/`--to`/`--domain` options fill blank values. A bad file is rejected
+before any pair is checked, with the file and line. `summary.md` gives the
+term accuracy (micro-averaged, as in eval), per direction, the forbidden
+variants found and the terms missed most often. Without `--glossary-csv` the
+glossary is read from Postgres.
 
 Over HTTP, `POST /qa` takes one pair and returns its report. With
 `{"pairs": [...]}` (1–500 pairs) it returns a report per pair plus the summary:
