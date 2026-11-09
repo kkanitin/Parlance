@@ -1,22 +1,28 @@
 """PDF/DOCX input.
 
-Docling (``uv sync --extra docs``) is preferred because it recovers headings,
+DOCX is read by `docx_source.DocxSource` (python-docx, with a locator per block).
+For PDF, Docling (``uv sync --extra docs``) is preferred because it recovers headings,
 list items and table cells. For a PDF, Docling decides the structure and the text
 of each item or cell is read from the PDF's text layer by PyMuPDF inside the box
 Docling found (Docling's own parser breaks Thai words apart). Without Docling,
-PDFs fall back to PyMuPDF text blocks with a numbering heuristic for clauses;
-DOCX requires Docling.
+PDFs fall back to PyMuPDF text blocks with a numbering heuristic for clauses.
 """
 
-import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from parlance.sources.base import Block, BlockKind, Document
+from parlance.sources.base import (
+    CLAUSE_NUMBER,
+    Block,
+    BlockKind,
+    Document,
+    DocumentSourceError,
+)
+from parlance.sources.docx_source import DocxSource
 
-# "4.", "4.2", "4.2.1" at the start of a line marks a policy clause.
-_CLAUSE_NUMBER = re.compile(r"^\s*\d+(?:\.\d+)*\.?\s+\S")
+__all__ = ["DocumentSource", "DocumentSourceError"]
+
 
 # Docling item labels -> our block kinds. Anything unlisted becomes a paragraph.
 _DOCLING_KINDS: dict[str, BlockKind] = {
@@ -25,10 +31,6 @@ _DOCLING_KINDS: dict[str, BlockKind] = {
     "list_item": "list_item",
     "caption": "caption",
 }
-
-
-class DocumentSourceError(RuntimeError):
-    """The file cannot be parsed with the installed backends."""
 
 
 class DocumentSource:
@@ -42,11 +44,12 @@ class DocumentSource:
         suffix = self._path.suffix.lower()
         if suffix not in {".pdf", ".docx"}:
             raise DocumentSourceError(f"Unsupported file type: {suffix}")
+        if suffix == ".docx":
+            # python-docx keeps a locator per block, so a translation can go back in place.
+            return DocxSource(self._path).load()
         if self._prefer_docling and _docling_available():
             return _load_with_docling(self._path)
-        if suffix == ".pdf":
-            return _load_with_pymupdf(self._path)
-        raise DocumentSourceError("DOCX needs Docling: run `uv sync --extra docs`")
+        return _load_with_pymupdf(self._path)
 
 
 def _docling_available() -> bool:
@@ -106,7 +109,7 @@ def _docling_blocks(doc: Any, source_name: str, text_at: TextAt | None = None) -
         if not text:
             continue
         kind = _DOCLING_KINDS.get(label, "paragraph")
-        if kind in ("paragraph", "list_item") and _CLAUSE_NUMBER.match(text):
+        if kind in ("paragraph", "list_item") and CLAUSE_NUMBER.match(text):
             kind = "clause"
         if kind in ("title", "heading"):
             headings = [text]  # flat for now; nested heading levels can come later
@@ -172,6 +175,6 @@ def _load_with_pymupdf(path: Path) -> Document:
                 text = " ".join(str(raw_text).split())
                 if block_type != 0 or not text:
                     continue
-                kind: BlockKind = "clause" if _CLAUSE_NUMBER.match(text) else "paragraph"
+                kind: BlockKind = "clause" if CLAUSE_NUMBER.match(text) else "paragraph"
                 blocks.append(Block(kind=kind, text=text, metadata={"page": str(page_number)}))
     return Document(blocks=blocks, source_name=path.name)

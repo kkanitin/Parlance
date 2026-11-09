@@ -10,11 +10,19 @@ Extension point — audio/video (not implemented in this phase):
     work unchanged; a subtitle writer would consume the timestamps on the way out.
 """
 
+import re
 from typing import Literal, Protocol
 
 from pydantic import BaseModel, Field
 
+# "4.", "4.2", "4.2.1" (or Thai digits) at the start of a text marks a policy clause.
+CLAUSE_NUMBER = re.compile(r"^\s*\d+(?:\.\d+)*\.?\s+\S")
+
 BlockKind = Literal["title", "heading", "clause", "paragraph", "list_item", "table_cell", "caption"]
+
+
+class DocumentSourceError(RuntimeError):
+    """The input cannot be read: unsupported type, corrupt file or missing backend."""
 
 
 class Block(BaseModel):
@@ -23,7 +31,8 @@ class Block(BaseModel):
     kind: BlockKind = "paragraph"
     text: str
     path: list[str] = Field(default_factory=list)  # enclosing headings, e.g. ["4. Exclusions"]
-    metadata: dict[str, str] = Field(default_factory=dict)  # page, table/row/col, timestamps
+    # page, table/row/col, timestamps, a DOCX locator (sources/docx_source.py)
+    metadata: dict[str, str] = Field(default_factory=dict)
 
 
 class Document(BaseModel):

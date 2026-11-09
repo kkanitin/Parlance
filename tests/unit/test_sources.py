@@ -90,16 +90,6 @@ def test_pdf_falls_back_to_pymupdf_without_docling(monkeypatch: pytest.MonkeyPat
     assert doc.blocks[0].text == "Sample Motor Insurance Policy"
 
 
-def test_docx_without_docling_is_a_clear_error(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(document_module, "_docling_available", lambda: False)
-    path = tmp_path / "policy.docx"
-    path.write_bytes(b"")
-    with pytest.raises(DocumentSourceError, match="extra docs"):
-        DocumentSource(path).load()
-
-
 # --- Docling items -> blocks, with stand-ins for Docling's objects --------------------
 
 
