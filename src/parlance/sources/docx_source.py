@@ -30,7 +30,7 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 from zipfile import BadZipFile
 
 import docx
@@ -73,20 +73,21 @@ class LocatedParagraph:
 
 
 class DocxSource:
-    """Loads a .docx file into blocks with locators."""
+    """Loads a .docx file (a path, or bytes in a file object) into blocks with locators."""
 
-    def __init__(self, path: Path) -> None:
-        self._path = path
+    def __init__(self, source: Path | IO[bytes], name: str | None = None) -> None:
+        self._source = source
+        self._name = name or (source.name if isinstance(source, Path) else "<docx>")
 
     def load(self) -> Document:
-        word = open_word(self._path)
-        return Document(blocks=read_blocks(word), source_name=self._path.name)
+        word = open_word(self._source)
+        return Document(blocks=read_blocks(word), source_name=self._name)
 
 
-def open_word(path: Path) -> WordDocument:
+def open_word(source: Path | IO[bytes]) -> WordDocument:
     """Open a .docx file, or raise DocumentSourceError if it is not one."""
     try:
-        return docx.Document(str(path))
+        return docx.Document(str(source) if isinstance(source, Path) else source)
     except (PackageNotFoundError, BadZipFile, KeyError, ValueError) as exc:
         raise DocumentSourceError("not a readable DOCX file") from exc
 

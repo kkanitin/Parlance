@@ -85,7 +85,10 @@ class DocxWriteError(ValueError):
 
 
 def write_docx(
-    original: Path, translated: TranslatedDocument, target_lang: str, out: Path | IO[bytes]
+    original: Path | IO[bytes],
+    translated: TranslatedDocument,
+    target_lang: str,
+    out: Path | IO[bytes],
 ) -> None:
     """Save ``original`` with ``translated``'s blocks written in, to ``out``."""
     word = open_word(original)

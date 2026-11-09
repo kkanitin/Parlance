@@ -83,6 +83,12 @@ class Settings(BaseSettings):
     memory_min_score: float = Field(default=0.5, ge=0.0, le=1.0)  # drop weaker matches
     memory_limit: int = Field(default=3, ge=0)  # examples per prompt (0 disables retrieval)
 
+    # Document translation (`parlance translate-document`, `POST /translate/document`).
+    document_max_mb: float = Field(default=20.0, gt=0)  # upload size limit
+    document_max_pages: int = Field(default=200, ge=1)  # PDF pages
+    document_max_blocks: int = Field(default=5000, ge=1)  # paragraphs and cells to translate
+    document_concurrency: int = Field(default=4, ge=1)  # blocks translated at once
+
     # Langfuse tracing (`uv sync --extra langfuse`). Unprefixed, as the Langfuse SDK names
     # them; read from the environment or `.env`. Tracing is on only when both keys are set.
     langfuse_public_key: str | None = Field(

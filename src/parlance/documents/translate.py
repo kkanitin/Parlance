@@ -71,7 +71,7 @@ def translate_document(
     """
     if concurrency < 1:
         raise ValueError(f"concurrency must be at least 1, got {concurrency}")
-    variant, pair = _validate(pipeline, request)
+    variant, pair = validate_request(pipeline, request)
 
     jobs = [
         (index, block, _context(document.blocks, index))
@@ -106,10 +106,10 @@ def translate_document(
     return TranslatedDocument(document=document, blocks=outcomes, report=report)
 
 
-def _validate(
+def validate_request(
     pipeline: TranslationPipeline, request: TranslationRequest
 ) -> tuple[Variant, LangPair]:
-    """Raise request errors (unknown mode, language, register or model) up front."""
+    """Raise request errors (unknown mode, language, register or model) before any work."""
     variant = resolve(request)
     source = get_profile(request.source_lang)
     target = get_profile(request.target_lang)

@@ -6,17 +6,20 @@ Run: ``uv run uvicorn parlance.api.app:app --reload``
 import logging
 from typing import Annotated
 
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, File, Form, Query, Response, UploadFile
 from pydantic import BaseModel, Field
 
 from parlance import __version__
 from parlance.api.dependencies import (
     MAX_QA_PAIRS,
     MAX_REVIEW_SEGMENTS,
+    DocumentOptionsDep,
     GlossaryDep,
     PipelineDep,
     ReviewMemoryDep,
     RunStoreDep,
+    document_or_http_error,
+    get_document_options,
     get_glossary,
     get_pipeline,
     get_review_memory,
@@ -26,8 +29,15 @@ from parlance.api.dependencies import (
     run_or_http_error,
     translate_or_http_error,
 )
+from parlance.documents.service import DOCX_MEDIA_TYPE
 from parlance.eval.runs import ItemDetail, ItemPage, RunDetail, RunInfo
-from parlance.models import ReviewDecision, ReviewOutcome, TranslationRequest, TranslationResult
+from parlance.models import (
+    Mode,
+    ReviewDecision,
+    ReviewOutcome,
+    TranslationRequest,
+    TranslationResult,
+)
 from parlance.profiles import available_languages
 from parlance.terminology_qa import PairReport, TerminologyQaRequest
 from parlance.terminology_qa.summary import BatchSummary, summarize
@@ -38,6 +48,7 @@ __all__ = [
     "MAX_QA_PAIRS",
     "MAX_REVIEW_SEGMENTS",
     "app",
+    "get_document_options",
     "get_glossary",
     "get_pipeline",
     "get_review_memory",
@@ -83,6 +94,68 @@ def translate(request: TranslationRequest, pipeline: PipelineDep) -> Translation
     Sync on purpose: FastAPI runs it in a worker thread, and the LLM client is sync.
     """
     return translate_or_http_error(pipeline, request)
+
+
+# Failed blocks listed in the report header; the full list is in the CLI's report file.
+MAX_HEADER_FAILED_BLOCKS = 100
+
+
+@app.post(
+    "/translate/document",
+    response_class=Response,
+    responses={
+        200: {
+            "content": {DOCX_MEDIA_TYPE: {}},
+            "description": "The translated DOCX. The `X-Parlance-Report` header holds the "
+            "report as JSON (no document text; at most "
+            f"{MAX_HEADER_FAILED_BLOCKS} failed blocks listed).",
+        },
+        413: {"description": "Over the size, page or block limit"},
+        415: {"description": "Not a DOCX or PDF"},
+        422: {"description": "Unreadable or scanned file, or a bad language, register or model"},
+    },
+)
+def translate_document_file(
+    *,
+    pipeline: PipelineDep,
+    options: DocumentOptionsDep,
+    file: Annotated[UploadFile, File(description="DOCX or PDF to translate")],
+    source_lang: Annotated[str, Form()],
+    target_lang: Annotated[str, Form()],
+    mode: Annotated[Mode, Form()] = Mode.FULL,
+    domain: Annotated[str, Form()] = "insurance",
+    register_id: Annotated[str | None, Form(alias="register")] = None,
+    model: Annotated[str | None, Form()] = None,
+) -> Response:
+    """Translate a DOCX or PDF; the response is a DOCX that keeps the layout.
+
+    A DOCX keeps its styles, numbering, tables, headers and footers; a PDF is rebuilt
+    from its structure. A block whose model call fails stays in the source language
+    and is listed in the report. Mode defaults to `full` (uses headings and the
+    previous block as context).
+    """
+    data = file.file.read(options.limits.max_bytes + 1)  # one byte over: "too large"
+    request = TranslationRequest(
+        text="",
+        source_lang=source_lang,
+        target_lang=target_lang,
+        domain=domain,
+        register_id=register_id,
+        mode=mode,
+        model=model or None,
+    )
+    result = document_or_http_error(pipeline, options, data, file.filename or "", request)
+    report = result.report.model_copy(
+        update={"failed_blocks": result.report.failed_blocks[:MAX_HEADER_FAILED_BLOCKS]}
+    )
+    return Response(
+        content=result.docx,
+        media_type=DOCX_MEDIA_TYPE,
+        headers={
+            "Content-Disposition": f'attachment; filename="translated.{target_lang}.docx"',
+            "X-Parlance-Report": report.model_dump_json(),
+        },
+    )
 
 
 @app.post("/review", response_model=ReviewResponse)

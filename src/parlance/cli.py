@@ -21,6 +21,7 @@ from parlance.corpus.cli import dataset_app
 from parlance.corpus.manifest import load_manifest
 from parlance.corpus.subset import subset_info
 from parlance.db import get_engine
+from parlance.documents.service import DocumentLimits, translate_file
 from parlance.eval.dataset import (
     DatasetError,
     EvalItem,
@@ -53,7 +54,7 @@ from parlance.pipeline.runner import (
     UnknownModelError,
 )
 from parlance.profiles import get_profile
-from parlance.sources.base import Source
+from parlance.sources.base import DocumentSourceError, Source
 from parlance.sources.document import DocumentSource
 from parlance.terminology_qa.cli import qa
 from parlance.tracing import NoopTracer, Tracer, TracingConfigError
@@ -356,6 +357,118 @@ def translate(
     )
     for warning in result.warnings:
         typer.secho(f"warning: {warning}", fg=typer.colors.YELLOW, err=True)
+
+
+@app.command("translate-document")
+def translate_document_command(
+    file: Annotated[
+        Path, typer.Argument(exists=True, dir_okay=False, help="DOCX or PDF to translate.")
+    ],
+    source_lang: Annotated[str, typer.Option("--from", help="Source language, e.g. en")] = "en",
+    target_lang: Annotated[str, typer.Option("--to", help="Target language, e.g. th")] = "th",
+    out: Annotated[
+        Path | None,
+        typer.Option("--out", dir_okay=False, help="Translated DOCX [default: <FILE>.<to>.docx]"),
+    ] = None,
+    report_path: Annotated[
+        Path | None,
+        typer.Option("--report", dir_okay=False, help="Report JSON [default: <out>.report.json]"),
+    ] = None,
+    mode: Annotated[
+        Mode,
+        typer.Option(help="full uses document context (headings, previous block); see translate"),
+    ] = Mode.FULL,
+    domain: Annotated[str, typer.Option(help="Glossary/TM domain.")] = "insurance",
+    register: Annotated[str | None, typer.Option(help="Target register id (see profile).")] = None,
+    source_locale: Annotated[str | None, typer.Option("--from-locale")] = None,
+    target_locale: Annotated[str | None, typer.Option("--to-locale")] = None,
+    features: Annotated[str | None, typer.Option(help=FeaturesHelp + " Overrides --mode.")] = None,
+    model: Annotated[
+        str | None,
+        typer.Option(help="LiteLLM model string instead of PARLANCE_LLM_MODEL."),
+    ] = None,
+    glossary_csv: GlossaryCsvOption = None,
+    memory_file: MemoryFileOption = None,
+    concurrency: Annotated[
+        int | None,
+        typer.Option(
+            min=1, help="Blocks translated at once [default: PARLANCE_DOCUMENT_CONCURRENCY]"
+        ),
+    ] = None,
+    docling: Annotated[
+        bool,
+        typer.Option(help="Read PDF structure with Docling when installed (--extra docs)."),
+    ] = True,
+) -> None:
+    """Translate a DOCX or PDF into a DOCX that keeps its layout, plus a JSON report.
+
+    A DOCX keeps its styles, numbering and tables; a PDF is rebuilt from its
+    structure (headings, clauses, tables). Scanned PDFs are not supported yet.
+    """
+    variant = mode_variant(mode) if features is None else _parse_feature_set(features)
+    try:
+        variant = with_model(variant, model)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc), param_hint="--model") from exc
+    request = TranslationRequest(
+        text="",
+        source_lang=source_lang,
+        target_lang=target_lang,
+        source_locale=source_locale,
+        target_locale=target_locale,
+        domain=domain,
+        register_id=register,
+        mode=mode,
+        features=variant.feature_names,
+        model=variant.model,
+    )
+    settings = get_settings()
+    out = out or file.with_name(f"{file.stem}.{target_lang}.docx")
+    if out.resolve() == file.resolve():
+        raise typer.BadParameter("--out must not overwrite the input file", param_hint="--out")
+    report_path = report_path or out.with_name(f"{out.name}.report.json")
+    pipeline = _build_or_exit(
+        settings,
+        glossary_csv,
+        with_google=variant.features.engine == "machine",
+        memory_file=memory_file,
+        models=[variant.model] if variant.model else [],
+    )
+    try:
+        with _flushing_traces(pipeline):
+            result = translate_file(
+                file.read_bytes(),
+                file.name,
+                request,
+                pipeline,
+                DocumentLimits.from_settings(settings),
+                concurrency=concurrency or settings.document_concurrency,
+                prefer_docling=docling,
+            )
+    except (DocumentSourceError, PipelineConfigError, ValueError) as exc:
+        typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(2) from exc
+
+    out.write_bytes(result.docx)
+    report_path.write_text(result.report.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    report = result.report
+    cost = "n/a" if report.usage.cost_usd is None else f"${report.usage.cost_usd:.5f}"
+    accuracy = "-" if report.term_accuracy is None else f"{report.term_accuracy:.0%}"
+    typer.echo(f"{out}\n{report_path}")
+    typer.secho(
+        f"[{report.mode} | {report.model or '-'} | blocks: {report.translated} translated, "
+        f"{report.skipped} skipped, {report.failed} failed | term accuracy {accuracy} | "
+        f"{report.usage.input_tokens}+{report.usage.output_tokens} tokens | {cost}]",
+        fg=typer.colors.BRIGHT_BLACK,
+        err=True,
+    )
+    if report.failed:
+        indices = ", ".join(str(f.index) for f in report.failed_blocks)
+        typer.secho(
+            f"warning: {report.failed} blocks failed and were left untranslated: {indices}",
+            fg=typer.colors.YELLOW,
+            err=True,
+        )
 
 
 def _parse_modes(value: str) -> list[Variant]:
