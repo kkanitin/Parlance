@@ -133,7 +133,10 @@ Source → segment → glossary lookup → translation memory → build prompt �
   OCR off) decides the structure, and each item's or table cell's text is read
   by PyMuPDF from the PDF's text layer inside the box Docling found
   (`_pdf_text_at`): Docling's own parser splits Thai tone marks and upper vowels
-  off their words. Merged table cells appear once. Tests:
+  off their words. Merged table cells appear once, with `table` (number in
+  reading order) and `row_span`/`col_span`. A PDF with no text on any page
+  raises `NoTextLayerError` before Docling runs (OCR: PAR-104); a corrupt one
+  raises `DocumentSourceError`. Tests:
   `tests/unit/test_sources.py` (offline, PyMuPDF and fake Docling items) and
   `tests/integration/test_docling_documents.py` (`-m docling`), both on the
   synthetic fixtures from `tests/fixtures/documents/build_fixtures.py`.
@@ -160,6 +163,11 @@ Source → segment → glossary lookup → translation memory → build prompt �
   footnote references; field runs are never touched. The target profile's
   `docx_fonts` go on that run (Thai: complex-script Tahoma, with `bCs`/`iCs`/
   `szCs` mirrored in schema order); never pick a font by language code.
+  `docx_builder.py` (PAR-82) turns a PDF's `Document` into a **source-language**
+  DOCX (kind → Word style; cells with the same `table` number → one Table Grid
+  table, merged by `row_span`/`col_span`), which then goes through the DOCX
+  path above, so PDF and DOCX share one translate-and-write path. Exact PDF
+  layout is out of scope.
 - `eval/` — dataset loading, metrics (chrF, terminology accuracy, optional
   COMET), runner and report writing to `runs/<timestamp>/`. `significance.py`
   pairs items both modes translated and computes bootstrap intervals and

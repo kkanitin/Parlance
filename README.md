@@ -934,6 +934,10 @@ missed most often, so a reviewer can start with those.
   runs in the offline suite; the Docling path runs with `uv run pytest -m
   docling` after `uv sync --extra docs` (not in CI). Without Docling, a PDF
   has no headings or table structure, only text blocks and numbered clauses.
+- A scanned or image-only PDF (no text layer) is refused with a "no text
+  layer" error; OCR is not built yet (PAR-104). Docling's layout model can
+  join neighbouring Thai clauses into one block; their text and numbers are
+  kept, in order.
 - Changing `PARLANCE_EMBEDDER` needs a re-import of translation memory
   (vectors are stored per embedder), and reviewed entries must be written
   again too.
