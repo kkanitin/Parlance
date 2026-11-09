@@ -179,7 +179,7 @@ Source → segment → glossary lookup → translation memory → build prompt �
   `tests/unit/test_tracing_content.py` guards this.
 - `ui/` — server-rendered UI (ADR 0009): Jinja2 `templates/`, `static/`
   (`app.css`, `app.js`, vendored `vendor/htmx.min.js`; no CDN, no JS build).
-  `routes.py` mounts one module per page (`translate.py`, `review.py`, `results.py`) and
+  `routes.py` mounts one module per page (`translate.py`, `review.py`, `qa.py`, `results.py`) and
   `common.py` holds the templates, form choices and the `error()` panel.
   `GET /` redirects to `/ui`, static files are under `/ui/static`, and UI routes
   stay out of the OpenAPI schema. A UI route parses form input, calls the
@@ -206,6 +206,27 @@ Source → segment → glossary lookup → translation memory → build prompt �
     state: the batch travels in the form as JSON. Each approve/correct goes
     through `write_reviews` with the reviewer named on the page; `write_reviews`
     decides what is valid. Only the decide route opens the memory.
+  - `/ui/qa` (PAR-101): terminology QA for one pair (form) or a pairs file
+    (`batch_file.read_pairs_text`, the `parlance qa --file` reader), both
+    through `qa_or_http_error` with `GlossaryDep`, up to `MAX_QA_PAIRS`.
+    `ui/highlight.py` places the marks: each text is shown in its
+    `display_text` form and marked on its normalized copy (same length, so
+    offsets line up; if not, the text is shown unmarked and the table has the
+    result). A term's first source occurrence uses the `TermFinding`'s own
+    segment and offsets (segments rebuilt as the checker builds them), so fuzzy
+    and partial-word matches are marked where the matcher saw them, and flagged
+    loose unless the term's own `term_pattern` matches the segment at exactly that
+    span (checked over the whole segment, not the slice); target marks
+    follow `check_terms_detailed` (a banned variant inside an approved term is
+    not "wrong"). Each finding is exactly one of found / missing / wrong
+    (`finding_mark`) on the page, in the batch counts and in the CSV; term
+    accuracy stays `summarize()`'s figure. The batch view lists only pairs with
+    a missing or wrong term.
+    The CSV report needs no server state: the download form (multipart, not
+    htmx) carries each pair's `ReportRow`s as JSON in its own hidden field, so
+    no field nears Starlette's 1 MB part limit, and `POST /ui/qa/report` writes
+    the file (UTF-8 with BOM for Excel). `tests/unit/test_ui_qa.py` checks the
+    marks against the report for every PAR-41 demo pair.
   - `/ui/results` (PAR-102): read-only views of finished eval runs, over
     `GET /runs`, `GET /runs/{id}` and `GET /runs/{id}/items[/{item_id}]`.
     `eval/runs.py: RunStore` finds every `manifest.json` under
