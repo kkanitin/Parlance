@@ -51,6 +51,7 @@ class EnglishProfile:
     default_register = "formal"
     sentence_separator = " "
     relative_length = 1.0  # the reference point
+    speech_to_text_model = "large-v3-turbo"  # OpenAI Whisper (MIT), PAR-89
 
     def split_sentences(self, text: str) -> list[str]:
         sentences: list[str] = []

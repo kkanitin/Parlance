@@ -52,7 +52,8 @@ from parlance.pipeline.runner import (
     TranslationPipeline,
     UnknownModelError,
 )
-from parlance.profiles import get_profile
+from parlance.profiles import UnknownLanguageError, get_profile
+from parlance.sources.audio import MediaSourceError, build_transcriber
 from parlance.sources.base import Source
 from parlance.sources.document import DocumentSource
 from parlance.terminology_qa.cli import qa
@@ -776,6 +777,28 @@ def evaluate_write_back(
     (run_dir / "summary.md").write_text(summary, encoding="utf-8")
     typer.echo(summary)
     typer.echo(f"Wrote {run_dir}")
+
+
+@app.command("download-speech-models")
+def download_speech_models(
+    languages: Annotated[
+        str, typer.Option("--languages", help="Comma-separated source languages.")
+    ] = "th,en",
+) -> None:
+    """Fetch the speech-to-text model of each language (needs the `audio` extra).
+
+    Into PARLANCE_SPEECH_TO_TEXT_MODELS_DIR when set (then transcription never downloads),
+    otherwise into the Hugging Face cache.
+    """
+    transcriber = build_transcriber(get_settings())
+    for code in [c.strip() for c in languages.split(",") if c.strip()]:
+        try:
+            profile = get_profile(code)
+            typer.echo(f"{code}: {transcriber.model_for(profile)} ...")
+            typer.echo(f"{code}: {transcriber.download(profile)}")
+        except (UnknownLanguageError, MediaSourceError) as exc:
+            typer.echo(str(exc), err=True)
+            raise typer.Exit(1) from exc
 
 
 @app.command("ui")

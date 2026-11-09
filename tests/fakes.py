@@ -5,9 +5,12 @@ import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from parlance.models import Usage
+from parlance.profiles import LanguageProfile
+from parlance.sources.audio import TranscriptSegment
 from parlance.translators.base import ChatCompletion, SegmentTranslation
 
 _LINE = re.compile(r"^\[(\d+)\] (.*)$", re.MULTILINE)
@@ -112,3 +115,19 @@ class FakeLangfuseClient:
 
     def children(self, parent: FakeObservation) -> list[FakeObservation]:
         return [o for o in self.observations if o.parent is parent]
+
+
+class FakeTranscriber:
+    """Returns fixed segments for any audio file; records (file name, language) calls."""
+
+    name = "fake/transcriber"
+
+    def __init__(self, segments: list[TranscriptSegment]) -> None:
+        self._segments = segments
+        self.calls: list[tuple[str, str]] = []
+
+    def transcribe(self, audio: Path, profile: LanguageProfile) -> list[TranscriptSegment]:
+        if not audio.is_file():
+            raise FileNotFoundError(audio)
+        self.calls.append((audio.name, profile.code))
+        return list(self._segments)
