@@ -1,0 +1,22 @@
+{% macro review_note(review) -%}
+<div class="panel review-{{ review.level }}{% if review.level != 'native-reviewed' %} warning{% endif %}" role="note">
+  <strong>Test set review:</strong> {{ review.text }}
+</div>
+{%- endmacro %}
+
+{% macro results_table(table) -%}
+<div class="table-scroll">
+<table class="results">
+  <thead><tr>{% for cell in table.header %}<th scope="col">{{ cell }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for row in table.rows %}
+    <tr>{% for cell in row %}<td{% if cell.endswith(" *") %} class="significant"{% endif %}>{{ cell }}</td>{% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{%- endmacro %}
+
+{% macro run_link(info) -%}
+<a href="/ui/results/{{ info.id }}">{{ info.id }}</a>
+{%- endmacro %}

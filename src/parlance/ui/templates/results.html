@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_results_macros.html" import run_link %}
+{% block main_attrs %} class="wide"{% endblock %}
+{% block title %}Eval results · Parlance{% endblock %}
+{% block content %}
+<h1>Eval results</h1>
+<p class="muted">Finished eval runs: committed write-ups (<code>results/…</code>, from <code>docs/results/</code>)
+and local runs (<code>runs/…</code>). This page only reads them; start a run with <code>parlance eval</code>.</p>
+{% if runs %}
+<div class="table-scroll">
+<table class="results">
+  <thead><tr><th>Run</th><th>Started (UTC)</th><th>Model</th><th>Test set</th><th>Modes</th><th>Review</th></tr></thead>
+  <tbody>
+  {% for info in runs %}
+    <tr>
+      <td>{{ run_link(info) }}{% if info.experiment %}<br><span class="muted">{{ info.experiment }}</span>{% endif %}</td>
+      <td>{{ (info.started_at or "–")[:16]|replace("T", " ") }}</td>
+      <td>{{ info.models|join(", ") or "–" }}</td>
+      <td>{{ info.dataset_version or info.dataset or "–" }}{% if info.items %} ({{ info.items }} items){% endif %}</td>
+      <td>{{ info.modes|join(", ") }}</td>
+      <td class="review-cell review-{{ info.review.level }}">{{ info.review.level|replace("-", " ") }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="muted hint">Review: <em>llm reviewed</em> = checked by an LLM, not a native speaker;
+<em>pending</em> = not reviewed yet; <em>unknown</em> = reviewer type not recorded. Open a run for details.</p>
+{% else %}
+<div class="panel"><p>No eval runs found. Run <code>parlance eval</code> to create one under <code>runs/</code>.</p></div>
+{% endif %}
+{% endblock %}

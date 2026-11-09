@@ -158,13 +158,13 @@ Source → segment → glossary lookup → translation memory → build prompt �
   `tests/unit/test_tracing_content.py` guards this.
 - `ui/` — server-rendered UI (ADR 0009): Jinja2 `templates/`, `static/`
   (`app.css`, `app.js`, vendored `vendor/htmx.min.js`; no CDN, no JS build).
-  `routes.py` mounts one module per page (`translate.py`, `review.py`) and
+  `routes.py` mounts one module per page (`translate.py`, `review.py`, `results.py`) and
   `common.py` holds the templates, form choices and the `error()` panel.
   `GET /` redirects to `/ui`, static files are under `/ui/static`, and UI routes
   stay out of the OpenAPI schema. A UI route parses form input, calls the
   **same** dependency and function as its JSON endpoint (`api/dependencies.py`:
   `get_pipeline` + `translate_or_http_error`, `get_review_memory` +
-  `review_or_http_error`; both map errors to HTTP codes and log only error
+  `review_or_http_error`, `get_run_store` + `run_or_http_error`; they map errors to HTTP codes and log only error
   types) and renders a template. It holds no logic of its own, so a page never
   does what the JSON API cannot. Never log customer text from a UI route.
   Errors are an `_error.html` fragment with the real status code; `base.html`
@@ -178,3 +178,16 @@ Source → segment → glossary lookup → translation memory → build prompt �
     state: the batch travels in the form as JSON. Each approve/correct goes
     through `write_reviews` with the reviewer named on the page; `write_reviews`
     decides what is valid. Only the decide route opens the memory.
+  - `/ui/results` (PAR-102): read-only views of finished eval runs, over
+    `GET /runs`, `GET /runs/{id}` and `GET /runs/{id}/items[/{item_id}]`.
+    `eval/runs.py: RunStore` finds every `manifest.json` under
+    `Settings.results_dir` (`docs/results`, ids `results/...`) and `runs_dir`
+    (ids `runs/...`); ids resolve only through that listing, never as paths.
+    Tables are `report.py`'s own cells (`summary_table`, `difference_table`,
+    `contribution_table`, `model_table`, the same strings summary.md joins), so
+    the page cannot disagree with summary.md. Per-item views need
+    `results.jsonl`; a committed write-up borrows it from the local run with the
+    same `started_at` and dataset sha256. Item scores are sentence-level chrF,
+    labelled as such. Every page shows `review_note()`: who reviewed the test set
+    comes from `DATASET_REVIEWS` by dataset version (v0.2 is LLM-reviewed), never
+    from the review counts alone. No route here builds a pipeline.

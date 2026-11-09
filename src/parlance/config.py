@@ -107,6 +107,8 @@ class Settings(BaseSettings):
 
     prompts_dir: Path = PROJECT_ROOT / "prompts"
     runs_dir: Path = PROJECT_ROOT / "runs"
+    # Committed eval runs (results write-ups); the eval results page lists these and runs_dir.
+    results_dir: Path = PROJECT_ROOT / "docs" / "results"
 
 
 @lru_cache

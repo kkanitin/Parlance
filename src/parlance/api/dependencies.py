@@ -5,7 +5,7 @@ two cannot drift: tests that override `get_pipeline` cover both.
 """
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from functools import lru_cache
 from typing import Annotated
 
@@ -13,6 +13,7 @@ from fastapi import Depends, HTTPException
 from sqlalchemy.exc import OperationalError
 
 from parlance.config import get_settings
+from parlance.eval.runs import RunNotFoundError, RunStore
 from parlance.models import ReviewDecision, ReviewOutcome, TranslationRequest, TranslationResult
 from parlance.pipeline.factory import build_pipeline, build_writable_memory
 from parlance.pipeline.runner import ModelCallError, PipelineConfigError, TranslationPipeline
@@ -80,3 +81,21 @@ def review_or_http_error(
     except OperationalError as exc:
         logger.error("Translation memory write failed: %s", type(exc).__name__)
         raise HTTPException(status_code=503, detail="Translation memory unavailable") from exc
+
+
+@lru_cache
+def get_run_store() -> RunStore:
+    """Finished eval runs: committed write-ups (`results/...`) and local runs (`runs/...`)."""
+    settings = get_settings()
+    return RunStore({"results": settings.results_dir, "runs": settings.runs_dir})
+
+
+RunStoreDep = Annotated[RunStore, Depends(get_run_store)]
+
+
+def run_or_http_error[T](read: Callable[[], T]) -> T:
+    """Read from the run store, mapping an unknown run or item (or missing results) to 404."""
+    try:
+        return read()
+    except RunNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
