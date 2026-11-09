@@ -925,8 +925,11 @@ missed most often, so a reviewer can start with those.
   is recorded in each run manifest.
 - Thai sentence splitting (PyThaiNLP `crfcut`) can over-split long legal
   clauses. All segments go to the model in one call to limit the damage.
-- The Docling path is written but not yet exercised in tests (needs the
-  `docs` extra). The PyMuPDF fallback has an offline unit test.
+- PDF input is tested on synthetic fixtures (`tests/fixtures/documents/`,
+  English and Thai, headings, numbered clauses, a table). The PyMuPDF fallback
+  runs in the offline suite; the Docling path runs with `uv run pytest -m
+  docling` after `uv sync --extra docs` (not in CI). Without Docling, a PDF
+  has no headings or table structure, only text blocks and numbered clauses.
 - Changing `PARLANCE_EMBEDDER` needs a re-import of translation memory
   (vectors are stored per embedder), and reviewed entries must be written
   again too.

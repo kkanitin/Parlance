@@ -119,7 +119,14 @@ Source → segment → glossary lookup → translation memory → build prompt �
   so regenerate it (command in the README) after changing the matcher,
   post-check or public glossary.
 - `sources/` — adapters that turn input (plain text, PDF/DOCX via Docling or
-  PyMuPDF fallback) into `Document` blocks.
+  PyMuPDF fallback) into `Document` blocks. For a PDF, Docling (`docs` extra,
+  OCR off) decides the structure, and each item's or table cell's text is read
+  by PyMuPDF from the PDF's text layer inside the box Docling found
+  (`_pdf_text_at`): Docling's own parser splits Thai tone marks and upper vowels
+  off their words. Merged table cells appear once. Tests:
+  `tests/unit/test_sources.py` (offline, PyMuPDF and fake Docling items) and
+  `tests/integration/test_docling_documents.py` (`-m docling`), both on the
+  synthetic fixtures from `tests/fixtures/documents/build_fixtures.py`.
 - `eval/` — dataset loading, metrics (chrF, terminology accuracy, optional
   COMET), runner and report writing to `runs/<timestamp>/`. `significance.py`
   pairs items both modes translated and computes bootstrap intervals and
