@@ -40,8 +40,10 @@ START_KEY = "start"  # Block.metadata: segment start, seconds ("12.340")
 END_KEY = "end"  # Block.metadata: segment end, seconds
 WARNING_KEY = "transcription_warning"  # Block.metadata: why a segment may be wrong
 REPEATED_TEXT_WARNING = "repeated text: the transcript may repeat or invent words here"
-# Whisper's own threshold: text that gzip-compresses this well is usually a loop.
-REPETITION_COMPRESSION_RATIO = 2.4
+# Text that zlib-compresses this well is usually a decoding loop. Whisper uses 2.4, but
+# Thai (3 UTF-8 bytes per character) compresses better: correct Thai transcripts in the
+# PAR-89 sample reached 2.49, looping ones 2.69-5.37, English at most 1.54.
+REPETITION_COMPRESSION_RATIO = 2.6
 
 
 class MediaSourceError(RuntimeError):
