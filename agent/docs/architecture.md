@@ -143,6 +143,11 @@ Source → segment → glossary lookup → translation memory → build prompt �
   tables numbered after the document's); without one, a PDF with no text at
   all raises `NoTextLayerError` and other text-less pages go to
   `Document.unread_pages` (the report lists them, never drop them silently).
+  A page is a scan when it has no text or only a stamp (`STAMP_CHARS`) over
+  images covering `SCANNED_IMAGE_SHARE` of it; its text-layer blocks are
+  replaced by the OCR'd page. Pages render at `ocr_dpi`, lowered by
+  `_render_dpi` to stay under the image pixel limit (refused below
+  `MIN_OCR_DPI`).
   `ocr.py`: `OcrEngine.read(image, script) -> list[OcrLine]` (boxes);
   `layout_blocks` turns boxes into blocks by geometry only (rows, word
   joining, tables, wrapped cells, wrapped paragraphs, tall-line headings),
@@ -150,9 +155,13 @@ Source → segment → glossary lookup → translation memory → build prompt �
   fixtures (module docstring); it prefers splitting to merging. Every OCR block
   has `metadata["ocr"]`. `read_image` checks pixels from the header before
   decoding. `RapidOcrEngine` (`ocr` extra: rapidocr + onnxruntime, no torch,
-  imported lazily) maps the profile's `ocr_script` to a model; never pick a
-  model by language code. `build_ocr_engine(settings)` returns None when the
-  extra is missing or `PARLANCE_OCR=off`. Tests replay measured boxes
+  imported lazily) maps the profile's `ocr_script` to RapidOCR's (language,
+  version, size); never pick a model by language code. `PARLANCE_OCR_MODELS_DIR`
+  is RapidOCR's `Global.model_root_dir` (`parlance download-ocr-models` fills
+  it). Engine failures (download, missing model, onnxruntime) become
+  `OcrEngineError`, logged by type only, HTTP 503. `build_ocr_engine(settings)`
+  returns None when rapidocr is not installed or `PARLANCE_OCR=off`; the `docs`
+  extra pulls rapidocr too, so it turns OCR on. Tests replay measured boxes
   (`tests/ocr_samples.py`, `FakeOcrEngine`); `tests/integration/test_ocr_rapidocr.py`
   (`-m ocr`) asserts Thai words stay whole (no inserted spaces) on real OCR. Tests:
   `tests/unit/test_sources.py` (offline, PyMuPDF and fake Docling items) and

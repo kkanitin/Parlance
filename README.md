@@ -295,9 +295,14 @@ DOCX with the report as JSON in the `X-Parlance-Report` header.
 
 **OCR** is RapidOCR on onnxruntime (no torch), with a Thai and a Latin
 recognition model chosen by the source language. `uv sync --extra ocr` installs
-it, and it downloads its models on first use. To work offline, point
-`PARLANCE_OCR_MODELS_DIR` at downloaded model files. `PARLANCE_OCR=off` turns it
-off, and scanned pages render at `PARLANCE_OCR_DPI` (300). OCR only sees text
+it. The Docling extra installs RapidOCR too, so `--extra docs` also turns OCR
+on. RapidOCR downloads its models on first use, from modelscope.cn, which can
+take minutes. To work offline, set `PARLANCE_OCR_MODELS_DIR`, run
+`uv run parlance download-ocr-models` once while online, and the models stay
+in that directory. `PARLANCE_OCR=off` turns OCR off. Scanned pages render at
+`PARLANCE_OCR_DPI` (300), lowered for a page that would exceed the image pixel
+limit. A page whose text is only a stamp (a page or Bates number) over a
+full-page image counts as scanned. OCR only sees text
 boxes, so layout comes from geometry:
 
 - Lines side by side are table cells.
@@ -311,7 +316,9 @@ On the clean synthetic fixtures, Thai comes back with about 2% character errors
 (an occasional dropped tone mark) and no spaces inserted inside words; English
 comes back exact. A real scan will do worse, so the report counts OCR-read
 blocks (`ocr_blocks`). A Latin `0` read in a Thai number (`๑,000`) is turned
-back into `๐`. Rotated pages and handwriting are not handled.
+back into `๐`. Rotated pages and handwriting are not handled. Thai lines that
+mix in Latin words or digits have not been measured yet. If the OCR engine is
+installed but fails (no models, a download error), the API returns 503.
 
 What is not kept:
 
