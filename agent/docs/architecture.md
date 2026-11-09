@@ -4,8 +4,8 @@
 > `src/parlance/` is responsible for, including the invariants not to break.
 >
 > **Contents:** pipeline flow, runner and factory, modes and variants, prompt template,
-> language profiles, glossary, translation memory, translators, sources, eval, corpus,
-> config, tracing, UI.
+> language profiles, glossary, translation memory, terminology QA, translators, sources, eval,
+> corpus, config, tracing, UI.
 
 ## Pipeline
 
@@ -97,6 +97,17 @@ Source → segment → glossary lookup → translation memory → build prompt �
   `llm_usd_per_1k_*` rates only to models without a price. A model that drops
   the `[n]` numbering gets `NUMBERING_WARNING` (`pipeline/runner.py`); the eval
   summary counts that constant, so never reword the warning elsewhere.
+- `terminology_qa/` — checks existing translations against the glossary with
+  no model call (PAR-23). `check.py: TerminologyChecker` runs the pipeline's
+  own stages on the source (`PlainTextSource` → `stages.segment` →
+  `GlossaryMatcher` per segment, first occurrence wins, as
+  `stages.lookup_terms`) and `pipeline/term_checker.check_terms_detailed` on
+  the target, so a `PairReport.report` equals `TranslationResult.terms` for
+  the same target text (`tests/unit/test_terminology_qa.py` checks this). Keep
+  the two paths shared: `check_terms` is `check_terms_detailed(...).report`.
+  A checker caches glossary terms and the matcher per (direction, domain), so
+  use one per request or batch. Finding offsets are into the normalized
+  segment text.
 - `sources/` — adapters that turn input (plain text, PDF/DOCX via Docling or
   PyMuPDF fallback) into `Document` blocks.
 - `eval/` — dataset loading, metrics (chrF, terminology accuracy, optional
