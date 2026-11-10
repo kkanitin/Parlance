@@ -37,8 +37,10 @@ from parlance.eval.significance import (
     Comparison,
     ComparisonRequest,
     MetricName,
+    ScoreInterval,
     SignificanceConfig,
     compare_all,
+    score_intervals,
 )
 from parlance.models import Mode
 from parlance.pipeline.modes import (
@@ -194,6 +196,8 @@ def render_summary(
     comparisons: Sequence[Comparison] = (),
     flagging: Sequence[FlagRow] = (),
     coverage: Sequence[QualityCoverage] = (),
+    *,
+    scores: Sequence[ScoreInterval] = (),
 ) -> str:
     """Markdown summary with a caveat when the data is synthetic.
 
@@ -251,6 +255,7 @@ def render_summary(
         "(usual for local models; set PARLANCE_LLM_USD_PER_1K_INPUT_TOKENS/_OUTPUT_TOKENS), and"
         ' "(configured)" marks a cost from those rates. Quality columns exclude errored items.',
     ]
+    lines += render_score_intervals(scores, manifest.get("significance"))
     lines += _render_differences(rows, Mode.GLOSSARY.value, comparisons)
     lines += render_contributions(rows, comparisons)
     lines += render_model_comparison(rows, comparisons)
@@ -268,6 +273,53 @@ def render_summary(
             f"min score {memory['min_score']}. Leakage guard: {memory['leakage_rule']}",
         ]
     return "\n".join(lines) + "\n"
+
+
+def render_score_intervals(
+    scores: Sequence[ScoreInterval], settings: dict[str, Any] | None
+) -> list[str]:
+    """Each mode's chrF and term accuracy with a bootstrap interval (PAR-109)."""
+    table = score_table(scores)
+    if table is None:
+        return []
+    confidence = f"{settings['confidence']:.0%}" if settings else "95%"
+    return [
+        "",
+        f"## Scores with {confidence} intervals",
+        "",
+        *markdown_table(table),
+        "",
+        f"Each cell reads `score [{confidence} interval]`: a bootstrap over that mode's own "
+        "successful items, so it shows how precisely one score is measured on this set. "
+        "To compare modes use the paired differences below, which are tighter.",
+    ]
+
+
+def score_table(scores: Sequence[ScoreInterval]) -> Table | None:
+    """Pair, mode, chrF and term accuracy with intervals; None without scores."""
+    if not scores:
+        return None
+    by_key = {(s.pair, s.mode, s.metric): s for s in scores}
+    table = Table(["Pair", "Mode", "chrF", "Term acc.", "N (chrF / terms)"])
+    for pair, mode in sorted({(s.pair, s.mode) for s in scores}):
+        chrf, term = by_key.get((pair, mode, "chrf")), by_key.get((pair, mode, "term_accuracy"))
+        table.rows.append(
+            [
+                pair,
+                mode,
+                _score_cell(chrf, "{:.1f}"),
+                _score_cell(term, "{:.0f}%"),
+                f"{chrf.n if chrf else 0} / {term.n if term else 0}",
+            ]
+        )
+    return table
+
+
+def _score_cell(interval: ScoreInterval | None, pattern: str) -> str:
+    if interval is None:
+        return "–"
+    low, high = pattern.format(interval.ci_low), pattern.format(interval.ci_high)
+    return f"{pattern.format(interval.score)} [{low}, {high}]"
 
 
 def summary_table(rows: Sequence[SummaryRow]) -> Table:
@@ -776,6 +828,7 @@ def write_run(
             handle.write(r.model_dump_json() + "\n")
     rows = summarize(results)
     comparisons = compare_all(results, comparison_requests(rows), significance)
+    scores = score_intervals(results, significance)
     flagging = flagging_rows(results)
     coverage = quality_coverage(results)
     manifest = {
@@ -794,6 +847,7 @@ def write_run(
             {
                 "significance": manifest["significance"],
                 "comparisons": [c.model_dump() for c in comparisons],
+                "scores": [s.model_dump() for s in scores],
             },
             ensure_ascii=False,
             indent=2,
@@ -804,6 +858,7 @@ def write_run(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     (out_dir / "summary.md").write_text(
-        render_summary(rows, manifest, comparisons, flagging, coverage), encoding="utf-8"
+        render_summary(rows, manifest, comparisons, flagging, coverage, scores=scores),
+        encoding="utf-8",
     )
     return rows

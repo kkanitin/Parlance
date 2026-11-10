@@ -13,6 +13,7 @@ from parlance import cli
 from parlance.api.app import app, get_pipeline
 from parlance.config import Settings
 from parlance.domains import DEFAULT_DOMAIN, describe_domain, normalize_domain
+from parlance.eval.runs import RunStore
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, Mode, ReviewDecision, TranslationRequest
@@ -233,6 +234,8 @@ def test_eval_no_domain_variant_is_compared_with_its_mode(
     assert all(r["result"]["matched_terms"] == [] for r in no_domain)
     # Scored against the item's own glossary: expected terms are still checked.
     assert any(r["expected_terms"]["hit"] or r["expected_terms"]["missed"] for r in no_domain)
+    detail = RunStore({"runs": tmp_path}).get_run(f"runs/{run_dir.name}")
+    assert {"domain", "scores"} <= {t.key for t in detail.tables}
     prompts = [user for _, user in chat.prompts]
     assert sum("Required terminology" in user for user in prompts) <= len(prompts) // 2
 

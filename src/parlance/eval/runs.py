@@ -29,16 +29,19 @@ from parlance.eval.metrics import chrf
 from parlance.eval.report import (
     CONTRIBUTION_TABLE,
     DIFFERENCE_TABLE,
+    DOMAIN_TABLE,
     MODEL_TABLE,
     SummaryRow,
     Table,
     contribution_table,
     difference_table,
+    domain_table,
     model_table,
+    score_table,
     summary_table,
 )
 from parlance.eval.runner import ItemResult
-from parlance.eval.significance import Comparison
+from parlance.eval.significance import Comparison, ScoreInterval
 from parlance.models import Mode
 
 logger = logging.getLogger(__name__)
@@ -172,6 +175,11 @@ class RunStore:
         rows = _summary_rows(run.manifest)
         comparisons = _comparisons(run.path)
         tables = [NamedTable(key="summary", title="Scores per mode", table=summary_table(rows))]
+        scores = score_table(_scores(run.path))
+        if scores is not None:
+            confidence = (run.manifest.get("significance") or {}).get("confidence", 0.95)
+            title = f"Scores with {confidence:.0%} intervals"
+            tables.append(NamedTable(key="scores", title=title, table=scores))
         difference = difference_table(rows, Mode.GLOSSARY.value, comparisons)
         if difference is not None:
             tables.append(
@@ -193,6 +201,15 @@ class RunStore:
                     key=MODEL_TABLE,
                     title="Model comparison (<mode>@<model> minus <mode> on the default model)",
                     table=models,
+                )
+            )
+        domains = domain_table(rows, comparisons)
+        if domains is not None:
+            tables.append(
+                NamedTable(
+                    key=DOMAIN_TABLE,
+                    title="Domain (<mode> minus <mode>-no-domain)",
+                    table=domains,
                 )
             )
         tables += _other_comparison_tables(comparisons)
@@ -377,9 +394,23 @@ def _comparisons(run_dir: Path) -> list[Comparison]:
         return []
 
 
+def _scores(run_dir: Path) -> list[ScoreInterval]:
+    """Per-mode score intervals from comparisons.json; none in runs written before PAR-109."""
+    path = run_dir / COMPARISONS
+    if not path.is_file():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        raw = data.get("scores", []) if isinstance(data, dict) else []
+        return [ScoreInterval.model_validate(s) for s in raw]
+    except (OSError, ValueError) as exc:  # ValidationError is a ValueError
+        logger.warning("Ignoring unreadable scores in %s: %s", path.name, type(exc).__name__)
+        return []
+
+
 def _other_comparison_tables(comparisons: list[Comparison]) -> list[NamedTable]:
     """Comparisons from experiments with their own table (e.g. write-back), generically."""
-    standard = {DIFFERENCE_TABLE, CONTRIBUTION_TABLE, MODEL_TABLE}
+    standard = {DIFFERENCE_TABLE, CONTRIBUTION_TABLE, MODEL_TABLE, DOMAIN_TABLE}
     grouped: dict[str, list[Comparison]] = defaultdict(list)
     for c in comparisons:
         if c.table not in standard:
