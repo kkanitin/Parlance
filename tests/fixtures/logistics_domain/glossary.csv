@@ -1,0 +1,9 @@
+term_id,source_lang,target_lang,source_locale,target_locale,domain,source_term,target_term,forbidden_variants,notes
+log-001,en,th,,th-TH,logistics,consignee,ผู้รับตราส่ง,ผู้รับฝาก,SYNTHETIC playbook toy domain.
+log-002,en,th,,th-TH,logistics,shipper,ผู้ส่งของ,,SYNTHETIC playbook toy domain.
+log-003,en,th,,th-TH,logistics,bill of lading,ใบตราส่ง,บิลออฟเลดิ้ง,SYNTHETIC playbook toy domain. The customer bans the transliteration.
+log-004,en,th,,th-TH,logistics,freight,ค่าระวาง,ค่าขนส่ง,SYNTHETIC playbook toy domain. ค่าขนส่ง is any transport charge; ค่าระวาง is the carriage charge.
+log-005,en,th,,th-TH,logistics,customs clearance,พิธีการศุลกากร,,SYNTHETIC playbook toy domain.
+log-006,en,th,,th-TH,logistics,container,ตู้คอนเทนเนอร์,,SYNTHETIC playbook toy domain.
+log-007,en,th,,th-TH,logistics,warehouse,คลังสินค้า,โกดัง,SYNTHETIC playbook toy domain. โกดัง is colloquial.
+log-008,en,th,,th-TH,logistics,carrier,ผู้ขนส่ง,,SYNTHETIC playbook toy domain.

@@ -1,0 +1,7 @@
+source_lang,target_lang,source_locale,target_locale,domain,source_text,target_text,origin
+en,th,,th-TH,logistics,The carrier shall deliver the goods to the consignee named in the bill of lading.,ผู้ขนส่งต้องส่งมอบสินค้าให้แก่ผู้รับตราส่งที่ระบุไว้ในใบตราส่ง,synthetic
+en,th,,th-TH,logistics,Freight is payable by the shipper before the goods are loaded.,ผู้ส่งของต้องชำระค่าระวางก่อนบรรทุกสินค้า,synthetic
+en,th,,th-TH,logistics,The container was held at the port pending customs clearance.,ตู้คอนเทนเนอร์ถูกกักไว้ที่ท่าเรือระหว่างรอพิธีการศุลกากร,synthetic
+en,th,,th-TH,logistics,The goods will be stored in the warehouse for up to thirty days.,สินค้าจะถูกเก็บไว้ในคลังสินค้าได้ไม่เกินสามสิบวัน,synthetic
+en,th,,th-TH,logistics,The consignee must present the original bill of lading to collect the goods.,ผู้รับตราส่งต้องแสดงใบตราส่งฉบับจริงเพื่อรับสินค้า,synthetic
+en,th,,th-TH,logistics,The carrier is not liable for delay caused by customs clearance.,ผู้ขนส่งไม่ต้องรับผิดในความล่าช้าที่เกิดจากพิธีการศุลกากร,synthetic
