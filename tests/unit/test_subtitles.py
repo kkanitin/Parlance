@@ -1,5 +1,6 @@
 """Subtitles (PAR-91): translation by cue window, SRT/VTT, line wrapping. Offline."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -292,4 +293,5 @@ def test_translate_media_writes_subtitles_and_transcript(
 def test_translate_media_needs_the_spoken_language(tmp_path: Path) -> None:
     result = CliRunner().invoke(cli.app, ["translate-media", str(FIXTURE), "--to", "th"])
     assert result.exit_code == 2
-    assert "--from" in result.output
+    # Typer forces coloured output when GITHUB_ACTIONS is set, which splits "--from".
+    assert "--from" in re.sub(r"\x1b\[[0-9;]*m", "", result.output)
