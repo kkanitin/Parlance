@@ -556,13 +556,14 @@ uv run parlance eval --set data/public/v0.2/test_set.jsonl --modes plain,glossar
   --glossary-csv data/public/v0.2/glossary.csv --memory-file data/public/v0.2/translation_memory.csv
 ```
 
-Two more sets test other languages. Both are **unreviewed**: no native speaker
-and no LLM has checked them, and their glossaries are drafts.
+Three more sets test other languages and general text. All are **unreviewed**:
+no native speaker and no LLM has checked them, and their glossaries are drafts.
 
 | Folder | Dataset | Languages | Items | Source | Review |
 |---|---|---|---|---|---|
 | [`ja-v0.1`](data/public/ja-v0.1/README.md) | `jlt-insurance-acts@0.1` | en↔ja | 668 (334 per direction), 23-term glossary, 391 memory pairs | Insurance Act (Act No. 56 of 2008) with the Ministry of Justice's unofficial English, Japanese Law Translation database (PDL 1.0) | unreviewed |
 | [`vi-v0.1`](data/public/vi-v0.1/README.md) | `fleurs-vi-en@0.1` | en↔vi | 694 (347 per direction), 26-term glossary, 149 memory pairs | FLEURS / FLoRes-101 sentences, **general domain** (news, travel; no redistributable English insurance text was found), CC BY-SA 4.0 | unreviewed |
+| [`th-fleurs-v0.1`](data/public/th-fleurs-v0.1/README.md) | `fleurs-th-en@0.1` | en↔th | 698 (349 per direction), 22-term glossary, 148 memory pairs | FLEURS / FLoRes-101 sentences, **general domain** (news, travel, encyclopedia): the general-domain counterpart of the Thai insurance sets (PAR-109), CC BY-SA 4.0 | unreviewed |
 
 ### Test set sizes
 
