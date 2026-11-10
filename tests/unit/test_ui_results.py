@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 
 from parlance.api.app import app, get_pipeline, get_review_memory, get_run_store
 from parlance.eval.dataset import load_dataset
-from parlance.eval.report import write_run
+from parlance.eval.report import render_summary, write_run
 from parlance.eval.runner import ItemResult, run_eval
 from parlance.eval.runs import RunStore, review_note
 from parlance.eval.significance import SignificanceConfig
@@ -293,3 +293,28 @@ def test_a_set_published_unreviewed_is_not_called_native_review_pending() -> Non
         }
     )
     assert thai_v01.level == "pending"  # unchanged for a version without an entry
+
+
+def test_summary_of_an_unreviewed_set_does_not_claim_a_native_review_pending() -> None:
+    lines = _summary_review_lines("jlt-insurance-acts@0.1")
+    assert lines and "Review: unreviewed." in lines[0]
+    assert not any("native review pending" in line.lower() for line in lines)
+    assert any("Native review pending" in line for line in _summary_review_lines(None))
+
+
+def _summary_review_lines(dataset_version: str | None) -> list[str]:
+    manifest = {
+        "started_at": "2026-11-10T00:00:00+00:00",
+        "dataset": "test_set.jsonl",
+        "dataset_sha256": "0" * 64,
+        "dataset_version": dataset_version,
+        "items": 2,
+        "origins": ["public"],
+        "review_status": {"pending": 2},
+        "llm_model": "fake/echo",
+        "llm_temperature": 0.0,
+        "prompt_template": "translate.v1@x",
+        "git_sha": None,
+    }
+    text = render_summary([], manifest)
+    return [line for line in text.splitlines() if line.startswith("> **")]

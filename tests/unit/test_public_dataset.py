@@ -8,7 +8,7 @@ import pytest
 from parlance.config import PROJECT_ROOT
 from parlance.corpus.manifest import load_manifest
 from parlance.eval.dataset import label_problems, load_dataset
-from parlance.eval.runs import DATASET_REVIEWS
+from parlance.eval.dataset_reviews import DATASET_REVIEWS
 from parlance.glossary.importer import read_glossary_csv, reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import LangPair

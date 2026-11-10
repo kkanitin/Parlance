@@ -116,7 +116,7 @@ the longest English item is 1,914 characters.
 ## Review
 
 None yet. `sources.json` states `"review": {"level": "unreviewed", …}`, and
-`eval.runs.DATASET_REVIEWS` shows the same on results pages and in summaries;
+`eval.dataset_reviews.DATASET_REVIEWS` shows the same on results pages and in summaries;
 items carry `review_status: pending`. A review would follow
 [the review guideline](../../../docs/dataset-review-guideline.md) and be
 published as a new version.

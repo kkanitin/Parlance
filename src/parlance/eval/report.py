@@ -22,6 +22,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from parlance.eval.dataset_reviews import DATASET_REVIEWS
 from parlance.eval.flagging import (
     BAD_CHRF_BELOW,
     FlagRow,
@@ -222,7 +223,11 @@ def render_summary(
             "",
         ]
     pending = (manifest.get("review_status") or {}).get("pending", 0)
-    if pending:
+    known = DATASET_REVIEWS.get(manifest.get("dataset_version") or "")
+    if pending and known is not None:  # e.g. published unreviewed: no native review planned
+        level, text = known
+        lines += [f"> **Review: {level}.** {text} Treat the numbers as preliminary.", ""]
+    elif pending:
         lines += [
             f"> **Native review pending for {pending} of {manifest['items']} items.** "
             "References and expected terms of those items are not yet confirmed by a "

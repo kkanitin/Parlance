@@ -20,10 +20,11 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
+from parlance.eval.dataset_reviews import DATASET_REVIEWS, ReviewLevel
 from parlance.eval.metrics import chrf
 from parlance.eval.report import (
     CONTRIBUTION_TABLE,
@@ -45,32 +46,6 @@ logger = logging.getLogger(__name__)
 MANIFEST = "manifest.json"
 COMPARISONS = "comparisons.json"
 RESULTS = "results.jsonl"
-
-ReviewLevel = Literal[
-    "synthetic", "pending", "unreviewed", "llm-reviewed", "native-reviewed", "unknown"
-]
-
-# Who reviewed each public test set version. The manifest records only the item
-# counts per review status, which do not say whether a person or an LLM reviewed,
-# so a version missing here is shown as "reviewer type not recorded". An entry here
-# wins over the item counts, so a set published unreviewed is not called "native
-# review pending". Each entry matches the `review` in the dataset's sources.json
-# (`tests/unit/test_public_dataset.py` checks it).
-DATASET_REVIEWS: dict[str, tuple[ReviewLevel, str]] = {
-    "oic-insurance-acts@0.2": (
-        "llm-reviewed",
-        "LLM-reviewed, not native-reviewed: every item was checked by two ChatGPT "
-        "sessions, not by a native speaker (data/public/v0.2/README.md). Treat references "
-        "and expected terms as LLM-checked.",
-    ),
-    "jlt-insurance-acts@0.1": (
-        "unreviewed",
-        "Unreviewed: references are the Ministry of Justice's published (unofficial) English "
-        "translations of Japanese insurance law, not checked by a native speaker or an LLM; "
-        "expected terms were labelled automatically from a draft glossary "
-        "(data/public/ja-v0.1/README.md).",
-    ),
-}
 
 
 class RunNotFoundError(LookupError):

@@ -18,7 +18,7 @@ Split = Literal["test", "memory"]
 # from the Japanese Law Translation database (see `interleaved.INTERLEAVED_FORMATS`).
 FormatName = Literal["notification", "act", "amendment", "jlt"]
 # Review state of a whole dataset version, stated in its manifest and in
-# `eval.runs.DATASET_REVIEWS` (results pages and summaries read the latter).
+# `eval.dataset_reviews.DATASET_REVIEWS` (results pages and summaries read the latter).
 DatasetReviewLevel = Literal["pending", "unreviewed", "llm-reviewed", "native-reviewed"]
 
 

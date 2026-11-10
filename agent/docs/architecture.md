@@ -341,5 +341,7 @@ Source → segment → glossary lookup → translation memory → build prompt �
     `results.jsonl`; a committed write-up borrows it from the local run with the
     same `started_at` and dataset sha256. Item scores are sentence-level chrF,
     labelled as such. Every page shows `review_note()`: who reviewed the test set
-    comes from `DATASET_REVIEWS` by dataset version (v0.2 is LLM-reviewed), never
+    comes from `eval/dataset_reviews.py: DATASET_REVIEWS` by dataset version (v0.2 is
+    LLM-reviewed, ja-v0.1 unreviewed; an entry wins over pending item counts here and
+    in summary.md), never
     from the review counts alone. No route here builds a pipeline.
