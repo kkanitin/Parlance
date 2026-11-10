@@ -20,6 +20,9 @@ model with no domain (paired bootstrap 95% intervals over 311 items, 187 of
 them with labelled terms; both significant after Holm correction). Test set: oic v0.2, **LLM-reviewed, not native-reviewed (PAR-42)**.
 [Details](docs/results.md#general-domain-vs-insurance).
 
+**[Case study](docs/case-study.md)**: the customer problem, what was built and what
+wasn't, the measured outcome and the tradeoffs, in two pages.
+
 ![Eval results page: an ablation run, with the test set's LLM-reviewed note](docs/images/ui/eval-run.jpg)
 
 ## Quickstart
@@ -121,6 +124,7 @@ flowchart LR
 
 ## Documentation
 
+- [Case study](docs/case-study.md): problem, approach, measured outcome, tradeoffs.
 - [Using Parlance](docs/usage.md): full setup, HTTP API, domains, desktop UI,
   review loop, needs-review flags, terminology QA, subtitles from audio and video,
   development commands.
@@ -129,6 +133,9 @@ flowchart LR
   faster runs.
 - [Results](docs/results.md): every measured run, with settings, intervals and how
   to read it.
+- [Playbook: onboard a new customer domain](docs/playbook-new-domain.md): intake,
+  glossary, translation memory, eval set, baseline and ablation, go/no-go, deploy, each
+  step run on a toy domain.
 - [Integrating a local LLM](docs/local-llm.md): Ollama, vLLM or LM Studio, end to end.
 - [Tracing with Langfuse](docs/tracing.md): one trace per translation, metadata only
   by default.
@@ -167,7 +174,7 @@ summary and comparisons are committed in [`docs/results/`](docs/results/).
   little more than chance ([results](docs/results.md#needs-review-flagging-can-a-reviewer-skip-most-segments)).
 - **Insurance is the only domain with data.** Other text translates with no glossary
   or memory; adding a domain needs a glossary and approved translations
-  ([ADR 0010](docs/adr/0010-general-domain-translation.md)).
+  ([ADR 0010](docs/adr/0010-general-domain-translation.md), [playbook](docs/playbook-new-domain.md)).
 - Some models accept only `temperature=1`. LiteLLM drops the unsupported
   parameter, so those runs are not deterministic, and even at temperature 0 the
   cloud model's outputs vary between runs (differences under about 1 chrF are

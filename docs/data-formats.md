@@ -11,6 +11,8 @@ memory and test set files.
 - `data/glossary.csv` (15 terms), `data/translation_memory.csv` (12 segment
   pairs) and `tests/fixtures/smoke.jsonl` (10 segments) are **synthetic
   smoke-test fixtures**, marked as such (`origin` = `synthetic`).
+- `tests/fixtures/logistics_domain/` is a synthetic toy domain (8 terms, 6 memory pairs,
+  8 test items) for the [new-domain playbook](playbook-new-domain.md).
 - `data/public/<version>/` holds public test sets built from documents listed
   with source and licence in its `sources.json` (`origin` = `public`).
 

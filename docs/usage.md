@@ -62,7 +62,8 @@ wording a translation uses (ADR 0010).
   on the CLI, `"domain": null` or `""` in the API, or "No domain" in the UI.
   The translation then uses no glossary or memory and neutral register wording.
   Any other name works too; it uses whatever data that domain has.
-- **Adding a domain** needs no code:
+- **Adding a domain** needs no code (the full onboarding, from intake to go/no-go,
+  is in the [new-domain playbook](playbook-new-domain.md)):
   1. Import a glossary and translation memory whose `domain` column has the new
      name (`parlance glossary import`, `parlance memory import`). The UI's
      domain picker lists it from the data.
