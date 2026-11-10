@@ -139,6 +139,45 @@ class TermReport(BaseModel):
         return None if total == 0 else len(self.hit) / total
 
 
+class SegmentSignals(BaseModel):
+    """Risk signals for one source segment, collected without an extra model call (PAR-64).
+
+    They say why a segment might be wrong; `parlance.quality.confidence` turns them into a
+    confidence score and a needs-review flag.
+    """
+
+    index: int
+    source: str
+    # The segment's own translation; None when the model broke the `[n]` numbering, so no
+    # translation can be tied to this segment.
+    translation: str | None = None
+    # Glossary terms found in this segment's source, checked on its translation; None
+    # without a translation. The document-level `TranslationResult.terms` stays the record.
+    terms: TermReport | None = None
+    # Best translation memory match for this segment and how many were found (before the
+    # prompt's deduplicated top-n); 0.0 and 0 when nothing passed the minimum score.
+    # None when the memory feature is off.
+    memory_best_score: float | None = None
+    memory_matches: int | None = None
+    warnings: list[str] = Field(default_factory=list)  # e.g. numbering lost, transcription
+    # Reference-free quality estimate (PAR-65), 0..1 with the judge's reason; None when
+    # the estimate is off or gave nothing for this segment.
+    quality_score: float | None = None
+    quality_reason: str | None = None
+    # The decision (PAR-66, `parlance.quality.confidence`): None in results written before.
+    confidence: float | None = None
+    needs_review: bool | None = None
+    reasons: list[str] = Field(default_factory=list)  # why it needs review; empty if not
+
+
+class ReviewSummary(BaseModel):
+    """Document-level count of segments that need a human (PAR-66)."""
+
+    flagged: int
+    total: int
+    threshold: float  # confidence below this needs review
+
+
 class TranslationRequest(BaseModel):
     """Input to the pipeline (CLI, API and eval all build one of these)."""
 
@@ -165,6 +204,8 @@ class TranslationRequest(BaseModel):
     # whose target text does, are never retrieved. The eval harness passes the
     # item's source and reference so a test segment cannot be its own example.
     memory_exclude: list[str] = Field(default_factory=list)
+    # Segments with a confidence below this need review; None = the configured default.
+    review_threshold: float | None = Field(default=None, ge=0.0, le=1.0)
 
 
 # Where a cost comes from: the provider's price (LiteLLM's table, Google's list
@@ -233,6 +274,13 @@ class TranslationResult(BaseModel):
     matched_terms: list[GlossaryTerm] = Field(default_factory=list)
     memory: list[TranslationMemoryMatch] = Field(default_factory=list)  # examples in the prompt
     warnings: list[str] = Field(default_factory=list)
+    # Per-segment risk signals (PAR-64); empty in results written before they existed.
+    segment_signals: list[SegmentSignals] = Field(default_factory=list)
+    # The quality estimate's own cost (already included in `usage`) and what produced it,
+    # e.g. "llm-judge:anthropic/claude-haiku-5-5 judge.v1@1a2b3c4d"; None when it is off.
+    quality_usage: Usage | None = None
+    quality_estimator: str | None = None
+    review: ReviewSummary | None = None  # segments needing review; None in older results
 
 
 class ReviewDecision(BaseModel):

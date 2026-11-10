@@ -214,6 +214,48 @@ How reviewed translations are stored:
 `parlance eval-write-back` measures the effect (see
 [Review write-back](#review-write-back)).
 
+### Confidence and needs-review flags
+
+Every translation marks each segment as safe or "needs review", so a reviewer can
+check only the flagged ones (PAR-45). `translate --json`, `POST /translate` and eval
+`results.jsonl` carry, per segment (`segment_signals`):
+
+- **Signals** (no extra model call): the segment's own translation, its glossary terms
+  missed or replaced by a forbidden variant, its best translation memory match score
+  and count (memory feature only), and warnings (numbering lost, transcription).
+- **Quality estimate** (optional, `--quality-estimate` or
+  `PARLANCE_QUALITY_ESTIMATE=true`): an LLM judge rates each segment 0–1 with a short
+  reason, in one extra call per translation. Use a judge other than the translator
+  (`PARLANCE_JUDGE_MODEL`, e.g. Haiku 5.5, about $0.24 per 1,000 items). Its cost is in
+  `usage` and, separately, `quality_usage`. Why an LLM judge rather than COMET-QE:
+  [the spike](docs/results/2026-11-10-qe-spike-oic-v0.2/README.md).
+- **Decision:** `confidence` (0–1), `needs_review` and `reasons`, plus a document-level
+  `review` count (`flagged` of `total`).
+
+How the decision is made (`parlance.quality.confidence`):
+
+- A missed glossary term, a forbidden variant, lost numbering, a distrusted
+  transcription or an output much longer than the source (or with added markdown)
+  **always** flags the segment (confidence 0).
+- Otherwise confidence is the quality estimate, or 0.5 without one; a translation
+  memory match can only raise it. Below the threshold (`--review-threshold`, the
+  request's `review_threshold`, default `PARLANCE_REVIEW_THRESHOLD=0.7`) the segment
+  needs review.
+- So **without the quality estimate or a memory match, every segment needs review**:
+  with no signal there is no reason to skip one.
+
+```bash
+uv run parlance translate --mode full --quality-estimate --memory-file data/translation_memory.csv \
+  --glossary-csv data/glossary.csv "The insured must pay the premium. Read your policy."
+# ผู้เอาประกันภัยต้องชำระเบี้ยประกันภัย โปรดอ่านกรมธรรม์ของท่าน
+# [full | claude-sonnet-5-5 | 1641 ms | 876+318 tokens | $0.00173]   (tokens and cost include the judge)
+# [terms hit: ['ins-001', 'ins-005', 'ins-004'] missed: - forbidden: -]
+# review: 0 of 2 segments need a human (confidence below 0.70)
+```
+
+A flagged segment is listed under the count with its confidence and reasons, e.g.
+`segment 2 (0.00): missed term ins-001`.
+
 ### Check existing translations
 
 Terminology QA checks translations you already have, human or machine, against
@@ -1039,6 +1081,69 @@ What it shows:
 calls are spontaneous and noisier, have several speakers and use insurance
 terms, so expect higher error rates there. One local translation model and
 one run; the cloud model was not run on this sample.
+
+### Needs-review flagging: can a reviewer skip most segments?
+
+Write-up: [`docs/results/2026-11-10-flagging-oic-v0.2/`](docs/results/2026-11-10-flagging-oic-v0.2/)
+(PAR-67). The quality estimate spike behind it is in
+[`docs/results/2026-11-10-qe-spike-oic-v0.2/`](docs/results/2026-11-10-qe-spike-oic-v0.2/README.md).
+
+**Setup:** public test set v0.2, all 622 items, `full` mode on Sonnet 5.5, with the
+LLM judge (Haiku 5.5) on. Unit: the eval item; an item is flagged when any of its
+segments needs review. **Bad** = sentence chrF below 60 against the reference, or a
+labelled term missing or replaced by a forbidden variant: 120 of 622 items (19%), 119
+of them by chrF. One cut-off for both directions puts more th→en items in the bad set
+(80 of 311) than en→th (39). The judge cost $0.17 for 622 items, on top of $2.03 for
+translation. v0.2 references were reviewed by an LLM, not a native speaker, so "bad"
+means "far from an LLM-reviewed reference".
+
+| Signals used | Threshold | Items flagged | Bad caught | Bad among unflagged |
+|---|---|---|---|---|
+| signals only (no judge) | 0.50 (hard rules only) | 4% | 3% | 19% |
+| signals only (no judge) | 0.70 (default) | 99% | 99% | 25% (1 of 4) |
+| signals + judge | 0.70 | 10% | 8% | 20% |
+| signals + judge | 0.85 | 24% | 32% | 17% |
+| signals + judge | 0.90 | 45% | 51% | 17% |
+| signals + judge | 0.95 | 88% | 86% | 22% |
+
+**The ~20% review target is not reached at a useful recall.**
+
+- **Default configuration (no judge):** almost everything is flagged. In `full` mode,
+  358 of 1,179 segments had a memory match but only 10 scored 0.7 or more, and without the judge a segment
+  with no signal sits at 0.5, below the 0.7 default. So the flag is safe but saves no
+  review. In `glossary` mode, with no memory, 100% of segments are flagged by
+  construction. Hard rules alone (threshold 0.5) flag 4% of items (25) and catch 3% of
+  bad ones. Most of those flags are glossary terms the matcher found in the source
+  but the translation does not use, and that the test set does not label as expected
+  terms. They are glossary deviations, or matcher false positives, worth a look, but
+  they rarely coincide with low chrF. Labelled terms almost never fail with Sonnet 5.5
+  and the glossary (term accuracy 100%, 1 term-bad item).
+- **With the judge:** reviewing the lowest-scored 24% of items (threshold 0.85)
+  catches 32% of bad items. Flagging a random 24% would catch about 24%, so the judge
+  adds only a little. Of the items a reviewer would skip, 17% are still bad, against
+  19% across all items. Below 0.8 the judge does no better than chance (at 0.7 it
+  flags 10% and catches 8%).
+- **Default threshold:** it stays at 0.7 and was not re-tuned on these results.
+  Without the judge it is the safe setting (flag almost everything). With the judge,
+  raise it to at least 0.85 (`PARLANCE_REVIEW_THRESHOLD`).
+- **Threshold tuned on held-out items:** a threshold chosen on the S subset (50
+  items) to catch 80% of bad items picks 0.95. On the other 572 items, it flags 87%
+  and catches 86%. With only ~10 bad items in S, the choice is noisy.
+
+So per-segment flagging does not yet let a reviewer skip most of this test set.
+What it adds now is reasons: a hard-rule flag names a concrete deviation (a glossary
+term not used, lost numbering, extra text), and the judge's reasons point at
+problems such as added content or a truncated clause.
+
+The run's manifest records git `20a4002-dirty`: the uncommitted changes at run time
+were documentation only (`agent/docs/`); the code was `20a4002`. The tables were
+then recomputed from the stored segment signals after one fix (3 items: a term
+missed in one segment but used in a neighbouring one no longer flags), with no new
+model calls. Better signals are the next
+thing to try: a stronger or ensemble judge, CometKiwi where the licence allows, or
+translation memory with semantic embeddings (`bge-m3`) so more segments have a
+close precedent. A chrF cut-off is also a poor stand-in for "a human would change
+this"; native-reviewed error labels would measure the flag directly.
 
 ## Known limitations (weekend 1)
 

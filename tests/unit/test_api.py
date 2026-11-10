@@ -55,6 +55,30 @@ def test_translate_returns_result_with_metadata(client: TestClient) -> None:
     assert body["matched_terms"][0]["target_term"] == "ผู้เอาประกันภัย"
     assert body["model"] == "fake/echo"
     assert body["usage"]["cost_usd"] == 0.001
+    [signal] = body["segment_signals"]
+    assert signal["translation"] == "ผู้เอาประกันภัย"
+    assert signal["terms"]["hit"] == ["ins-001"]
+    assert signal["memory_best_score"] is None
+    # PAR-66: no quality estimate or memory -> no signal -> needs review at the default 0.7
+    assert (signal["confidence"], signal["needs_review"]) == (0.5, True)
+    assert signal["reasons"] == ["no quality signal"]
+    assert body["review"] == {"flagged": 1, "total": 1, "threshold": 0.7}
+
+
+def test_translate_takes_a_review_threshold(client: TestClient) -> None:
+    body = client.post(
+        "/translate",
+        json={
+            "text": "The insured must pay.",
+            "source_lang": "en",
+            "target_lang": "th",
+            "review_threshold": 0.4,
+        },
+    ).json()
+    assert body["segment_signals"][0]["needs_review"] is False
+    assert body["review"]["threshold"] == 0.4
+    bad = {"text": "x", "source_lang": "en", "target_lang": "th", "review_threshold": 1.5}
+    assert client.post("/translate", json=bad).status_code == 422
 
 
 def test_unknown_language_is_422(client: TestClient) -> None:

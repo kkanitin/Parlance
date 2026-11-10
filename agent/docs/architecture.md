@@ -55,6 +55,35 @@ Source → segment → glossary lookup → translation memory → build prompt �
   warnings; the eval summary counts `EXTRA_TEXT_WARNINGS` as **Extra text**.
   Thresholds were tuned on the v0.2 local-vs-cloud run; re-check that run
   before changing them.
+- `pipeline/segment_signals.py` (PAR-64) — `TranslationResult.segment_signals`:
+  per segment, its own translation, a `TermReport` for the terms in *its* source
+  (`stages.lookup_terms_by_segment`, checked on its translation), its best
+  translation memory score and match count (`stages.retrieve_memory_detailed`;
+  None when the memory feature is off, 0.0 when nothing passed `min_score`) and
+  warnings (`NUMBERING_WARNING` on every segment when numbering broke, then no
+  translation or term check; an audio block's transcription warning). No extra
+  model call. The prompt, its memory examples and the document-level `terms`
+  are unchanged (`tests/unit/test_segment_signals.py`); `check_output` stays
+  document-level because its thresholds were tuned that way.
+- `quality/` (PAR-45) — `estimator.py`: the `QualityEstimator` protocol
+  (reference-free score 0..1 + reason per (source, translation) pair).
+  `llm_judge.py`: `LLMJudgeEstimator`, one `ChatModel` call per translation with
+  `prompts/judge.v1.md` (numbered pairs, "[n] score | reason"; a missing or
+  out-of-range line gives None, never a guess). The pipeline runs it only when
+  built with one (`Settings.quality_estimate` or `--quality-estimate`; the
+  factory uses `judge_model`, default `llm_model`); off means no call and an
+  identical result. Its usage is added to `result.usage` and kept in
+  `quality_usage`; a failing judge only adds `QUALITY_ESTIMATE_FAILED_WARNING`.
+  Segments without their own translation (numbering lost) are not sent. The
+  PAR-65 spike (`docs/results/2026-11-10-qe-spike-oic-v0.2/`) chose the judge
+  over COMET-QE (CometKiwi is non-commercial; torch-free core).
+  `confidence.py` (PAR-66): `assess(signal, document_warnings, threshold)` is
+  the only place a segment's `confidence`/`needs_review`/`reasons` are decided
+  (the runner calls it for every segment and sets `result.review`). Hard rules
+  (missed term, forbidden variant, segment warnings, `EXTRA_TEXT_WARNINGS`)
+  give confidence 0; otherwise the quality estimate or `NO_SIGNAL_CONFIDENCE`,
+  raised (never lowered) by the best memory match. It is pure, so the eval can
+  re-decide stored signals at other thresholds.
 - `profiles/` — each language implements the `LanguageProfile` protocol
   (`profiles/base.py`): sentence splitting, tokenizing, normalizing, term
   patterns, registers, date formatting. `profiles/registry.py` is the **only**
@@ -169,6 +198,16 @@ Source → segment → glossary lookup → translation memory → build prompt �
   retried per `RateLimitBackoff` and counted in `ItemResult.rate_limit_retries`;
   a back-end that can be rate limited should set `status_code` on its error
   (as `GoogleTranslateError` does).
+  `flagging.py` (PAR-67): how well the needs-review flag finds bad items. Unit is
+  the eval item (flagged if any segment needs review); bad = sentence chrF below
+  `BAD_CHRF_BELOW` or a labelled term missed/forbidden, reported apart (the term
+  cause overlaps a hard rule). Decisions are re-made from stored
+  `segment_signals` with `quality.confidence.assess`, per threshold, pair and
+  configuration (signals only / + quality estimate), so `write_run` adds the
+  table to summary.md and `manifest["flagging"]`, and `parlance eval-flagging`
+  recomputes it offline (with `--tune-set` to choose a threshold on some items
+  and report it on the rest). `quality_coverage` counts segments the judge
+  actually scored; an unscored one is "no signal" and gets flagged.
   `speech.py` (PAR-92, `parlance speech-eval run`) measures transcription and
   translation apart: CER/WER of the model transcript against the human one
   (`transcription_errors`: source profile `normalize`, punctuation removed, CER

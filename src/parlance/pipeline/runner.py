@@ -12,7 +12,9 @@ from parlance.glossary.repository import GlossaryRepository
 from parlance.models import (
     GlossaryTerm,
     LangPair,
+    ReviewSummary,
     Segment,
+    SegmentSignals,
     TranslationMemoryMatch,
     TranslationRequest,
     TranslationResult,
@@ -22,8 +24,11 @@ from parlance.pipeline import stages
 from parlance.pipeline.modes import Variant, resolve
 from parlance.pipeline.output_check import check_output
 from parlance.pipeline.prompt_builder import BuiltPrompt, PromptBuilder, parse_numbered_output
+from parlance.pipeline.segment_signals import build_segment_signals
 from parlance.pipeline.term_checker import check_terms
 from parlance.profiles import LanguageProfile, get_profile, resolve_register
+from parlance.quality.confidence import DEFAULT_REVIEW_THRESHOLD, assess
+from parlance.quality.estimator import QualityEstimator
 from parlance.sources.base import Document, Source
 from parlance.sources.plain_text import PlainTextSource
 from parlance.tracing import NoopTracer, Tracer
@@ -32,6 +37,8 @@ from parlance.translators.base import ChatModel, SegmentTranslator
 
 # Warning on a result whose model broke the `[n]` numbering; the eval summary counts it.
 NUMBERING_WARNING = "segment numbering not preserved"
+# Warning when the quality estimate call fails (the translation is still returned).
+QUALITY_ESTIMATE_FAILED_WARNING = "quality estimate failed ({error})"
 
 
 class PipelineConfigError(RuntimeError):
@@ -58,6 +65,10 @@ class PreparedTranslation:
     terms: list[GlossaryTerm]  # found in the source; used for the post-check in every mode
     memory: list[TranslationMemoryMatch]  # examples put in the prompt (empty unless `memory`)
     prompt: BuiltPrompt | None  # None for machine-translation modes
+    document: Document | None = None  # the loaded source (block metadata for segment signals)
+    terms_by_segment: list[list[GlossaryTerm]] | None = None  # `terms`, per segment
+    # Each segment's own memory matches; None when the memory feature is off.
+    memory_by_segment: list[list[TranslationMemoryMatch]] | None = None
 
 
 class TranslationPipeline:
@@ -74,6 +85,8 @@ class TranslationPipeline:
         machine_translator: SegmentTranslator | None = None,
         tracer: Tracer | None = None,
         memory_limit: int = 3,
+        quality_estimator: QualityEstimator | None = None,
+        review_threshold: float = DEFAULT_REVIEW_THRESHOLD,
     ) -> None:
         self._glossary = glossary
         self._memory = memory
@@ -85,6 +98,9 @@ class TranslationPipeline:
         self._machine = machine_translator
         self._tracer = tracer or NoopTracer()
         self._memory_limit = memory_limit
+        # Reference-free quality estimate (PAR-65); None = off: no extra call, no cost.
+        self._quality = quality_estimator
+        self._review_threshold = review_threshold  # default for requests that name none
 
     @property
     def models(self) -> list[str]:
@@ -116,6 +132,16 @@ class TranslationPipeline:
         self._tracer.flush()
 
     @property
+    def quality_estimator_info(self) -> dict[str, str | None] | None:
+        """What scores segments (name and prompt), for manifests; None when it is off."""
+        if self._quality is None:
+            return None
+        return {
+            "estimator": self._quality.name,
+            "template": getattr(self._quality, "template_id", None),
+        }
+
+    @property
     def prompt_template_id(self) -> str:
         """Id of the prompt template used by LLM modes."""
         return self._prompts.template.template_id
@@ -140,14 +166,16 @@ class TranslationPipeline:
             segments = stages.segment(document, source_profile)
 
         with self._tracer.span("glossary_lookup"):
-            terms = stages.lookup_terms(
+            terms_by_segment = stages.lookup_terms_by_segment(
                 segments, self._glossary.terms_for(pair, request.domain), source_profile
             )
+            terms = stages.merge_terms(terms_by_segment)
 
         memory: list[TranslationMemoryMatch] = []
+        memory_by_segment: list[list[TranslationMemoryMatch]] | None = None
         if features.memory and self._memory_limit > 0:
             with self._tracer.span("translation_memory_retrieval"):
-                memory = stages.retrieve_memory(
+                retrieval = stages.retrieve_memory_detailed(
                     segments,
                     self._memory,
                     pair,
@@ -155,6 +183,7 @@ class TranslationPipeline:
                     self._memory_limit,
                     exclude=request.memory_exclude,
                 )
+                memory, memory_by_segment = retrieval.examples, retrieval.per_segment
 
         prompt = None
         if features.engine == "llm":
@@ -181,6 +210,9 @@ class TranslationPipeline:
             terms=terms,
             memory=memory,
             prompt=prompt,
+            document=document,
+            terms_by_segment=terms_by_segment,
+            memory_by_segment=memory_by_segment,
         )
 
     def translate(
@@ -221,6 +253,7 @@ class TranslationPipeline:
 
         warnings: list[str] = []
         raw: str | None = None  # the LLM's answer before reassembly
+        parts: list[str] | None = None  # per-segment translations; None if numbering broke
         # Chosen before the call so an unknown model is a request error, not a model failure.
         chat = None if prepared.prompt is None else self.chat_model_for(variant.model)
         started = time.perf_counter()
@@ -233,9 +266,9 @@ class TranslationPipeline:
         ) as span:
             try:
                 if prepared.prompt is None or chat is None:
-                    text, model, usage = self._call_machine(prepared)
+                    text, model, usage, parts = self._call_machine(prepared)
                 else:
-                    text, model, usage, warnings, raw = self._call_llm(
+                    text, model, usage, warnings, raw, parts = self._call_llm(
                         prepared, prepared.prompt, chat
                     )
             except PipelineConfigError:
@@ -258,6 +291,41 @@ class TranslationPipeline:
             warnings = warnings + check_output(
                 source_text, text, prepared.source, prepared.target, raw_output=raw
             )
+            segment_signals = build_segment_signals(
+                prepared.segments,
+                translations=parts,
+                terms_by_segment=(
+                    prepared.terms_by_segment
+                    if prepared.terms_by_segment is not None
+                    else [[] for _ in prepared.segments]
+                ),
+                memory_by_segment=prepared.memory_by_segment,
+                target=prepared.target,
+                document=prepared.document,
+                alignment_warning=NUMBERING_WARNING,
+            )
+
+        quality_usage: Usage | None = None
+        quality_estimator: str | None = None
+        if self._quality is not None:
+            quality_usage, quality_estimator = self._estimate_quality(
+                prepared, segment_signals, warnings
+            )
+            usage = usage + quality_usage
+
+        threshold = (
+            self._review_threshold if request.review_threshold is None else request.review_threshold
+        )
+        for signal in segment_signals:
+            decision = assess(signal, warnings, threshold, report.missed)
+            signal.confidence = decision.confidence
+            signal.needs_review = decision.needs_review
+            signal.reasons = decision.reasons
+        review = ReviewSummary(
+            flagged=sum(bool(s.needs_review) for s in segment_signals),
+            total=len(segment_signals),
+            threshold=threshold,
+        )
 
         return TranslationResult(
             text=text,
@@ -275,11 +343,51 @@ class TranslationPipeline:
             matched_terms=prepared.terms,
             memory=prepared.memory,
             warnings=warnings,
+            segment_signals=segment_signals,
+            quality_usage=quality_usage,
+            quality_estimator=quality_estimator,
+            review=review,
         )
+
+    def _estimate_quality(
+        self,
+        prepared: PreparedTranslation,
+        signals: list[SegmentSignals],
+        warnings: list[str],
+    ) -> tuple[Usage, str]:
+        """Score each translated segment in place; a failing estimate only adds a warning.
+
+        Segments without their own translation (numbering lost) are not sent.
+        """
+        assert self._quality is not None
+        scored = [s for s in signals if s.translation is not None]
+        label = self._quality.name
+        with self._tracer.span("quality_estimate", kind="generation", segments=len(scored)) as span:
+            try:
+                estimate = self._quality.estimate(
+                    [(s.source, s.translation or "") for s in scored],
+                    prepared.source,
+                    prepared.target,
+                    prepared.pair.source_locale,
+                    prepared.pair.target_locale,
+                )
+            except Exception as exc:  # the translation stands; the segments stay unscored
+                warnings.append(QUALITY_ESTIMATE_FAILED_WARNING.format(error=type(exc).__name__))
+                span.update(error=type(exc).__name__)
+                return Usage(), label
+            span.record_usage(estimate.model, estimate.usage)
+        for signal, quality in zip(scored, estimate.scores, strict=True):
+            if quality is not None:
+                signal.quality_score = quality.score
+                signal.quality_reason = quality.reason
+        warnings.extend(estimate.warnings)
+        if estimate.template_id:
+            label = f"{label} {estimate.template_id}"
+        return estimate.usage, label
 
     def _call_llm(
         self, prepared: PreparedTranslation, prompt: BuiltPrompt, chat: ChatModel
-    ) -> tuple[str, str, Usage, list[str], str]:
+    ) -> tuple[str, str, Usage, list[str], str, list[str] | None]:
         completion = chat.complete(prompt.system, prompt.user)
         parts = parse_numbered_output(completion.text, len(prepared.segments))
         if parts is None:
@@ -288,11 +396,18 @@ class TranslationPipeline:
                 line.split("] ", 1)[-1] if line.lstrip().startswith("[") else line
                 for line in completion.text.strip().splitlines()
             )
-            return raw, completion.model, completion.usage, [NUMBERING_WARNING], completion.text
+            return (
+                raw,
+                completion.model,
+                completion.usage,
+                [NUMBERING_WARNING],
+                completion.text,
+                None,
+            )
         text = stages.assemble(prepared.segments, parts, prepared.target)
-        return text, completion.model, completion.usage, [], completion.text
+        return text, completion.model, completion.usage, [], completion.text, parts
 
-    def _call_machine(self, prepared: PreparedTranslation) -> tuple[str, str, Usage]:
+    def _call_machine(self, prepared: PreparedTranslation) -> tuple[str, str, Usage, list[str]]:
         if self._machine is None:
             raise PipelineConfigError("No machine translator configured for this mode")
         output = self._machine.translate(
@@ -301,4 +416,4 @@ class TranslationPipeline:
             prepared.pair.target_lang,
         )
         text = stages.assemble(prepared.segments, output.texts, prepared.target)
-        return text, output.model, output.usage
+        return text, output.model, output.usage, list(output.texts)

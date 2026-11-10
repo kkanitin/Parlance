@@ -30,6 +30,15 @@ from parlance.eval.dataset import (
     label_problems,
     load_dataset,
 )
+from parlance.eval.flagging import (
+    BAD_CHRF_BELOW,
+    DEFAULT_TARGET_RECALL,
+    DEFAULT_THRESHOLDS,
+    flagging_rows,
+    held_out_rows,
+    quality_coverage,
+    render_flagging,
+)
 from parlance.eval.metrics import CometUnavailableError, comet_scores
 from parlance.eval.progress import ProgressReporter
 from parlance.eval.report import write_run
@@ -45,7 +54,7 @@ from parlance.eval.speech_sample import prepare_sample
 from parlance.eval.writeback import render_write_back_report, run_write_back_experiment
 from parlance.glossary.importer import GlossaryImportError, read_glossary_csv, reverse_terms
 from parlance.glossary.repository import PostgresGlossaryRepository
-from parlance.models import GlossaryTerm, LangPair, Mode, TranslationRequest
+from parlance.models import GlossaryTerm, LangPair, Mode, TranslationRequest, TranslationResult
 from parlance.pipeline.factory import build_glossary, build_memory, build_pipeline, memory_source
 from parlance.pipeline.modes import (
     ABLATION_MODES,
@@ -199,6 +208,7 @@ def _build_or_exit(
     memory: TranslationMemoryRepository | None = None,
     models: list[str] | None = None,
     tracer: Tracer | None = None,
+    quality_estimate: bool | None = None,
 ) -> TranslationPipeline:
     try:
         return build_pipeline(
@@ -209,6 +219,7 @@ def _build_or_exit(
             memory=memory,
             models=models or [],
             tracer=tracer,
+            quality_estimate=quality_estimate,
         )
     except (GoogleTranslateError, EmbedderUnavailableError, TracingConfigError) as exc:
         typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
@@ -255,6 +266,16 @@ def _build_memory_or_exit(
         raise typer.Exit(1) from exc
 
 
+QualityEstimateOption = Annotated[
+    bool | None,
+    typer.Option(
+        "--quality-estimate/--no-quality-estimate",
+        help="Rate each segment with the LLM judge (one extra call; PARLANCE_JUDGE_MODEL). "
+        "Default: PARLANCE_QUALITY_ESTIMATE (off).",
+    ),
+]
+
+
 @app.command()
 def translate(
     text: Annotated[str | None, typer.Argument(help="Text to translate.")] = None,
@@ -281,6 +302,16 @@ def translate(
     glossary_csv: GlossaryCsvOption = None,
     memory_file: MemoryFileOption = None,
     as_json: Annotated[bool, typer.Option("--json", help="Print the full result as JSON.")] = False,
+    quality_estimate: QualityEstimateOption = None,
+    review_threshold: Annotated[
+        float | None,
+        typer.Option(
+            min=0.0,
+            max=1.0,
+            help="Segments with a confidence below this need review "
+            "(default PARLANCE_REVIEW_THRESHOLD, 0.7).",
+        ),
+    ] = None,
     dry_run: Annotated[
         bool, typer.Option(help="Print the prompt and matched terms; do not call a model.")
     ] = False,
@@ -311,6 +342,7 @@ def translate(
         mode=mode,
         features=variant.feature_names,
         model=variant.model,
+        review_threshold=review_threshold,
     )
     source: Source | None = DocumentSource(file) if file else None
     pipeline = _build_or_exit(
@@ -320,6 +352,7 @@ def translate(
         memory_file=memory_file,
         models=[variant.model] if variant.model else [],
         tracer=NoopTracer() if dry_run else None,  # a local preview, nothing to trace
+        quality_estimate=False if dry_run else quality_estimate,
     )
 
     if dry_run:
@@ -368,6 +401,28 @@ def translate(
     )
     for warning in result.warnings:
         typer.secho(f"warning: {warning}", fg=typer.colors.YELLOW, err=True)
+    for line in _review_lines(result):
+        typer.secho(line, fg=typer.colors.YELLOW, err=True)
+
+
+def _review_lines(result: TranslationResult) -> list[str]:
+    """The needs-review count, then one line per flagged segment with its reasons.
+
+    Reasons already printed as a document warning (e.g. numbering lost) are not repeated.
+    """
+    if result.review is None:
+        return []
+    review = result.review
+    lines = [
+        f"review: {review.flagged} of {review.total} segments need a human "
+        f"(confidence below {review.threshold:.2f})"
+    ]
+    for signal in result.segment_signals:
+        reasons = [r for r in signal.reasons if r not in result.warnings]
+        if signal.needs_review and reasons:
+            confidence = "-" if signal.confidence is None else f"{signal.confidence:.2f}"
+            lines.append(f"segment {signal.index + 1} ({confidence}): {'; '.join(reasons)}")
+    return lines
 
 
 def _parse_modes(value: str) -> list[Variant]:
@@ -510,6 +565,7 @@ def evaluate(
             "the same as with 1 (the default); only the order of progress lines changes.",
         ),
     ] = 1,
+    quality_estimate: QualityEstimateOption = None,
 ) -> None:
     """Translate a test set in each mode; write results, summary table and manifest."""
     model_list = [m.strip() for m in models.split(",") if m.strip()] if models else None
@@ -544,6 +600,7 @@ def evaluate(
         with_google=any(v.features.engine == "machine" for v in variants),
         memory=memory,
         models=[v.model for v in variants if v.model],
+        quality_estimate=quality_estimate,
     )
     memory_snapshot = memory.snapshot()
     uses_llm = any(v.features.engine == "llm" for v in variants)
@@ -633,6 +690,8 @@ def evaluate(
             "counts as none)",
         },
         "prompt_template": pipeline.prompt_template_id if uses_llm else None,
+        # Reference-free quality estimate per segment (PAR-65); None when it was off.
+        "quality_estimate": pipeline.quality_estimator_info,
         "glossary_source": glossary_csv.as_posix() if glossary_csv else "postgres",
         "translation_memory": {
             "source": memory_source(memory_file, glossary_csv) if uses_memory else "none",
@@ -1009,6 +1068,89 @@ def speech_run(
     )
     typer.echo(summary)
     typer.echo(f"Wrote {run_dir}")
+
+
+@app.command("eval-flagging")
+def evaluate_flagging(
+    run_dir: Annotated[
+        Path,
+        typer.Argument(exists=True, file_okay=False, help="An eval run directory (results.jsonl)."),
+    ],
+    thresholds: Annotated[
+        str, typer.Option(help="Comma-separated confidence thresholds to evaluate.")
+    ] = ",".join(f"{t:g}" for t in DEFAULT_THRESHOLDS),
+    bad_chrf: Annotated[
+        float, typer.Option(help="An item whose sentence chrF is below this is bad.")
+    ] = BAD_CHRF_BELOW,
+    tune_set: Annotated[
+        Path | None,
+        typer.Option(
+            exists=True,
+            dir_okay=False,
+            help="Choose the threshold on these items (a test set JSONL, e.g. the S subset) "
+            "and report it on the other items.",
+        ),
+    ] = None,
+    target_recall: Annotated[
+        float,
+        typer.Option(min=0.0, max=1.0, help="Share of bad items the chosen threshold must catch."),
+    ] = DEFAULT_TARGET_RECALL,
+) -> None:
+    """Flag rate vs bad items caught per threshold, from a run's stored segment signals.
+
+    No model call: decisions are re-made from results.jsonl. Writes flagging.md and
+    flagging.json into the run directory.
+    """
+    try:
+        levels = [float(t) for t in thresholds.split(",") if t.strip()]
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc), param_hint="--thresholds") from exc
+    results_file = run_dir / "results.jsonl"
+    if not results_file.is_file():
+        typer.secho(f"error: no results.jsonl in {run_dir}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(1)
+    with results_file.open(encoding="utf-8") as handle:
+        results = [ItemResult.model_validate_json(line) for line in handle if line.strip()]
+    rows = flagging_rows(results, levels, bad_chrf)
+    if not rows:
+        typer.secho(
+            "error: no item has segment signals (a run written before PAR-64?)",
+            fg=typer.colors.RED,
+            err=True,
+        )
+        raise typer.Exit(1)
+    held_out = (
+        held_out_rows(
+            results,
+            {item.id for item in load_dataset(tune_set)},
+            levels,
+            bad_chrf,
+            target_recall,
+        )
+        if tune_set is not None
+        else []
+    )
+    coverage = quality_coverage(results, bad_chrf)
+    text = "\n".join(render_flagging(rows, bad_chrf, held_out, coverage)).strip() + "\n"
+    (run_dir / "flagging.md").write_text(text, encoding="utf-8")
+    (run_dir / "flagging.json").write_text(
+        json.dumps(
+            {
+                "bad_chrf_below": bad_chrf,
+                "thresholds": levels,
+                "tune_set": tune_set.as_posix() if tune_set else None,
+                "target_recall": target_recall if tune_set else None,
+                "rows": [row.model_dump() for row in rows],
+                "held_out": [row.model_dump() for row in held_out],
+                "quality_coverage": [c.model_dump() for c in coverage],
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    typer.echo(text)
+    typer.echo(f"Wrote {run_dir / 'flagging.md'} and flagging.json")
 
 
 @app.command("download-speech-models")

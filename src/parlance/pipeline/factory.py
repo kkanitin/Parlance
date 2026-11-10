@@ -13,6 +13,8 @@ from parlance.glossary.repository import (
 )
 from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
+from parlance.quality.estimator import QualityEstimator
+from parlance.quality.llm_judge import LLMJudgeEstimator
 from parlance.tracing import Tracer, build_tracer
 from parlance.translation_memory.embedder import build_embedder
 from parlance.translation_memory.importer import read_memory_file, reverse_entries
@@ -99,6 +101,7 @@ def build_pipeline(
     *,
     models: Iterable[str] = (),
     tracer: Tracer | None = None,
+    quality_estimate: bool | None = None,
 ) -> TranslationPipeline:
     """Wire real back-ends. Google is created only when asked for (needs a key).
 
@@ -109,6 +112,7 @@ def build_pipeline(
     Pass ``memory`` to reuse an already built repository (the eval CLI does, to
     record its snapshot without loading the embedder twice). The tracer defaults
     to `build_tracer(settings)`: Langfuse when its keys are set, else none.
+    ``quality_estimate`` overrides `Settings.quality_estimate` (a CLI flag).
     """
     extra = [
         m for m in dict.fromkeys([*settings.configured_models, *models]) if m != settings.llm_model
@@ -124,4 +128,16 @@ def build_pipeline(
         else None,
         tracer=tracer or build_tracer(settings),
         memory_limit=settings.memory_limit,
+        quality_estimator=build_quality_estimator(settings)
+        if (settings.quality_estimate if quality_estimate is None else quality_estimate)
+        else None,
+        review_threshold=settings.review_threshold,
+    )
+
+
+def build_quality_estimator(settings: Settings) -> QualityEstimator:
+    """The LLM judge on `Settings.judge_model` (default: the translation model)."""
+    return LLMJudgeEstimator(
+        build_chat_model(settings, settings.judge_model or settings.llm_model),
+        settings.prompts_dir,
     )
