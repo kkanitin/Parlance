@@ -198,7 +198,7 @@ neutral wording is used.
   The committed demo (`docs/results/2026-11-09-terminology-qa-v0.2-references/`,
   PAR-41) has no `manifest.json`, so `RunStore` does not list it as an eval
   run; `tests/unit/test_terminology_qa_demo.py` checks it matches a fresh run,
-  so regenerate it (command in the README) after changing the matcher,
+  so regenerate it (command in `docs/results.md`, "Terminology QA on the human references") after changing the matcher,
   post-check or public glossary.
 - `sources/` — adapters that turn input (plain text, PDF/DOCX via Docling or
   PyMuPDF fallback) into `Document` blocks.

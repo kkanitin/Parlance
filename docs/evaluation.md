@@ -1,0 +1,204 @@
+# Evaluating translations
+
+How Parlance measures whether context helps: the eval command, translation memory hit
+rates, the ablation study, significance testing, local models, and the public test
+sets with their sizes and run times. The measured numbers are in [Results](results.md).
+
+- [Measuring translation memory](#measuring-translation-memory)
+- [Ablation study](#ablation-study)
+- [Is a difference real?](#is-a-difference-real)
+- [Run with a local model](#run-with-a-local-model)
+- [Public test set](#public-test-set)
+  - [Test set sizes](#test-set-sizes)
+  - [Faster runs](#faster-runs)
+
+## Measuring translation memory
+
+`uv run parlance eval --set … --modes glossary,full` reports, per pair and mode,
+the **TM hit rate** (items whose prompt had at least one memory example) next
+to chrF and terminology accuracy, plus a **Difference vs `glossary`** table.
+`results.jsonl` records the examples, their count and scores per item. The
+manifest records the memory source, embedder, limit, minimum score, a snapshot
+(row count + sha256 of row content hashes) and the leakage rule.
+
+Leakage guard: a test item can never retrieve itself. Memory entries whose
+normalized source text occurs in the item's source, or whose normalized target
+text occurs in the item's reference, are skipped before the limit applies.
+This holds for every entry, whatever its origin (imported or reviewed).
+
+## Ablation study
+
+`full` switches on five context features at once, so `full` vs `glossary` says
+*that* context helps, not *which* feature. An ablation run answers that:
+
+```bash
+uv run parlance eval --set tests/fixtures/smoke.jsonl --ablation \
+  --glossary-csv data/glossary.csv --memory-file data/translation_memory.csv
+```
+
+`--ablation` expands to `glossary`, `full` and one `full-minus-<feature>` mode
+per feature in `full` (seven modes). Before starting, it prints the list and the
+estimated number of model calls: one per item per mode, so items × 7 (retries
+are not counted). It replaces `--modes`. Add `--features a,b` (repeatable) to
+include custom feature sets as well.
+
+`summary.md` then has a **Feature contribution** table per language pair. Each
+row is `full` minus `full-minus-<feature>`, which is that feature's marginal
+contribution *given all the others*:
+
+- **Δ chrF / Δ Term acc. (pp)**: positive means the feature helps.
+- **Δ Forbidden**: negative means the feature prevents banned variants.
+- **Δ Cost / Δ Avg latency**: what the feature adds (longer prompts cost more).
+- **Errors (full / without)**: errored items are excluded from both sides.
+  Δ chrF and Δ Term acc. are computed on the items both modes translated (see
+  [Is a difference real?](#is-a-difference-real)). The other deltas come from
+  the main table, so if the counts differ, those deltas cover different items.
+
+Leave-one-out deltas do not add up to `full` minus `plain`: features overlap
+(e.g. memory examples already use approved terminology, so removing the glossary
+may cost little while memory is on). On the synthetic smoke set the deltas only
+show that the pipeline works; small differences on 10 items are noise. If a run
+has only some of the modes, the table shows the features it can and a note
+names the modes to add. The manifest's `feature_sets` records the exact flags of
+every mode and feature set in the run.
+
+## Is a difference real?
+
+On a few dozen items, a +1 chrF gain can be noise. Every Δ chrF and Δ Term acc.
+cell in the **Difference vs `glossary`** and **Feature contribution** tables
+therefore reads like `+1.8 [+0.4, +3.1] *`:
+
+- The **difference** and its **95% confidence interval** come from a paired
+  bootstrap over items. Only items that both modes translated successfully are
+  used (**Paired N**). Corpus chrF is recomputed for every resample; it is never
+  an average of sentence scores.
+- **p chrF / p Term** are two-sided p-values from a paired approximate
+  randomization test (the test behind sacrebleu's `--paired-ar`).
+- **`*`** marks p < 0.05 after Holm correction within each table, language pair
+  and metric. Without correction, an ablation run's five comparisons per metric
+  would give a false positive about a fifth of the time.
+- A **Small sample** note appears when any comparison has fewer than 50 paired
+  items.
+
+`comparisons.json` in the run directory has every comparison: pair, mode,
+baseline, metric, paired N, difference, interval, and raw and adjusted p-values.
+Resampling is deterministic. `--seed` (fixed default), `--bootstrap-resamples`
+(1000) and `--permutation-trials` (10,000) are recorded in the manifest under
+`significance`. See [ADR 0006](adr/0006-paired-significance-for-eval.md).
+
+## Run with a local model
+
+Personal and health data often must not leave your servers. Parlance calls
+every model through LiteLLM, so a model on your own machine (Ollama, vLLM,
+LM Studio) needs only two settings:
+
+```bash
+PARLANCE_LLM_MODEL=ollama_chat/qwen3:8b
+PARLANCE_LLM_API_BASE=http://localhost:11434
+```
+
+To measure what a local model loses against the cloud model, and how much
+glossary and memory win back, run both in one eval. The summary then adds a
+**Model comparison** table with intervals:
+
+```bash
+uv run parlance eval --set data/public/v0.2/test_set.jsonl \
+  --modes plain,glossary,full --models ollama_chat/qwen3:8b \
+  --glossary-csv data/public/v0.2/glossary.csv \
+  --memory-file data/public/v0.2/translation_memory.csv
+```
+
+**[Integrating a local LLM](local-llm.md)** is the full guide. It
+covers server setup, timeouts, the smoke test, comparing with the cloud
+model, cost for local models, numbering failures, the HTTP API, what the
+manifest records, a settings reference and troubleshooting. Results for
+`qwen3:8b` are under [Local model vs cloud model](results.md#local-model-vs-cloud-model).
+
+## Public test set
+
+[`data/public/v0.2/`](../data/public/v0.2/README.md) (`oic-insurance-acts`) has
+622 items (311 en→th, 311 th→en) from the Life Insurance Act B.E. 2535: the
+Thai text and the Office of Insurance Commission's English translation,
+aligned section by section. It comes with a 28-term glossary and 59
+translation memory pairs from other documents (the No. 4 amending Acts).
+The sources are public law (Thai Copyright Act s.7) and every file's URL,
+checksum and licence basis is in `sources.json`. Every item is **reviewed,
+by an LLM, not a native speaker**: two ChatGPT reviewers, Cohen's κ 0.76 on
+a 120-item overlap; 18 items were rejected and 29 fixed. See the dataset
+README for the review and the set's limits (statute text only,
+sister-document memory). [`v0.1`](../data/public/v0.1/README.md) is the same
+build before review (640 items), kept frozen so its results stay
+reproducible.
+
+```bash
+uv run parlance eval --set data/public/v0.2/test_set.jsonl --modes plain,glossary,full \
+  --glossary-csv data/public/v0.2/glossary.csv --memory-file data/public/v0.2/translation_memory.csv
+```
+
+Three more sets test other languages and general text. All are **unreviewed**:
+no native speaker and no LLM has checked them, and their glossaries are drafts.
+
+| Folder | Dataset | Languages | Items | Source | Review |
+|---|---|---|---|---|---|
+| [`ja-v0.1`](../data/public/ja-v0.1/README.md) | `jlt-insurance-acts@0.1` | en↔ja | 668 (334 per direction), 23-term glossary, 391 memory pairs | Insurance Act (Act No. 56 of 2008) with the Ministry of Justice's unofficial English, Japanese Law Translation database (PDL 1.0) | unreviewed |
+| [`vi-v0.1`](../data/public/vi-v0.1/README.md) | `fleurs-vi-en@0.1` | en↔vi | 694 (347 per direction), 26-term glossary, 149 memory pairs | FLEURS / FLoRes-101 sentences, **general domain** (news, travel; no redistributable English insurance text was found), CC BY-SA 4.0 | unreviewed |
+| [`th-fleurs-v0.1`](../data/public/th-fleurs-v0.1/README.md) | `fleurs-th-en@0.1` | en↔th | 698 (349 per direction), 22-term glossary, 148 memory pairs | FLEURS / FLoRes-101 sentences, **general domain** (news, travel, encyclopedia): the general-domain counterpart of the Thai insurance sets (PAR-109), CC BY-SA 4.0 | unreviewed |
+
+### Test set sizes
+
+A full run is the most precise but costs about an hour and USD 8 (Claude in
+three modes plus Google). Two smaller fixed versions sit next to it:
+
+| Size | File | Items (per direction) | Time | Cost | Reliably shows a difference of | Use for |
+|---|---|---|---|---|---|---|
+| S | `test_set.s.jsonl` | 50 (25) | ~5 min | ~USD 0.65 | ~3–4 chrF | checking a change broke nothing |
+| M | `test_set.m.jsonl` | 150 (75) | ~15 min | ~USD 2 | ~2 chrF | everyday comparisons of settings or models |
+| L | `test_set.jsonl` | 622 (311) | ~64 min | ~USD 8 | ~1 chrF | published results |
+
+Time and cost are for the baseline's modes; without Google, about 40% less.
+S and M mirror the full set by direction, by whether an item has glossary
+terms and by whether translation memory finds a match for it, and S is
+inside M. They are fixed (seed and hashes in `subsets.json`), so runs on the
+same size compare over time; the summary names the subset. Swap the file in
+`--set` to use one:
+
+```bash
+uv run parlance eval --set data/public/v0.2/test_set.m.jsonl --modes plain,glossary,full \
+  --glossary-csv data/public/v0.2/glossary.csv --memory-file data/public/v0.2/translation_memory.csv
+```
+
+`--limit N` is not a substitute: it takes the first N items, which are all
+en→th from the start of the Act. Regenerate the subsets with
+`uv run parlance dataset subset data/public/v0.2/test_set.jsonl` (sizes and
+seed are options); don't edit them by hand.
+
+### Faster runs
+
+`--concurrency N` keeps up to N model calls in flight at once instead of one
+(the default). Results are written in item order and are the same as a
+sequential run's, so metrics and significance tests don't change; only the
+progress lines come out in the order calls finish. The manifest records the
+value.
+
+A call that hits a provider rate limit (HTTP 429) waits and is retried, up to
+6 times, with exponential backoff and jitter (2 s, 4 s, 8 s, … up to 60 s);
+other errors are recorded per item as before. The summary's **Concurrency**
+line counts the retries. Many retries mean the run is faster than your
+account's limit allows; lower `--concurrency`.
+
+| Model | Start with | Why |
+|---|---|---|
+| Cloud (e.g. `anthropic/claude-sonnet-5-5`) | `--concurrency 8` | Each call mostly waits on the network. Raise it while the run gets faster and rate-limit retries stay few. |
+| Local, one GPU (Ollama) | `--concurrency` = `OLLAMA_NUM_PARALLEL` (default 1) | The server runs that many requests at once and queues the rest. Raising `OLLAMA_NUM_PARALLEL` multiplies the context memory. See [docs/local-llm.md](local-llm.md#parallel-requests). |
+
+```bash
+uv run parlance eval --set data/public/v0.2/test_set.m.jsonl --modes plain,glossary,full   --glossary-csv data/public/v0.2/glossary.csv --concurrency 8
+```
+
+How v0.1 is built from its sources (`dataset download`, `dataset build`) and
+how v0.2 adds the review are in the dataset READMEs.
+
+Review round trip (`dataset review-export`, `review-import`,
+`review-agreement`) and the decisions reviewers make are described in
+[`docs/dataset-review-guideline.md`](dataset-review-guideline.md). How
+sources are chosen and aligned: [ADR 0007](adr/0007-public-test-set-from-oic-insurance-law.md).

@@ -153,7 +153,7 @@ their original labels.
 ## Baseline
 
 The baseline on this version (google, plain, glossary, full; same settings as
-the v0.1 run) is in the [main README](../../../README.md#results), with its
+the v0.1 run) is in the [results page](../../../docs/results.md#baseline-sonnet-55-on-the-insurance-test-set), with its
 manifest in `docs/results/2026-11-07-baseline-oic-v0.2/`. It took about 64
 minutes and cost about USD 7.99 (USD 4.72 for `claude-sonnet-5-5`, USD 3.28
 for Google Translate). The v0.1 baseline (review pending) is in

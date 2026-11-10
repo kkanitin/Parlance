@@ -92,7 +92,7 @@ class ThaiProfile:
     # reference translations in the public v0.2 test set, in both directions.
     relative_length = 0.76
     # Thonburian Whisper medium (biodatlab, Apache-2.0) as CTranslate2: best Thai CER on
-    # the PAR-89 spike sample. A third-party conversion; see README "Audio and video".
+    # the PAR-89 spike sample. A third-party conversion; see docs/usage.md "Audio and video".
     speech_to_text_model = "Vinxscribe/biodatlab-whisper-th-medium-faster"
     subtitle_line_length = 35  # common Thai subtitle guideline (vs 42 for English)
 

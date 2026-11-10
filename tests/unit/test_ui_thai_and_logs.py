@@ -4,7 +4,7 @@ Rendering is checked on what decides it in the browser (WebView2 is Chromium):
 UTF-8, `lang` on every block of customer text so the Thai line breaker and
 fonts apply, a Thai-capable font stack, and no CSS that breaks inside words.
 How the text actually looks was checked by hand in the `parlance ui` window
-(see the README). Logs are captured at DEBUG for every logger while each page
+(see docs/usage.md). Logs are captured at DEBUG for every logger while each page
 handles Thai and English text, including its failure paths.
 """
 
