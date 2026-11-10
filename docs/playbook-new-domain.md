@@ -5,6 +5,7 @@ translations, load them, build a held-out test set, measure whether the context 
 and decide whether to roll out. Parlance was built for insurance; nothing in it is
 insurance-specific except the data ([ADR 0010](adr/0010-general-domain-translation.md)).
 A domain is a plain name in the data's `domain` column, so onboarding one needs no code.
+The [case study](case-study.md) shows what these steps measured on the insurance domain.
 
 Every step below is run on a toy domain, `logistics` (English↔Thai shipping terms),
 whose files are in [`tests/fixtures/logistics_domain/`](../tests/fixtures/logistics_domain/README.md).
