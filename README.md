@@ -13,7 +13,9 @@ document, the target register, and earlier approved translations), then
 terminology accuracy against labelled expected terms, and cost and latency per
 mode. The first case study is Thai↔English insurance documents (policy
 wording, claims letters, customer emails). The design is language-agnostic and
-media-agnostic.
+media-agnostic: Japanese and Vietnamese, each paired with English, were added as
+plug-in profiles to test that
+([results](#japanese-and-vietnamese-four-more-directions)).
 
 ## Contents
 
@@ -35,6 +37,7 @@ media-agnostic.
   - [Faster runs](#faster-runs)
 - [Data rules](#data-rules)
 - [Results](#results)
+  - [Japanese and Vietnamese: four more directions](#japanese-and-vietnamese-four-more-directions)
   - [Which context feature helps (ablation)](#which-context-feature-helps-ablation)
   - [Local model vs cloud model](#local-model-vs-cloud-model)
   - [Cheaper model: Haiku 5.5 vs Sonnet 5.5](#cheaper-model-haiku-55-vs-sonnet-55)
@@ -553,6 +556,14 @@ uv run parlance eval --set data/public/v0.2/test_set.jsonl --modes plain,glossar
   --glossary-csv data/public/v0.2/glossary.csv --memory-file data/public/v0.2/translation_memory.csv
 ```
 
+Two more sets test other languages. Both are **unreviewed**: no native speaker
+and no LLM has checked them, and their glossaries are drafts.
+
+| Folder | Dataset | Languages | Items | Source | Review |
+|---|---|---|---|---|---|
+| [`ja-v0.1`](data/public/ja-v0.1/README.md) | `jlt-insurance-acts@0.1` | en↔ja | 668 (334 per direction), 23-term glossary, 391 memory pairs | Insurance Act (Act No. 56 of 2008) with the Ministry of Justice's unofficial English, Japanese Law Translation database (PDL 1.0) | unreviewed |
+| [`vi-v0.1`](data/public/vi-v0.1/README.md) | `fleurs-vi-en@0.1` | en↔vi | 694 (347 per direction), 26-term glossary, 149 memory pairs | FLEURS / FLoRes-101 sentences, **general domain** (news, travel; no redistributable English insurance text was found), CC BY-SA 4.0 | unreviewed |
+
 ### Test set sizes
 
 A full run is the most precise but costs about an hour and USD 8 (Claude in
@@ -741,6 +752,79 @@ hold, except that two small differences changed significance: `full` vs
 and `plain` vs `glossary` in en→th is +0.7 [−0.0, +1.6] (was +1.5 *).
 Differences under about 1 chrF are within what two runs of this model give
 on this set; don't read much into them.
+
+### Japanese and Vietnamese: four more directions
+
+Does the pipeline work for languages it was not built around? Japanese and
+Vietnamese were added as profiles (ADR 0004) and each test set was run in full in
+`plain`, `glossary` and `full` on 2026-11-10 with the local model. Manifests,
+summaries and comparisons are in
+[`docs/results/2026-11-10-baseline-jlt-ja-v0.1/`](docs/results/2026-11-10-baseline-jlt-ja-v0.1/)
+and
+[`docs/results/2026-11-10-baseline-fleurs-vi-v0.1/`](docs/results/2026-11-10-baseline-fleurs-vi-v0.1/).
+
+| Run setting | Value |
+|---|---|
+| Model | `ollama_chat/qwen3:8b` (8.2B, Q4_K_M, digest `500a1f067a9f`), thinking off, requested temperature 0, on the desktop GPU of the [local-model run](#local-model-vs-cloud-model) |
+| Datasets | `jlt-insurance-acts@0.1` (sha256 `dff64fcd29a0…`), `fleurs-vi-en@0.1` (sha256 `28833eae3acc…`), each with its own glossary and memory (hashing embedder, limit 3, min score 0.5, leakage guard on) |
+| Code | git `e4e03c8` (ja) and `210e6c1` (vi), prompt `translate.v1@8efe4b52` |
+| Significance | as in the baseline above (seed 20261107), Holm-corrected |
+| Errors | model timeouts after 60 s: 1 of 2,004 calls (ja), 5 of 2,082 (vi, all en→vi; that run shared the GPU with another run, so its latencies are not comparable). Comparisons use the items both modes translated. |
+
+> **Unreviewed, not native-reviewed.** Neither set has been checked by a native
+> speaker or an LLM; references are the publishers' translations and expected
+> terms come from draft glossaries. Japanese is statute text (the English
+> reference is the Ministry of Justice's unofficial translation); Vietnamese is
+> general-domain FLoRes text, which models may have seen in training. One local
+> model; the numbers are not comparable with the Claude results above.
+
+| Pair | Mode | chrF | Term acc. | TM hit rate | Forbidden |
+|---|---|---|---|---|---|
+| en→ja | plain | 26.6 | 45% | – | 111 |
+| en→ja | glossary | 32.8 | 90% | – | 0 |
+| en→ja | full | **39.5** | 89% | 71% | 1 |
+| ja→en | plain | 50.9 | 58% | – | 0 |
+| ja→en | glossary | 58.8 | 98% | – | 0 |
+| ja→en | full | **59.2** | 96% | 5% | 0 |
+| en→vi | plain | 56.4 | 91% | – | 0 |
+| en→vi | glossary | 56.4 | 99% | – | 0 |
+| en→vi | full | 56.3 | 100% | 8% | 0 |
+| vi→en | plain | **61.0** | 92% | – | 0 |
+| vi→en | glossary | 60.9 | 98% | – | 0 |
+| vi→en | full | 60.5 | 97% | 6% | 0 |
+
+Difference from `glossary`, with 95% intervals (`*` = p < 0.05 after Holm
+correction):
+
+| Pair | Mode | Δ chrF | Δ Term acc. (pp) |
+|---|---|---|---|
+| en→ja | full | +6.6 [+5.4, +7.9] * | −1 [−3, +2] |
+| en→ja | plain | −6.2 [−8.7, −4.4] * | −45 [−49, −42] * |
+| ja→en | full | +0.4 [−0.3, +1.1] | −2 [−4, −1] * |
+| ja→en | plain | −8.0 [−9.1, −7.0] * | −40 [−43, −37] * |
+| en→vi | full | −0.1 [−0.7, +0.4] | +1 [+0, +3] |
+| en→vi | plain | −0.0 [−0.3, +0.3] | −8 [−13, −3] * |
+| vi→en | full | −0.4 [−0.8, +0.1] | −1 [−3, +0] |
+| vi→en | plain | +0.1 [−0.3, +0.4] | −6 [−11, −2] * |
+
+How to read it:
+
+- **The pipeline ran in all four directions without changing the profile
+  protocol.** Each language is one profile module; the other changes it needed
+  are listed in [ADR 0004](docs/adr/0004-language-profiles.md#validation-japanese-and-vietnamese-par-47-2026-11-10).
+  No Japanese output lost its `[n]` numbering; one en→vi output did.
+- **On Japanese law the glossary matters a lot.** Without it the model uses the
+  Ministry's term about half the time (45% en→ja, 58% ja→en), and 111 en→ja
+  outputs use a banned variant (e.g. 保険会社 "insurance company" for the legal
+  party 保険者). With it, chrF rises by 6 to 8 points in both directions.
+- **Translation memory helps where it matches.** `full` adds +6.6 chrF in en→ja
+  (71% of items get a memory example) and nothing measurable in ja→en (5%), the
+  same pattern as en→th and th→en.
+- **On general-domain Vietnamese the context changes little.** chrF is flat
+  across modes. The glossary lifts term accuracy by 6 to 8 points, from a high
+  start (91–92%) because the model already knows common words such as Hoa Kỳ or
+  Trái Đất, and memory rarely matches (6–8%). The set shows that en↔vi works end
+  to end; it says little about what context is worth for Vietnamese insurance text.
 
 ### Which context feature helps (ablation)
 
@@ -1189,6 +1273,10 @@ this"; native-reviewed error labels would measure the flag directly.
   again too.
 - There is no review UI yet: reviews come in through `parlance review` or
   `POST /review`.
+- Japanese and Vietnamese work in the CLI, API and eval, but the desktop UI's
+  language pairs, the CLI's `--to th` default and the speech sample are still
+  Thai/English, and `[n]` output numbering is parsed in ASCII only (not
+  full-width `［１］`). See ADR 0004 for the full list.
 
 ## Decisions
 
