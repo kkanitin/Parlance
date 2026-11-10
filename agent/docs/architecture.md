@@ -198,6 +198,16 @@ Source → segment → glossary lookup → translation memory → build prompt �
   retried per `RateLimitBackoff` and counted in `ItemResult.rate_limit_retries`;
   a back-end that can be rate limited should set `status_code` on its error
   (as `GoogleTranslateError` does).
+  `flagging.py` (PAR-67): how well the needs-review flag finds bad items. Unit is
+  the eval item (flagged if any segment needs review); bad = sentence chrF below
+  `BAD_CHRF_BELOW` or a labelled term missed/forbidden, reported apart (the term
+  cause overlaps a hard rule). Decisions are re-made from stored
+  `segment_signals` with `quality.confidence.assess`, per threshold, pair and
+  configuration (signals only / + quality estimate), so `write_run` adds the
+  table to summary.md and `manifest["flagging"]`, and `parlance eval-flagging`
+  recomputes it offline (with `--tune-set` to choose a threshold on some items
+  and report it on the rest). `quality_coverage` counts segments the judge
+  actually scored; an unscored one is "no signal" and gets flagged.
   `speech.py` (PAR-92, `parlance speech-eval run`) measures transcription and
   translation apart: CER/WER of the model transcript against the human one
   (`transcription_errors`: source profile `normalize`, punctuation removed, CER

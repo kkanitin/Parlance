@@ -1082,6 +1082,56 @@ calls are spontaneous and noisier, have several speakers and use insurance
 terms, so expect higher error rates there. One local translation model and
 one run; the cloud model was not run on this sample.
 
+### Needs-review flagging: can a reviewer skip most segments?
+
+Write-up: [`docs/results/2026-11-10-flagging-oic-v0.2/`](docs/results/2026-11-10-flagging-oic-v0.2/)
+(PAR-67). The quality estimate spike behind it is in
+[`docs/results/2026-11-10-qe-spike-oic-v0.2/`](docs/results/2026-11-10-qe-spike-oic-v0.2/README.md).
+
+**Setup:** public test set v0.2, all 622 items, `full` mode on Sonnet 5.5, with the
+LLM judge (Haiku 5.5) on. Unit: the eval item; an item is flagged when any of its
+segments needs review. **Bad** = sentence chrF below 60 against the reference, or a
+labelled term missing or replaced by a forbidden variant: 120 of 622 items (19%), 119
+of them by chrF. One cut-off for both directions puts more th→en items in the bad set
+(80 of 311) than en→th (39). The judge cost $0.17 for 622 items, on top of $2.03 for
+translation. v0.2 references were reviewed by an LLM, not a native speaker, so "bad"
+means "far from an LLM-reviewed reference".
+
+| Signals used | Threshold | Items flagged | Bad caught | Bad among unflagged |
+|---|---|---|---|---|
+| signals only (no judge) | 0.50 (hard rules only) | 5% | 3% | 20% |
+| signals only (no judge) | 0.70 (default) | 99% | 99% | 25% (1 of 4) |
+| signals + judge | 0.70 | 10% | 8% | 20% |
+| signals + judge | 0.85 | 24% | 32% | 17% |
+| signals + judge | 0.90 | 45% | 51% | 17% |
+| signals + judge | 0.95 | 88% | 86% | 22% |
+
+**The ~20% review target is not reached at a useful recall.**
+
+- **Default configuration (no judge):** almost everything is flagged. In `full` mode,
+  358 of 1,179 segments had a memory match but only 10 scored 0.7 or more, and without the judge a segment
+  with no signal sits at 0.5, below the 0.7 default. So the flag is safe but saves no
+  review. In `glossary` mode, with no memory, 100% of segments are flagged by
+  construction. Hard rules alone (threshold 0.5) flag 5% of items and catch 3% of
+  bad ones: Sonnet 5.5 with the glossary almost never misses a term (term
+  accuracy 100%, 1 term-bad item), so term checks have little left to catch here.
+- **With the judge:** reviewing the lowest-scored 24% of items (threshold 0.85)
+  catches 32% of bad items. Flagging a random 24% would catch about 24%, so the judge
+  adds only a little. Of the items a reviewer would skip, 17% are still bad, against
+  19% across all items.
+- **Threshold tuned on held-out items:** a threshold chosen on the S subset (50
+  items) to catch 80% of bad items picks 0.95. On the other 572 items, it flags 87%
+  and catches 86%. With only ~10 bad items in S, the choice is noisy.
+
+So per-segment flagging does not yet let a reviewer skip most of this test set.
+What it adds now is reasons: hard-rule flags (a missed term, a lost
+segment, extra text) are always right to review, and the judge's reasons point
+at problems such as added content or a truncated clause. Better signals are the next
+thing to try: a stronger or ensemble judge, CometKiwi where the licence allows, or
+translation memory with semantic embeddings (`bge-m3`) so more segments have a
+close precedent. A chrF cut-off is also a poor stand-in for "a human would change
+this"; native-reviewed error labels would measure the flag directly.
+
 ## Known limitations (weekend 1)
 
 - Some models accept only `temperature=1`. LiteLLM drops the unsupported
