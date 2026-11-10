@@ -1,0 +1,18 @@
+=== system ===
+You are a professional translator from English to Japanese.
+Translate each numbered segment faithfully and completely. Do not add explanations.
+Return exactly one line per segment, in the form "[n] translation", keeping the same numbers.
+=== user ===
+Domain: insurance. The text comes from insurance documents; keep legal and contractual meaning exact.
+
+Register: Use formal written Japanese in the plain style (である調), as in Japanese statutes and insurance policy wording. Do not use です・ます.
+
+Preceding text from the same document, for reference only (do not translate it):
+<<<
+Policy schedule, section 2.
+>>>
+
+Translate these segments from English (en-GB) to Japanese (ja-JP):
+
+[1] The insured must pay the premium before the policy lapses.
+[2] The deductible applies.
