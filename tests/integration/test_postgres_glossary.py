@@ -32,3 +32,32 @@ def test_upsert_is_idempotent_and_filters(en_th: LangPair) -> None:
     finally:
         with engine.begin() as conn:
             conn.execute(delete(glossary_term).where(glossary_term.c.domain == "integration-test"))
+
+
+def test_domains_lists_each_domain_once() -> None:
+    engine = get_engine()
+    repo = PostgresGlossaryRepository(engine)
+    base = GlossaryTerm(
+        term_id="it-dom-001",
+        source_lang="en",
+        target_lang="th",
+        domain="integration-test-a",
+        source_term="premium",
+        target_term="เบี้ยประกันภัย",
+    )
+    terms = [
+        base,
+        base.model_copy(update={"term_id": "it-dom-002", "source_term": "policy"}),
+        base.model_copy(update={"term_id": "it-dom-003", "domain": "integration-test-b"}),
+    ]
+    try:
+        repo.upsert(terms)
+        domains = repo.domains()
+        assert domains == sorted(domains)
+        assert [d for d in domains if d.startswith("integration-test-")] == [
+            "integration-test-a",
+            "integration-test-b",
+        ]
+    finally:
+        with engine.begin() as conn:
+            conn.execute(delete(glossary_term).where(glossary_term.c.term_id.startswith("it-dom-")))

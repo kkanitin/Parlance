@@ -5,6 +5,7 @@ Stubbed model only; the page goes through the same `get_pipeline` dependency as
 """
 
 import logging
+import re
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -87,8 +88,46 @@ def test_page_renders_the_form(client: TestClient) -> None:
     assert '<option value="th-en">Thai → English</option>' in html
     assert '<option value="en-th">English → Thai</option>' in html
     assert '<option value="full" selected>' in html
-    assert 'name="domain" value="insurance"' in html
+    assert '<select name="domain">' in html
+    assert '<option value="insurance" selected>insurance</option>' in html
     assert 'aria-current="page"' in html
+
+
+def _domain_options(html: str) -> list[str]:
+    select = html.split('<select name="domain">')[1].split("</select>", maxsplit=1)[0]
+    return re.findall(r'<option value="([^"]*)"', select)
+
+
+def test_domain_picker_lists_no_domain_then_the_domains_in_the_data(
+    glossary_terms: list[GlossaryTerm], chat: FakeChatModel
+) -> None:
+    pipeline = _pipeline(glossary_terms, chat)
+    travel = glossary_terms[0].model_copy(update={"term_id": "trv-001", "domain": "travel"})
+    pipeline._glossary.upsert([travel])
+    app.dependency_overrides[get_pipeline] = lambda: pipeline
+    try:
+        html = TestClient(app).get("/ui/translate").text
+    finally:
+        app.dependency_overrides.clear()
+    assert _domain_options(html) == ["", "insurance", "travel"]
+    assert '<option value="" >No domain (general text)</option>' in html
+
+
+def test_domain_picker_still_offers_no_domain_and_the_default_when_data_is_unreadable(
+    glossary_terms: list[GlossaryTerm], chat: FakeChatModel, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pipeline = _pipeline(glossary_terms, chat)
+
+    def unreadable() -> list[str]:
+        raise OSError("database down")
+
+    monkeypatch.setattr(pipeline, "domains", unreadable)
+    app.dependency_overrides[get_pipeline] = lambda: pipeline
+    try:
+        html = TestClient(app).get("/ui/translate").text
+    finally:
+        app.dependency_overrides.clear()
+    assert _domain_options(html) == ["", "insurance"]
 
 
 def test_page_swaps_error_responses_into_the_result(client: TestClient) -> None:

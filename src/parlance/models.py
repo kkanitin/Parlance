@@ -14,6 +14,13 @@ from parlance.domains import DEFAULT_DOMAIN, normalize_domain
 
 # A request's domain: blank or null means no domain (`parlance.domains`).
 RequestDomain = Annotated[str | None, BeforeValidator(normalize_domain)]
+DOMAIN_DESCRIPTION = (
+    "Domain whose glossary, translation memory and register wording apply, e.g. "
+    f"`{DEFAULT_DOMAIN}` (the default when omitted, and the best-supported domain). "
+    "`null` or an empty string means no domain: general text, translated with no glossary "
+    "or memory and neutral register wording. Any other name selects that domain's data "
+    "and works even when it has none."
+)
 
 
 class Mode(StrEnum):
@@ -195,7 +202,7 @@ class TranslationRequest(BaseModel):
     target_lang: str
     source_locale: str | None = None  # defaults to the language profile's locale
     target_locale: str | None = None
-    domain: RequestDomain = DEFAULT_DOMAIN
+    domain: RequestDomain = Field(default=DEFAULT_DOMAIN, description=DOMAIN_DESCRIPTION)
     register_id: str | None = Field(default=None, alias="register")  # target profile register
     context_before: str | None = None  # preceding document text, used in `full` mode
     mode: Mode = Mode.GLOSSARY
@@ -304,7 +311,11 @@ class ReviewDecision(BaseModel):
     target_lang: str
     source_locale: str | None = None  # defaults to the language profile's locale
     target_locale: str | None = None
-    domain: RequestDomain = DEFAULT_DOMAIN  # None is rejected: memory entries need one
+    domain: RequestDomain = Field(
+        default=DEFAULT_DOMAIN,
+        description="Domain the approved pair is saved under in translation memory; "
+        f"`{DEFAULT_DOMAIN}` when omitted. Required: `null` or an empty string is rejected.",
+    )
     reviewer: str
     request_id: str | None = None  # the translate run or request the segment came from
 

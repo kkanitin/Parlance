@@ -22,7 +22,10 @@ from parlance.pipeline.runner import TranslationPipeline
 from parlance.terminology_qa.check import check_pair
 from parlance.translation_memory.embedder import HashingEmbedder
 from parlance.translation_memory.importer import read_memory_file, reverse_entries
-from parlance.translation_memory.repository import InMemoryTranslationMemoryRepository
+from parlance.translation_memory.repository import (
+    EmptyTranslationMemoryRepository,
+    InMemoryTranslationMemoryRepository,
+)
 from parlance.translation_memory.review import write_reviews
 from tests.fakes import FakeChatModel
 
@@ -232,3 +235,36 @@ def test_eval_no_domain_variant_is_compared_with_its_mode(
     assert any(r["expected_terms"]["hit"] or r["expected_terms"]["missed"] for r in no_domain)
     prompts = [user for _, user in chat.prompts]
     assert sum("Required terminology" in user for user in prompts) <= len(prompts) // 2
+
+
+# --- listing domains (PAR-108) ---------------------------------------------------------
+
+
+def test_pipeline_lists_domains_from_glossary_and_memory(
+    glossary_terms: list[GlossaryTerm],
+) -> None:
+    pipeline = _pipeline(glossary_terms)
+    assert pipeline.domains() == ["insurance"]
+    travel = glossary_terms[0].model_copy(update={"term_id": "trv-001", "domain": "travel"})
+    pipeline._glossary.upsert([travel])
+    entry = read_memory_file(MEMORY_CSV)[0].model_copy(update={"domain": "general"})
+    pipeline._memory.add([entry])  # type: ignore[attr-defined]
+    assert pipeline.domains() == ["general", "insurance", "travel"]
+
+
+def test_stores_that_cannot_list_domains_contribute_none(
+    glossary_terms: list[GlossaryTerm],
+) -> None:
+    class Opaque:
+        def terms_for(self, pair: object, domain: str | None) -> list[GlossaryTerm]:
+            return []
+
+        def upsert(self, terms: object) -> int:
+            return 0
+
+    pipeline = TranslationPipeline(
+        glossary=Opaque(),
+        memory=EmptyTranslationMemoryRepository(),
+        prompt_builder=PromptBuilder(PROMPTS_DIR),
+    )
+    assert pipeline.domains() == []

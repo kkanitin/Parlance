@@ -1,9 +1,9 @@
 """Glossary storage, keyed by language pair + locale + domain."""
 
 from collections.abc import Iterable
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
-from sqlalchemy import Engine, and_, or_, select
+from sqlalchemy import Engine, and_, distinct, or_, select
 from sqlalchemy.dialects.postgresql import insert
 
 from parlance.db import glossary_term
@@ -23,6 +23,15 @@ class GlossaryRepository(Protocol):
 
     def upsert(self, terms: Iterable[GlossaryTerm]) -> int:
         """Insert or replace terms by ``term_id``; return how many were written."""
+        ...
+
+
+@runtime_checkable
+class DomainSource(Protocol):
+    """A store that can list the domains it holds (glossary or translation memory)."""
+
+    def domains(self) -> list[str]:
+        """Distinct domain names with at least one entry, sorted."""
         ...
 
 
@@ -49,6 +58,9 @@ class InMemoryGlossaryRepository:
             and _locale_applies(t.source_locale, pair.source_locale)
             and _locale_applies(t.target_locale, pair.target_locale)
         ]
+
+    def domains(self) -> list[str]:
+        return sorted({t.domain for t in self._terms.values()})
 
     def upsert(self, terms: Iterable[GlossaryTerm]) -> int:
         count = 0
@@ -80,6 +92,11 @@ class PostgresGlossaryRepository:
         with self._engine.connect() as conn:
             rows = conn.execute(query).mappings().all()
         return [GlossaryTerm.model_validate(dict(row)) for row in rows]
+
+    def domains(self) -> list[str]:
+        query = select(distinct(glossary_term.c.domain)).order_by(glossary_term.c.domain)
+        with self._engine.connect() as conn:
+            return list(conn.execute(query).scalars())
 
     def upsert(self, terms: Iterable[GlossaryTerm]) -> int:
         rows = [term.model_dump() for term in terms]

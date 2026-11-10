@@ -14,6 +14,7 @@ from parlance.ui.common import (
     PAIRS,
     UNEXPECTED_ERROR,
     Choice,
+    domain_choices,
     error,
     split_pair,
     templates,
@@ -39,7 +40,7 @@ ERROR_TITLES = {
 
 
 @router.get("/ui/translate", response_class=HTMLResponse)
-def translate_page(request: Request) -> HTMLResponse:
+def translate_page(request: Request, pipeline: PipelineDep) -> HTMLResponse:
     return templates.TemplateResponse(
         request,
         "translate.html",
@@ -48,6 +49,7 @@ def translate_page(request: Request) -> HTMLResponse:
             "pairs": PAIRS,
             "modes": MODES,
             "default_mode": DEFAULT_MODE,
+            "domains": domain_choices(pipeline.domains),
             "default_domain": DEFAULT_DOMAIN,
         },
     )

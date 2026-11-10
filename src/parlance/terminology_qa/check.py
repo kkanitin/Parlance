@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field, computed_field
 from parlance.domains import DEFAULT_DOMAIN, describe_domain
 from parlance.glossary.matcher import GlossaryMatcher
 from parlance.glossary.repository import GlossaryRepository
-from parlance.models import GlossaryTerm, LangPair, RequestDomain, TermReport
+from parlance.models import DOMAIN_DESCRIPTION, GlossaryTerm, LangPair, RequestDomain, TermReport
 from parlance.pipeline import stages
 from parlance.pipeline.term_checker import check_terms_detailed
 from parlance.profiles import LanguageProfile, get_profile
@@ -33,7 +33,12 @@ class TerminologyQaRequest(BaseModel):
     target_lang: str
     source_locale: str | None = None  # defaults to the language profile's locale
     target_locale: str | None = None
-    domain: RequestDomain = DEFAULT_DOMAIN
+    domain: RequestDomain = Field(
+        default=DEFAULT_DOMAIN,
+        description=DOMAIN_DESCRIPTION.split(" Any other")[0]
+        + " With no domain there is no glossary to check against, and the report's `note` "
+        "says so.",
+    )
 
 
 class TermFinding(BaseModel):
