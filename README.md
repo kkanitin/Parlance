@@ -22,7 +22,7 @@ flowchart LR
     subgraph Input
         T[Plain text] --> S
         D[PDF / DOCX<br/>Docling · PyMuPDF] --> S
-        AV[Audio / video<br/><i>extension point</i>] -.-> S
+        AV[Audio / video<br/>faster-whisper] --> S
     end
     S[Source adapter<br/>→ Document blocks] --> SEG
 
@@ -354,6 +354,54 @@ covers server setup, timeouts, the smoke test, comparing with the cloud
 model, cost for local models, numbering failures, the HTTP API, what the
 manifest records, a settings reference and troubleshooting. Results for
 `qwen3:8b` are under [Local model vs cloud model](#local-model-vs-cloud-model).
+
+### Audio and video (subtitles)
+
+Parlance can transcribe a recording and translate it into subtitles that keep
+the original timings. Speech-to-text runs locally with
+[faster-whisper](https://github.com/SYSTRAN/faster-whisper) (CTranslate2, no
+torch), so the audio never leaves the machine. Only the transcript text goes
+to the translation model, and that model can be local too.
+
+```bash
+uv sync --extra audio                          # faster-whisper + PyAV
+uv run --extra audio parlance download-speech-models   # optional: fetch th,en models now
+uv run --extra audio parlance translate-media call.mp4 --from th --to en --format both
+# → call.en.srt, call.en.vtt, call.en.transcript.txt (source, translation, warnings per cue)
+```
+
+- **Formats.** Audio: `.wav .mp3 .m4a .flac .ogg .opus .aac .wma`. Video:
+  `.mp4 .mov .mkv .webm .avi .m4v`, which needs `ffmpeg` on `PATH` to extract
+  the audio. Output: SRT, WebVTT or both, plus a plain-text transcript.
+- **Models.** Thai: Thonburian Whisper medium
+  (`Vinxscribe/biodatlab-whisper-th-medium-faster`). English: Whisper
+  `large-v3-turbo`. They download from Hugging Face on first use. Override
+  them with `PARLANCE_SPEECH_TO_TEXT_MODELS='{"th": "large-v3"}'`. To keep
+  models offline, set `PARLANCE_SPEECH_TO_TEXT_MODELS_DIR` and run
+  `download-speech-models` once. `PARLANCE_SPEECH_TO_TEXT_DEVICE` is `auto`,
+  `cpu` or `cuda`.
+- **Translation.** Cues are translated a few at a time (`--window`), so each
+  cue's neighbours are context; `--mode full` also passes the previous cues.
+  `--mode`, `--model`, `--glossary-csv` and `--memory-file` work as in
+  `translate`.
+- **Timings are never changed.** A cue's translation stays on that cue's
+  times; cues are never split or merged. Lines wrap at 42 visible characters
+  for English and 35 for Thai (Thai vowel and tone marks don't count).
+
+**Limits**
+
+- The Thai default model is a third-party CTranslate2 conversion of
+  Thonburian Whisper and is not pinned to a revision. PAR-89 recommended
+  converting it ourselves; until then, pin it with
+  `PARLANCE_SPEECH_TO_TEXT_MODELS_DIR`.
+- Whisper can return long segments (one test clip gave a 16 s cue that needed
+  four lines). A cue over two lines is flagged in the transcript, not split.
+- Repeated text (a Whisper failure mode) is flagged per cue in the
+  transcript, not removed. A cue whose translation call fails keeps its
+  source text and is marked "not translated".
+- No speaker labels, and no burned-in subtitles.
+- Quality is measured on read speech only; see
+  [Speech: transcription vs translation](#speech-transcription-vs-translation).
 
 ### Tracing with Langfuse
 
@@ -917,6 +965,80 @@ What the 41 misses are:
 A legitimate synonym or inflection in the target shows up as a miss, so read
 a miss as "check this pair", not as an error. `summary.md` lists the terms
 missed most often, so a reviewer can start with those.
+
+### Speech: transcription vs translation
+
+When a subtitle is wrong, did speech-to-text mishear it, or did the
+translation go wrong? `parlance speech-eval` separates the two. For each
+recording it scores the model transcript against the human transcript
+(CER/WER). It then translates **both** transcripts the same way and scores
+each translation against the human reference with chrF. chrF from the human
+transcript is translation quality on its own. The drop to chrF from the model
+transcript is what transcription errors cost the translation.
+
+Run on 2026-11-10 on 80 read-speech recordings from Google FLEURS (40 per
+direction). Files are in
+[`docs/results/2026-11-10-speech-fleurs-v0.1/`](docs/results/2026-11-10-speech-fleurs-v0.1/)
+(`summary.md`, `run.json`, and `results.jsonl` with both transcripts and both
+translations per item).
+
+```bash
+uv run parlance speech-eval prepare          # downloads the 80 recordings, checks sha256
+uv run --extra audio parlance speech-eval run   # here with PARLANCE_LLM_MODEL=ollama_chat/qwen3:8b
+```
+
+| Run setting | Value |
+|---|---|
+| Sample | [`speech-v0.1`](data/public/speech-v0.1/README.md): 80 FLEURS test-split recordings, 40 th→en and 40 en→th, sha256 `f0dc11a1…3eee2a` |
+| Speech-to-text | faster-whisper 1.2.1 (CTranslate2 4.8.5), device `auto`. Thai: `Vinxscribe/biodatlab-whisper-th-medium-faster`; English: `large-v3-turbo` |
+| Translation | `plain` mode, `ollama_chat/qwen3:8b` (Q4_K_M), thinking off, Ollama 0.40.15, LiteLLM 1.108.1 |
+| Hardware | NVIDIA RTX 3070 8 GB, Windows 11; 25 minutes for the run |
+| Code | git `0bec43a` |
+
+> **Not reviewed by us.** The transcripts and reference translations are
+> published human data (FLEURS/FLoRes-200), used as published. Nobody on this
+> project listened to the audio or checked the texts. **Small sample:** 40
+> recordings per direction of read, general-domain sentences.
+
+| Direction | Items | CER | WER | chrF (human transcript) | chrF (model transcript) | Lost to transcription [95% CI] |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| th→en (Thai speech) | 40 | 9.7% | 21.0% | 54.0 | 49.0 | **5.1** [2.3, 7.6] |
+| en→th (English speech) | 40 | 2.3% | 5.1% | 50.4 | 49.8 | 0.5 [−0.9, 2.1] |
+
+CER/WER are micro-averaged after removing punctuation; CER ignores spaces,
+and WER uses each language's tokenizer. The interval is a paired bootstrap
+over items (1,000 resamples, seed 92), computed from `results.jsonl` after
+the run; the tool does not report it yet. No translation call failed, and
+the run cost nothing because the model is local.
+
+What it shows:
+
+- **English speech is nearly solved here.** 20 of 40 English transcripts
+  match the human transcript exactly, and the translation loses no clear
+  chrF to transcription. The worst English item is "70 km" heard as "70
+  kilometers": counted as an error, though nothing was misheard.
+- **Thai speech costs about 5 chrF points**, and the interval excludes zero.
+  Only 6 of 40 Thai transcripts are exact. The errors are mixed:
+  - Real mishearings, mostly of foreign names: "Hurricane Katrina" became
+    "harley gain katharina", and "Huhne" became หุ่นเน่.
+  - One hallucination: Whisper repeated a whole sentence (CER 103%). It was
+    flagged as repeated text, as designed.
+  - Differences in writing, not hearing: numbers read out as Thai words
+    ("29¾" → ยี่สิบเก้าเศษสามส่วนสี่), and English names written in Thai
+    script where the human transcript keeps Latin script. These inflate CER
+    and WER more than they hurt the translation.
+- **Translation is the bigger loss in both directions.** Even from a perfect
+  transcript, chrF is 50–54 with this 8B local model. On the insurance test
+  set, in `plain` mode, the cloud model scored 8 (th→en) and 22 (en→th) chrF
+  higher than `qwen3:8b` (see
+  [Local model vs cloud model](#local-model-vs-cloud-model)). That was a
+  different domain, so the gap here is untested, but the translator is the
+  first thing to measure next.
+
+**Limits:** FLEURS is read speech in a quiet room, on general topics. Real
+calls are spontaneous and noisier, have several speakers and use insurance
+terms, so expect higher error rates there. One local translation model and
+one run; the cloud model was not run on this sample.
 
 ## Known limitations (weekend 1)
 
