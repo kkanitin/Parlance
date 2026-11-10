@@ -16,8 +16,11 @@ _TOKEN = re.compile(r"\w+(?:[-']\w+)*|[^\w\s]")
 _REGISTERS = [
     RegisterOption(
         id="formal",
-        description="Formal written English for policy wording and official letters.",
-        prompt_instruction="Use formal, precise English as in insurance policy wording.",
+        description="Formal written English for official documents and letters.",
+        prompt_instruction="Use formal, precise English.",
+        domain_instructions={
+            "insurance": "Use formal, precise English as in insurance policy wording.",
+        },
     ),
     RegisterOption(
         id="plain",

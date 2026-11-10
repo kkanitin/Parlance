@@ -77,10 +77,16 @@ class PromptBuilder:
         domain: str | None = None,
         glossary: list[GlossaryTerm] | None = None,
         register: RegisterOption | None = None,
+        register_domain: str | None = None,
         context_before: str | None = None,
         memory: list[TranslationMemoryMatch] | None = None,
     ) -> BuiltPrompt:
-        """Render the prompt for one batch of segments."""
+        """Render the prompt for one batch of segments.
+
+        ``register_domain`` picks the register's wording (``RegisterOption.instruction_for``)
+        and is separate from ``domain``, which only switches the domain section on: a
+        request without the domain feature still gets its domain's register wording.
+        """
         t = self.template
         optional: list[str] = []
         if domain:
@@ -88,7 +94,9 @@ class PromptBuilder:
         if glossary:
             optional.append(t.render("glossary", entries=_glossary_entries(glossary)))
         if register:
-            optional.append(t.render("register", instruction=register.prompt_instruction))
+            optional.append(
+                t.render("register", instruction=register.instruction_for(register_domain))
+            )
         if context_before and context_before.strip():
             optional.append(t.render("context", context=context_before.strip()))
         if memory:

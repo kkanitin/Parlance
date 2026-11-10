@@ -65,11 +65,16 @@ ERA_CALENDAR = "-u-ca-japanese"
 _REGISTERS = [
     RegisterOption(
         id="formal_written",
-        description="Formal written Japanese (である調) for policy wording and official text.",
+        description="Formal written Japanese (である調) for official documents.",
         prompt_instruction=(
-            "Use formal written Japanese in the plain style (である調), as in Japanese "
-            "statutes and insurance policy wording. Do not use です・ます."
+            "Use formal written Japanese in the plain style (である調). Do not use です・ます."
         ),
+        domain_instructions={
+            "insurance": (
+                "Use formal written Japanese in the plain style (である調), as in Japanese "
+                "statutes and insurance policy wording. Do not use です・ます."
+            ),
+        },
     ),
     RegisterOption(
         id="polite",
@@ -84,8 +89,14 @@ _REGISTERS = [
         description="Honorific business Japanese (敬語) for formal customer correspondence.",
         prompt_instruction=(
             "Use formal business Japanese with honorific and humble language (尊敬語・謙譲語), "
-            "as in a formal letter from an insurer to a customer."
+            "as in a formal business letter to a customer."
         ),
+        domain_instructions={
+            "insurance": (
+                "Use formal business Japanese with honorific and humble language (尊敬語・謙譲語), "
+                "as in a formal letter from an insurer to a customer."
+            ),
+        },
     ),
 ]
 

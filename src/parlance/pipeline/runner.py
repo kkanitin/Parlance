@@ -199,6 +199,7 @@ class TranslationPipeline:
                     domain=request.domain if features.domain else None,
                     glossary=terms if features.glossary else None,
                     register=register if features.register else None,
+                    register_domain=request.domain,  # even without the domain feature
                     context_before=request.context_before if features.context else None,
                     memory=memory or None,
                 )
