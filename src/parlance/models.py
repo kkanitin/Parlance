@@ -164,6 +164,18 @@ class SegmentSignals(BaseModel):
     # the estimate is off or gave nothing for this segment.
     quality_score: float | None = None
     quality_reason: str | None = None
+    # The decision (PAR-66, `parlance.quality.confidence`): None in results written before.
+    confidence: float | None = None
+    needs_review: bool | None = None
+    reasons: list[str] = Field(default_factory=list)  # why it needs review; empty if not
+
+
+class ReviewSummary(BaseModel):
+    """Document-level count of segments that need a human (PAR-66)."""
+
+    flagged: int
+    total: int
+    threshold: float  # confidence below this needs review
 
 
 class TranslationRequest(BaseModel):
@@ -192,6 +204,8 @@ class TranslationRequest(BaseModel):
     # whose target text does, are never retrieved. The eval harness passes the
     # item's source and reference so a test segment cannot be its own example.
     memory_exclude: list[str] = Field(default_factory=list)
+    # Segments with a confidence below this need review; None = the configured default.
+    review_threshold: float | None = Field(default=None, ge=0.0, le=1.0)
 
 
 # Where a cost comes from: the provider's price (LiteLLM's table, Google's list
@@ -266,6 +280,7 @@ class TranslationResult(BaseModel):
     # e.g. "llm-judge:anthropic/claude-haiku-5-5 judge.v1@1a2b3c4d"; None when it is off.
     quality_usage: Usage | None = None
     quality_estimator: str | None = None
+    review: ReviewSummary | None = None  # segments needing review; None in older results
 
 
 class ReviewDecision(BaseModel):

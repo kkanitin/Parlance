@@ -88,6 +88,9 @@ class Settings(BaseSettings):
     # llm_model; a different model avoids a model grading its own output.
     quality_estimate: bool = False
     judge_model: str | None = None
+    # A segment whose confidence is below this needs review (PAR-66); a request may
+    # name its own. Hard rules (missed term, forbidden variant...) always flag.
+    review_threshold: float = Field(default=0.7, ge=0.0, le=1.0)
 
     # Langfuse tracing (`uv sync --extra langfuse`). Unprefixed, as the Langfuse SDK names
     # them; read from the environment or `.env`. Tracing is on only when both keys are set.

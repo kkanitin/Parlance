@@ -195,17 +195,7 @@ def test_results_without_signals_still_load() -> None:
         segments=1,
         terms=TermReport(),
     ).model_dump(mode="json")
-    old.pop("segment_signals")
-    assert TranslationResult.model_validate(old).segment_signals == []
-
-
-def test_cli_lists_segments_with_signals(glossary_terms: list[GlossaryTerm]) -> None:
-    from parlance.cli import _segment_signal_lines  # noqa: PLC0415
-
-    assert _segment_signal_lines(_translate(glossary_terms, TEXT, Mode.GLOSSARY)) == [
-        "segment 2: missed ins-005; forbidden variant for ins-005",
-        "segment 3: missed ins-001",
-    ]
-    chat = FakeChatModel(keep_numbers=False)
-    broken = _translate(glossary_terms, TEXT, Mode.GLOSSARY, chat=chat)
-    assert _segment_signal_lines(broken) == []  # already printed once as a document warning
+    for field in ("segment_signals", "quality_usage", "quality_estimator", "review"):
+        old.pop(field)
+    loaded = TranslationResult.model_validate(old)
+    assert loaded.segment_signals == [] and loaded.review is None

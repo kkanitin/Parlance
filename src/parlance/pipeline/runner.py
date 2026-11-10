@@ -12,6 +12,7 @@ from parlance.glossary.repository import GlossaryRepository
 from parlance.models import (
     GlossaryTerm,
     LangPair,
+    ReviewSummary,
     Segment,
     SegmentSignals,
     TranslationMemoryMatch,
@@ -26,6 +27,7 @@ from parlance.pipeline.prompt_builder import BuiltPrompt, PromptBuilder, parse_n
 from parlance.pipeline.segment_signals import build_segment_signals
 from parlance.pipeline.term_checker import check_terms
 from parlance.profiles import LanguageProfile, get_profile, resolve_register
+from parlance.quality.confidence import DEFAULT_REVIEW_THRESHOLD, assess
 from parlance.quality.estimator import QualityEstimator
 from parlance.sources.base import Document, Source
 from parlance.sources.plain_text import PlainTextSource
@@ -84,6 +86,7 @@ class TranslationPipeline:
         tracer: Tracer | None = None,
         memory_limit: int = 3,
         quality_estimator: QualityEstimator | None = None,
+        review_threshold: float = DEFAULT_REVIEW_THRESHOLD,
     ) -> None:
         self._glossary = glossary
         self._memory = memory
@@ -97,6 +100,7 @@ class TranslationPipeline:
         self._memory_limit = memory_limit
         # Reference-free quality estimate (PAR-65); None = off: no extra call, no cost.
         self._quality = quality_estimator
+        self._review_threshold = review_threshold  # default for requests that name none
 
     @property
     def models(self) -> list[str]:
@@ -309,6 +313,20 @@ class TranslationPipeline:
             )
             usage = usage + quality_usage
 
+        threshold = (
+            self._review_threshold if request.review_threshold is None else request.review_threshold
+        )
+        for signal in segment_signals:
+            decision = assess(signal, warnings, threshold)
+            signal.confidence = decision.confidence
+            signal.needs_review = decision.needs_review
+            signal.reasons = decision.reasons
+        review = ReviewSummary(
+            flagged=sum(bool(s.needs_review) for s in segment_signals),
+            total=len(segment_signals),
+            threshold=threshold,
+        )
+
         return TranslationResult(
             text=text,
             mode=variant.label,
@@ -328,6 +346,7 @@ class TranslationPipeline:
             segment_signals=segment_signals,
             quality_usage=quality_usage,
             quality_estimator=quality_estimator,
+            review=review,
         )
 
     def _estimate_quality(

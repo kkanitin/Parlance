@@ -214,6 +214,48 @@ How reviewed translations are stored:
 `parlance eval-write-back` measures the effect (see
 [Review write-back](#review-write-back)).
 
+### Confidence and needs-review flags
+
+Every translation marks each segment as safe or "needs review", so a reviewer can
+check only the flagged ones (PAR-45). `translate --json`, `POST /translate` and eval
+`results.jsonl` carry, per segment (`segment_signals`):
+
+- **Signals** (no extra model call): the segment's own translation, its glossary terms
+  missed or replaced by a forbidden variant, its best translation memory match score
+  and count (memory feature only), and warnings (numbering lost, transcription).
+- **Quality estimate** (optional, `--quality-estimate` or
+  `PARLANCE_QUALITY_ESTIMATE=true`): an LLM judge rates each segment 0–1 with a short
+  reason, in one extra call per translation. Use a judge other than the translator
+  (`PARLANCE_JUDGE_MODEL`, e.g. Haiku 5.5, about $0.24 per 1,000 items). Its cost is in
+  `usage` and, separately, `quality_usage`. Why an LLM judge rather than COMET-QE:
+  [the spike](docs/results/2026-11-10-qe-spike-oic-v0.2/README.md).
+- **Decision:** `confidence` (0–1), `needs_review` and `reasons`, plus a document-level
+  `review` count (`flagged` of `total`).
+
+How the decision is made (`parlance.quality.confidence`):
+
+- A missed glossary term, a forbidden variant, lost numbering, a distrusted
+  transcription or an output much longer than the source (or with added markdown)
+  **always** flags the segment (confidence 0).
+- Otherwise confidence is the quality estimate, or 0.5 without one; a translation
+  memory match can only raise it. Below the threshold (`--review-threshold`, the
+  request's `review_threshold`, default `PARLANCE_REVIEW_THRESHOLD=0.7`) the segment
+  needs review.
+- So **without the quality estimate or a memory match, every segment needs review**:
+  with no signal there is no reason to skip one.
+
+```bash
+uv run parlance translate --mode full --quality-estimate --memory-file data/translation_memory.csv \
+  --glossary-csv data/glossary.csv "The insured must pay the premium. Read your policy."
+# ผู้เอาประกันภัยต้องชำระเบี้ยประกันภัย โปรดอ่านกรมธรรม์ของท่าน
+# [full | claude-sonnet-5-5 | 1641 ms | 876+318 tokens | $0.00173]   (tokens and cost include the judge)
+# [terms hit: ['ins-001', 'ins-005', 'ins-004'] missed: - forbidden: -]
+# review: 0 of 2 segments need a human (confidence below 0.70)
+```
+
+A flagged segment is listed under the count with its confidence and reasons, e.g.
+`segment 2 (0.00): missed term ins-001`.
+
 ### Check existing translations
 
 Terminology QA checks translations you already have, human or machine, against

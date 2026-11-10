@@ -77,6 +77,13 @@ Source → segment → glossary lookup → translation memory → build prompt �
   Segments without their own translation (numbering lost) are not sent. The
   PAR-65 spike (`docs/results/2026-11-10-qe-spike-oic-v0.2/`) chose the judge
   over COMET-QE (CometKiwi is non-commercial; torch-free core).
+  `confidence.py` (PAR-66): `assess(signal, document_warnings, threshold)` is
+  the only place a segment's `confidence`/`needs_review`/`reasons` are decided
+  (the runner calls it for every segment and sets `result.review`). Hard rules
+  (missed term, forbidden variant, segment warnings, `EXTRA_TEXT_WARNINGS`)
+  give confidence 0; otherwise the quality estimate or `NO_SIGNAL_CONFIDENCE`,
+  raised (never lowered) by the best memory match. It is pure, so the eval can
+  re-decide stored signals at other thresholds.
 - `profiles/` — each language implements the `LanguageProfile` protocol
   (`profiles/base.py`): sentence splitting, tokenizing, normalizing, term
   patterns, registers, date formatting. `profiles/registry.py` is the **only**

@@ -294,6 +294,15 @@ def translate(
     memory_file: MemoryFileOption = None,
     as_json: Annotated[bool, typer.Option("--json", help="Print the full result as JSON.")] = False,
     quality_estimate: QualityEstimateOption = None,
+    review_threshold: Annotated[
+        float | None,
+        typer.Option(
+            min=0.0,
+            max=1.0,
+            help="Segments with a confidence below this need review "
+            "(default PARLANCE_REVIEW_THRESHOLD, 0.7).",
+        ),
+    ] = None,
     dry_run: Annotated[
         bool, typer.Option(help="Print the prompt and matched terms; do not call a model.")
     ] = False,
@@ -324,6 +333,7 @@ def translate(
         mode=mode,
         features=variant.feature_names,
         model=variant.model,
+        review_threshold=review_threshold,
     )
     source: Source | None = DocumentSource(file) if file else None
     pipeline = _build_or_exit(
@@ -382,21 +392,27 @@ def translate(
     )
     for warning in result.warnings:
         typer.secho(f"warning: {warning}", fg=typer.colors.YELLOW, err=True)
-    for line in _segment_signal_lines(result):
+    for line in _review_lines(result):
         typer.secho(line, fg=typer.colors.YELLOW, err=True)
 
 
-def _segment_signal_lines(result: TranslationResult) -> list[str]:
-    """One line per segment with a risk signal (missed or forbidden term, warning)."""
-    lines: list[str] = []
+def _review_lines(result: TranslationResult) -> list[str]:
+    """The needs-review count, then one line per flagged segment with its reasons.
+
+    Reasons already printed as a document warning (e.g. numbering lost) are not repeated.
+    """
+    if result.review is None:
+        return []
+    review = result.review
+    lines = [
+        f"review: {review.flagged} of {review.total} segments need a human "
+        f"(confidence below {review.threshold:.2f})"
+    ]
     for signal in result.segment_signals:
-        parts: list[str] = []
-        if signal.terms is not None:
-            parts += [f"missed {tid}" for tid in signal.terms.missed]
-            parts += [f"forbidden variant for {tid}" for tid in signal.terms.forbidden_used]
-        parts += [w for w in signal.warnings if w not in result.warnings]
-        if parts:
-            lines.append(f"segment {signal.index + 1}: {'; '.join(parts)}")
+        reasons = [r for r in signal.reasons if r not in result.warnings]
+        if signal.needs_review and reasons:
+            confidence = "-" if signal.confidence is None else f"{signal.confidence:.2f}"
+            lines.append(f"segment {signal.index + 1} ({confidence}): {'; '.join(reasons)}")
     return lines
 
 

@@ -131,6 +131,7 @@ def build_pipeline(
         quality_estimator=build_quality_estimator(settings)
         if (settings.quality_estimate if quality_estimate is None else quality_estimate)
         else None,
+        review_threshold=settings.review_threshold,
     )
 
 
