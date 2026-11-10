@@ -908,8 +908,9 @@ How to read it:
 
 - **Translating insurance text with no domain loses the context's whole gain.**
   `full-no-domain` scores like `plain`: within 0.7 chrF and 1 point of term
-  accuracy in both directions. That is expected, because with no domain there
-  is nothing left to add except neutral register wording. The domain's
+  accuracy in both directions. That is expected, because with no domain all that
+  is left to add is neutral register wording and document context, and the
+  ablation found neither has a measurable effect. The domain's
   glossary, memory and wording are worth +3.3 chrF and +7 pp of terminology in
   en→th, and +1.0 chrF and +16 pp in th→en. This matches the
   [ablation](#which-context-feature-helps-ablation): memory brings the en→th
