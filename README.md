@@ -11,8 +11,11 @@ professional translator would use (an approved glossary, the surrounding
 document, the target register, and earlier approved translations), then
 **measures** whether that context helps: chrF against human references,
 terminology accuracy against labelled expected terms, and cost and latency per
-mode. The first case study is Thai↔English insurance documents (policy
-wording, claims letters, customer emails). The design is language-agnostic and
+mode. Parlance translates Thai↔English documents from any domain. Insurance
+(policy wording, claims letters, customer emails) is the best-supported one: it
+is the domain with a glossary, translation memory and an LLM-reviewed test set.
+Other text translates with no domain, and the cost of that is
+[measured](#general-domain-vs-insurance). The design is language-agnostic and
 media-agnostic: Japanese and Vietnamese, each paired with English, were added as
 plug-in profiles to test that
 ([results](#japanese-and-vietnamese-four-more-directions)).
@@ -21,6 +24,7 @@ plug-in profiles to test that
 
 - [Architecture](#architecture)
 - [Quickstart](#quickstart)
+  - [Domains](#domains)
   - [Desktop UI](#desktop-ui)
   - [Measuring translation memory](#measuring-translation-memory)
   - [Review loop](#review-loop)
@@ -136,6 +140,25 @@ Without Postgres: pass `--glossary-csv data/glossary.csv` to `translate` or
 (with `--glossary-csv` alone, `full` mode runs without memory examples).
 `translate --dry-run` prints how many memory examples were retrieved, and the
 prompt shows them.
+
+### Domains
+
+A domain selects the glossary terms, translation memory examples and register
+wording a translation uses (ADR 0010).
+
+- **Default.** A request that names no domain uses `insurance`, the
+  best-supported domain.
+- **No domain.** For text from other areas, pass an empty domain: `--domain ""`
+  on the CLI, `"domain": null` or `""` in the API, or "No domain" in the UI.
+  The translation then uses no glossary or memory and neutral register wording.
+  Any other name works too; it uses whatever data that domain has.
+- **Adding a domain** needs no code:
+  1. Import a glossary and translation memory whose `domain` column has the new
+     name (`parlance glossary import`, `parlance memory import`). The UI's
+     domain picker lists it from the data.
+  2. Optionally, add `domain_instructions={"<name>": "<instruction>"}` to the
+     register options in `src/parlance/profiles/` for domain-specific wording,
+     as insurance does with "as in insurance policy wording".
 
 ### Desktop UI
 

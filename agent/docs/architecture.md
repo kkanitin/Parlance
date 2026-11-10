@@ -3,8 +3,9 @@
 > **Summary:** How the translation pipeline is built and what each module under
 > `src/parlance/` is responsible for, including the invariants not to break.
 >
-> **Contents:** pipeline flow, runner and factory, modes and variants, prompt template,
-> language profiles, glossary, translation memory, terminology QA, translators, sources
+> **Contents:** pipeline flow, domains (no domain, the default, adding one), runner and
+> factory, modes and variants, prompt template, language profiles, glossary, translation
+> memory, terminology QA, translators, sources
 > (including audio), subtitles, eval, corpus, config, tracing, UI.
 
 ## Pipeline
@@ -14,6 +15,37 @@ Linear pipeline, plain Python, no orchestration framework (ADR 0003):
 ```
 Source → segment → glossary lookup → translation memory → build prompt → model call → term post-check → TranslationResult
 ```
+
+## Domains
+
+Parlance translates text from any domain; insurance is the best-supported one
+(the only domain with a glossary, translation memory and an LLM-reviewed test set),
+not the only one (ADR 0010).
+
+- A domain is a plain name (`domains.py`). It selects glossary terms and memory
+  entries by exact match, the register wording (`RegisterOption.domain_instructions`)
+  and, in `full`, a domain section in the prompt. A name with no data works: it
+  just finds no terms or memory.
+- **No domain** is `None`: an explicit `null` or `""` (`normalize_domain`; CLI
+  `--domain ""`, UI "No domain"). No domain section, no glossary or memory lookup
+  (`stages.retrieve_memory_detailed` and `terms_for` return nothing), neutral
+  register wording. `general` is **not** reserved; it is an ordinary name
+  (`data/public/vi-v0.1`, `th-fleurs-v0.1`).
+- **The default stays `insurance`** (`DEFAULT_DOMAIN`): a request that leaves the
+  domain out behaves as before PAR-107. Saving a review needs a domain.
+- Register wording follows the request's domain even when the domain feature is
+  off, so `full-minus-domain` prompts did not change; insurance prompts are pinned
+  by `tests/unit/test_prompt_snapshots.py`.
+- `eval --no-domain MODES` adds `<mode>-no-domain` variants (`Variant.no_domain`);
+  requests carry no domain but terms are still scored against the item's domain,
+  and the report's Domain table compares each with its mode.
+
+**Adding a domain:** import a glossary and translation memory whose `domain`
+column has the new name (`parlance glossary import`, `parlance memory import`);
+the UI picker lists it from the data (`TranslationPipeline.domains()`). Optionally
+add wording to the register options in each target profile
+(`domain_instructions={"<name>": "<complete instruction>"}`); without it the
+neutral wording is used.
 
 ## Modules
 
