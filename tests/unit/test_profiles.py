@@ -15,15 +15,15 @@ def test_registry_resolves_codes_and_locales() -> None:
     assert get_profile("th").code == "th"
     assert get_profile("th-TH").code == "th"
     assert get_profile("EN-gb").code == "en"
-    assert available_languages() == ["en", "th"]
+    assert available_languages() == ["en", "ja", "th"]
 
 
 def test_unknown_language_raises() -> None:
-    with pytest.raises(UnknownLanguageError, match="known: en, th"):
+    with pytest.raises(UnknownLanguageError, match="known: en, ja, th"):
         get_profile("xx")
 
 
-@pytest.mark.parametrize("code", ["th", "en"])
+@pytest.mark.parametrize("code", ["th", "en", "ja"])
 def test_profiles_satisfy_protocol(code: str) -> None:
     profile = get_profile(code)
     assert isinstance(profile, LanguageProfile)

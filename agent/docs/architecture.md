@@ -99,7 +99,13 @@ Source → segment → glossary lookup → translation memory → build prompt �
   patterns, registers, date formatting. `profiles/registry.py` is the **only**
   place a language code is resolved. Never write `if lang == "th"` in core
   code; add behaviour to the profile instead (ADR 0004). Adding a protocol
-  method means implementing it in every profile.
+  method means implementing it in every profile. Profiles: `th`, `en`, `ja`
+  (PAR-72). `ja.py` matches terms as substrings of NFKC text (PAR-71 measured
+  tokenizers and chose none), with optional ・ and a layout space between
+  characters and a small table of kanji/kana spellings (填補/てん補); NFKC can
+  change a text's length (㈱), and the QA page then shows it unmarked.
+  `tokenize`/`line_breaks` use runs of one script, no dictionary. Dates:
+  `ja-JP` → 2026年11月10日, `ja-JP-u-ca-japanese` → 令和8年11月10日.
 - `glossary/` — CSV importer, matcher (normalized match + rapidfuzz) and
   repositories (`PostgresGlossaryRepository`, `InMemoryGlossaryRepository`).
   Thai terms are matched on normalized text, not tokens.
