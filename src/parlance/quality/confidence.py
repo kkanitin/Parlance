@@ -15,7 +15,7 @@ So with neither the quality estimate nor translation memory, every segment needs
 at the default threshold: without a signal there is no reason to skip one.
 """
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 
 from pydantic import BaseModel, Field
 
@@ -36,11 +36,25 @@ class SegmentAssessment(BaseModel):
     reasons: list[str] = Field(default_factory=list)
 
 
-def hard_rule_reasons(signal: SegmentSignals, document_warnings: Sequence[str] = ()) -> list[str]:
-    """Reasons that flag a segment whatever its confidence."""
+def hard_rule_reasons(
+    signal: SegmentSignals,
+    document_warnings: Sequence[str] = (),
+    document_missed: Collection[str] | None = None,
+) -> list[str]:
+    """Reasons that flag a segment whatever its confidence.
+
+    With ``document_missed`` (the document-level post-check's missed terms), a term
+    missed in this segment counts only if the whole translation misses it too: a
+    sentence split differently in the output can put the approved term in a
+    neighbouring segment, which is not an error.
+    """
     reasons: list[str] = []
     if signal.terms is not None:
-        reasons += [f"missed term {term_id}" for term_id in signal.terms.missed]
+        reasons += [
+            f"missed term {term_id}"
+            for term_id in signal.terms.missed
+            if document_missed is None or term_id in document_missed
+        ]
         reasons += [f"forbidden variant for {term_id}" for term_id in signal.terms.forbidden_used]
     reasons += signal.warnings
     reasons += [w for w in document_warnings if w in EXTRA_TEXT_WARNINGS]
@@ -57,9 +71,10 @@ def assess(
     signal: SegmentSignals,
     document_warnings: Sequence[str] = (),
     threshold: float = DEFAULT_REVIEW_THRESHOLD,
+    document_missed: Collection[str] | None = None,
 ) -> SegmentAssessment:
     """Confidence, needs-review flag and reasons for one segment."""
-    hard = hard_rule_reasons(signal, document_warnings)
+    hard = hard_rule_reasons(signal, document_warnings, document_missed)
     if hard:
         return SegmentAssessment(confidence=0.0, needs_review=True, reasons=hard)
     confidence = graded_confidence(signal)

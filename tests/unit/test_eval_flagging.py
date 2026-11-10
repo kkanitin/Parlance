@@ -56,7 +56,7 @@ def _item(
             latency_ms=1,
             usage=Usage(),
             segments=1,
-            terms=TermReport(),
+            terms=TermReport(missed=segment_missed or []),
             segment_signals=[signal] if with_signals else [],
         )
     )

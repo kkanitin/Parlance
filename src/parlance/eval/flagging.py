@@ -45,6 +45,7 @@ class _Item:
     bad_term: bool
     signals: list[SegmentSignals]
     warnings: list[str]
+    document_missed: list[str]
 
     @property
     def bad(self) -> bool:
@@ -116,6 +117,7 @@ def _items(results: Iterable[ItemResult], bad_chrf_below: float) -> list[_Item]:
                 bad_term=bool(expected.missed or expected.forbidden_used),
                 signals=r.result.segment_signals,
                 warnings=r.result.warnings,
+                document_missed=r.result.terms.missed,
             )
         )
     return items
@@ -128,7 +130,7 @@ def _flagged(item: _Item, threshold: float, use_quality: bool) -> bool:
             if use_quality
             else signal.model_copy(update={"quality_score": None, "quality_reason": None})
         )
-        if assess(judged, item.warnings, threshold).needs_review:
+        if assess(judged, item.warnings, threshold, item.document_missed).needs_review:
             return True
     return False
 

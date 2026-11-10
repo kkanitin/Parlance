@@ -74,6 +74,30 @@ def test_every_hard_rule_is_listed() -> None:
     ]
 
 
+def test_a_segment_miss_counts_only_if_the_document_misses_it_too() -> None:
+    signal = _signal(terms=TermReport(missed=["ins-001", "ins-004"]), quality_score=0.9)
+    decision = assess(signal, document_missed=["ins-001"])
+    assert decision.reasons == ["missed term ins-001"]
+    assert assess(signal, document_missed=[]).needs_review is False
+
+
+def test_term_in_a_neighbouring_segment_is_not_flagged(
+    glossary_terms: list[GlossaryTerm],
+) -> None:
+    # The model moved "policy" (กรมธรรม์) into the next segment's translation.
+    replies = {"Read your policy.": "โปรดอ่าน", "Thank you.": "กรมธรรม์ ขอบคุณ"}
+    chat = FakeChatModel(reply=lambda text: replies.get(text, text))
+    judge = FakeJudgeChatModel(lambda _s, _t: 90)
+    request = TranslationRequest(
+        text="Read your policy. Thank you.", source_lang="en", target_lang="th"
+    )
+    result = _pipeline(glossary_terms, judge, chat).translate(request)
+    first = result.segment_signals[0]
+    assert first.terms is not None and first.terms.missed == ["ins-004"]  # the signal stays
+    assert result.terms.hit == ["ins-004"]
+    assert (first.needs_review, first.reasons) == (False, [])
+
+
 def test_other_document_warnings_do_not_flag() -> None:
     assert assess(_signal(quality_score=0.9), ["quality estimate failed (X)"]).needs_review is False
 

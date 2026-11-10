@@ -317,7 +317,7 @@ class TranslationPipeline:
             self._review_threshold if request.review_threshold is None else request.review_threshold
         )
         for signal in segment_signals:
-            decision = assess(signal, warnings, threshold)
+            decision = assess(signal, warnings, threshold, report.missed)
             signal.confidence = decision.confidence
             signal.needs_review = decision.needs_review
             signal.reasons = decision.reasons
