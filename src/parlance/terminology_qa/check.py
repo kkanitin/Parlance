@@ -11,15 +11,14 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, computed_field
 
+from parlance.domains import DEFAULT_DOMAIN, describe_domain
 from parlance.glossary.matcher import GlossaryMatcher
 from parlance.glossary.repository import GlossaryRepository
-from parlance.models import GlossaryTerm, LangPair, TermReport
+from parlance.models import DOMAIN_DESCRIPTION, GlossaryTerm, LangPair, RequestDomain, TermReport
 from parlance.pipeline import stages
 from parlance.pipeline.term_checker import check_terms_detailed
 from parlance.profiles import LanguageProfile, get_profile
 from parlance.sources.plain_text import PlainTextSource
-
-DEFAULT_DOMAIN = "insurance"
 
 TermStatus = Literal["hit", "missed"]
 
@@ -34,7 +33,12 @@ class TerminologyQaRequest(BaseModel):
     target_lang: str
     source_locale: str | None = None  # defaults to the language profile's locale
     target_locale: str | None = None
-    domain: str = DEFAULT_DOMAIN
+    domain: RequestDomain = Field(
+        default=DEFAULT_DOMAIN,
+        description=DOMAIN_DESCRIPTION.split(" Any other")[0]
+        + " With no domain there is no glossary to check against, and the report's `note` "
+        "says so.",
+    )
 
 
 class TermFinding(BaseModel):
@@ -60,7 +64,11 @@ class PairReport(BaseModel):
 
     id: str | None = None
     lang_pair: str  # e.g. "en-GB->th-TH"
-    domain: str
+    domain: str | None  # None: checked with no domain
+    # Why nothing could be checked: no domain, or no glossary entries for this direction and
+    # domain. None when the glossary has entries (even if this source contains none of them).
+    # Left out of the JSON when None, so reports with a glossary read as before.
+    note: str | None = Field(default=None, exclude_if=lambda value: value is None)
     segments: int  # source segments checked
     terms: list[TermFinding] = Field(default_factory=list)  # in order of first occurrence
     report: TermReport  # term_ids by outcome, exactly as the pipeline's post-check
@@ -84,7 +92,7 @@ class _Direction:
         source: LanguageProfile,
         target: LanguageProfile,
         pair: LangPair,
-        domain: str,
+        domain: str | None,
     ) -> None:
         self.source = source
         self.target = target
@@ -103,7 +111,7 @@ class TerminologyChecker:
 
     def __init__(self, glossary: GlossaryRepository) -> None:
         self._glossary = glossary
-        self._directions: dict[tuple[LangPair, str], _Direction] = {}
+        self._directions: dict[tuple[LangPair, str | None], _Direction] = {}
 
     def _direction(self, request: TerminologyQaRequest) -> _Direction:
         source = get_profile(request.source_lang)  # UnknownLanguageError (a ValueError)
@@ -157,11 +165,24 @@ class TerminologyChecker:
             id=request.id,
             lang_pair=str(direction.pair),
             domain=request.domain,
+            note=_no_glossary_note(direction, request.domain),
             segments=len(segments),
             terms=findings,
             report=detail.report,
             containing_targets=detail.containing,
         )
+
+
+def _no_glossary_note(direction: _Direction, domain: str | None) -> str | None:
+    """Say why nothing could be checked, so an empty report is not read as a clean one."""
+    if direction.terms:
+        return None
+    if domain is None:
+        return "No domain given: there is no glossary to check against."
+    return (
+        f"No glossary entries for {describe_domain(domain)} in {direction.pair}: "
+        "nothing to check against."
+    )
 
 
 def check_pair(
@@ -171,7 +192,7 @@ def check_pair(
     target_lang: str,
     glossary: GlossaryRepository,
     *,
-    domain: str = DEFAULT_DOMAIN,
+    domain: str | None = DEFAULT_DOMAIN,
     source_locale: str | None = None,
     target_locale: str | None = None,
 ) -> PairReport:

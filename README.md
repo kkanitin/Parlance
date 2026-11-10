@@ -11,8 +11,11 @@ professional translator would use (an approved glossary, the surrounding
 document, the target register, and earlier approved translations), then
 **measures** whether that context helps: chrF against human references,
 terminology accuracy against labelled expected terms, and cost and latency per
-mode. The first case study is Thai↔English insurance documents (policy
-wording, claims letters, customer emails). The design is language-agnostic and
+mode. Parlance translates Thai↔English documents from any domain. Insurance
+(policy wording, claims letters, customer emails) is the best-supported one: it
+is the domain with a glossary, translation memory and an LLM-reviewed test set.
+Other text translates with no domain, and the cost of that is
+[measured](#general-domain-vs-insurance). The design is language-agnostic and
 media-agnostic: Japanese and Vietnamese, each paired with English, were added as
 plug-in profiles to test that
 ([results](#japanese-and-vietnamese-four-more-directions)).
@@ -21,6 +24,7 @@ plug-in profiles to test that
 
 - [Architecture](#architecture)
 - [Quickstart](#quickstart)
+  - [Domains](#domains)
   - [Desktop UI](#desktop-ui)
   - [Measuring translation memory](#measuring-translation-memory)
   - [Review loop](#review-loop)
@@ -38,6 +42,7 @@ plug-in profiles to test that
 - [Data rules](#data-rules)
 - [Results](#results)
   - [Japanese and Vietnamese: four more directions](#japanese-and-vietnamese-four-more-directions)
+  - [General domain vs insurance](#general-domain-vs-insurance)
   - [Which context feature helps (ablation)](#which-context-feature-helps-ablation)
   - [Local model vs cloud model](#local-model-vs-cloud-model)
   - [Cheaper model: Haiku 5.5 vs Sonnet 5.5](#cheaper-model-haiku-55-vs-sonnet-55)
@@ -135,6 +140,25 @@ Without Postgres: pass `--glossary-csv data/glossary.csv` to `translate` or
 (with `--glossary-csv` alone, `full` mode runs without memory examples).
 `translate --dry-run` prints how many memory examples were retrieved, and the
 prompt shows them.
+
+### Domains
+
+A domain selects the glossary terms, translation memory examples and register
+wording a translation uses (ADR 0010).
+
+- **Default.** A request that names no domain uses `insurance`, the
+  best-supported domain.
+- **No domain.** For text from other areas, pass an empty domain: `--domain ""`
+  on the CLI, `"domain": null` or `""` in the API, or "No domain" in the UI.
+  The translation then uses no glossary or memory and neutral register wording.
+  Any other name works too; it uses whatever data that domain has.
+- **Adding a domain** needs no code:
+  1. Import a glossary and translation memory whose `domain` column has the new
+     name (`parlance glossary import`, `parlance memory import`). The UI's
+     domain picker lists it from the data.
+  2. Optionally, add `domain_instructions={"<name>": "<instruction>"}` to the
+     register options in `src/parlance/profiles/` for domain-specific wording,
+     as insurance does with "as in insurance policy wording".
 
 ### Desktop UI
 
@@ -556,13 +580,14 @@ uv run parlance eval --set data/public/v0.2/test_set.jsonl --modes plain,glossar
   --glossary-csv data/public/v0.2/glossary.csv --memory-file data/public/v0.2/translation_memory.csv
 ```
 
-Two more sets test other languages. Both are **unreviewed**: no native speaker
-and no LLM has checked them, and their glossaries are drafts.
+Three more sets test other languages and general text. All are **unreviewed**:
+no native speaker and no LLM has checked them, and their glossaries are drafts.
 
 | Folder | Dataset | Languages | Items | Source | Review |
 |---|---|---|---|---|---|
 | [`ja-v0.1`](data/public/ja-v0.1/README.md) | `jlt-insurance-acts@0.1` | en↔ja | 668 (334 per direction), 23-term glossary, 391 memory pairs | Insurance Act (Act No. 56 of 2008) with the Ministry of Justice's unofficial English, Japanese Law Translation database (PDL 1.0) | unreviewed |
 | [`vi-v0.1`](data/public/vi-v0.1/README.md) | `fleurs-vi-en@0.1` | en↔vi | 694 (347 per direction), 26-term glossary, 149 memory pairs | FLEURS / FLoRes-101 sentences, **general domain** (news, travel; no redistributable English insurance text was found), CC BY-SA 4.0 | unreviewed |
+| [`th-fleurs-v0.1`](data/public/th-fleurs-v0.1/README.md) | `fleurs-th-en@0.1` | en↔th | 698 (349 per direction), 22-term glossary, 148 memory pairs | FLEURS / FLoRes-101 sentences, **general domain** (news, travel, encyclopedia): the general-domain counterpart of the Thai insurance sets (PAR-109), CC BY-SA 4.0 | unreviewed |
 
 ### Test set sizes
 
@@ -825,6 +850,88 @@ How to read it:
   start (91–92%) because the model already knows common words such as Hoa Kỳ or
   Trái Đất, and memory rarely matches (6–8%). The set shows that en↔vi works end
   to end; it says little about what context is worth for Vietnamese insurance text.
+
+### General domain vs insurance
+
+Parlance translates text from any domain, but insurance is the only domain with
+a glossary, translation memory and an LLM-reviewed test set (ADR 0010). How much does
+that cost a user who translates something else, and what is the insurance
+context worth? Two runs on 2026-11-10, with the same model and settings as the
+baseline, answer this (PAR-109). Manifests, summaries and comparisons are in
+[`docs/results/2026-11-10-general-fleurs-th-v0.1/`](docs/results/2026-11-10-general-fleurs-th-v0.1/)
+and [`docs/results/2026-11-10-domain-oic-v0.2/`](docs/results/2026-11-10-domain-oic-v0.2/).
+
+| Run setting | Value |
+|---|---|
+| Datasets | General: `fleurs-th-en@0.1`, M subset (150 items, 75 per direction; sha256 `9f37eb5476e3…`). Insurance: `oic-insurance-acts@0.2`, all 622 items (sha256 `0eb34ffc7264…`) |
+| Model | `anthropic/claude-sonnet-5-5`, requested temperature 0, `--concurrency 8`; 0 errors, 0 rate-limit retries |
+| Prompt template | `translate.v1@8efe4b52`, as in the baseline |
+| Code | git `98703ba`. The `-dirty` flag in the manifests comes from uncommitted documentation only (PAR-110) |
+| No domain | `--no-domain` variants (PAR-107) send each request with no domain: no glossary, no memory, neutral register wording. Term accuracy is still scored against the item's own glossary |
+| Translation memory | Each set's own file, hashing embedder, limit 3, min score 0.5, leakage guard on |
+| Run time and cost | 2 and 7.5 minutes; USD 0.80 (600 calls) and USD 4.82 (1,866 calls) |
+
+> **Not native-reviewed.** The general set is **unreviewed**: its references
+> are FLoRes-101's professional translations, which we have not checked, and its
+> glossary is a draft. The insurance set was **reviewed by an LLM, not a native
+> speaker** (see the baseline above). FLoRes sentences are public and may have
+> been seen in training. The two sets are different texts, so compare each
+> set's rows with each other, not one set's absolute chrF with the other's.
+
+Each mode's score, with a 95% bootstrap interval over that mode's items:
+
+| Set | Pair | Mode | chrF | Term acc. |
+|---|---|---|---|---|
+| general (no domain) | en→th | plain-no-domain | 57.7 [55.1, 60.1] | 84% [68%, 100%] |
+| general (no domain) | en→th | full-no-domain | 57.1 [54.6, 59.3] | 84% [67%, 100%] |
+| general (no domain) | th→en | plain-no-domain | 66.2 [63.5, 69.0] | 95% [83%, 100%] |
+| general (no domain) | th→en | full-no-domain | 64.5 [61.7, 67.5] | 100% [100%, 100%] |
+| insurance | en→th | plain | 74.6 [73.5, 75.7] | 92% [89%, 94%] |
+| insurance | en→th | full-no-domain | 75.3 [74.2, 76.5] | 93% [90%, 95%] |
+| insurance | en→th | full (domain `insurance`) | **78.6** [77.5, 79.6] | 100% [100%, 100%] |
+| insurance | th→en | plain | 67.2 [66.3, 68.1] | 83% [79%, 87%] |
+| insurance | th→en | full-no-domain | 67.1 [66.2, 68.0] | 84% [80%, 87%] |
+| insurance | th→en | full (domain `insurance`) | **68.1** [67.1, 69.0] | 100% [99%, 100%] |
+
+General-set term accuracy rests on only 17 (en→th) and 18 (th→en) items with a
+labelled term, so its intervals are wide.
+
+What the insurance domain adds on insurance text: `full` minus `full-no-domain`,
+paired over 311 items per direction (`*` = p < 0.05 after Holm correction):
+
+| Pair | Δ chrF | Δ Term acc. (pp) |
+|---|---|---|
+| en→th | **+3.3 [+2.6, +4.0]** * | **+7 [+5, +10]** * |
+| th→en | **+1.0 [+0.4, +1.5]** * | **+16 [+13, +19]** * |
+
+How to read it:
+
+- **Translating insurance text with no domain loses the context's whole gain.**
+  `full-no-domain` scores like `plain`: within 0.7 chrF and 1 point of term
+  accuracy in both directions. That is expected, because with no domain all that
+  is left to add is neutral register wording and document context, and the
+  ablation found neither has a measurable effect. The domain's
+  glossary, memory and wording are worth +3.3 chrF and +7 pp of terminology in
+  en→th, and +1.0 chrF and +16 pp in th→en. This matches the
+  [ablation](#which-context-feature-helps-ablation): memory brings the en→th
+  chrF, the glossary brings the terminology.
+- **Outside insurance, Parlance works as a plain translator.** On general Thai
+  text, no-domain translation scores 57.7 chrF in en→th and 66.2 in th→en, with
+  no errors and no broken numbering. That is lower than on insurance statutes
+  (74.6 and 67.2 for `plain`), but the texts differ: short news and travel
+  sentences against long, formulaic legal text. So this is not a measure of a
+  domain penalty. It is the level a user can expect today when no domain data
+  exists.
+- **The model is not fully deterministic.** `plain` and `plain-no-domain` send
+  identical prompts, because `plain` uses no domain, glossary or register. Yet
+  on the general set they differ by +1.1 and +0.4 chrF (paired, neither
+  significant), and by 11 points of term accuracy on 17 en→th items.
+  Treat general-set differences under about 1 chrF as noise.
+- **What would close the gap** is the same as for insurance: a glossary and
+  approved translations for the new domain (see "Adding a domain" in
+  [`agent/docs/architecture.md`](agent/docs/architecture.md#domains)). The
+  general set's draft glossary and memory are too small to show it: run with
+  its `general` domain, `full` adds 1.0 chrF or less (p > 0.27).
 
 ### Which context feature helps (ablation)
 

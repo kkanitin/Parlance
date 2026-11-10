@@ -99,7 +99,7 @@ def read_pairs_file(
     *,
     source_lang: str,
     target_lang: str,
-    domain: str,
+    domain: str | None,
     source_locale: str | None = None,
     target_locale: str | None = None,
 ) -> list[TerminologyQaRequest]:
@@ -129,7 +129,7 @@ def read_pairs_text(
     *,
     source_lang: str,
     target_lang: str,
-    domain: str,
+    domain: str | None,
     source_locale: str | None = None,
     target_locale: str | None = None,
 ) -> list[TerminologyQaRequest]:

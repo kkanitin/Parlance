@@ -154,3 +154,12 @@ def test_model_failure_is_502(client: TestClient, glossary_terms: list[GlossaryT
     assert response.status_code == 502
     assert response.json()["detail"] == "Translation back-end failed (TimeoutError)"
     assert "provider timed out" not in response.text  # raw provider text stays server-side
+
+
+def test_openapi_explains_the_domain_field(client: TestClient) -> None:
+    schemas = client.get("/openapi.json").json()["components"]["schemas"]
+    for name in ("TranslationRequest", "TerminologyQaRequest", "ReviewDecision"):
+        description = schemas[name]["properties"]["domain"]["description"]
+        assert "insurance" in description, name
+    assert "means no domain" in schemas["TranslationRequest"]["properties"]["domain"]["description"]
+    assert "rejected" in schemas["ReviewDecision"]["properties"]["domain"]["description"]

@@ -20,6 +20,7 @@ from parlance.eval.significance import (
     compare_all,
     holm,
     paired_results,
+    score_intervals,
 )
 from parlance.models import TermReport, TranslationResult, Usage
 from tests.fakes import FakeChatModel
@@ -229,6 +230,9 @@ def test_eval_cli_records_significance_settings(
     assert manifest["significance"]["permutation_trials"] == 300
     assert manifest["significance"]["seed"] == 42
     assert manifest["significance"]["confidence"] == 0.95
+    comparisons = json.loads((run_dir / "comparisons.json").read_text(encoding="utf-8"))
+    assert {s["metric"] for s in comparisons["scores"]} >= {"chrf"}
+    assert "## Scores with 95% intervals" in (run_dir / "summary.md").read_text(encoding="utf-8")
 
 
 def test_eval_cli_rejects_zero_resamples() -> None:
@@ -236,3 +240,30 @@ def test_eval_cli_rejects_zero_resamples() -> None:
     result = CliRunner().invoke(cli.app, [*args, "--glossary-csv", str(GLOSSARY_CSV)])
     assert result.exit_code == 2
     assert "bootstrap_resamples" in re.sub(r"\x1b\[[0-9;]*m", "", result.output)
+
+
+def test_score_intervals_bracket_each_modes_corpus_score() -> None:
+    results = two_modes()
+    results.append(item("i9", "full", None, REFERENCES[0]))  # an error is not scored
+    config = SignificanceConfig(bootstrap_resamples=200)
+    scores = {(s.mode, s.metric): s for s in score_intervals(results, config)}
+
+    full, glossary = scores[("full", "chrf")], scores[("glossary", "chrf")]
+    assert full.n == glossary.n == len(REFERENCES)
+    assert full.score == pytest.approx(100.0) and full.ci_low == full.ci_high == pytest.approx(
+        100.0
+    )
+    hypotheses = [r.rsplit(" ", 1)[0] for r in REFERENCES]
+    assert glossary.score == pytest.approx(CHRF().corpus_score(hypotheses, [REFERENCES]).score)
+    assert glossary.ci_low <= glossary.score <= glossary.ci_high
+    assert glossary.ci_low < glossary.ci_high
+
+    term = scores[("glossary", "term_accuracy")]
+    assert term.score == pytest.approx(50.0) and term.ci_low == term.ci_high == pytest.approx(50.0)
+    assert score_intervals(results, config) == score_intervals(results, config)  # seeded
+
+
+def test_score_intervals_skip_term_accuracy_without_labelled_terms() -> None:
+    results = [item(f"i{n}", "plain", ref, ref) for n, ref in enumerate(REFERENCES)]
+    scores = score_intervals(results, SignificanceConfig(bootstrap_resamples=50))
+    assert [(s.mode, s.metric) for s in scores] == [("plain", "chrf")]

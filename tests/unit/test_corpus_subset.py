@@ -121,7 +121,7 @@ def test_written_subsets_copy_lines_and_are_recognised(tmp_path: Path) -> None:
     assert edited is not None and edited["matches_record"] is False
 
 
-@pytest.mark.parametrize("folder", ["v0.2", "ja-v0.1", "vi-v0.1"])
+@pytest.mark.parametrize("folder", ["v0.2", "ja-v0.1", "vi-v0.1", "th-fleurs-v0.1"])
 def test_published_subsets_match_their_record(folder: str) -> None:
     """The committed S and M files are what the command generates, and stay balanced."""
     dataset = PROJECT_ROOT / "data" / "public" / folder

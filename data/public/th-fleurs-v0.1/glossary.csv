@@ -1,0 +1,23 @@
+term_id,source_lang,target_lang,source_locale,target_locale,domain,source_term,target_term,forbidden_variants,notes
+fleurs-th-001,en,th,,th-TH,general,United States,สหรัฐอเมริกา,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Chosen because the reference uses it consistently.
+fleurs-th-002,en,th,,th-TH,general,Africa,แอฟริกา,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Chosen because the reference uses it consistently.
+fleurs-th-003,en,th,,th-TH,general,Germany,เยอรมนี,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Chosen because the reference uses it consistently.
+fleurs-th-004,en,th,,th-TH,general,France,ฝรั่งเศส,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Chosen because the reference uses it consistently.
+fleurs-th-005,en,th,,th-TH,general,China,จีน,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Chosen because the reference uses it consistently.
+fleurs-th-006,en,th,,th-TH,general,scientist,นักวิทยาศาสตร์,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Chosen because the reference uses it consistently.
+fleurs-th-007,en,th,,th-TH,general,president,ประธานาธิบดี,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Chosen because the reference uses it consistently.
+fleurs-th-008,en,th,,th-TH,general,police,ตำรวจ,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Chosen because the reference uses it consistently.
+fleurs-th-009,en,th,,th-TH,general,hospital,โรงพยาบาล,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Chosen because the reference uses it consistently.
+fleurs-th-010,en,th,,th-TH,general,university,มหาวิทยาลัย,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Chosen because the reference uses it consistently.
+fleurs-th-011,en,th,,th-TH,general,ocean,มหาสมุทร,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Chosen because the reference uses it consistently.
+fleurs-th-012,en,th,,th-TH,general,island,เกาะ,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Chosen because the reference uses it consistently.
+fleurs-th-013,en,th,,th-TH,general,dinosaur,ไดโนเสาร์,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Chosen because the reference uses it consistently.
+fleurs-th-014,en,th,,th-TH,general,Internet,อินเทอร์เน็ต,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Chosen because the reference uses it consistently.
+fleurs-th-015,en,th,,th-TH,general,computer,คอมพิวเตอร์,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Chosen because the reference uses it consistently.
+fleurs-th-016,en,th,,th-TH,general,energy,พลังงาน,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Chosen because the reference uses it consistently.
+fleurs-th-017,en,th,,th-TH,general,atom,อะตอม,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Chosen because the reference uses it consistently.
+fleurs-th-018,en,th,,th-TH,general,war,สงคราม,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Chosen because the reference uses it consistently.
+fleurs-th-019,en,th,,th-TH,general,river,แม่น้ำ,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Chosen because the reference uses it consistently.
+fleurs-th-020,en,th,,th-TH,general,student,นักเรียน,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Chosen because the reference uses it consistently.
+fleurs-th-021,en,th,,th-TH,general,visa,วีซ่า,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Chosen because the reference uses it consistently.
+fleurs-th-022,en,th,,th-TH,general,language,ภาษา,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Chosen because the reference uses it consistently.

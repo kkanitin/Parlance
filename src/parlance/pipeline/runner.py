@@ -8,7 +8,7 @@ import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from parlance.glossary.repository import GlossaryRepository
+from parlance.glossary.repository import DomainSource, GlossaryRepository
 from parlance.models import (
     GlossaryTerm,
     LangPair,
@@ -144,6 +144,17 @@ class TranslationPipeline:
             "template": getattr(self._quality, "template_id", None),
         }
 
+    def domains(self) -> list[str]:
+        """Domains with a glossary or translation memory entry, sorted (for a domain picker).
+
+        A repository that cannot list its domains contributes none.
+        """
+        found: set[str] = set()
+        for repository in (self._glossary, self._memory):
+            if isinstance(repository, DomainSource):
+                found.update(repository.domains())
+        return sorted(found)
+
     @property
     def prompt_template_id(self) -> str:
         """Id of the prompt template used by LLM modes."""
@@ -199,6 +210,7 @@ class TranslationPipeline:
                     domain=request.domain if features.domain else None,
                     glossary=terms if features.glossary else None,
                     register=register if features.register else None,
+                    register_domain=request.domain,  # even without the domain feature
                     context_before=request.context_before if features.context else None,
                     memory=memory or None,
                 )

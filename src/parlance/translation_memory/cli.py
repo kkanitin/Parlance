@@ -11,6 +11,7 @@ from typing import Annotated, Literal
 import typer
 
 from parlance.config import get_settings
+from parlance.domains import DEFAULT_DOMAIN
 from parlance.models import ReviewDecision, ReviewOutcome
 from parlance.pipeline.factory import build_writable_memory
 from parlance.translation_memory.embedder import EmbedderUnavailableError
@@ -63,7 +64,7 @@ def approve(
     target_lang: TargetLangOption = "th",
     source_locale: SourceLocaleOption = None,
     target_locale: TargetLocaleOption = None,
-    domain: DomainOption = "insurance",
+    domain: DomainOption = DEFAULT_DOMAIN,
     request_id: RequestIdOption = None,
 ) -> None:
     """Approve a machine translation as-is and store it in translation memory."""
@@ -94,7 +95,7 @@ def correct(
     target_lang: TargetLangOption = "th",
     source_locale: SourceLocaleOption = None,
     target_locale: TargetLocaleOption = None,
-    domain: DomainOption = "insurance",
+    domain: DomainOption = DEFAULT_DOMAIN,
     request_id: RequestIdOption = None,
 ) -> None:
     """Store a reviewer's corrected translation in translation memory."""
@@ -138,7 +139,7 @@ def review_import(
     target_lang: Annotated[str | None, typer.Option("--to", help="Default target lang.")] = None,
     source_locale: SourceLocaleOption = None,
     target_locale: TargetLocaleOption = None,
-    domain: DomainOption = "insurance",
+    domain: DomainOption = DEFAULT_DOMAIN,
     request_id: RequestIdOption = None,
 ) -> None:
     """Write the approved and corrected rows of a reviewed sheet to translation memory.

@@ -14,8 +14,11 @@
       </select>
     </label>
     <label>Domain
-      <input name="domain" value="{{ default_domain }}" list="domains">
-      <datalist id="domains"><option value="insurance"></option></datalist>
+      <select name="domain">
+        {% for domain in domains %}
+        <option value="{{ domain.value }}" {% if domain.value == default_domain %}selected{% endif %}>{{ domain.label }}</option>
+        {% endfor %}
+      </select>
     </label>
     <label>Mode
       <select name="mode">

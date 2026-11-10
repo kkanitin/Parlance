@@ -36,4 +36,11 @@ DATASET_REVIEWS: dict[str, tuple[ReviewLevel, str]] = {
         "checked by a native speaker or an LLM; expected terms were labelled automatically "
         "from a draft glossary (data/public/vi-v0.1/README.md).",
     ),
+    "fleurs-th-en@0.1": (
+        "unreviewed",
+        "Unreviewed: references are FLoRes-101's professional human translations "
+        "(general-domain Wikinews/Wikivoyage/Wikijunior sentences, English original), not "
+        "checked by a native speaker or an LLM; expected terms were labelled automatically "
+        "from a draft glossary (data/public/th-fleurs-v0.1/README.md).",
+    ),
 }

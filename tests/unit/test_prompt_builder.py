@@ -101,3 +101,26 @@ def test_parse_numbered_output() -> None:
     assert parse_numbered_output("[1] wrapped\nline\n[2] b", 2) == ["wrapped line", "b"]
     assert parse_numbered_output("[1] only one", 2) is None
     assert parse_numbered_output("no numbers at all", 1) is None
+
+
+@pytest.mark.parametrize(
+    ("register_domain", "wording"),
+    [("insurance", "as in insurance policy wording"), (None, None), ("general", None)],
+)
+def test_register_wording_follows_register_domain(
+    builder: PromptBuilder, register_domain: str | None, wording: str | None
+) -> None:
+    prompt = builder.build(
+        _segments("x"),
+        TH,
+        EN,
+        "th-TH",
+        "en-GB",
+        register=resolve_register(EN, None),
+        register_domain=register_domain,
+    )
+    if wording:
+        assert f"Register: Use formal, precise English {wording}." in prompt.user
+    else:
+        assert "Register: Use formal, precise English.\n" in prompt.user + "\n"
+        assert "insurance" not in prompt.user

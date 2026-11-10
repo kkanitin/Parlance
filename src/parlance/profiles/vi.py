@@ -47,11 +47,16 @@ _NEW_PLACEMENT = re.compile(r"(?<!q)(" + "|".join(sorted(_NEW_TO_OLD)) + r")(?!\
 _REGISTERS = [
     RegisterOption(
         id="formal_written",
-        description="Formal written Vietnamese for policy wording and official text.",
+        description="Formal written Vietnamese for official documents and letters.",
         prompt_instruction=(
-            "Use formal written Vietnamese as in Vietnamese laws and insurance policy "
-            "wording (văn phong pháp lý): precise, impersonal, no conversational particles."
+            "Use formal written Vietnamese: precise, impersonal, no conversational particles."
         ),
+        domain_instructions={
+            "insurance": (
+                "Use formal written Vietnamese as in Vietnamese laws and insurance policy "
+                "wording (văn phong pháp lý): precise, impersonal, no conversational particles."
+            ),
+        },
     ),
     RegisterOption(
         id="polite",

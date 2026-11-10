@@ -1,0 +1,16 @@
+=== system ===
+You are a professional translator from English to Vietnamese.
+Translate each numbered segment faithfully and completely. Do not add explanations.
+Return exactly one line per segment, in the form "[n] translation", keeping the same numbers.
+=== user ===
+Register: Use formal written Vietnamese as in Vietnamese laws and insurance policy wording (văn phong pháp lý): precise, impersonal, no conversational particles.
+
+Preceding text from the same document, for reference only (do not translate it):
+<<<
+Policy schedule, section 2.
+>>>
+
+Translate these segments from English (en-GB) to Vietnamese (vi-VN):
+
+[1] The insured must pay the premium before the policy lapses.
+[2] The deductible applies.

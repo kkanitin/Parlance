@@ -18,13 +18,13 @@ from parlance.translation_memory.importer import read_memory_file, reverse_entri
 from parlance.translation_memory.repository import InMemoryTranslationMemoryRepository
 
 # One folder per dataset version: v0.1, v0.2 (Thai, oic-insurance-acts), ja-v0.1 (Japanese),
-# vi-v0.1 (Vietnamese, general domain).
+# vi-v0.1 (Vietnamese, general domain), th-fleurs-v0.1 (Thai, general domain).
 DATASETS = sorted(p.parent for p in (PROJECT_ROOT / "data" / "public").glob("*/test_set.jsonl"))
 
 
 def test_published_versions_are_found() -> None:
     names = {d.name for d in DATASETS}
-    assert {"v0.1", "v0.2", "ja-v0.1", "vi-v0.1"} <= names
+    assert {"v0.1", "v0.2", "ja-v0.1", "vi-v0.1", "th-fleurs-v0.1"} <= names
 
 
 @pytest.fixture(scope="module", params=DATASETS, ids=[d.name for d in DATASETS])

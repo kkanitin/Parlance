@@ -194,7 +194,7 @@ def test_approving_an_imported_pair_adds_a_reviewed_row_with_its_own_hash() -> N
         ({"reviewer": ""}, "reviewer is empty"),
         ({"source_lang": "xx"}, "No profile"),
         ({"target_lang": "en"}, "same"),
-        ({"domain": " "}, "domain is empty"),
+        ({"domain": " "}, "no domain: choose a domain"),
     ],
 )
 def test_invalid_decisions_are_rejected_without_writing(

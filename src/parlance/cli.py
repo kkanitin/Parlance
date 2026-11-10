@@ -23,6 +23,7 @@ from parlance.corpus.cli import dataset_app
 from parlance.corpus.manifest import load_manifest
 from parlance.corpus.subset import subset_info
 from parlance.db import get_engine
+from parlance.domains import DEFAULT_DOMAIN
 from parlance.eval.dataset import (
     DatasetError,
     EvalItem,
@@ -63,6 +64,7 @@ from parlance.pipeline.modes import (
     mode_variant,
     parse_mode_variant,
     with_model,
+    without_domain,
 )
 from parlance.pipeline.runner import (
     ModelCallError,
@@ -127,6 +129,10 @@ MemoryFileOption = Annotated[
         help="Read the translation memory from this .csv/.jsonl (both directions) "
         "instead of Postgres. With --glossary-csv and no --memory-file, full mode has no memory.",
     ),
+]
+DomainOption = Annotated[
+    str,
+    typer.Option(help='Glossary/TM domain; "" = no domain (no glossary or memory).'),
 ]
 
 
@@ -302,7 +308,7 @@ def translate(
     mode: Annotated[
         Mode, typer.Option(help="plain | glossary | full | google | full-minus-<feature>")
     ] = Mode.GLOSSARY,
-    domain: Annotated[str, typer.Option(help="Glossary/TM domain.")] = "insurance",
+    domain: DomainOption = DEFAULT_DOMAIN,
     register: Annotated[str | None, typer.Option(help="Target register id (see profile).")] = None,
     context: Annotated[
         str | None, typer.Option(help="Preceding document text (full mode).")
@@ -459,10 +465,15 @@ def _parse_feature_set(value: str) -> Variant:
 
 
 def _variants(
-    modes: str | None, feature_sets: list[str], ablation: bool, models: list[str] | None = None
+    modes: str | None,
+    feature_sets: list[str],
+    ablation: bool,
+    models: list[str] | None = None,
+    no_domain: str | None = None,
 ) -> list[Variant]:
     """Named modes then custom sets, without duplicate labels; plain,glossary by default.
 
+    ``no_domain`` names modes to run again with no domain (``full`` → ``full-no-domain``).
     With ``models``, every LLM variant on the default model also runs on each of
     those models (``full`` → ``full`` and ``full@<model>``), so the run compares them.
     """
@@ -472,6 +483,11 @@ def _variants(
         modes = "plain,glossary"
     variants = [mode_variant(m) for m in ABLATION_MODES] if ablation else _parse_modes(modes or "")
     variants += [_parse_feature_set(value) for value in feature_sets]
+    if no_domain is not None:
+        try:
+            variants += [without_domain(v) for v in _parse_modes(no_domain)]
+        except ValueError as exc:
+            raise typer.BadParameter(str(exc), param_hint="--no-domain") from exc
     on_default = [v for v in variants if v.model is None and v.features.engine == "llm"]
     for model in models or []:
         try:
@@ -557,6 +573,15 @@ def evaluate(
             "e.g. full,full@ollama_chat/qwen3:8b."
         ),
     ] = None,
+    no_domain: Annotated[
+        str | None,
+        typer.Option(
+            "--no-domain",
+            help="Comma-separated modes to run again with no domain (no glossary or memory, "
+            "neutral register), e.g. full → full-no-domain; the summary compares each with "
+            "its mode. Term accuracy is still scored against the item's domain.",
+        ),
+    ] = None,
     glossary_csv: GlossaryCsvOption = None,
     memory_file: MemoryFileOption = None,
     out_dir: Annotated[Path | None, typer.Option("--out", help="Runs directory.")] = None,
@@ -587,7 +612,7 @@ def evaluate(
 ) -> None:
     """Translate a test set in each mode; write results, summary table and manifest."""
     model_list = [m.strip() for m in models.split(",") if m.strip()] if models else None
-    variants = _variants(modes, feature_sets or [], ablation, model_list)
+    variants = _variants(modes, feature_sets or [], ablation, model_list, no_domain)
     try:
         significance = SignificanceConfig(
             bootstrap_resamples=bootstrap_resamples,
@@ -678,6 +703,8 @@ def evaluate(
         "rate_limit_backoff": asdict(DEFAULT_BACKOFF),
         # Exact flags per mode / feature set, so the run can be reproduced.
         "feature_sets": {v.label: asdict(v.features) for v in variants},
+        # Variants whose requests had no domain (`--no-domain`); scored on the item's domain.
+        "no_domain_variants": [v.label for v in variants if v.no_domain],
         "llm_model": settings.llm_model,
         "llm_temperature": settings.llm_temperature,
         # Scheme, host and port only (no credentials or path); None = a cloud provider's
@@ -887,7 +914,7 @@ def translate_media(
     mode: Annotated[
         Mode, typer.Option(help="plain | glossary | full (adds the previous cues as context)")
     ] = Mode.GLOSSARY,
-    domain: Annotated[str, typer.Option(help="Glossary/TM domain.")] = "insurance",
+    domain: DomainOption = DEFAULT_DOMAIN,
     register: Annotated[str | None, typer.Option(help="Target register id (see profile).")] = None,
     model: Annotated[
         str | None,

@@ -71,14 +71,18 @@ def retrieve_memory_detailed(
     segments: list[Segment],
     repository: TranslationMemoryRepository,
     pair: LangPair,
-    domain: str,
+    domain: str | None,
     limit: int,
     *,
     exclude: Sequence[str] = (),
 ) -> MemoryRetrieval:
-    """Search memory once per segment; keep each segment's matches and the prompt's examples."""
+    """Search memory once per segment; keep each segment's matches and the prompt's examples.
+
+    With no domain (``None``) nothing is searched: memory entries always have a domain.
+    """
     per_segment = [
-        repository.search(pair, domain, seg.text, limit, exclude=exclude) for seg in segments
+        [] if domain is None else repository.search(pair, domain, seg.text, limit, exclude=exclude)
+        for seg in segments
     ]
     best: dict[str, TranslationMemoryMatch] = {}
     for matches in per_segment:
@@ -94,7 +98,7 @@ def retrieve_memory(
     segments: list[Segment],
     repository: TranslationMemoryRepository,
     pair: LangPair,
-    domain: str,
+    domain: str | None,
     limit: int,
     *,
     exclude: Sequence[str] = (),

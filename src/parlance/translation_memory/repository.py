@@ -17,7 +17,7 @@ from collections.abc import Iterable, Sequence
 from itertools import batched
 from typing import Any, Literal, Protocol
 
-from sqlalchemy import Engine, and_, literal_column, select
+from sqlalchemy import Engine, and_, distinct, literal_column, select
 from sqlalchemy.dialects.postgresql import insert
 
 from parlance.db import translation_memory_segment
@@ -96,6 +96,9 @@ class EmptyTranslationMemoryRepository:
     def snapshot(self) -> dict[str, object]:
         return {"rows": 0, "sha256": None, "embedder": None}
 
+    def domains(self) -> list[str]:
+        return []
+
 
 def _snapshot(hashes: Iterable[str], rows: int, embedder: str) -> dict[str, object]:
     digest = hashlib.sha256("\n".join(sorted(hashes)).encode()).hexdigest()
@@ -153,6 +156,11 @@ class InMemoryTranslationMemoryRepository:
         """Stored entries in insertion order (a replaced review keeps its position)."""
         with self._lock:
             return [entry for entry, _ in self._entries]
+
+    def domains(self) -> list[str]:
+        """Distinct domains of the stored entries, sorted."""
+        with self._lock:
+            return sorted({entry.domain for entry, _ in self._entries})
 
     def add(self, entries: Iterable[TranslationMemoryEntry]) -> int:
         """Store entries; return how many were new.
@@ -368,6 +376,15 @@ class PostgresTranslationMemoryRepository:
                 ).scalar_one()
                 statuses.append("written" if inserted else "updated")
         return statuses
+
+    def domains(self) -> list[str]:
+        """Distinct domains with rows for this embedder, sorted."""
+        t = translation_memory_segment.c
+        query = (
+            select(distinct(t.domain)).where(t.embedder == self._embedder.name).order_by(t.domain)
+        )
+        with self._engine.connect() as conn:
+            return list(conn.execute(query).scalars())
 
     def snapshot(self) -> dict[str, object]:
         t = translation_memory_segment.c

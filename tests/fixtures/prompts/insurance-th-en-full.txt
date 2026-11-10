@@ -1,0 +1,21 @@
+=== system ===
+You are a professional translator from Thai to English.
+Translate each numbered segment faithfully and completely. Do not add explanations.
+Return exactly one line per segment, in the form "[n] translation", keeping the same numbers.
+=== user ===
+Domain: insurance. The text comes from insurance documents; keep legal and contractual meaning exact.
+
+Required terminology. Always use the approved translation; never use a forbidden variant:
+- ผู้เอาประกันภัย → insured
+- เบี้ยประกันภัย → premium
+
+Register: Use formal, precise English as in insurance policy wording.
+
+Preceding text from the same document, for reference only (do not translate it):
+<<<
+Policy schedule, section 2.
+>>>
+
+Translate these segments from Thai (th-TH) to English (en-GB):
+
+[1] ผู้เอาประกันภัยต้องชำระเบี้ยประกันภัย

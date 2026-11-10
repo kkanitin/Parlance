@@ -1,0 +1,45 @@
+{
+  "items": 698,
+  "items_per_direction": {
+    "en->th": 349,
+    "th->en": 349
+  },
+  "items_with_expected_terms": 164,
+  "memory_rows": 148,
+  "memory_dropped_for_leakage": 0,
+  "documents": [
+    {
+      "doc_id": "fleurs-test",
+      "split": "test",
+      "aligned": 349,
+      "kept": 349,
+      "dropped": {},
+      "warnings": [
+        "1 sentence ids only in the en file: 1999"
+      ],
+      "low_number_overlap": [
+        "s1704",
+        "s1854",
+        "s1885",
+        "s1951"
+      ]
+    },
+    {
+      "doc_id": "fleurs-dev",
+      "split": "memory",
+      "aligned": 149,
+      "kept": 148,
+      "dropped": {
+        "s1511": [
+          "scaled_length_ratio:th/en=3.96"
+        ]
+      },
+      "warnings": [
+        "1 sentence ids only in the en file: 1532"
+      ],
+      "low_number_overlap": [
+        "s1618"
+      ]
+    }
+  ]
+}

@@ -95,7 +95,7 @@ def eval_request(item: EvalItem, variant: Variant) -> TranslationRequest:
         target_lang=item.target_lang,
         source_locale=item.source_locale,
         target_locale=item.target_locale,
-        domain=item.domain,
+        domain=None if variant.no_domain else item.domain,  # scoring keeps item.domain
         register_id=item.register_id,
         context_before=item.context_before or None,
         mode=variant.mode or Mode.GLOSSARY,

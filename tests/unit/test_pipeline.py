@@ -179,3 +179,14 @@ def test_invalid_register_rejected_before_model_call(glossary_terms: list[Glossa
 def test_empty_input_rejected(glossary_terms: list[GlossaryTerm]) -> None:
     with pytest.raises(ValueError, match="Nothing to translate"):
         _pipeline(glossary_terms).translate(_request("   ", Mode.PLAIN))
+
+
+@pytest.mark.parametrize(("domain", "insurance_wording"), [("insurance", True), ("cooking", False)])
+def test_register_wording_follows_the_request_domain(
+    glossary_terms: list[GlossaryTerm], domain: str, insurance_wording: bool
+) -> None:
+    chat = FakeChatModel()
+    _pipeline(glossary_terms, chat).translate(_request("Hello.", Mode.FULL, domain=domain))
+    _, user = chat.prompts[0]
+    register = next(line for line in user.splitlines() if line.startswith("Register:"))
+    assert ("insurance policy wording" in register) is insurance_wording

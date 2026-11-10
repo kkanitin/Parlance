@@ -44,11 +44,17 @@ _THAI_MONTHS = (
 _REGISTERS = [
     RegisterOption(
         id="formal_written",
-        description="Formal written Thai for policy wording and official letters.",
+        description="Formal written Thai for official documents and letters.",
         prompt_instruction=(
-            "Use formal written Thai (ภาษาเขียนทางการ) as in Thai insurance policy wording. "
+            "Use formal written Thai (ภาษาเขียนทางการ). "
             "Do not add polite particles such as ครับ or ค่ะ."
         ),
+        domain_instructions={
+            "insurance": (
+                "Use formal written Thai (ภาษาเขียนทางการ) as in Thai insurance policy wording. "
+                "Do not add polite particles such as ครับ or ค่ะ."
+            ),
+        },
     ),
     RegisterOption(
         id="polite_spoken_male",

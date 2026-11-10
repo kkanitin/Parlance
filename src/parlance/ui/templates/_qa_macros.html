@@ -46,8 +46,10 @@
   {% endfor %}
   </tbody>
 </table>
-<p class="muted meta">{{ item.report.lang_pair }} · {{ item.report.domain }}
+<p class="muted meta">{{ item.report.lang_pair }} · {{ item.report.domain or "no domain" }}
   · term accuracy {{ "%.0f%%"|format(item.report.accuracy * 100) if item.report.accuracy is not none else "n/a" }}</p>
+{% elif item.report.note %}
+<p class="muted">{{ item.report.note }}</p>
 {% else %}
 <p class="muted">No glossary terms found in the source.</p>
 {% endif %}
