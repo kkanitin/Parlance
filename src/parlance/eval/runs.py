@@ -20,10 +20,11 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
+from parlance.eval.dataset_reviews import DATASET_REVIEWS, ReviewLevel
 from parlance.eval.metrics import chrf
 from parlance.eval.report import (
     CONTRIBUTION_TABLE,
@@ -45,20 +46,6 @@ logger = logging.getLogger(__name__)
 MANIFEST = "manifest.json"
 COMPARISONS = "comparisons.json"
 RESULTS = "results.jsonl"
-
-ReviewLevel = Literal["synthetic", "pending", "llm-reviewed", "native-reviewed", "unknown"]
-
-# Who reviewed each public test set version. The manifest records only the item
-# counts per review status, which do not say whether a person or an LLM reviewed,
-# so a version missing here is shown as "reviewer type not recorded".
-DATASET_REVIEWS: dict[str, tuple[ReviewLevel, str]] = {
-    "oic-insurance-acts@0.2": (
-        "llm-reviewed",
-        "LLM-reviewed, not native-reviewed: every item was checked by two ChatGPT "
-        "sessions, not by a native speaker (data/public/v0.2/README.md). Treat references "
-        "and expected terms as LLM-checked.",
-    ),
-}
 
 
 class RunNotFoundError(LookupError):
@@ -323,6 +310,10 @@ def review_note(manifest: Mapping[str, Any]) -> ReviewNote:
             text="Synthetic smoke set: shows the pipeline runs end to end, not translation "
             "quality. References were written for testing, not reviewed by a native speaker.",
         )
+    known = DATASET_REVIEWS.get(manifest.get("dataset_version") or "")
+    if known is not None:
+        level, text = known
+        return ReviewNote(level=level, text=text)
     counts: dict[str, int] = manifest.get("review_status") or {}
     pending = counts.get("pending", 0)
     if pending:
@@ -333,10 +324,6 @@ def review_note(manifest: Mapping[str, Any]) -> ReviewNote:
             "expected terms are not yet confirmed by a native speaker; treat the numbers as "
             "preliminary.",
         )
-    known = DATASET_REVIEWS.get(manifest.get("dataset_version") or "")
-    if known is not None:
-        level, text = known
-        return ReviewNote(level=level, text=text)
     if counts:
         listed = ", ".join(f"{count} {status}" for status, count in sorted(counts.items()))
         return ReviewNote(

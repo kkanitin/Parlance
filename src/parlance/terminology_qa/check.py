@@ -64,6 +64,9 @@ class PairReport(BaseModel):
     segments: int  # source segments checked
     terms: list[TermFinding] = Field(default_factory=list)  # in order of first occurrence
     report: TermReport  # term_ids by outcome, exactly as the pipeline's post-check
+    # Glossary target terms the post-check blanked because they contain a reported term
+    # (`TermCheckDetail.containing`); the UI marks with them. Not part of the JSON report.
+    containing_targets: list[str] = Field(default_factory=list, exclude=True)
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -86,7 +89,8 @@ class _Direction:
         self.source = source
         self.target = target
         self.pair = pair
-        self.matcher = GlossaryMatcher(glossary.terms_for(pair, domain), source)
+        self.terms = glossary.terms_for(pair, domain)
+        self.matcher = GlossaryMatcher(self.terms, source)
 
 
 class TerminologyChecker:
@@ -131,7 +135,9 @@ class TerminologyChecker:
                 )
 
         terms = [entry[0] for entry in found.values()]
-        detail = check_terms_detailed(terms, request.target_text, direction.target)
+        detail = check_terms_detailed(
+            terms, request.target_text, direction.target, glossary=direction.terms
+        )
         hit_ids = set(detail.report.hit)
         findings = [
             TermFinding(
@@ -154,6 +160,7 @@ class TerminologyChecker:
             segments=len(segments),
             terms=findings,
             report=detail.report,
+            containing_targets=detail.containing,
         )
 
 

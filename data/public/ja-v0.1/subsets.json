@@ -1,0 +1,26 @@
+{
+  "source": "test_set.jsonl",
+  "source_sha256": "dff64fcd29a04682a42f9b47a9bc3deea4ed6e7451cfed825cbc7367eaccaae0",
+  "source_items": 668,
+  "seed": 20261108,
+  "strata": "direction, document, has expected terms, has a translation memory match",
+  "translation_memory": {
+    "file": "translation_memory.csv",
+    "embedder": "hashing",
+    "limit": 3,
+    "min_score": 0.5,
+    "items_with_a_match": 254
+  },
+  "subsets": {
+    "s": {
+      "file": "test_set.s.jsonl",
+      "items": 50,
+      "sha256": "90c6b20728f96850b6980736a8ba11c211fcbd9a84f3d7862e2daf1ab1555cca"
+    },
+    "m": {
+      "file": "test_set.m.jsonl",
+      "items": 150,
+      "sha256": "36b74f3c1159b37d95c4ebfb089ff4683ca8cfd90f5f74a7edc3f390ba6a6c70"
+    }
+  }
+}

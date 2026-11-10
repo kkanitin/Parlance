@@ -47,6 +47,16 @@ Source → segment → glossary lookup → translation memory → build prompt �
   breaks (it returns a warning instead). Changing the template wording means
   bumping the version; the template id includes a content hash recorded in run
   manifests.
+- `pipeline/term_checker.py` — the post-check (`check_terms`/`check_terms_detailed`)
+  used by the pipeline, segment signals, eval and terminology QA. A target span
+  counts only for the longest glossary term it matches, mirroring the source
+  matcher (PAR-72): before a term's approved target or a banned variant is
+  searched, longer glossary target terms containing it are blanked, so 被保険者
+  (insured) is not a hit for 保険者 (insurer). `glossary=` (the direction's whole
+  glossary) is a required keyword so no caller can drop it;
+  `tests/unit/test_nested_glossary_terms.py` checks every caller.
+  `TermCheckDetail.containing` lists the terms blanked; terminology QA keeps them
+  in `PairReport.containing_targets` (excluded from JSON) so the QA page marks agree.
 - `pipeline/output_check.py` — flags output that is probably not just a
   translation: much longer than the source needs (`MAX_LENGTH_RATIO` x the
   length expected from the profiles' `relative_length`, plus `LENGTH_SLACK`),
@@ -89,7 +99,18 @@ Source → segment → glossary lookup → translation memory → build prompt �
   patterns, registers, date formatting. `profiles/registry.py` is the **only**
   place a language code is resolved. Never write `if lang == "th"` in core
   code; add behaviour to the profile instead (ADR 0004). Adding a protocol
-  method means implementing it in every profile.
+  method means implementing it in every profile. Profiles: `th`, `en`, `ja`
+  (PAR-72), `vi` (PAR-111). `ja.py` matches terms as substrings of NFKC text (PAR-71 measured
+  tokenizers and chose none), with optional ・ and a layout space between
+  characters and a small table of kanji/kana spellings (填補/てん補); NFKC can
+  change a text's length (㈱), and the QA page then shows it unmarked.
+  `tokenize`/`line_breaks` use runs of one script, no dictionary. Dates:
+  `ja-JP` → 2026年11月10日, `ja-JP-u-ca-japanese` → 令和8年11月10日.
+  `vi.py` matches whole syllable sequences (no word segmenter, PAR-71) and
+  `normalize` puts oa/oe/uy tone marks on the first vowel (hoà → hòa, khoẻ →
+  khỏe; not after q, not before a final consonant), keeping the length. Dates:
+  ngày 05 tháng 02 năm 2026 (zero before days 1-9 and months 1-2, Decree
+  30/2020/NĐ-CP).
 - `glossary/` — CSV importer, matcher (normalized match + rapidfuzz) and
   repositories (`PostgresGlossaryRepository`, `InMemoryGlossaryRepository`).
   Thai terms are matched on normalized text, not tokens.
@@ -221,11 +242,19 @@ Source → segment → glossary lookup → translation memory → build prompt �
   checksums its audio into `data/raw/fleurs/`.
 - `corpus/` — builds public test sets (ADR 0007): `manifest.py`
   (`sources.json`: URL, sha256, licence, split, extraction filters,
-  `exclude_units`), `download.py`, `extraction.py` (PDF spans filtered by
+  `exclude_units`, optional dataset `review`), `download.py`, `extraction.py` (PDF spans filtered by
   size/colour; `extraction_problems` flags garbled Thai), `alignment.py`
   (number-based clause/section alignment; `FORMATS` are document-genre
-  markers, not language behaviour), `build.py` (test items in both
-  directions, memory from `memory` documents only, leakage filter) and
+  markers, not language behaviour), `interleaved.py` (PAR-73: format `jlt`, a
+  publisher-paired file with the two languages on alternating lines; one file
+  per document with `alternates_with`, units from the English article numbering,
+  headings dropped, an odd line count is an error, length check scaled by the
+  profiles' `relative_length`; `articles` keeps a range), `sentence_pairs.py`
+  (PAR-112: format `fleurs`, one file per language joined on the sentence id;
+  items get no `context_before`, the sentences are unrelated), `build.py` (test items in both
+  directions, memory from `memory` documents only, leakage filter; expected
+  terms labelled with the eval's own post-check, so nested terms count as in
+  eval) and
   `review.py` (review sheet round trip, Cohen's kappa) and `subset.py` (S/M
   test sets: seeded, stratified by direction, document, expected terms and
   translation memory match, each inside the next; `subset_info()` lets the
@@ -319,5 +348,7 @@ Source → segment → glossary lookup → translation memory → build prompt �
     `results.jsonl`; a committed write-up borrows it from the local run with the
     same `started_at` and dataset sha256. Item scores are sentence-level chrF,
     labelled as such. Every page shows `review_note()`: who reviewed the test set
-    comes from `DATASET_REVIEWS` by dataset version (v0.2 is LLM-reviewed), never
+    comes from `eval/dataset_reviews.py: DATASET_REVIEWS` by dataset version (v0.2 is
+    LLM-reviewed, ja-v0.1 unreviewed; an entry wins over pending item counts here and
+    in summary.md), never
     from the review counts alone. No route here builds a pipeline.

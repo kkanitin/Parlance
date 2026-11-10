@@ -4,8 +4,9 @@ repos:
     hooks:
       - id: check-added-large-files
         args: ["--maxkb=500"]
-        # Versioned public test sets are reviewed text data (Thai is 3 bytes per character).
-        exclude: ^data/public/v[0-9.]+/test_set\.jsonl$
+        # Versioned public test sets are text data (Thai and Japanese are 3 bytes per
+        # character): data/public/v0.2/, data/public/ja-v0.1/, ...
+        exclude: ^data/public/([a-z]+-)?v[0-9.]+/test_set\.jsonl$
       - id: end-of-file-fixer
         # Vendored third-party files stay byte-identical to upstream (hash in ADR 0009).
         exclude: ^src/parlance/ui/static/vendor/

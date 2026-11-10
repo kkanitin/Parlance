@@ -25,6 +25,7 @@ def build_segment_signals(
     terms_by_segment: Sequence[Sequence[GlossaryTerm]],
     memory_by_segment: Sequence[Sequence[TranslationMemoryMatch]] | None,
     target: LanguageProfile,
+    glossary: Sequence[GlossaryTerm],
     document: Document | None = None,
     alignment_warning: str | None = None,
 ) -> list[SegmentSignals]:
@@ -33,7 +34,8 @@ def build_segment_signals(
     ``translations`` is None when the output could not be split per segment; then every
     segment gets ``alignment_warning`` and no per-segment term check runs (a term check
     on the whole output would credit one segment with another's translation).
-    ``memory_by_segment`` is None when the memory feature is off.
+    ``memory_by_segment`` is None when the memory feature is off. ``glossary`` is the
+    direction's whole glossary, as for the document-level post-check.
     """
     signals: list[SegmentSignals] = []
     for position, segment in enumerate(segments):
@@ -54,7 +56,9 @@ def build_segment_signals(
                 terms=(
                     None
                     if translation is None
-                    else check_terms(list(terms_by_segment[position]), translation, target)
+                    else check_terms(
+                        list(terms_by_segment[position]), translation, target, glossary=glossary
+                    )
                 ),
                 memory_best_score=(
                     # 0.0: memory was searched and nothing passed its minimum score

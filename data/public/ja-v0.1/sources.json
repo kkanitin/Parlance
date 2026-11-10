@@ -1,0 +1,80 @@
+{
+  "dataset": "jlt-insurance-acts",
+  "version": "0.1",
+  "domain": "insurance",
+  "languages": [
+    "en",
+    "ja"
+  ],
+  "documents": [
+    {
+      "doc_id": "insurance-act",
+      "title": "Insurance Act (保険法, Act No. 56 of 2008), translated version as of Act No. 45 of 2017",
+      "publisher": "Ministry of Justice, Japan: Japanese Law Translation database",
+      "published": "2008-06-06; translation of the text as amended up to Act No. 45 of 2017, translated 2025-10-07 (dictionary version 18.0). Not necessarily the text in force today.",
+      "licence": "Public Data License 1.0 (https://www.digital.go.jp/en/resources/open_data/public_data_license_v1.0), compatible with CC BY 4.0. Source: Japanese Law Translation database, Ministry of Justice (https://www.japaneselawtranslation.go.jp/en/laws/view/5112), PDL1.0. The test set and memory were created by editing this source (Parlance: split into lines, headings and short lines dropped); they are not published by the Government of Japan. Laws and their translations by a national government body are also not protected by copyright (Copyright Act art. 13(i), (iv)).",
+      "split": "test",
+      "retrieved": "2026-11-10",
+      "format": "jlt",
+      "files": [
+        {
+          "lang": "ja",
+          "url": "https://www.japaneselawtranslation.go.jp/en/laws/download/5112/13/h20Aa000560302je18.0_h29A45.txt",
+          "raw_path": "jlt/insurance_act_je.txt",
+          "sha256": "6adbe397e1892e80268f58ff90c5c577325f3076058e4595742580970413fb12",
+          "official": true,
+          "note": "Japanese/English text file: each Japanese line is followed by its English translation. Only the Japanese text has legal effect.",
+          "pages": null,
+          "min_font_size": null,
+          "text_colors": null,
+          "alternates_with": {
+            "lang": "en",
+            "official": false,
+            "note": "Unofficial translation by the Ministry of Justice; the site states that translations are reference material and only the Japanese text has legal effect."
+          }
+        }
+      ],
+      "exclude_units": {
+        "sp1": "supplementary provisions of the original Act: enforcement date and transitional rules, not insurance text",
+        "sp2": "supplementary provisions of the amending Act No. 45 of 2017: enforcement date only"
+      }
+    },
+    {
+      "doc_id": "insurance-business-act",
+      "title": "Insurance Business Act (保険業法, Act No. 105 of 1995), translated version as of Act No. 37 of 2019",
+      "publisher": "Ministry of Justice, Japan: Japanese Law Translation database",
+      "published": "1995-06-07; translation of the text as amended up to Act No. 37 of 2019. Not necessarily the text in force today.",
+      "licence": "Public Data License 1.0 (https://www.digital.go.jp/en/resources/open_data/public_data_license_v1.0), compatible with CC BY 4.0. Source: Japanese Law Translation database, Ministry of Justice (https://www.japaneselawtranslation.go.jp/en/laws/view/4090), PDL1.0. The translation memory was created by editing this source (Parlance: split into lines, headings and short lines dropped, only Part III Insurance Solicitation and Article 309 (cooling-off) kept, Articles 275 to 309); it is not published by the Government of Japan. Laws and their translations by a national government body are also not protected by copyright (Copyright Act art. 13(i), (iv)).",
+      "split": "memory",
+      "retrieved": "2026-11-10",
+      "format": "jlt",
+      "files": [
+        {
+          "lang": "ja",
+          "url": "https://www.japaneselawtranslation.go.jp/en/laws/download/4090/13/h07Aa001050504je14.0_r1A37.txt",
+          "raw_path": "jlt/insurance_business_act_je.txt",
+          "sha256": "ffb7fd6c550e24604cc086fb9d552ea2599218df26e6c280fcbab5c3f646371b",
+          "official": true,
+          "note": "Japanese/English text file: each Japanese line is followed by its English translation. Only the Japanese text has legal effect.",
+          "pages": null,
+          "min_font_size": null,
+          "text_colors": null,
+          "alternates_with": {
+            "lang": "en",
+            "official": false,
+            "note": "Unofficial translation by the Ministry of Justice; the site states that translations are reference material and only the Japanese text has legal effect."
+          },
+          "articles": [
+            275,
+            309
+          ]
+        }
+      ],
+      "exclude_units": {}
+    }
+  ],
+  "review": {
+    "level": "unreviewed",
+    "note": "Not reviewed by a native speaker or an LLM. References are the Ministry of Justice's published (unofficial) English translations, paired line by line by the publisher; expected terms were labelled automatically from glossary.csv, which is a draft (not native-reviewed)."
+  }
+}

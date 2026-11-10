@@ -234,6 +234,24 @@ def _run_id(started: datetime) -> str:
     return started.strftime("%Y%m%dT%H%M%SZ")
 
 
+def _new_run_dir(parent: Path, name: str) -> Path:
+    """Create and return ``parent/name``, or ``name-2``, ``name-3``... if it exists.
+
+    Two runs started in the same second (e.g. one per test set, side by side) would
+    otherwise share a directory, and the last to finish would overwrite the other.
+    """
+    parent.mkdir(parents=True, exist_ok=True)
+    suffix = 1
+    while True:
+        candidate = parent / (name if suffix == 1 else f"{name}-{suffix}")
+        try:
+            candidate.mkdir()
+        except FileExistsError:
+            suffix += 1
+            continue
+        return candidate
+
+
 def _announce_run(variants: list[Variant], items: int, *, ablation: bool, concurrency: int) -> None:
     labels = ", ".join(v.label for v in variants)
     typer.echo(
@@ -710,7 +728,7 @@ def evaluate(
             "pythainlp": package_version("pythainlp"),
         },
     }
-    run_dir = (out_dir or settings.runs_dir) / _run_id(started)
+    run_dir = _new_run_dir(out_dir or settings.runs_dir, _run_id(started))
     write_run(run_dir, results, manifest, significance)
     typer.echo((run_dir / "summary.md").read_text(encoding="utf-8"))
     typer.echo(f"Wrote {run_dir}")
@@ -832,7 +850,7 @@ def evaluate_write_back(
         f"min score {settings.memory_min_score}; leakage guard on",
         f"- Git: `{manifest['git_sha']}`",
     ]
-    run_dir = (out_dir or settings.runs_dir) / f"{_run_id(started)}-write-back"
+    run_dir = _new_run_dir(out_dir or settings.runs_dir, f"{_run_id(started)}-write-back")
     run_dir.mkdir(parents=True, exist_ok=True)
     with (run_dir / "results.jsonl").open("w", encoding="utf-8") as handle:
         for r in run.results:
@@ -1044,7 +1062,7 @@ def speech_run(
     except (PipelineConfigError, UnknownModelError) as exc:
         typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
         raise typer.Exit(2) from exc
-    run_dir = settings.runs_dir / f"{_run_id(started)}-speech"
+    run_dir = _new_run_dir(settings.runs_dir, f"{_run_id(started)}-speech")
     languages = sorted({item.source_lang for item in items})
     summary = write_speech_run(
         run_dir,
