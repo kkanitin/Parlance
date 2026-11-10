@@ -4,6 +4,7 @@ How Parlance measures whether context helps: the eval command, translation memor
 rates, the ablation study, significance testing, local models, and the public test
 sets with their sizes and run times. The measured numbers are in [Results](results.md).
 
+- [Modes and translation memory retrieval](#modes-and-translation-memory-retrieval)
 - [Measuring translation memory](#measuring-translation-memory)
 - [Ablation study](#ablation-study)
 - [Is a difference real?](#is-a-difference-real)
@@ -11,6 +12,22 @@ sets with their sizes and run times. The measured numbers are in [Results](resul
 - [Public test set](#public-test-set)
   - [Test set sizes](#test-set-sizes)
   - [Faster runs](#faster-runs)
+
+## Modes and translation memory retrieval
+
+- **Modes** turn context features on one at a time: `plain` → `glossary` → `full`,
+  with `google` as an external baseline. Terms are checked in **every** mode,
+  so the modes can be compared directly. For ablation there are leave-one-out
+  modes (`full-minus-domain`, `-glossary`, `-register`, `-context`, `-memory`)
+  and custom feature sets (`--features glossary,memory`, labelled
+  `llm[glossary+memory]`); see [Ablation study](#ablation-study).
+- **Translation memory** (`full` mode) retrieves approved translations of
+  similar segments: pgvector cosine search finds candidates, then a rapidfuzz
+  ratio on profile-normalized text re-ranks them. Final score = 0.5 × cosine +
+  0.5 × fuzzy; matches below `PARLANCE_MEMORY_MIN_SCORE` (0.5) are dropped and
+  at most `PARLANCE_MEMORY_LIMIT` (3) go into the prompt. The embedder is
+  `PARLANCE_EMBEDDER`: `hashing` (default, torch-free character trigrams,
+  effectively a fuzzy matcher) or `bge-m3` (semantic, `--extra embed`).
 
 ## Measuring translation memory
 

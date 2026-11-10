@@ -16,8 +16,8 @@ insurance is the best-supported one.
 **Headline result.** On Thai insurance law (en→th, Claude Sonnet 5.5), the
 insurance domain (glossary, translation memory and domain wording) raises chrF
 by **+3.3 [+2.6, +4.0]** and term accuracy by **+7 pp [+5, +10]** over the same
-model with no domain (paired bootstrap 95% intervals, 311 items, both
-significant after Holm correction). Test set: oic v0.2, **LLM-reviewed, not native-reviewed (PAR-42)**.
+model with no domain (paired bootstrap 95% intervals over 311 items, 187 of
+them with labelled terms; both significant after Holm correction). Test set: oic v0.2, **LLM-reviewed, not native-reviewed (PAR-42)**.
 [Details](docs/results.md#general-domain-vs-insurance).
 
 ![Eval results page: an ablation run, with the test set's LLM-reviewed note](docs/images/ui/eval-run.jpg)
@@ -107,7 +107,7 @@ flowchart LR
 
 - **Language profiles** (`src/parlance/profiles/`) are plug-ins: sentence
   splitting, tokenizing, normalizing, term matching, registers (e.g. Thai ครับ/ค่ะ)
-  and locale dates. The core never branches on a language code
+  and locale dates (Thai Buddhist-era years). The core never branches on a language code
   ([ADR 0004](docs/adr/0004-language-profiles.md)).
 - **Modes** turn context features on one at a time: `plain` → `glossary` → `full`,
   with `google` as an external baseline and leave-one-out modes for ablation.

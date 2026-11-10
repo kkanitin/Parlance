@@ -16,8 +16,9 @@ from parlance.config import PROJECT_ROOT
 
 ROOT_FILES = ("README.md", "AGENTS.md", "CLAUDE.md")
 TREES = ("docs", "agent", "data/public")
-# Generated run output is copied verbatim from runs/ and is not hand-written markdown.
-SKIP_TREES = ("docs/results",)
+# Run output under docs/results/ is generated (summary.md, flagging.md, …) and copied
+# verbatim from runs/; only the hand-written README.md files there are checked.
+GENERATED_TREE = "docs/results"
 
 FENCE = re.compile(r"^(```|~~~)")
 INLINE_CODE = re.compile(r"`[^`]*`")
@@ -31,8 +32,8 @@ def markdown_files() -> list[Path]:
     files = [PROJECT_ROOT / name for name in ROOT_FILES if (PROJECT_ROOT / name).exists()]
     for tree in TREES:
         files += sorted((PROJECT_ROOT / tree).rglob("*.md"))
-    skipped = [PROJECT_ROOT / tree for tree in SKIP_TREES]
-    return [f for f in files if not any(f.is_relative_to(s) for s in skipped)]
+    generated = PROJECT_ROOT / GENERATED_TREE
+    return [f for f in files if not f.is_relative_to(generated) or f.name == "README.md"]
 
 
 def prose_lines(text: str) -> list[str]:
