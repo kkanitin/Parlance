@@ -181,10 +181,13 @@ not the raw scores ([ADR 0006](adr/0006-paired-significance-for-eval.md),
 - `+1.8 [+0.4, +3.1] *` is the difference on items both modes translated, its 95%
   paired bootstrap interval, and `*` for p < 0.05 after Holm correction. An interval
   that includes 0 is not evidence of a gain, however large the point estimate.
-- **Difference vs `glossary`** says whether `full` beats terms alone. **Domain** (from
-  `--no-domain`) says whether the customer's glossary, memory and wording beat none.
-  **Feature contribution** (from `--ablation`) says what each feature adds given the
-  others. The contributions overlap and do not add up to `full` minus `plain`.
+- Every interval compares two modes on the same items. **Difference vs `glossary`**
+  has a row per mode: the `full` row is what memory, domain, register and context add
+  on top of the glossary; the `plain` row is plain minus glossary, so flip its sign to
+  read what the glossary adds over no context. **Domain** (from `--no-domain`) compares
+  `full` with `full-no-domain`: whether the customer's glossary, memory and wording
+  beat none. **Feature contribution** (from `--ablation`) says what each feature adds
+  given the others; the contributions overlap and do not add up to the total.
 - Run it on the model the customer will use, since a smaller model can gain more from
   context. Cost and latency per mode are in the same table.
 
@@ -198,15 +201,20 @@ decision used.
 
 **Go** when all of these hold for every direction that will ship:
 
-1. **Terminology improves.** `full` (or the chosen mode) beats `plain` on term
-   accuracy with an interval above 0, and has no more forbidden variants. Terminology
-   is usually what the customer asked for.
-2. **Quality does not drop.** `full`'s chrF interval against `plain` lies above 0, or
-   at least includes 0 with a lower bound the customer accepts (for example, no worse
-   than −1 chrF, about the size of run-to-run noise on a cloud model).
-3. **The data earns its keep.** `full` beats `full-no-domain` on term accuracy. If it
-   does not, the glossary or memory is not adding anything yet: go back to steps 2–3.
-4. **Cost and latency** per item, from the same table, fit the customer's volume.
+1. **The customer's data helps.** In the **Domain** table, `full` beats
+   `full-no-domain` on term accuracy with an interval above 0, and its chrF interval
+   is above 0 or at least does not lie below it. This is the rollout question: does
+   translating with their glossary, memory and wording beat translating with none? If
+   not, the data is not adding anything yet: go back to steps 2–3.
+2. **The glossary is followed.** In **Difference vs `glossary`**, the `plain` row's
+   term accuracy is below 0 (the glossary adds terms), and `full` has no more
+   forbidden variants than `glossary` in the main table. Terminology is usually what
+   the customer asked for.
+3. **`full` is worth its cost over `glossary`.** The `full` row's chrF interval is
+   above 0, or at least has a lower bound the customer accepts (for example, no worse
+   than −1 chrF, about the size of run-to-run noise on a cloud model); if `full` adds
+   nothing, `glossary` is the cheaper mode to ship.
+4. **Cost and latency** per item, from the main table, fit the customer's volume.
 
 For insurance, this held on oic v0.2: the domain raised chrF by +3.3 [+2.6, +4.0] and
 term accuracy by +7 pp [+5, +10] over no domain on en→th
