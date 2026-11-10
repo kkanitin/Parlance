@@ -32,7 +32,7 @@ def client(glossary_terms: list[GlossaryTerm]) -> Iterator[TestClient]:
 def test_health(client: TestClient) -> None:
     body = client.get("/health").json()
     assert body["status"] == "ok"
-    assert body["languages"] == ["en", "ja", "th"]
+    assert body["languages"] == ["en", "ja", "th", "vi"]
 
 
 def test_translate_returns_result_with_metadata(client: TestClient) -> None:

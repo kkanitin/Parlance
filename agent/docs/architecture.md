@@ -100,12 +100,17 @@ Source → segment → glossary lookup → translation memory → build prompt �
   place a language code is resolved. Never write `if lang == "th"` in core
   code; add behaviour to the profile instead (ADR 0004). Adding a protocol
   method means implementing it in every profile. Profiles: `th`, `en`, `ja`
-  (PAR-72). `ja.py` matches terms as substrings of NFKC text (PAR-71 measured
+  (PAR-72), `vi` (PAR-111). `ja.py` matches terms as substrings of NFKC text (PAR-71 measured
   tokenizers and chose none), with optional ・ and a layout space between
   characters and a small table of kanji/kana spellings (填補/てん補); NFKC can
   change a text's length (㈱), and the QA page then shows it unmarked.
   `tokenize`/`line_breaks` use runs of one script, no dictionary. Dates:
   `ja-JP` → 2026年11月10日, `ja-JP-u-ca-japanese` → 令和8年11月10日.
+  `vi.py` matches whole syllable sequences (no word segmenter, PAR-71) and
+  `normalize` puts oa/oe/uy tone marks on the first vowel (hoà → hòa, khoẻ →
+  khỏe; not after q, not before a final consonant), keeping the length. Dates:
+  ngày 05 tháng 02 năm 2026 (zero before days 1-9 and months 1-2, Decree
+  30/2020/NĐ-CP).
 - `glossary/` — CSV importer, matcher (normalized match + rapidfuzz) and
   repositories (`PostgresGlossaryRepository`, `InMemoryGlossaryRepository`).
   Thai terms are matched on normalized text, not tokens.
