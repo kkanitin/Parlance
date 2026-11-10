@@ -199,6 +199,7 @@ def _build_or_exit(
     memory: TranslationMemoryRepository | None = None,
     models: list[str] | None = None,
     tracer: Tracer | None = None,
+    quality_estimate: bool | None = None,
 ) -> TranslationPipeline:
     try:
         return build_pipeline(
@@ -209,6 +210,7 @@ def _build_or_exit(
             memory=memory,
             models=models or [],
             tracer=tracer,
+            quality_estimate=quality_estimate,
         )
     except (GoogleTranslateError, EmbedderUnavailableError, TracingConfigError) as exc:
         typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
@@ -255,6 +257,16 @@ def _build_memory_or_exit(
         raise typer.Exit(1) from exc
 
 
+QualityEstimateOption = Annotated[
+    bool | None,
+    typer.Option(
+        "--quality-estimate/--no-quality-estimate",
+        help="Rate each segment with the LLM judge (one extra call; PARLANCE_JUDGE_MODEL). "
+        "Default: PARLANCE_QUALITY_ESTIMATE (off).",
+    ),
+]
+
+
 @app.command()
 def translate(
     text: Annotated[str | None, typer.Argument(help="Text to translate.")] = None,
@@ -281,6 +293,7 @@ def translate(
     glossary_csv: GlossaryCsvOption = None,
     memory_file: MemoryFileOption = None,
     as_json: Annotated[bool, typer.Option("--json", help="Print the full result as JSON.")] = False,
+    quality_estimate: QualityEstimateOption = None,
     dry_run: Annotated[
         bool, typer.Option(help="Print the prompt and matched terms; do not call a model.")
     ] = False,
@@ -320,6 +333,7 @@ def translate(
         memory_file=memory_file,
         models=[variant.model] if variant.model else [],
         tracer=NoopTracer() if dry_run else None,  # a local preview, nothing to trace
+        quality_estimate=False if dry_run else quality_estimate,
     )
 
     if dry_run:
@@ -526,6 +540,7 @@ def evaluate(
             "the same as with 1 (the default); only the order of progress lines changes.",
         ),
     ] = 1,
+    quality_estimate: QualityEstimateOption = None,
 ) -> None:
     """Translate a test set in each mode; write results, summary table and manifest."""
     model_list = [m.strip() for m in models.split(",") if m.strip()] if models else None
@@ -560,6 +575,7 @@ def evaluate(
         with_google=any(v.features.engine == "machine" for v in variants),
         memory=memory,
         models=[v.model for v in variants if v.model],
+        quality_estimate=quality_estimate,
     )
     memory_snapshot = memory.snapshot()
     uses_llm = any(v.features.engine == "llm" for v in variants)
@@ -649,6 +665,8 @@ def evaluate(
             "counts as none)",
         },
         "prompt_template": pipeline.prompt_template_id if uses_llm else None,
+        # Reference-free quality estimate per segment (PAR-65); None when it was off.
+        "quality_estimate": pipeline.quality_estimator_info,
         "glossary_source": glossary_csv.as_posix() if glossary_csv else "postgres",
         "translation_memory": {
             "source": memory_source(memory_file, glossary_csv) if uses_memory else "none",

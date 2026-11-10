@@ -131,3 +131,28 @@ class FakeTranscriber:
             raise FileNotFoundError(audio)
         self.calls.append((audio.name, profile.code))
         return list(self._segments)
+
+
+_JUDGED_PAIR = re.compile(r"^\[(\d+)\] SOURCE: (.*)\n\s+TRANSLATION: (.*)$", re.MULTILINE)
+
+
+class FakeJudgeChatModel:
+    """An LLM judge: answers "[n] score | reason" with ``score(source, translation)``."""
+
+    name = "fake/judge"
+
+    def __init__(self, score: Callable[[str, str], int] = lambda _s, _t: 90) -> None:
+        self._score = score
+        self.prompts: list[tuple[str, str]] = []
+
+    def complete(self, system: str, user: str) -> ChatCompletion:
+        self.prompts.append((system, user))
+        lines = [
+            f"[{n}] {self._score(source, translation)} | fake reason {n}"
+            for n, source, translation in _JUDGED_PAIR.findall(user)
+        ]
+        return ChatCompletion(
+            text="\n".join(lines),
+            model=self.name,
+            usage=Usage(input_tokens=20, output_tokens=4, cost_usd=0.0002),
+        )

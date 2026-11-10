@@ -65,6 +65,18 @@ Source → segment → glossary lookup → translation memory → build prompt �
   model call. The prompt, its memory examples and the document-level `terms`
   are unchanged (`tests/unit/test_segment_signals.py`); `check_output` stays
   document-level because its thresholds were tuned that way.
+- `quality/` (PAR-45) — `estimator.py`: the `QualityEstimator` protocol
+  (reference-free score 0..1 + reason per (source, translation) pair).
+  `llm_judge.py`: `LLMJudgeEstimator`, one `ChatModel` call per translation with
+  `prompts/judge.v1.md` (numbered pairs, "[n] score | reason"; a missing or
+  out-of-range line gives None, never a guess). The pipeline runs it only when
+  built with one (`Settings.quality_estimate` or `--quality-estimate`; the
+  factory uses `judge_model`, default `llm_model`); off means no call and an
+  identical result. Its usage is added to `result.usage` and kept in
+  `quality_usage`; a failing judge only adds `QUALITY_ESTIMATE_FAILED_WARNING`.
+  Segments without their own translation (numbering lost) are not sent. The
+  PAR-65 spike (`docs/results/2026-11-10-qe-spike-oic-v0.2/`) chose the judge
+  over COMET-QE (CometKiwi is non-commercial; torch-free core).
 - `profiles/` — each language implements the `LanguageProfile` protocol
   (`profiles/base.py`): sentence splitting, tokenizing, normalizing, term
   patterns, registers, date formatting. `profiles/registry.py` is the **only**

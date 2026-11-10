@@ -13,6 +13,7 @@ from parlance.models import (
     GlossaryTerm,
     LangPair,
     Segment,
+    SegmentSignals,
     TranslationMemoryMatch,
     TranslationRequest,
     TranslationResult,
@@ -25,6 +26,7 @@ from parlance.pipeline.prompt_builder import BuiltPrompt, PromptBuilder, parse_n
 from parlance.pipeline.segment_signals import build_segment_signals
 from parlance.pipeline.term_checker import check_terms
 from parlance.profiles import LanguageProfile, get_profile, resolve_register
+from parlance.quality.estimator import QualityEstimator
 from parlance.sources.base import Document, Source
 from parlance.sources.plain_text import PlainTextSource
 from parlance.tracing import NoopTracer, Tracer
@@ -33,6 +35,8 @@ from parlance.translators.base import ChatModel, SegmentTranslator
 
 # Warning on a result whose model broke the `[n]` numbering; the eval summary counts it.
 NUMBERING_WARNING = "segment numbering not preserved"
+# Warning when the quality estimate call fails (the translation is still returned).
+QUALITY_ESTIMATE_FAILED_WARNING = "quality estimate failed ({error})"
 
 
 class PipelineConfigError(RuntimeError):
@@ -79,6 +83,7 @@ class TranslationPipeline:
         machine_translator: SegmentTranslator | None = None,
         tracer: Tracer | None = None,
         memory_limit: int = 3,
+        quality_estimator: QualityEstimator | None = None,
     ) -> None:
         self._glossary = glossary
         self._memory = memory
@@ -90,6 +95,8 @@ class TranslationPipeline:
         self._machine = machine_translator
         self._tracer = tracer or NoopTracer()
         self._memory_limit = memory_limit
+        # Reference-free quality estimate (PAR-65); None = off: no extra call, no cost.
+        self._quality = quality_estimator
 
     @property
     def models(self) -> list[str]:
@@ -119,6 +126,16 @@ class TranslationPipeline:
     def flush_traces(self) -> None:
         """Send buffered trace spans (call at the end of a CLI command or eval run)."""
         self._tracer.flush()
+
+    @property
+    def quality_estimator_info(self) -> dict[str, str | None] | None:
+        """What scores segments (name and prompt), for manifests; None when it is off."""
+        if self._quality is None:
+            return None
+        return {
+            "estimator": self._quality.name,
+            "template": getattr(self._quality, "template_id", None),
+        }
 
     @property
     def prompt_template_id(self) -> str:
@@ -284,6 +301,14 @@ class TranslationPipeline:
                 alignment_warning=NUMBERING_WARNING,
             )
 
+        quality_usage: Usage | None = None
+        quality_estimator: str | None = None
+        if self._quality is not None:
+            quality_usage, quality_estimator = self._estimate_quality(
+                prepared, segment_signals, warnings
+            )
+            usage = usage + quality_usage
+
         return TranslationResult(
             text=text,
             mode=variant.label,
@@ -301,7 +326,45 @@ class TranslationPipeline:
             memory=prepared.memory,
             warnings=warnings,
             segment_signals=segment_signals,
+            quality_usage=quality_usage,
+            quality_estimator=quality_estimator,
         )
+
+    def _estimate_quality(
+        self,
+        prepared: PreparedTranslation,
+        signals: list[SegmentSignals],
+        warnings: list[str],
+    ) -> tuple[Usage, str]:
+        """Score each translated segment in place; a failing estimate only adds a warning.
+
+        Segments without their own translation (numbering lost) are not sent.
+        """
+        assert self._quality is not None
+        scored = [s for s in signals if s.translation is not None]
+        label = self._quality.name
+        with self._tracer.span("quality_estimate", kind="generation", segments=len(scored)) as span:
+            try:
+                estimate = self._quality.estimate(
+                    [(s.source, s.translation or "") for s in scored],
+                    prepared.source,
+                    prepared.target,
+                    prepared.pair.source_locale,
+                    prepared.pair.target_locale,
+                )
+            except Exception as exc:  # the translation stands; the segments stay unscored
+                warnings.append(QUALITY_ESTIMATE_FAILED_WARNING.format(error=type(exc).__name__))
+                span.update(error=type(exc).__name__)
+                return Usage(), label
+            span.record_usage(estimate.model, estimate.usage)
+        for signal, quality in zip(scored, estimate.scores, strict=True):
+            if quality is not None:
+                signal.quality_score = quality.score
+                signal.quality_reason = quality.reason
+        warnings.extend(estimate.warnings)
+        if estimate.template_id:
+            label = f"{label} {estimate.template_id}"
+        return estimate.usage, label
 
     def _call_llm(
         self, prepared: PreparedTranslation, prompt: BuiltPrompt, chat: ChatModel

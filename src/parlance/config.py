@@ -83,6 +83,12 @@ class Settings(BaseSettings):
     memory_min_score: float = Field(default=0.5, ge=0.0, le=1.0)  # drop weaker matches
     memory_limit: int = Field(default=3, ge=0)  # examples per prompt (0 disables retrieval)
 
+    # Reference-free quality estimate per segment (PAR-65): an LLM judge rates each
+    # translation in one extra call. Off by default (no call, no cost). judge_model None =
+    # llm_model; a different model avoids a model grading its own output.
+    quality_estimate: bool = False
+    judge_model: str | None = None
+
     # Langfuse tracing (`uv sync --extra langfuse`). Unprefixed, as the Langfuse SDK names
     # them; read from the environment or `.env`. Tracing is on only when both keys are set.
     langfuse_public_key: str | None = Field(

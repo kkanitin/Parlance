@@ -160,6 +160,10 @@ class SegmentSignals(BaseModel):
     memory_best_score: float | None = None
     memory_matches: int | None = None
     warnings: list[str] = Field(default_factory=list)  # e.g. numbering lost, transcription
+    # Reference-free quality estimate (PAR-65), 0..1 with the judge's reason; None when
+    # the estimate is off or gave nothing for this segment.
+    quality_score: float | None = None
+    quality_reason: str | None = None
 
 
 class TranslationRequest(BaseModel):
@@ -258,6 +262,10 @@ class TranslationResult(BaseModel):
     warnings: list[str] = Field(default_factory=list)
     # Per-segment risk signals (PAR-64); empty in results written before they existed.
     segment_signals: list[SegmentSignals] = Field(default_factory=list)
+    # The quality estimate's own cost (already included in `usage`) and what produced it,
+    # e.g. "llm-judge:anthropic/claude-haiku-5-5 judge.v1@1a2b3c4d"; None when it is off.
+    quality_usage: Usage | None = None
+    quality_estimator: str | None = None
 
 
 class ReviewDecision(BaseModel):
