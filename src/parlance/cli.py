@@ -45,7 +45,7 @@ from parlance.eval.speech_sample import prepare_sample
 from parlance.eval.writeback import render_write_back_report, run_write_back_experiment
 from parlance.glossary.importer import GlossaryImportError, read_glossary_csv, reverse_terms
 from parlance.glossary.repository import PostgresGlossaryRepository
-from parlance.models import GlossaryTerm, LangPair, Mode, TranslationRequest
+from parlance.models import GlossaryTerm, LangPair, Mode, TranslationRequest, TranslationResult
 from parlance.pipeline.factory import build_glossary, build_memory, build_pipeline, memory_source
 from parlance.pipeline.modes import (
     ABLATION_MODES,
@@ -368,6 +368,22 @@ def translate(
     )
     for warning in result.warnings:
         typer.secho(f"warning: {warning}", fg=typer.colors.YELLOW, err=True)
+    for line in _segment_signal_lines(result):
+        typer.secho(line, fg=typer.colors.YELLOW, err=True)
+
+
+def _segment_signal_lines(result: TranslationResult) -> list[str]:
+    """One line per segment with a risk signal (missed or forbidden term, warning)."""
+    lines: list[str] = []
+    for signal in result.segment_signals:
+        parts: list[str] = []
+        if signal.terms is not None:
+            parts += [f"missed {tid}" for tid in signal.terms.missed]
+            parts += [f"forbidden variant for {tid}" for tid in signal.terms.forbidden_used]
+        parts += [w for w in signal.warnings if w not in result.warnings]
+        if parts:
+            lines.append(f"segment {signal.index + 1}: {'; '.join(parts)}")
+    return lines
 
 
 def _parse_modes(value: str) -> list[Variant]:

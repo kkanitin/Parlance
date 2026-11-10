@@ -55,6 +55,10 @@ def test_translate_returns_result_with_metadata(client: TestClient) -> None:
     assert body["matched_terms"][0]["target_term"] == "ผู้เอาประกันภัย"
     assert body["model"] == "fake/echo"
     assert body["usage"]["cost_usd"] == 0.001
+    [signal] = body["segment_signals"]
+    assert signal["translation"] == "ผู้เอาประกันภัย"
+    assert signal["terms"]["hit"] == ["ins-001"]
+    assert signal["memory_best_score"] is None
 
 
 def test_unknown_language_is_422(client: TestClient) -> None:

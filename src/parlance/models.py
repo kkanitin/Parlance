@@ -139,6 +139,29 @@ class TermReport(BaseModel):
         return None if total == 0 else len(self.hit) / total
 
 
+class SegmentSignals(BaseModel):
+    """Risk signals for one source segment, collected without an extra model call (PAR-64).
+
+    They say why a segment might be wrong; `parlance.quality.confidence` turns them into a
+    confidence score and a needs-review flag.
+    """
+
+    index: int
+    source: str
+    # The segment's own translation; None when the model broke the `[n]` numbering, so no
+    # translation can be tied to this segment.
+    translation: str | None = None
+    # Glossary terms found in this segment's source, checked on its translation; None
+    # without a translation. The document-level `TranslationResult.terms` stays the record.
+    terms: TermReport | None = None
+    # Best translation memory match for this segment and how many were found (before the
+    # prompt's deduplicated top-n); 0.0 and 0 when nothing passed the minimum score.
+    # None when the memory feature is off.
+    memory_best_score: float | None = None
+    memory_matches: int | None = None
+    warnings: list[str] = Field(default_factory=list)  # e.g. numbering lost, transcription
+
+
 class TranslationRequest(BaseModel):
     """Input to the pipeline (CLI, API and eval all build one of these)."""
 
@@ -233,6 +256,8 @@ class TranslationResult(BaseModel):
     matched_terms: list[GlossaryTerm] = Field(default_factory=list)
     memory: list[TranslationMemoryMatch] = Field(default_factory=list)  # examples in the prompt
     warnings: list[str] = Field(default_factory=list)
+    # Per-segment risk signals (PAR-64); empty in results written before they existed.
+    segment_signals: list[SegmentSignals] = Field(default_factory=list)
 
 
 class ReviewDecision(BaseModel):

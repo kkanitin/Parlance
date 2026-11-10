@@ -55,6 +55,16 @@ Source → segment → glossary lookup → translation memory → build prompt �
   warnings; the eval summary counts `EXTRA_TEXT_WARNINGS` as **Extra text**.
   Thresholds were tuned on the v0.2 local-vs-cloud run; re-check that run
   before changing them.
+- `pipeline/segment_signals.py` (PAR-64) — `TranslationResult.segment_signals`:
+  per segment, its own translation, a `TermReport` for the terms in *its* source
+  (`stages.lookup_terms_by_segment`, checked on its translation), its best
+  translation memory score and match count (`stages.retrieve_memory_detailed`;
+  None when the memory feature is off, 0.0 when nothing passed `min_score`) and
+  warnings (`NUMBERING_WARNING` on every segment when numbering broke, then no
+  translation or term check; an audio block's transcription warning). No extra
+  model call. The prompt, its memory examples and the document-level `terms`
+  are unchanged (`tests/unit/test_segment_signals.py`); `check_output` stays
+  document-level because its thresholds were tuned that way.
 - `profiles/` — each language implements the `LanguageProfile` protocol
   (`profiles/base.py`): sentence splitting, tokenizing, normalizing, term
   patterns, registers, date formatting. `profiles/registry.py` is the **only**
