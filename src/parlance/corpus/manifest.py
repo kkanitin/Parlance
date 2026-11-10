@@ -13,8 +13,32 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Split = Literal["test", "memory"]
-# Numbering scheme of a document, used for alignment (see `alignment.FORMATS`).
-FormatName = Literal["notification", "act", "amendment"]
+# Numbering scheme of a document, used for alignment (see `alignment.FORMATS`). "jlt" is
+# a pre-aligned bilingual text file (one file, the two languages on alternating lines)
+# from the Japanese Law Translation database (see `interleaved.INTERLEAVED_FORMATS`).
+FormatName = Literal["notification", "act", "amendment", "jlt"]
+# Review state of a whole dataset version, stated in its manifest and in
+# `eval.runs.DATASET_REVIEWS` (results pages and summaries read the latter).
+DatasetReviewLevel = Literal["pending", "unreviewed", "llm-reviewed", "native-reviewed"]
+
+
+class AlternateLanguage(BaseModel):
+    """The second language of an interleaved file (the lines after each first-language line)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    lang: str
+    official: bool
+    note: str = ""
+
+
+class DatasetReview(BaseModel):
+    """Who checked the references and expected terms of this dataset version."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    level: DatasetReviewLevel
+    note: str
 
 
 class SourceFile(BaseModel):
@@ -34,10 +58,21 @@ class SourceFile(BaseModel):
     pages: tuple[int, int] | None = None
     min_font_size: float | None = None
     text_colors: list[int] | None = None
+    # An interleaved file holds both languages: ``lang`` on the first line of every pair,
+    # this one on the second. ``official`` above is about ``lang``.
+    alternates_with: AlternateLanguage | None = None
+    # Interleaved files: 1-based inclusive range of article numbers to keep (the
+    # counterpart of ``pages`` for a PDF), e.g. to take one part of a long Act.
+    articles: tuple[int, int] | None = None
+
+    @property
+    def languages(self) -> set[str]:
+        return {self.lang} | ({self.alternates_with.lang} if self.alternates_with else set())
 
 
 class SourceDocument(BaseModel):
-    """A bilingual document: one file per language, aligned clause by clause."""
+    """A bilingual document: one file per language, aligned clause by clause, or one
+    interleaved file holding both languages already paired (format "jlt")."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -49,16 +84,27 @@ class SourceDocument(BaseModel):
     split: Split
     retrieved: str  # ISO date the files were downloaded
     format: FormatName = "notification"  # numbering scheme used for alignment
-    files: list[SourceFile] = Field(min_length=2, max_length=2)
+    files: list[SourceFile] = Field(min_length=1, max_length=2)
     # Aligned units left out on purpose, with the reason (e.g. the two versions are
     # consolidated to different amendments, so the section differs in content).
     exclude_units: dict[str, str] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _two_languages(self) -> "SourceDocument":
-        if len({f.lang for f in self.files}) != 2:
+        interleaved = self.format == "jlt"
+        if interleaved != any(f.alternates_with for f in self.files):
+            raise ValueError(f"{self.doc_id}: format 'jlt' needs one interleaved file, and only it")
+        if interleaved and len(self.files) != 1:
+            raise ValueError(f"{self.doc_id}: an interleaved document has exactly one file")
+        if not interleaved and len(self.files) != 2:
+            raise ValueError(f"{self.doc_id}: needs one file per language")
+        if len(self.languages) != 2:
             raise ValueError(f"{self.doc_id}: files must be in two different languages")
         return self
+
+    @property
+    def languages(self) -> set[str]:
+        return set().union(*(f.languages for f in self.files))
 
     def file(self, lang: str) -> SourceFile:
         for source_file in self.files:
@@ -77,6 +123,7 @@ class CorpusManifest(BaseModel):
     domain: str
     languages: tuple[str, str]  # (first, second); items are built in both directions
     documents: list[SourceDocument]
+    review: DatasetReview | None = None  # None: see the dataset README
 
     @model_validator(mode="after")
     def _consistent(self) -> "CorpusManifest":
@@ -84,7 +131,7 @@ class CorpusManifest(BaseModel):
         if len(ids) != len(set(ids)):
             raise ValueError("duplicate doc_id in manifest")
         for document in self.documents:
-            if {f.lang for f in document.files} != set(self.languages):
+            if document.languages != set(self.languages):
                 raise ValueError(f"{document.doc_id}: files must be in {self.languages}")
         return self
 
@@ -98,5 +145,14 @@ def load_manifest(path: Path) -> CorpusManifest:
 
 def save_manifest(manifest: CorpusManifest, path: Path) -> None:
     data = manifest.model_dump(mode="json")
+    # Fields added for interleaved sources (PAR-73) are written only when set, so saving
+    # an older manifest (e.g. after `dataset download` pins a checksum) does not change it.
+    if data["review"] is None:
+        del data["review"]
+    for document in data["documents"]:
+        for source_file in document["files"]:
+            for key in ("alternates_with", "articles"):
+                if source_file[key] is None:
+                    del source_file[key]
     text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
     path.write_text(text, encoding="utf-8", newline="\n")

@@ -24,11 +24,18 @@ from parlance.corpus.alignment import (
     segment_problems,
 )
 from parlance.corpus.extraction import pdf_lines
+from parlance.corpus.interleaved import (
+    INTERLEAVED_FORMATS,
+    align_interleaved,
+    interleaved_problems,
+    read_interleaved,
+)
 from parlance.corpus.manifest import CorpusManifest, SourceDocument, SourceFile
 from parlance.eval.dataset import EvalItem, load_dataset
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.matcher import GlossaryMatcher
 from parlance.models import GlossaryTerm
+from parlance.pipeline.term_checker import check_terms_detailed
 from parlance.profiles import get_profile
 from parlance.translation_memory.importer import REQUIRED_FIELDS as MEMORY_FIELDS
 
@@ -85,6 +92,8 @@ def align_document(
     document: SourceDocument, raw_dir: Path, read_lines: LineReader = read_pdf
 ) -> tuple[list[AlignedSegment], DocumentReport]:
     """Extract both versions, align them and drop pairs that fail the checks."""
+    if document.format in INTERLEAVED_FORMATS:
+        return _align_interleaved_document(document, raw_dir)
     report = DocumentReport(doc_id=document.doc_id, split=document.split)
     parsed = {}
     for source_file in document.files:
@@ -110,15 +119,49 @@ def align_document(
     return kept, report
 
 
+def _align_interleaved_document(
+    document: SourceDocument, raw_dir: Path
+) -> tuple[list[AlignedSegment], DocumentReport]:
+    """A pre-aligned file: read its pairs, drop headings and pairs that fail the checks."""
+    report = DocumentReport(doc_id=document.doc_id, split=document.split)
+    [source_file] = document.files
+    pairs = read_interleaved(raw_dir / source_file.raw_path)
+    alignment = align_interleaved(pairs, source_file, INTERLEAVED_FORMATS[document.format])
+    report.aligned = len(alignment.segments)
+    report.warnings = [
+        f"{len(alignment.headings)} heading lines dropped",
+        *(
+            [f"{len(alignment.outside_articles)} pairs outside articles {source_file.articles}"]
+            if source_file.articles
+            else []
+        ),
+    ]
+    kept: list[AlignedSegment] = []
+    for segment in alignment.segments:
+        reason = is_excluded(segment.unit, document.exclude_units)
+        problems = [f"excluded: {reason}"] if reason else interleaved_problems(segment)
+        if problems:
+            report.dropped[segment.unit] = problems
+            continue
+        if number_overlap(segment) < LOW_NUMBER_OVERLAP:
+            report.low_number_overlap.append(segment.unit)
+        kept.append(segment)
+    report.kept = len(kept)
+    return kept, report
+
+
 class _TermLabeller:
     """Labels expected_terms: the source term is in the source *and* the target
     term is in the reference. Otherwise term accuracy would score a term the
-    human translator did not use. Exact matching only (no fuzzy pass)."""
+    human translator did not use. Exact matching only (no fuzzy pass). The
+    reference is checked by the eval's own post-check (`check_terms_detailed`), so
+    a target term inside a longer glossary term (保険者 in 被保険者) does not count."""
 
     def __init__(self, terms: list[GlossaryTerm], domain: str) -> None:
         self._terms = terms + reverse_terms(terms)
         self._domain = domain
         self._matchers: dict[tuple[str, str], GlossaryMatcher] = {}
+        self._directions: dict[tuple[str, str], list[GlossaryTerm]] = {}
 
     def label(self, source_lang: str, target_lang: str, source: str, reference: str) -> list[str]:
         key = (source_lang, target_lang)
@@ -132,13 +175,14 @@ class _TermLabeller:
             self._matchers[key] = GlossaryMatcher(
                 direction, get_profile(source_lang), fuzzy_threshold=None
             )
-        target = get_profile(target_lang)
-        normalized_reference = target.normalize(reference)
-        return [
-            t.term_id
-            for t in self._matchers[key].find_terms(source)
-            if target.term_pattern(target.normalize(t.target_term)).search(normalized_reference)
-        ]
+            self._directions[key] = direction
+        found = self._matchers[key].find_terms(source)
+        hits = set(
+            check_terms_detailed(
+                found, reference, get_profile(target_lang), glossary=self._directions[key]
+            ).report.hit
+        )
+        return [t.term_id for t in found if t.term_id in hits]
 
 
 def build_corpus(

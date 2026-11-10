@@ -237,11 +237,17 @@ Source → segment → glossary lookup → translation memory → build prompt �
   checksums its audio into `data/raw/fleurs/`.
 - `corpus/` — builds public test sets (ADR 0007): `manifest.py`
   (`sources.json`: URL, sha256, licence, split, extraction filters,
-  `exclude_units`), `download.py`, `extraction.py` (PDF spans filtered by
+  `exclude_units`, optional dataset `review`), `download.py`, `extraction.py` (PDF spans filtered by
   size/colour; `extraction_problems` flags garbled Thai), `alignment.py`
   (number-based clause/section alignment; `FORMATS` are document-genre
-  markers, not language behaviour), `build.py` (test items in both
-  directions, memory from `memory` documents only, leakage filter) and
+  markers, not language behaviour), `interleaved.py` (PAR-73: format `jlt`, a
+  publisher-paired file with the two languages on alternating lines; one file
+  per document with `alternates_with`, units from the English article numbering,
+  headings dropped, an odd line count is an error, length check scaled by the
+  profiles' `relative_length`; `articles` keeps a range), `build.py` (test items in both
+  directions, memory from `memory` documents only, leakage filter; expected
+  terms labelled with the eval's own post-check, so nested terms count as in
+  eval) and
   `review.py` (review sheet round trip, Cohen's kappa) and `subset.py` (S/M
   test sets: seeded, stratified by direction, document, expected terms and
   translation memory match, each inside the next; `subset_info()` lets the
