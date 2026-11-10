@@ -31,6 +31,11 @@ from parlance.corpus.interleaved import (
     read_interleaved,
 )
 from parlance.corpus.manifest import CorpusManifest, SourceDocument, SourceFile
+from parlance.corpus.sentence_pairs import (
+    SENTENCE_PAIR_FORMATS,
+    align_by_id,
+    has_document_context,
+)
 from parlance.eval.dataset import EvalItem, load_dataset
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.matcher import GlossaryMatcher
@@ -94,6 +99,8 @@ def align_document(
     """Extract both versions, align them and drop pairs that fail the checks."""
     if document.format in INTERLEAVED_FORMATS:
         return _align_interleaved_document(document, raw_dir)
+    if document.format in SENTENCE_PAIR_FORMATS:
+        return _align_sentence_pairs(document, raw_dir)
     report = DocumentReport(doc_id=document.doc_id, split=document.split)
     parsed = {}
     for source_file in document.files:
@@ -139,6 +146,33 @@ def _align_interleaved_document(
     kept: list[AlignedSegment] = []
     for segment in alignment.segments:
         reason = is_excluded(segment.unit, document.exclude_units)
+        problems = [f"excluded: {reason}"] if reason else interleaved_problems(segment)
+        if problems:
+            report.dropped[segment.unit] = problems
+            continue
+        if number_overlap(segment) < LOW_NUMBER_OVERLAP:
+            report.low_number_overlap.append(segment.unit)
+        kept.append(segment)
+    report.kept = len(kept)
+    return kept, report
+
+
+def _align_sentence_pairs(
+    document: SourceDocument, raw_dir: Path
+) -> tuple[list[AlignedSegment], DocumentReport]:
+    """One file per language, paired by sentence id: join them, drop pairs failing the checks."""
+    report = DocumentReport(doc_id=document.doc_id, split=document.split)
+    read = SENTENCE_PAIR_FORMATS[document.format]
+    alignment = align_by_id({f.lang: read(raw_dir / f.raw_path) for f in document.files})
+    report.aligned = len(alignment.segments)
+    report.warnings = [
+        f"{len(ids)} sentence ids only in the {lang} file: {', '.join(ids[:20])}"
+        for lang, ids in sorted(alignment.unpaired.items())
+    ]
+    kept: list[AlignedSegment] = []
+    for segment in alignment.segments:
+        reason = is_excluded(segment.unit, document.exclude_units)
+        # Publisher-paired, like an interleaved file: the same checks apply.
         problems = [f"excluded: {reason}"] if reason else interleaved_problems(segment)
         if problems:
             report.dropped[segment.unit] = problems
@@ -203,6 +237,8 @@ def build_corpus(
         if document.split == "memory":
             memory_pairs.extend(segments)
             continue
+        # Independent sentences (FLEURS) have no document context to give.
+        with_context = has_document_context(document.format)
         for source_lang, target_lang in ((first, second), (second, first)):
             previous = ""
             for segment in segments:
@@ -214,7 +250,7 @@ def build_corpus(
                         target_lang=target_lang,
                         domain=manifest.domain,
                         doc_id=document.doc_id,
-                        context_before=previous[-CONTEXT_CHARS:].lstrip(),
+                        context_before=previous[-CONTEXT_CHARS:].lstrip() if with_context else "",
                         source=source,
                         reference=reference,
                         register_id=get_profile(target_lang).default_register,

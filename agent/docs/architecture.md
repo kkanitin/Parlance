@@ -249,7 +249,9 @@ Source → segment → glossary lookup → translation memory → build prompt �
   publisher-paired file with the two languages on alternating lines; one file
   per document with `alternates_with`, units from the English article numbering,
   headings dropped, an odd line count is an error, length check scaled by the
-  profiles' `relative_length`; `articles` keeps a range), `build.py` (test items in both
+  profiles' `relative_length`; `articles` keeps a range), `sentence_pairs.py`
+  (PAR-112: format `fleurs`, one file per language joined on the sentence id;
+  items get no `context_before`, the sentences are unrelated), `build.py` (test items in both
   directions, memory from `memory` documents only, leakage filter; expected
   terms labelled with the eval's own post-check, so nested terms count as in
   eval) and

@@ -16,7 +16,9 @@ Split = Literal["test", "memory"]
 # Numbering scheme of a document, used for alignment (see `alignment.FORMATS`). "jlt" is
 # a pre-aligned bilingual text file (one file, the two languages on alternating lines)
 # from the Japanese Law Translation database (see `interleaved.INTERLEAVED_FORMATS`).
-FormatName = Literal["notification", "act", "amendment", "jlt"]
+# "fleurs" is one file per language with the sentences paired by id, as Google FLEURS
+# publishes them (see `sentence_pairs.SENTENCE_PAIR_FORMATS`).
+FormatName = Literal["notification", "act", "amendment", "jlt", "fleurs"]
 # Review state of a whole dataset version, stated in its manifest and in
 # `eval.dataset_reviews.DATASET_REVIEWS` (results pages and summaries read the latter).
 DatasetReviewLevel = Literal["pending", "unreviewed", "llm-reviewed", "native-reviewed"]
@@ -71,8 +73,9 @@ class SourceFile(BaseModel):
 
 
 class SourceDocument(BaseModel):
-    """A bilingual document: one file per language, aligned clause by clause, or one
-    interleaved file holding both languages already paired (format "jlt")."""
+    """A bilingual document: one file per language, aligned clause by clause (or paired
+    by sentence id, format "fleurs"), or one interleaved file holding both languages
+    already paired (format "jlt")."""
 
     model_config = ConfigDict(extra="forbid")
 
