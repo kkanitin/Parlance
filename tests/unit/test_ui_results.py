@@ -21,7 +21,7 @@ from parlance.api.app import app, get_pipeline, get_review_memory, get_run_store
 from parlance.eval.dataset import load_dataset
 from parlance.eval.report import write_run
 from parlance.eval.runner import ItemResult, run_eval
-from parlance.eval.runs import RunStore
+from parlance.eval.runs import RunStore, review_note
 from parlance.eval.significance import SignificanceConfig
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
@@ -269,3 +269,27 @@ def test_committed_ablation_page_matches_its_summary_md(committed_client: TestCl
     assert "+3.6 [+3.0, +4.4] *" in cells  # en->th memory, chrF
     assert "+13 [+10, +17] *" in cells  # th->en glossary, term accuracy
     assert "LLM-reviewed, not native-reviewed" in html
+
+
+def test_a_set_published_unreviewed_is_not_called_native_review_pending() -> None:
+    """PAR-73: the Japanese set's items are "pending", but no native review is planned."""
+    note = review_note(
+        {
+            "dataset_version": "jlt-insurance-acts@0.1",
+            "items": 668,
+            "review_status": {"pending": 668},
+            "origins": ["public"],
+        }
+    )
+    assert note.level == "unreviewed"
+    assert "native review pending" not in note.text.lower()
+    assert "not checked by a native speaker or an LLM" in note.text
+    thai_v01 = review_note(
+        {
+            "dataset_version": "oic-insurance-acts@0.1",
+            "items": 2,
+            "review_status": {"pending": 2},
+            "origins": ["public"],
+        }
+    )
+    assert thai_v01.level == "pending"  # unchanged for a version without an entry

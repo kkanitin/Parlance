@@ -1,0 +1,275 @@
+{
+  "items": 668,
+  "items_per_direction": {
+    "en->ja": 334,
+    "ja->en": 334
+  },
+  "items_with_expected_terms": 624,
+  "memory_rows": 391,
+  "memory_dropped_for_leakage": 0,
+  "documents": [
+    {
+      "doc_id": "insurance-act",
+      "split": "test",
+      "aligned": 392,
+      "kept": 334,
+      "dropped": {
+        "head-01": [
+          "too_short:ja"
+        ],
+        "head-23": [
+          "too_short:ja"
+        ],
+        "a001-02": [
+          "too_short:ja"
+        ],
+        "a003-02": [
+          "too_short:ja"
+        ],
+        "a006-05": [
+          "too_short:ja"
+        ],
+        "a006-15": [
+          "too_short:ja"
+        ],
+        "a008-02": [
+          "too_short:ja"
+        ],
+        "a010-02": [
+          "too_short:ja"
+        ],
+        "a011-02": [
+          "too_short:ja"
+        ],
+        "a018-03": [
+          "too_short:ja"
+        ],
+        "a019-02": [
+          "too_short:ja"
+        ],
+        "a022-06": [
+          "too_short:ja"
+        ],
+        "a023-05": [
+          "too_short:ja"
+        ],
+        "a024-02": [
+          "too_short:ja"
+        ],
+        "a025-05": [
+          "too_short:ja"
+        ],
+        "a030-05": [
+          "too_short:ja"
+        ],
+        "a032-04": [
+          "too_short:ja"
+        ],
+        "a036-08": [
+          "too_short:ja"
+        ],
+        "a038-02": [
+          "too_short:ja"
+        ],
+        "a040-06": [
+          "too_short:ja"
+        ],
+        "a040-14": [
+          "too_short:ja"
+        ],
+        "a047-02": [
+          "too_short:ja"
+        ],
+        "a048-02": [
+          "too_short:ja"
+        ],
+        "a052-04": [
+          "too_short:ja"
+        ],
+        "a058-06": [
+          "too_short:ja"
+        ],
+        "a064-04": [
+          "too_short:ja"
+        ],
+        "a065-04": [
+          "scaled_length_ratio:en/ja=2.63"
+        ],
+        "a065-07": [
+          "too_short:ja"
+        ],
+        "a067-03": [
+          "too_short:ja"
+        ],
+        "a069-06": [
+          "too_short:ja"
+        ],
+        "a069-14": [
+          "too_short:ja"
+        ],
+        "a076-02": [
+          "too_short:ja"
+        ],
+        "a077-02": [
+          "too_short:ja"
+        ],
+        "a081-04": [
+          "too_short:ja"
+        ],
+        "a087-07": [
+          "too_short:ja"
+        ],
+        "a093-04": [
+          "too_short:ja"
+        ],
+        "a094-04": [
+          "scaled_length_ratio:en/ja=2.63"
+        ],
+        "a094-06": [
+          "too_short:ja"
+        ],
+        "sp1-head-02": [
+          "excluded: supplementary provisions of the original Act: enforcement date and transitional rules, not insurance text"
+        ],
+        "sp1-a001-01": [
+          "excluded: supplementary provisions of the original Act: enforcement date and transitional rules, not insurance text"
+        ],
+        "sp1-a001-02": [
+          "excluded: supplementary provisions of the original Act: enforcement date and transitional rules, not insurance text"
+        ],
+        "sp1-a002-01": [
+          "excluded: supplementary provisions of the original Act: enforcement date and transitional rules, not insurance text"
+        ],
+        "sp1-a002-02": [
+          "excluded: supplementary provisions of the original Act: enforcement date and transitional rules, not insurance text"
+        ],
+        "sp1-a003-01": [
+          "excluded: supplementary provisions of the original Act: enforcement date and transitional rules, not insurance text"
+        ],
+        "sp1-a003-02": [
+          "excluded: supplementary provisions of the original Act: enforcement date and transitional rules, not insurance text"
+        ],
+        "sp1-a003-03": [
+          "excluded: supplementary provisions of the original Act: enforcement date and transitional rules, not insurance text"
+        ],
+        "sp1-a003-04": [
+          "excluded: supplementary provisions of the original Act: enforcement date and transitional rules, not insurance text"
+        ],
+        "sp1-a003-05": [
+          "excluded: supplementary provisions of the original Act: enforcement date and transitional rules, not insurance text"
+        ],
+        "sp1-a004-01": [
+          "excluded: supplementary provisions of the original Act: enforcement date and transitional rules, not insurance text"
+        ],
+        "sp1-a004-02": [
+          "excluded: supplementary provisions of the original Act: enforcement date and transitional rules, not insurance text"
+        ],
+        "sp1-a004-03": [
+          "excluded: supplementary provisions of the original Act: enforcement date and transitional rules, not insurance text"
+        ],
+        "sp1-a004-04": [
+          "excluded: supplementary provisions of the original Act: enforcement date and transitional rules, not insurance text"
+        ],
+        "sp1-a005-01": [
+          "excluded: supplementary provisions of the original Act: enforcement date and transitional rules, not insurance text"
+        ],
+        "sp1-a005-02": [
+          "excluded: supplementary provisions of the original Act: enforcement date and transitional rules, not insurance text"
+        ],
+        "sp1-a005-03": [
+          "excluded: supplementary provisions of the original Act: enforcement date and transitional rules, not insurance text"
+        ],
+        "sp1-a005-04": [
+          "excluded: supplementary provisions of the original Act: enforcement date and transitional rules, not insurance text"
+        ],
+        "sp1-a006-01": [
+          "excluded: supplementary provisions of the original Act: enforcement date and transitional rules, not insurance text"
+        ],
+        "sp2-head-02": [
+          "excluded: supplementary provisions of the amending Act No. 45 of 2017: enforcement date only"
+        ]
+      },
+      "warnings": [
+        "41 heading lines dropped"
+      ],
+      "low_number_overlap": []
+    },
+    {
+      "doc_id": "insurance-business-act",
+      "split": "memory",
+      "aligned": 422,
+      "kept": 401,
+      "dropped": {
+        "a275-17": [
+          "too_short:ja"
+        ],
+        "a276-02": [
+          "too_short:ja"
+        ],
+        "a277-11": [
+          "too_short:ja"
+        ],
+        "a278-05": [
+          "too_short:ja"
+        ],
+        "a285-04": [
+          "too_short:ja"
+        ],
+        "a286-02": [
+          "too_short:ja"
+        ],
+        "a287-11": [
+          "too_short:ja"
+        ],
+        "a288-06": [
+          "too_short:ja"
+        ],
+        "a290-10": [
+          "too_short:ja"
+        ],
+        "a292-04": [
+          "too_short:ja",
+          "scaled_length_ratio:en/ja=3.30"
+        ],
+        "a293-03": [
+          "too_short:ja"
+        ],
+        "a300-12": [
+          "scaled_length_ratio:en/ja=2.73"
+        ],
+        "a304-02": [
+          "too_short:ja"
+        ],
+        "a308.2-19": [
+          "too_short:ja"
+        ],
+        "a308.3-09": [
+          "too_short:ja"
+        ],
+        "a308.6-02": [
+          "too_short:ja"
+        ],
+        "a308.7-03": [
+          "scaled_length_ratio:en/ja=2.63"
+        ],
+        "a308.10-02": [
+          "too_short:ja"
+        ],
+        "a308.17-03": [
+          "too_short:ja"
+        ],
+        "a308.18-03": [
+          "scaled_length_ratio:en/ja=2.57"
+        ],
+        "a308.24-04": [
+          "scaled_length_ratio:en/ja=2.60"
+        ]
+      },
+      "warnings": [
+        "263 heading lines dropped",
+        "4102 pairs outside articles (275, 309)"
+      ],
+      "low_number_overlap": []
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import pytest
 from parlance.config import PROJECT_ROOT
 from parlance.corpus.manifest import load_manifest
 from parlance.eval.dataset import label_problems, load_dataset
+from parlance.eval.runs import DATASET_REVIEWS
 from parlance.glossary.importer import read_glossary_csv, reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import LangPair
@@ -16,11 +17,13 @@ from parlance.translation_memory.embedder import HashingEmbedder
 from parlance.translation_memory.importer import read_memory_file, reverse_entries
 from parlance.translation_memory.repository import InMemoryTranslationMemoryRepository
 
-DATASETS = sorted(p.parent for p in (PROJECT_ROOT / "data" / "public").glob("v*/test_set.jsonl"))
+# One folder per dataset version: v0.1, v0.2 (Thai, oic-insurance-acts), ja-v0.1 (Japanese).
+DATASETS = sorted(p.parent for p in (PROJECT_ROOT / "data" / "public").glob("*/test_set.jsonl"))
 
 
 def test_published_versions_are_found() -> None:
-    assert PROJECT_ROOT / "data" / "public" / "v0.1" in DATASETS
+    names = {d.name for d in DATASETS}
+    assert {"v0.1", "v0.2", "ja-v0.1"} <= names
 
 
 @pytest.fixture(scope="module", params=DATASETS, ids=[d.name for d in DATASETS])
@@ -63,19 +66,30 @@ def test_released_versions_are_unchanged(version: str) -> None:
 
 def test_manifest_version_matches_the_folder(files: dict[str, Path]) -> None:
     manifest = load_manifest(files["manifest"])
-    assert f"v{manifest.version}" == files["manifest"].parent.name
+    folder = files["manifest"].parent.name
+    assert folder.endswith(f"v{manifest.version}"), folder
 
 
-# Versions published before their review finished. Every later version is fully reviewed.
-UNREVIEWED_VERSIONS = {"v0.1"}
+# Versions published before their review finished (Thai v0.1), keyed by dataset@version.
+# Every other version is fully reviewed, or says in its manifest that it is not.
+REVIEW_UNFINISHED = {"oic-insurance-acts@0.1"}
+
+
+def _key(files: dict[str, Path]) -> str:
+    manifest = load_manifest(files["manifest"])
+    return f"{manifest.dataset}@{manifest.version}"
 
 
 def test_items_are_public_both_directions_and_reviewed(files: dict[str, Path]) -> None:
     items = load_dataset(files["test_set"])
     assert {i.origin for i in items} == {"public"}
-    per_direction = {d: sum(1 for i in items if i.pair_label == d) for d in ("en->th", "th->en")}
+    manifest = load_manifest(files["manifest"])
+    first, second = manifest.languages
+    directions = (f"{first}->{second}", f"{second}->{first}")
+    per_direction = {d: sum(1 for i in items if i.pair_label == d) for d in directions}
     assert min(per_direction.values()) >= 200, per_direction  # target documented in README
-    if files["test_set"].parent.name in UNREVIEWED_VERSIONS:
+    review = manifest.review
+    if _key(files) in REVIEW_UNFINISHED or (review and review.level == "unreviewed"):
         assert {i.review_status for i in items} <= {"pending", "approved", "fixed"}
     else:
         pending = [i.id for i in items if i.review_status not in ("approved", "fixed")]
@@ -83,6 +97,19 @@ def test_items_are_public_both_directions_and_reviewed(files: dict[str, Path]) -
     manifest = load_manifest(files["manifest"])
     test_docs = {d.doc_id for d in manifest.documents_in("test")}
     assert {i.doc_id for i in items} <= test_docs
+    assert len({i.id for i in items}) == len(items)
+
+
+def test_review_in_manifest_matches_what_results_show(files: dict[str, Path]) -> None:
+    """A stated review level is the one results pages and summaries show (never "native"
+    unless the manifest says so)."""
+    manifest = load_manifest(files["manifest"])
+    known = DATASET_REVIEWS.get(_key(files))
+    if manifest.review is None:
+        assert known is None or known[0] != "native-reviewed"
+        return
+    assert known is not None, f"add {_key(files)} to eval.runs.DATASET_REVIEWS"
+    assert known[0] == manifest.review.level
 
 
 def test_every_expected_term_is_in_the_glossary(files: dict[str, Path]) -> None:
@@ -113,8 +140,12 @@ def test_memory_comes_from_memory_documents_only_and_does_not_leak(
 def test_files_load_into_the_in_memory_back_ends(files: dict[str, Path]) -> None:
     terms = read_glossary_csv(files["glossary"])
     glossary = InMemoryGlossaryRepository(terms + reverse_terms(terms))
+    first, second = load_manifest(files["manifest"]).languages
     pair = LangPair(
-        source_lang="en", target_lang="th", source_locale="en-GB", target_locale="th-TH"
+        source_lang=first,
+        target_lang=second,
+        source_locale=get_profile(first).default_locale,
+        target_locale=get_profile(second).default_locale,
     )
     assert glossary.terms_for(pair, "insurance")
     entries = read_memory_file(files["memory"])

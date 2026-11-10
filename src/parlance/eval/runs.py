@@ -46,17 +46,29 @@ MANIFEST = "manifest.json"
 COMPARISONS = "comparisons.json"
 RESULTS = "results.jsonl"
 
-ReviewLevel = Literal["synthetic", "pending", "llm-reviewed", "native-reviewed", "unknown"]
+ReviewLevel = Literal[
+    "synthetic", "pending", "unreviewed", "llm-reviewed", "native-reviewed", "unknown"
+]
 
 # Who reviewed each public test set version. The manifest records only the item
 # counts per review status, which do not say whether a person or an LLM reviewed,
-# so a version missing here is shown as "reviewer type not recorded".
+# so a version missing here is shown as "reviewer type not recorded". An entry here
+# wins over the item counts, so a set published unreviewed is not called "native
+# review pending". Each entry matches the `review` in the dataset's sources.json
+# (`tests/unit/test_public_dataset.py` checks it).
 DATASET_REVIEWS: dict[str, tuple[ReviewLevel, str]] = {
     "oic-insurance-acts@0.2": (
         "llm-reviewed",
         "LLM-reviewed, not native-reviewed: every item was checked by two ChatGPT "
         "sessions, not by a native speaker (data/public/v0.2/README.md). Treat references "
         "and expected terms as LLM-checked.",
+    ),
+    "jlt-insurance-acts@0.1": (
+        "unreviewed",
+        "Unreviewed: references are the Ministry of Justice's published (unofficial) English "
+        "translations of Japanese insurance law, not checked by a native speaker or an LLM; "
+        "expected terms were labelled automatically from a draft glossary "
+        "(data/public/ja-v0.1/README.md).",
     ),
 }
 
@@ -323,6 +335,10 @@ def review_note(manifest: Mapping[str, Any]) -> ReviewNote:
             text="Synthetic smoke set: shows the pipeline runs end to end, not translation "
             "quality. References were written for testing, not reviewed by a native speaker.",
         )
+    known = DATASET_REVIEWS.get(manifest.get("dataset_version") or "")
+    if known is not None:
+        level, text = known
+        return ReviewNote(level=level, text=text)
     counts: dict[str, int] = manifest.get("review_status") or {}
     pending = counts.get("pending", 0)
     if pending:
@@ -333,10 +349,6 @@ def review_note(manifest: Mapping[str, Any]) -> ReviewNote:
             "expected terms are not yet confirmed by a native speaker; treat the numbers as "
             "preliminary.",
         )
-    known = DATASET_REVIEWS.get(manifest.get("dataset_version") or "")
-    if known is not None:
-        level, text = known
-        return ReviewNote(level=level, text=text)
     if counts:
         listed = ", ".join(f"{count} {status}" for status, count in sorted(counts.items()))
         return ReviewNote(
