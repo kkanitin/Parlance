@@ -147,7 +147,17 @@ def _evaluate(item: EvalItem, variant: Variant, call: _Call) -> ItemResult:
             result, hypothesis, error = None, None, f"{type(exc).__name__}: {exc}"
         break
     report = (
-        check_terms(expected, hypothesis, get_profile(item.target_lang))
+        check_terms(
+            expected,
+            hypothesis,
+            get_profile(item.target_lang),
+            glossary=[  # the item's direction and domain, as the pipeline looks it up
+                t
+                for t in call.by_id.values()
+                if (t.source_lang, t.target_lang, t.domain)
+                == (item.source_lang, item.target_lang, item.domain)
+            ],
+        )
         if hypothesis is not None
         else TermReport(missed=[t.term_id for t in expected])
     )

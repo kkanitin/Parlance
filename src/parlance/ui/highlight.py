@@ -15,7 +15,9 @@ occurrences are found with the profile's `term_pattern`.
 
 Target marks follow the post-check (`check_terms_detailed`): the approved term
 of each hit is "found"; a banned variant is "wrong" unless it lies inside an
-approved term. A missing term has nothing to mark in the target, so it is
+approved term, and an occurrence inside a longer glossary term that contains it
+(`PairReport.containing_targets`: 保険者 inside 被保険者) is not marked, as the
+post-check does not count it. A missing term has nothing to mark in the target, so it is
 listed instead (`MarkedPair.missing`); a wrong one is listed with the term to
 use (`MarkedPair.wrong`). Each finding is in exactly one of found, missing and
 wrong (`finding_mark`), the same three statuses as the CSV report.
@@ -162,6 +164,13 @@ def _source_title(finding: TermFinding, mark: Mark, loose: bool) -> str:
     return title
 
 
+def _inside_longer(span: _Span, containers: list[_Span]) -> bool:
+    return any(
+        c.start <= span.start and span.end <= c.end and c.end - c.start > span.end - span.start
+        for c in containers
+    )
+
+
 def mark_pair(
     report: PairReport,
     source_text: str,
@@ -192,7 +201,13 @@ def mark_pair(
         if finding.forbidden_variant is not None:
             title = f"wrong term for {finding.source_term}; approved: {finding.target_term}"
             wrong += target.find(finding.forbidden_variant, "wrong", title)
-    # As the post-check: a banned variant inside an approved term does not count.
+    # As the post-check: an occurrence inside a longer glossary term that contains it
+    # does not count, nor does a banned variant inside an approved term.
+    containers = [
+        span for term in report.containing_targets for span in target.find(term, "found", "")
+    ]
+    approved = [span for span in approved if not _inside_longer(span, containers)]
+    wrong = [span for span in wrong if not _inside_longer(span, containers)]
     wrong = [span for span in wrong if not any(span.overlaps(a) for a in approved)]
     return MarkedPair(
         source=source.marked(source_spans),

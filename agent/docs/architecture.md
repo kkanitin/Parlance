@@ -47,6 +47,16 @@ Source → segment → glossary lookup → translation memory → build prompt �
   breaks (it returns a warning instead). Changing the template wording means
   bumping the version; the template id includes a content hash recorded in run
   manifests.
+- `pipeline/term_checker.py` — the post-check (`check_terms`/`check_terms_detailed`)
+  used by the pipeline, segment signals, eval and terminology QA. A target span
+  counts only for the longest glossary term it matches, mirroring the source
+  matcher (PAR-72): before a term's approved target or a banned variant is
+  searched, longer glossary target terms containing it are blanked, so 被保険者
+  (insured) is not a hit for 保険者 (insurer). `glossary=` (the direction's whole
+  glossary) is a required keyword so no caller can drop it;
+  `tests/unit/test_nested_glossary_terms.py` checks every caller.
+  `TermCheckDetail.containing` lists the terms blanked; terminology QA keeps them
+  in `PairReport.containing_targets` (excluded from JSON) so the QA page marks agree.
 - `pipeline/output_check.py` — flags output that is probably not just a
   translation: much longer than the source needs (`MAX_LENGTH_RATIO` x the
   length expected from the profiles' `relative_length`, plus `LENGTH_SLACK`),

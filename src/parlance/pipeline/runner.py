@@ -63,6 +63,9 @@ class PreparedTranslation:
     target: LanguageProfile
     segments: list[Segment]
     terms: list[GlossaryTerm]  # found in the source; used for the post-check in every mode
+    # The direction's whole glossary: the post-check blanks longer target terms that
+    # contain an expected one (被保険者 is not a hit for 保険者).
+    glossary: list[GlossaryTerm]
     memory: list[TranslationMemoryMatch]  # examples put in the prompt (empty unless `memory`)
     prompt: BuiltPrompt | None  # None for machine-translation modes
     document: Document | None = None  # the loaded source (block metadata for segment signals)
@@ -166,9 +169,8 @@ class TranslationPipeline:
             segments = stages.segment(document, source_profile)
 
         with self._tracer.span("glossary_lookup"):
-            terms_by_segment = stages.lookup_terms_by_segment(
-                segments, self._glossary.terms_for(pair, request.domain), source_profile
-            )
+            glossary = self._glossary.terms_for(pair, request.domain)
+            terms_by_segment = stages.lookup_terms_by_segment(segments, glossary, source_profile)
             terms = stages.merge_terms(terms_by_segment)
 
         memory: list[TranslationMemoryMatch] = []
@@ -208,6 +210,7 @@ class TranslationPipeline:
             target=target_profile,
             segments=segments,
             terms=terms,
+            glossary=glossary,
             memory=memory,
             prompt=prompt,
             document=document,
@@ -286,7 +289,7 @@ class TranslationPipeline:
             span.update(latency_ms=latency_ms, pricing=usage.pricing)
 
         with self._tracer.span("post_check"):
-            report = check_terms(prepared.terms, text, prepared.target)
+            report = check_terms(prepared.terms, text, prepared.target, glossary=prepared.glossary)
             source_text = " ".join(s.text for s in prepared.segments)
             warnings = warnings + check_output(
                 source_text, text, prepared.source, prepared.target, raw_output=raw
@@ -301,6 +304,7 @@ class TranslationPipeline:
                 ),
                 memory_by_segment=prepared.memory_by_segment,
                 target=prepared.target,
+                glossary=prepared.glossary,
                 document=prepared.document,
                 alignment_warning=NUMBERING_WARNING,
             )
