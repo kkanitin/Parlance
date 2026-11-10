@@ -4,8 +4,8 @@
 > `src/parlance/` is responsible for, including the invariants not to break.
 >
 > **Contents:** pipeline flow, runner and factory, modes and variants, prompt template,
-> language profiles, glossary, translation memory, terminology QA, translators, sources, eval,
-> corpus, config, tracing, UI.
+> language profiles, glossary, translation memory, terminology QA, translators, sources
+> (including audio), subtitles, eval, corpus, config, tracing, UI.
 
 ## Pipeline
 
@@ -120,6 +120,37 @@ Source → segment → glossary lookup → translation memory → build prompt �
   post-check or public glossary.
 - `sources/` — adapters that turn input (plain text, PDF/DOCX via Docling or
   PyMuPDF fallback) into `Document` blocks.
+  `audio.py` (PAR-90): `AudioSource` turns audio, or video via ffmpeg
+  (`ffmpeg_extract_audio`, injectable), into one `caption` block per
+  `TranscriptSegment`, times in `metadata["start"]`/`["end"]` (seconds, 3
+  decimals as text; read them with `block_times`). A segment the transcriber
+  distrusts carries `metadata["transcription_warning"]`. `Transcriber` is the
+  protocol; `FasterWhisperTranscriber` (`audio` extra, imported lazily) runs
+  with VAD and `condition_on_previous_text=False`, flags compression ratio over
+  2.6 as repeated text (2.4 flags correct Thai), and serialises decoding with a lock. Its model per
+  language is the profile's `speech_to_text_model` unless
+  `Settings.speech_to_text_models` overrides it (PAR-89 chose the defaults);
+  with `speech_to_text_models_dir` set it loads only local copies
+  (`parlance download-speech-models`). Tests use `FakeTranscriber`
+  (`tests/fakes.py`) and `tests/fixtures/audio/` (synthetic tones, built by its
+  `build_fixtures.py`); real ffmpeg/Whisper checks are
+  `tests/integration/test_audio_smoke.py` (`-m audio`).
+- `subtitles/` (PAR-91) — `translate.py: translate_captions` sends caption
+  blocks in windows of `WINDOW_CUES` per `TranslationPipeline.translate` call
+  (neighbouring cues are context in every mode; `full` also gets the previous
+  `CONTEXT_CUES` as `context_before`) and splits the window's text back per cue
+  on `stages.PARAGRAPH_SEPARATOR`. That relies on `stages.assemble` giving one
+  chunk per block (`test_assemble_keeps_one_chunk_per_block`); keep it so. The
+  split is used only without `NUMBERING_WARNING` and with one chunk per cue;
+  otherwise the window is retried cue by cue, and a cue whose call fails keeps
+  its source text with a "not translated" warning. Text never moves to another
+  cue's times; cues are never split or merged. `formats.py`: times are integer
+  milliseconds (`parse_seconds` uses `Decimal`), `to_srt`/`to_vtt`/
+  `to_transcript`, `parse_subtitles` (for tests and checks). Lines wrap at the
+  target profile's `line_breaks` within `subtitle_line_length` visible
+  characters (`visible_width` skips Thai vowel and tone marks); a cue needing
+  more than two lines is flagged in the transcript, not split. CLI:
+  `parlance translate-media`.
 - `eval/` — dataset loading, metrics (chrF, terminology accuracy, optional
   COMET), runner and report writing to `runs/<timestamp>/`. `significance.py`
   pairs items both modes translated and computes bootstrap intervals and
@@ -138,6 +169,17 @@ Source → segment → glossary lookup → translation memory → build prompt �
   retried per `RateLimitBackoff` and counted in `ItemResult.rate_limit_retries`;
   a back-end that can be rate limited should set `status_code` on its error
   (as `GoogleTranslateError` does).
+  `speech.py` (PAR-92, `parlance speech-eval run`) measures transcription and
+  translation apart: CER/WER of the model transcript against the human one
+  (`transcription_errors`: source profile `normalize`, punctuation removed, CER
+  without spaces, WER on the profile tokenizer, micro-averaged), then chrF of
+  the human transcript's and the model transcript's translations against the
+  same reference. Both go through `translate_captions` with one request, so the
+  chrF gap is what transcription costs. It writes `results.jsonl`, `run.json`
+  and `summary.md` but no `manifest.json`, so `RunStore` and the UI never list
+  it as a text eval. `speech_sample.py` (`speech-eval prepare`) draws the
+  FLEURS sample (pinned dataset commit, test split, seeded) and downloads and
+  checksums its audio into `data/raw/fleurs/`.
 - `corpus/` — builds public test sets (ADR 0007): `manifest.py`
   (`sources.json`: URL, sha256, licence, split, extraction filters,
   `exclude_units`), `download.py`, `extraction.py` (PDF spans filtered by

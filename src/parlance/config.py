@@ -105,6 +105,18 @@ class Settings(BaseSettings):
     def _blank_is_unset(cls, value: str | None) -> str | None:
         return value.strip() or None if value is not None else None
 
+    # Speech-to-text for audio/video (`uv sync --extra audio`, PAR-90). Model per source
+    # language, overriding the profile's default, e.g.
+    # PARLANCE_SPEECH_TO_TEXT_MODELS='{"th": "large-v3"}' (a faster-whisper name, Hugging
+    # Face id or local CTranslate2 directory).
+    speech_to_text_models: dict[str, str] = Field(default_factory=dict)
+    speech_to_text_device: Literal["auto", "cpu", "cuda"] = "auto"
+    # CTranslate2 compute type; "default" lets it pick (float16 on GPU, int8 on CPU).
+    speech_to_text_compute_type: str = "default"
+    # Set to keep models here (`parlance download-speech-models`) and never fetch them
+    # at transcription time; unset = Hugging Face cache, fetched on first use.
+    speech_to_text_models_dir: Path | None = None
+
     prompts_dir: Path = PROJECT_ROOT / "prompts"
     runs_dir: Path = PROJECT_ROOT / "runs"
     # Committed eval runs (results write-ups); the eval results page lists these and runs_dir.
