@@ -45,7 +45,7 @@ insurance is acceptable, but it should be measured, not guessed (PAR-105).
 
 ## Results
 PAR-109 ran Claude Sonnet 5.5 on 2026-11-10. Details are in the README section
-[General domain vs insurance](../../README.md#general-domain-vs-insurance) and
+[General domain vs insurance](../results.md#general-domain-vs-insurance) and
 in `docs/results/2026-11-10-general-fleurs-th-v0.1/` and
 `docs/results/2026-11-10-domain-oic-v0.2/`.
 

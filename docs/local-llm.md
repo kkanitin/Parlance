@@ -5,7 +5,7 @@ a cloud API, and how to measure what that costs in quality.
 
 > **One model measured so far.** `qwen3:8b` on Ollama (RTX 3070, thinking
 > off) was compared with the cloud model on the public v0.2 test set; see
-> [Local model vs cloud model](../README.md#local-model-vs-cloud-model) in the
+> [Local model vs cloud model](results.md#local-model-vs-cloud-model) in the
 > README. Other models in this guide are untested. Treat them as candidates
 > to measure, not recommendations.
 
