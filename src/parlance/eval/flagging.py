@@ -28,7 +28,8 @@ from parlance.models import SegmentSignals
 from parlance.quality.confidence import assess
 
 BAD_CHRF_BELOW = 60.0
-DEFAULT_THRESHOLDS = (0.5, 0.6, 0.7, 0.8, 0.9, 0.95)
+DEFAULT_THRESHOLDS = (0.5, 0.7, 0.8, 0.85, 0.9, 0.95)
+ALL_PAIRS = "all"
 DEFAULT_TARGET_RECALL = 0.8
 
 SIGNALS = "signals"
@@ -54,6 +55,7 @@ class FlagRow(BaseModel):
     """Flag rate and bad items caught at one threshold, for one mode and configuration."""
 
     mode: str
+    pair: str  # a language pair such as "en->th", or ALL_PAIRS
     config: str  # SIGNALS or SIGNALS_AND_QUALITY
     threshold: float
     items: int
@@ -136,10 +138,13 @@ def _configs(items: Sequence[_Item]) -> list[str]:
     return [SIGNALS, SIGNALS_AND_QUALITY] if has_quality else [SIGNALS]
 
 
-def _row(items: Sequence[_Item], mode: str, config: str, threshold: float) -> FlagRow:
+def _row(
+    items: Sequence[_Item], mode: str, config: str, threshold: float, pair: str = ALL_PAIRS
+) -> FlagRow:
     flags = [_flagged(i, threshold, config == SIGNALS_AND_QUALITY) for i in items]
     return FlagRow(
         mode=mode,
+        pair=pair,
         config=config,
         threshold=threshold,
         items=len(items),
@@ -165,15 +170,42 @@ def flagging_rows(
     thresholds: Sequence[float] = DEFAULT_THRESHOLDS,
     bad_chrf_below: float = BAD_CHRF_BELOW,
 ) -> list[FlagRow]:
-    """One row per mode x configuration x threshold (modes in result order).
+    """One row per mode x configuration x language pair (each pair, then all) x threshold.
 
     The quality-estimate configuration appears only when the run has estimates.
     """
     rows: list[FlagRow] = []
     for mode, items in _by_mode(_items(results, bad_chrf_below)).items():
+        pairs = sorted({i.pair for i in items})
+        groups = [(pair, [i for i in items if i.pair == pair]) for pair in pairs]
+        if len(pairs) > 1:
+            groups.append((ALL_PAIRS, items))
         for config in _configs(items):
-            rows += [_row(items, mode, config, t) for t in thresholds]
+            for pair, group in groups:
+                rows += [_row(group, mode, config, t, pair) for t in thresholds]
     return rows
+
+
+class QualityCoverage(BaseModel):
+    """How many translated segments of a mode got a quality estimate."""
+
+    mode: str
+    scored: int
+    segments: int  # segments with their own translation (only those are sent to the judge)
+
+
+def quality_coverage(
+    results: Iterable[ItemResult], bad_chrf_below: float = BAD_CHRF_BELOW
+) -> list[QualityCoverage]:
+    """Per mode with any estimate: an unscored segment counts as "no signal" and is
+    flagged, so a judge that failed often inflates the flag rate."""
+    out: list[QualityCoverage] = []
+    for mode, items in _by_mode(_items(results, bad_chrf_below)).items():
+        translated = [s for i in items for s in i.signals if s.translation is not None]
+        scored = sum(s.quality_score is not None for s in translated)
+        if scored:
+            out.append(QualityCoverage(mode=mode, scored=scored, segments=len(translated)))
+    return out
 
 
 def held_out_rows(
@@ -221,6 +253,7 @@ def _count(caught: int, bad: int) -> str:
 
 FLAGGING_HEADER = [
     "Mode",
+    "Pair",
     "Signals used",
     "Threshold",
     "Flagged",
@@ -235,6 +268,7 @@ def flagging_table_rows(rows: Sequence[FlagRow]) -> list[list[str]]:
     return [
         [
             row.mode,
+            row.pair,
             row.config,
             f"{row.threshold:.2f}",
             f"{row.flagged}/{row.items} ({_percent(row.flag_rate)})",
@@ -262,6 +296,7 @@ def render_flagging(
     rows: Sequence[FlagRow],
     bad_chrf_below: float = BAD_CHRF_BELOW,
     held_out: Sequence[HeldOutRow] = (),
+    coverage: Sequence[QualityCoverage] = (),
 ) -> list[str]:
     """The summary.md section; empty when the run has no segment signals."""
     if not rows:
@@ -276,6 +311,12 @@ def render_flagging(
         "",
         definition_line(bad_chrf_below),
     ]
+    for c in coverage:
+        lines += [
+            "",
+            f"Quality estimate present for {c.scored} of {c.segments} translated segments "
+            f"in `{c.mode}`; a segment without one counts as having no signal.",
+        ]
     if held_out:
         lines += [
             "",

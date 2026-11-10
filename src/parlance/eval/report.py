@@ -22,7 +22,14 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from parlance.eval.flagging import BAD_CHRF_BELOW, FlagRow, flagging_rows, render_flagging
+from parlance.eval.flagging import (
+    BAD_CHRF_BELOW,
+    FlagRow,
+    QualityCoverage,
+    flagging_rows,
+    quality_coverage,
+    render_flagging,
+)
 from parlance.eval.metrics import chrf, forbidden_count, term_accuracy
 from parlance.eval.runner import ItemResult
 from parlance.eval.significance import (
@@ -183,6 +190,7 @@ def render_summary(
     manifest: dict[str, Any],
     comparisons: Sequence[Comparison] = (),
     flagging: Sequence[FlagRow] = (),
+    coverage: Sequence[QualityCoverage] = (),
 ) -> str:
     """Markdown summary with a caveat when the data is synthetic.
 
@@ -241,7 +249,7 @@ def render_summary(
     lines += render_model_comparison(rows, comparisons)
     if comparisons:
         lines += _significance_notes(comparisons, manifest.get("significance"))
-    lines += render_flagging(flagging, BAD_CHRF_BELOW)
+    lines += render_flagging(flagging, BAD_CHRF_BELOW, coverage=coverage)
     memory = manifest.get("translation_memory")
     if memory:
         snapshot = memory["snapshot"]
@@ -695,6 +703,7 @@ def write_run(
     rows = summarize(results)
     comparisons = compare_all(results, comparison_requests(rows), significance)
     flagging = flagging_rows(results)
+    coverage = quality_coverage(results)
     manifest = {
         **manifest,
         "significance": significance.to_manifest(),
@@ -704,6 +713,7 @@ def write_run(
         manifest["flagging"] = {
             "bad_chrf_below": BAD_CHRF_BELOW,
             "rows": [row.model_dump() for row in flagging],
+            "quality_coverage": [c.model_dump() for c in coverage],
         }
     (out_dir / "comparisons.json").write_text(
         json.dumps(
@@ -720,6 +730,6 @@ def write_run(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     (out_dir / "summary.md").write_text(
-        render_summary(rows, manifest, comparisons, flagging), encoding="utf-8"
+        render_summary(rows, manifest, comparisons, flagging, coverage), encoding="utf-8"
     )
     return rows

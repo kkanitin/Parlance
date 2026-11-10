@@ -36,6 +36,7 @@ from parlance.eval.flagging import (
     DEFAULT_THRESHOLDS,
     flagging_rows,
     held_out_rows,
+    quality_coverage,
     render_flagging,
 )
 from parlance.eval.metrics import CometUnavailableError, comet_scores
@@ -1129,7 +1130,8 @@ def evaluate_flagging(
         if tune_set is not None
         else []
     )
-    text = "\n".join(render_flagging(rows, bad_chrf, held_out)).strip() + "\n"
+    coverage = quality_coverage(results, bad_chrf)
+    text = "\n".join(render_flagging(rows, bad_chrf, held_out, coverage)).strip() + "\n"
     (run_dir / "flagging.md").write_text(text, encoding="utf-8")
     (run_dir / "flagging.json").write_text(
         json.dumps(
@@ -1140,6 +1142,7 @@ def evaluate_flagging(
                 "target_recall": target_recall if tune_set else None,
                 "rows": [row.model_dump() for row in rows],
                 "held_out": [row.model_dump() for row in held_out],
+                "quality_coverage": [c.model_dump() for c in coverage],
             },
             ensure_ascii=False,
             indent=2,

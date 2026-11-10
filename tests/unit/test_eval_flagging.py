@@ -12,6 +12,7 @@ from parlance.eval.flagging import (
     SIGNALS_AND_QUALITY,
     flagging_rows,
     held_out_rows,
+    quality_coverage,
     render_flagging,
 )
 from parlance.eval.report import write_run
@@ -133,6 +134,24 @@ def test_rows_are_per_mode() -> None:
     assert [r.mode for r in flagging_rows(results, [0.7])] == ["full", "glossary"]
 
 
+def test_rows_are_per_pair_then_all_pairs() -> None:
+    reverse = _item("r", WRONG).model_copy(update={"pair": "th->en"})
+    rows = flagging_rows([_item("a"), reverse], [0.7])
+    assert [(r.pair, r.items, r.bad) for r in rows] == [
+        ("en->th", 1, 0),
+        ("th->en", 1, 1),
+        ("all", 2, 1),
+    ]
+
+
+def test_quality_coverage_counts_scored_segments() -> None:
+    [coverage] = quality_coverage(RESULTS)
+    assert (coverage.mode, coverage.scored, coverage.segments) == ("full", 4, 5)
+    assert quality_coverage([_item("a")]) == []  # no estimate at all: no line
+    text = "\n".join(render_flagging(flagging_rows(RESULTS, [0.7]), coverage=[coverage]))
+    assert "Quality estimate present for 4 of 5 translated segments in `full`" in text
+
+
 def test_bad_chrf_cut_off_is_configurable() -> None:
     [row] = flagging_rows([_item("x", WRONG)], [0.7], bad_chrf_below=0.0)
     assert row.bad == 0
@@ -154,9 +173,10 @@ def test_render_is_empty_without_rows_and_states_the_definition() -> None:
     assert render_flagging([]) == []
     text = "\n".join(render_flagging(flagging_rows(RESULTS, [0.7])))
     assert "## Needs-review flagging" in text
-    assert "| full | signals | 0.70 | 4/5 (80%) | 3/3 (100%) | 2/2 (100%) | 1/1 (100%) | 0% |" in (
-        text
+    row = (
+        "| full | en->th | signals | 0.70 | 4/5 (80%) | 3/3 (100%) | 2/2 (100%) | 1/1 (100%) | 0% |"
     )
+    assert row in text
     assert "sentence chrF below 60" in text
 
 
