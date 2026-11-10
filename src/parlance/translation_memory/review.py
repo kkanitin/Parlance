@@ -76,9 +76,11 @@ def review_entry(decision: ReviewDecision, reviewed_at: datetime) -> Translation
         raise ReviewRejectedError(str(exc)) from exc
     if source.code == target.code:
         raise ReviewRejectedError("source and target language are the same")
-    domain = _clean(decision.domain)
+    domain = _clean(decision.domain or "")
     if not domain:
-        raise ReviewRejectedError("domain is empty")
+        raise ReviewRejectedError(
+            "no domain: choose a domain to save this pair to translation memory"
+        )
     return TranslationMemoryEntry(
         source_lang=source.code,
         target_lang=target.code,

@@ -6,9 +6,14 @@ English. Language-specific behaviour lives in `parlance.profiles`.
 
 from datetime import datetime
 from enum import StrEnum
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
+
+from parlance.domains import DEFAULT_DOMAIN, normalize_domain
+
+# A request's domain: blank or null means no domain (`parlance.domains`).
+RequestDomain = Annotated[str | None, BeforeValidator(normalize_domain)]
 
 
 class Mode(StrEnum):
@@ -190,7 +195,7 @@ class TranslationRequest(BaseModel):
     target_lang: str
     source_locale: str | None = None  # defaults to the language profile's locale
     target_locale: str | None = None
-    domain: str = "insurance"
+    domain: RequestDomain = DEFAULT_DOMAIN
     register_id: str | None = Field(default=None, alias="register")  # target profile register
     context_before: str | None = None  # preceding document text, used in `full` mode
     mode: Mode = Mode.GLOSSARY
@@ -262,7 +267,7 @@ class TranslationResult(BaseModel):
     mode: str  # the mode name, or a custom feature set's label such as "llm[glossary+memory]"
     features: list[str] = Field(default_factory=list)  # context features switched on
     lang_pair: str
-    domain: str
+    domain: str | None  # None: translated with no domain
     register_id: str | None = Field(alias="register")
     model: str
     prompt_version: str | None
@@ -299,7 +304,7 @@ class ReviewDecision(BaseModel):
     target_lang: str
     source_locale: str | None = None  # defaults to the language profile's locale
     target_locale: str | None = None
-    domain: str = "insurance"
+    domain: RequestDomain = DEFAULT_DOMAIN  # None is rejected: memory entries need one
     reviewer: str
     request_id: str | None = None  # the translate run or request the segment came from
 

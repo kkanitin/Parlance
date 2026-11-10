@@ -8,9 +8,9 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ValidationError
 
 from parlance.api.dependencies import PipelineDep, translate_or_http_error
+from parlance.domains import DEFAULT_DOMAIN
 from parlance.models import Mode, TranslationRequest, TranslationResult
 from parlance.ui.common import (
-    DEFAULT_DOMAIN,
     PAIRS,
     UNEXPECTED_ERROR,
     Choice,
@@ -58,7 +58,9 @@ class TranslateForm(BaseModel):
 
     text: str = ""
     pair: str = "th-en"
-    domain: str = DEFAULT_DOMAIN
+    # The form always sends a domain; FastAPI turns a blank field into this default, so
+    # the default must be blank too: blank = no domain.
+    domain: str = ""
     mode: str = DEFAULT_MODE
 
 
@@ -73,7 +75,7 @@ def translate_fragment(
             text=form.text,
             source_lang=source_lang,
             target_lang=target_lang,
-            domain=form.domain.strip() or DEFAULT_DOMAIN,
+            domain=form.domain,  # blank = no domain
             mode=form.mode,  # validated by pydantic
         )
     except ValidationError:

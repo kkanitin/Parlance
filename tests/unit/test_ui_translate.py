@@ -75,7 +75,8 @@ def client(glossary_terms: list[GlossaryTerm], chat: FakeChatModel) -> Iterator[
 
 
 def _translate(client: TestClient, **form: str) -> tuple[int, str]:
-    response = client.post("/ui/translate", data={"pair": "en-th", "mode": "full"} | form)
+    data = {"pair": "en-th", "mode": "full", "domain": "insurance"} | form  # as the form sends
+    response = client.post("/ui/translate", data=data)
     assert response.headers["content-type"] == "text/html; charset=utf-8"
     return response.status_code, response.text
 
@@ -121,7 +122,8 @@ def test_thai_paragraph_marks_a_missing_term(glossary_terms: list[GlossaryTerm])
     app.dependency_overrides[get_pipeline] = lambda: pipeline
     try:
         response = TestClient(app).post(
-            "/ui/translate", data={"text": TH_PARAGRAPH, "pair": "th-en", "mode": "glossary"}
+            "/ui/translate",
+            data={"text": TH_PARAGRAPH, "pair": "th-en", "mode": "glossary", "domain": "insurance"},
         )
     finally:
         app.dependency_overrides.clear()
@@ -140,7 +142,8 @@ def test_warnings_are_shown(glossary_terms: list[GlossaryTerm]) -> None:
     app.dependency_overrides[get_pipeline] = lambda: pipeline
     try:
         response = TestClient(app).post(
-            "/ui/translate", data={"text": EN_PARAGRAPH, "pair": "en-th", "mode": "glossary"}
+            "/ui/translate",
+            data={"text": EN_PARAGRAPH, "pair": "en-th", "mode": "glossary", "domain": "insurance"},
         )
     finally:
         app.dependency_overrides.clear()
@@ -177,7 +180,8 @@ def test_provider_failure_is_a_readable_message(
     try:
         with caplog.at_level(logging.INFO):
             response = TestClient(app).post(
-                "/ui/translate", data={"text": EN_PARAGRAPH, "pair": "en-th", "mode": "full"}
+                "/ui/translate",
+                data={"text": EN_PARAGRAPH, "pair": "en-th", "mode": "full", "domain": "insurance"},
             )
     finally:
         app.dependency_overrides.clear()
@@ -223,7 +227,7 @@ def test_unexpected_error_hides_details_and_logs_no_text(
     try:
         with caplog.at_level(logging.INFO):
             response = TestClient(app).post(
-                "/ui/translate", data={"text": EN_PARAGRAPH, "pair": "en-th"}
+                "/ui/translate", data={"text": EN_PARAGRAPH, "pair": "en-th", "domain": "insurance"}
             )
     finally:
         app.dependency_overrides.clear()
@@ -233,3 +237,10 @@ def test_unexpected_error_hides_details_and_logs_no_text(
     assert EN_PARAGRAPH not in response.text
     assert EN_PARAGRAPH not in caplog.text
     assert "RuntimeError" in caplog.text
+
+
+def test_a_blank_domain_translates_with_no_domain(client: TestClient, chat: FakeChatModel) -> None:
+    status, _ = _translate(client, text="The insured must pay.", domain="")
+    assert status == 200
+    _, user = chat.prompts[-1]
+    assert "Domain:" not in user and "Required terminology" not in user

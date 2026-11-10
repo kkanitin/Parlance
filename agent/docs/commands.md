@@ -31,9 +31,11 @@ uv run parlance memory import data/translation_memory.csv   # approved pairs, bo
 uv run parlance review correct "..." --target "..." --reviewer me   # write back to memory (Postgres)
 uv run parlance review import reviewed.csv --reviewer me --from en --to th   # batch; blank rows skipped
 uv run parlance translate --mode glossary --from en --to th "..."   # --dry-run prints the prompt only
+uv run parlance translate --domain "" --from en --to th "..."   # no domain: no glossary/memory, neutral register (default domain: insurance)
 uv run parlance eval --set tests/fixtures/smoke.jsonl --modes glossary,full   # → runs/<timestamp>/
 uv run parlance eval --set tests/fixtures/smoke.jsonl --ablation   # glossary, full, full-minus-*
 uv run parlance eval --set tests/fixtures/smoke.jsonl --concurrency 8   # 8 calls in flight, same results
+uv run parlance eval --set tests/fixtures/smoke.jsonl --modes full --no-domain full   # + full-no-domain, compared with full
 uv run parlance translate --quality-estimate "..."   # + LLM judge score per segment (PARLANCE_JUDGE_MODEL); also on eval
 uv run parlance eval-flagging runs/<id> --tune-set data/public/v0.2/test_set.s.jsonl   # flag rate vs bad caught, offline
 uv run parlance eval-write-back --set data/public/v0.2/test_set.jsonl --memory-file data/public/v0.2/translation_memory.csv --glossary-csv data/public/v0.2/glossary.csv   # PAR-63 experiment

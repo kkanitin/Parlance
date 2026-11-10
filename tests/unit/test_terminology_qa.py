@@ -123,9 +123,9 @@ def test_report_serializes_accuracy(glossary: InMemoryGlossaryRepository) -> Non
 class CountingGlossary(InMemoryGlossaryRepository):
     def __init__(self, terms: list[GlossaryTerm]) -> None:
         super().__init__(terms)
-        self.queries: list[tuple[LangPair, str]] = []
+        self.queries: list[tuple[LangPair, str | None]] = []
 
-    def terms_for(self, pair: LangPair, domain: str) -> list[GlossaryTerm]:
+    def terms_for(self, pair: LangPair, domain: str | None) -> list[GlossaryTerm]:
         self.queries.append((pair, domain))
         return super().terms_for(pair, domain)
 

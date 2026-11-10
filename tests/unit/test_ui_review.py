@@ -100,7 +100,9 @@ def _skip(client: TestClient, html: str) -> tuple[int, str]:
 
 def _memory_targets(client: TestClient, text: str) -> list[str]:
     """Targets of the memory examples a full-mode translation from the UI retrieved."""
-    response = client.post("/ui/translate", data={"text": text, "pair": "en-th", "mode": "full"})
+    response = client.post(
+        "/ui/translate", data={"text": text, "pair": "en-th", "mode": "full", "domain": "insurance"}
+    )
     assert response.status_code == 200, response.text
     memory_section = response.text.split("Translation memory examples", 1)[1]
     return [unescape(t) for t in re.findall(r'<td lang="th">([^<]*)</td>', memory_section)]

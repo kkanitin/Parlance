@@ -26,7 +26,6 @@ class Choice:
 
 # Translation directions offered by the forms, as `<source>-<target>`.
 PAIRS = [Choice("th-en", "Thai → English"), Choice("en-th", "English → Thai")]
-DEFAULT_DOMAIN = "insurance"
 UNEXPECTED_ERROR = "Something went wrong. See the server log."
 
 

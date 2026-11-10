@@ -13,8 +13,8 @@ from parlance.models import GlossaryTerm, LangPair
 class GlossaryRepository(Protocol):
     """Read/write approved terminology."""
 
-    def terms_for(self, pair: LangPair, domain: str) -> list[GlossaryTerm]:
-        """Terms for this direction and domain.
+    def terms_for(self, pair: LangPair, domain: str | None) -> list[GlossaryTerm]:
+        """Terms for this direction and domain; none when ``domain`` is None (no domain).
 
         A term applies when its languages match and each locale is either
         unset (applies to every locale) or equal to the pair's locale.
@@ -37,7 +37,9 @@ class InMemoryGlossaryRepository:
         self._terms: dict[str, GlossaryTerm] = {}
         self.upsert(terms)
 
-    def terms_for(self, pair: LangPair, domain: str) -> list[GlossaryTerm]:
+    def terms_for(self, pair: LangPair, domain: str | None) -> list[GlossaryTerm]:
+        if domain is None:
+            return []
         return [
             t
             for t in self._terms.values()
@@ -62,7 +64,9 @@ class PostgresGlossaryRepository:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
 
-    def terms_for(self, pair: LangPair, domain: str) -> list[GlossaryTerm]:
+    def terms_for(self, pair: LangPair, domain: str | None) -> list[GlossaryTerm]:
+        if domain is None:
+            return []
         t = glossary_term.c
         query = select(glossary_term).where(
             and_(

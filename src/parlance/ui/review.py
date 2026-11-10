@@ -19,10 +19,10 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ValidationError
 
 from parlance.api.dependencies import MAX_REVIEW_SEGMENTS, ReviewMemoryDep, review_or_http_error
+from parlance.domains import DEFAULT_DOMAIN
 from parlance.models import ReviewDecision
 from parlance.translation_memory.review_file import ReviewFileError, read_sheet_rows
 from parlance.ui.common import (
-    DEFAULT_DOMAIN,
     PAIRS,
     UNEXPECTED_ERROR,
     error,

@@ -47,6 +47,7 @@ from parlance.pipeline.modes import (
     join_label,
     leave_one_out,
     split_label,
+    with_domain_label,
 )
 from parlance.pipeline.output_check import EXTRA_TEXT_WARNINGS
 from parlance.pipeline.runner import NUMBERING_WARNING
@@ -54,6 +55,7 @@ from parlance.pipeline.runner import NUMBERING_WARNING
 DIFFERENCE_TABLE = "difference"
 CONTRIBUTION_TABLE = "contribution"
 MODEL_TABLE = "model"
+DOMAIN_TABLE = "domain"
 # Below this many paired items, intervals are wide and p-values unstable.
 SMALL_SAMPLE = 50
 
@@ -252,6 +254,7 @@ def render_summary(
     lines += _render_differences(rows, Mode.GLOSSARY.value, comparisons)
     lines += render_contributions(rows, comparisons)
     lines += render_model_comparison(rows, comparisons)
+    lines += render_domain_comparison(rows, comparisons)
     if comparisons:
         lines += _significance_notes(comparisons, manifest.get("significance"))
     lines += render_flagging(flagging, BAD_CHRF_BELOW, coverage=coverage)
@@ -669,8 +672,70 @@ def model_table(rows: Sequence[SummaryRow], comparisons: Sequence[Comparison] = 
     return table
 
 
+def _domain_pairs(rows: Sequence[SummaryRow]) -> list[tuple[str, str, str]]:
+    """(pair, ``<mode>``, ``<mode>-no-domain``) where the run has both."""
+    present = {(r.pair, r.mode) for r in rows}
+    found = []
+    for r in rows:
+        with_domain = with_domain_label(r.mode)
+        if with_domain is not None and (r.pair, with_domain) in present:
+            found.append((r.pair, with_domain, r.mode))
+    return found
+
+
+def render_domain_comparison(
+    rows: list[SummaryRow], comparisons: Sequence[Comparison] = ()
+) -> list[str]:
+    """Per pair: each mode minus the same mode sent with no domain (PAR-107).
+
+    Shown only when the run has both. A positive Δ chrF is what the item's domain
+    (its glossary, memory, register wording and domain section) adds.
+    """
+    table = domain_table(rows, comparisons)
+    if table is None:
+        return []
+    return [
+        "",
+        "## Domain (`<mode>` minus `<mode>-no-domain`)",
+        "",
+        *markdown_table(table),
+        "",
+        "`-no-domain` sends every request with no domain: no glossary terms or translation "
+        "memory in the prompt and neutral register wording. Term accuracy is still scored "
+        "against the item's own domain glossary. Errored items are excluded.",
+    ]
+
+
+def domain_table(
+    rows: Sequence[SummaryRow], comparisons: Sequence[Comparison] = ()
+) -> Table | None:
+    """``<mode>`` minus ``<mode>-no-domain``; None without such a pair."""
+    pairs = _domain_pairs(rows)
+    if not pairs:
+        return None
+    index = _index(comparisons)
+    by_key = {(r.pair, r.mode): r for r in rows}
+    header = ["Pair", "Mode", "vs", "Δ chrF", "Δ Term acc. (pp)", "Δ Forbidden"]
+    header += SIGNIFICANCE_HEADER if index else []
+    table = Table(header)
+    for pair, mode, base_label in pairs:
+        r, b = by_key[(pair, mode)], by_key[(pair, base_label)]
+        found = _SignificanceCells(index, DOMAIN_TABLE, pair, mode, base_label)
+        cells = [
+            pair,
+            mode,
+            base_label,
+            found.chrf_cell(_delta(r.chrf, b.chrf, "{:+.1f}")),
+            found.term_cell(_points(r.term_accuracy, b.term_accuracy)),
+            f"{r.forbidden - b.forbidden:+d}",
+        ]
+        cells += found.extra_cells() if index else []
+        table.rows.append(cells)
+    return table
+
+
 def comparison_requests(rows: Sequence[SummaryRow]) -> list[ComparisonRequest]:
-    """The comparisons behind the difference, contribution and model tables."""
+    """The comparisons behind the difference, contribution, model and domain tables."""
     present = {(r.pair, r.mode) for r in rows}
     requests = [
         ComparisonRequest(DIFFERENCE_TABLE, pair, mode, base)
@@ -686,6 +751,10 @@ def comparison_requests(rows: Sequence[SummaryRow]) -> list[ComparisonRequest]:
                 requests.append(ComparisonRequest(CONTRIBUTION_TABLE, pair, full, without))
     requests += [
         ComparisonRequest(MODEL_TABLE, pair, mode, base) for pair, mode, base in _model_pairs(rows)
+    ]
+    requests += [
+        ComparisonRequest(DOMAIN_TABLE, pair, mode, base)
+        for pair, mode, base in _domain_pairs(rows)
     ]
     return requests
 
