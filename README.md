@@ -15,6 +15,36 @@ mode. The first case study is Thai↔English insurance documents (policy
 wording, claims letters, customer emails). The design is language-agnostic and
 media-agnostic.
 
+## Contents
+
+- [Architecture](#architecture)
+- [Quickstart](#quickstart)
+  - [Desktop UI](#desktop-ui)
+  - [Measuring translation memory](#measuring-translation-memory)
+  - [Review loop](#review-loop)
+  - [Confidence and needs-review flags](#confidence-and-needs-review-flags)
+  - [Check existing translations](#check-existing-translations)
+  - [Ablation study](#ablation-study)
+  - [Is a difference real?](#is-a-difference-real)
+  - [Run with a local model](#run-with-a-local-model)
+  - [Audio and video (subtitles)](#audio-and-video-subtitles)
+  - [Tracing with Langfuse](#tracing-with-langfuse)
+  - [Development](#development)
+- [Public test set](#public-test-set)
+  - [Test set sizes](#test-set-sizes)
+  - [Faster runs](#faster-runs)
+- [Data rules](#data-rules)
+- [Results](#results)
+  - [Which context feature helps (ablation)](#which-context-feature-helps-ablation)
+  - [Local model vs cloud model](#local-model-vs-cloud-model)
+  - [Cheaper model: Haiku 5.5 vs Sonnet 5.5](#cheaper-model-haiku-55-vs-sonnet-55)
+  - [Review write-back](#review-write-back)
+  - [Terminology QA on the human references](#terminology-qa-on-the-human-references)
+  - [Speech: transcription vs translation](#speech-transcription-vs-translation)
+  - [Needs-review flagging: can a reviewer skip most segments?](#needs-review-flagging-can-a-reviewer-skip-most-segments)
+- [Known limitations (weekend 1)](#known-limitations-weekend-1)
+- [Decisions](#decisions)
+
 ## Architecture
 
 ```mermaid
