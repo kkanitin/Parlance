@@ -169,6 +169,17 @@ Source → segment → glossary lookup → translation memory → build prompt �
   retried per `RateLimitBackoff` and counted in `ItemResult.rate_limit_retries`;
   a back-end that can be rate limited should set `status_code` on its error
   (as `GoogleTranslateError` does).
+  `speech.py` (PAR-92, `parlance speech-eval run`) measures transcription and
+  translation apart: CER/WER of the model transcript against the human one
+  (`transcription_errors`: source profile `normalize`, punctuation removed, CER
+  without spaces, WER on the profile tokenizer, micro-averaged), then chrF of
+  the human transcript's and the model transcript's translations against the
+  same reference. Both go through `translate_captions` with one request, so the
+  chrF gap is what transcription costs. It writes `results.jsonl`, `run.json`
+  and `summary.md` but no `manifest.json`, so `RunStore` and the UI never list
+  it as a text eval. `speech_sample.py` (`speech-eval prepare`) draws the
+  FLEURS sample (pinned dataset commit, test split, seeded) and downloads and
+  checksums its audio into `data/raw/fleurs/`.
 - `corpus/` — builds public test sets (ADR 0007): `manifest.py`
   (`sources.json`: URL, sha256, licence, split, extraction filters,
   `exclude_units`), `download.py`, `extraction.py` (PDF spans filtered by

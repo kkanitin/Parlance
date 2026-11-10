@@ -39,6 +39,8 @@ uv run parlance qa --from en --to th "..." "..." --glossary-csv data/glossary.cs
 uv run parlance qa --file pairs.jsonl --glossary-csv data/glossary.csv   # batch → runs/<timestamp>-qa/
 uv run --extra audio parlance translate-media call.mp4 --from th --to en --format both   # SRT/VTT + transcript
 uv run --extra audio parlance download-speech-models   # th,en models (into PARLANCE_SPEECH_TO_TEXT_MODELS_DIR)
+uv run parlance speech-eval prepare                    # FLEURS audio for data/public/speech-v0.1 → data/raw/fleurs/
+uv run --extra audio parlance speech-eval run --limit 2   # CER/WER + chrF on human vs model transcript → runs/<id>-speech/
 uv run uvicorn parlance.api.app:app --reload          # POST /translate, POST /review, POST /qa
 uv run parlance serve                                 # API + UI at http://127.0.0.1:8000/ui
 uv sync --extra ui && uv run parlance ui              # UI in a desktop window (pywebview)
