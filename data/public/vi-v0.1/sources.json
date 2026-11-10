@@ -1,0 +1,85 @@
+{
+  "dataset": "fleurs-vi-en",
+  "version": "0.1",
+  "domain": "general",
+  "languages": [
+    "en",
+    "vi"
+  ],
+  "documents": [
+    {
+      "doc_id": "fleurs-test",
+      "title": "FLEURS test split: written sentences (FLoRes-101) in English (en_us) and Vietnamese (vi_vn)",
+      "publisher": "Google: FLEURS (google/fleurs on Hugging Face), sentences from Meta AI's FLoRes-101 benchmark",
+      "published": "2022 (FLEURS, Conneau et al.); dataset revision 70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+      "licence": "FLEURS: CC BY 4.0 (dataset card of google/fleurs). The sentences are FLoRes-101 (Goyal et al. 2022), CC BY-SA 4.0: English sentences from Wikinews, Wikijunior and Wikivoyage, translated by professional translators. This test set was created by editing them (Parlance: the two languages joined by sentence id, short pairs dropped, items and expected terms derived) and is shared under CC BY-SA 4.0 with attribution to FLoRes-101 and FLEURS; it is not published or endorsed by Google or Meta.",
+      "split": "test",
+      "retrieved": "2026-11-10",
+      "format": "fleurs",
+      "files": [
+        {
+          "lang": "en",
+          "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/test.tsv",
+          "raw_path": "fleurs-text/en_us.test.tsv",
+          "sha256": "74c046239374deeb60fa63f258f907388093a32bcaa3140965f70ef05c79f7ca",
+          "official": true,
+          "note": "FLoRes English: the original sentences (from Wikinews, Wikijunior, Wikivoyage). Column 3 (raw transcription) is the written sentence; one row per recording, the first row of each sentence id is used.",
+          "pages": null,
+          "min_font_size": null,
+          "text_colors": null
+        },
+        {
+          "lang": "vi",
+          "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/vi_vn/test.tsv",
+          "raw_path": "fleurs-text/vi_vn.test.tsv",
+          "sha256": "eb744c2be5f677b49c35527d428a4f647294bd0f67abd790c296e91efaaffb93",
+          "official": false,
+          "note": "FLoRes Vietnamese: a professional human translation of the English sentence (the English is the original). Column 3 (raw transcription) is the written sentence.",
+          "pages": null,
+          "min_font_size": null,
+          "text_colors": null
+        }
+      ],
+      "exclude_units": {}
+    },
+    {
+      "doc_id": "fleurs-dev",
+      "title": "FLEURS dev split: written sentences (FLoRes-101) in English (en_us) and Vietnamese (vi_vn)",
+      "publisher": "Google: FLEURS (google/fleurs on Hugging Face), sentences from Meta AI's FLoRes-101 benchmark",
+      "published": "2022 (FLEURS, Conneau et al.); dataset revision 70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+      "licence": "FLEURS: CC BY 4.0 (dataset card of google/fleurs). The sentences are FLoRes-101 (Goyal et al. 2022), CC BY-SA 4.0. The translation memory was created by editing them (Parlance: joined by sentence id, short pairs dropped) and is shared under CC BY-SA 4.0 with attribution to FLoRes-101 and FLEURS; it is not published or endorsed by Google or Meta.",
+      "split": "memory",
+      "retrieved": "2026-11-10",
+      "format": "fleurs",
+      "files": [
+        {
+          "lang": "en",
+          "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/dev.tsv",
+          "raw_path": "fleurs-text/en_us.dev.tsv",
+          "sha256": "9d57ee7e91e9d4c92edb39f6bbea668ef8dc2a3ff96eb510d5580b2ad05d17ec",
+          "official": true,
+          "note": "FLoRes English (original sentences).",
+          "pages": null,
+          "min_font_size": null,
+          "text_colors": null
+        },
+        {
+          "lang": "vi",
+          "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/vi_vn/dev.tsv",
+          "raw_path": "fleurs-text/vi_vn.dev.tsv",
+          "sha256": "c9bc17cede9765b1c75cb7a608f7066cb6bb6f8245cc75d721a5217a5dffb414",
+          "official": false,
+          "note": "FLoRes Vietnamese (professional human translation of the English).",
+          "pages": null,
+          "min_font_size": null,
+          "text_colors": null
+        }
+      ],
+      "exclude_units": {}
+    }
+  ],
+  "review": {
+    "level": "unreviewed",
+    "note": "Not reviewed by a native speaker or an LLM. References are FLoRes-101's professional human translations (the English is the original, the Vietnamese a translation), not checked by us; expected terms were labelled automatically from glossary.csv, which is a draft (not native-reviewed)."
+  }
+}

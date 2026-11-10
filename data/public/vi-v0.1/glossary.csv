@@ -1,0 +1,27 @@
+term_id,source_lang,target_lang,source_locale,target_locale,domain,source_term,target_term,forbidden_variants,notes
+fleurs-vi-001,en,vi,,vi-VN,general,United States,Hoa Kỳ,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Mỹ is also common; FLoRes uses Hoa Kỳ.
+fleurs-vi-002,en,vi,,vi-VN,general,South Africa,Nam Phi,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed.
+fleurs-vi-003,en,vi,,vi-VN,general,pyramid,kim tự tháp,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed.
+fleurs-vi-004,en,vi,,vi-VN,general,Earth,Trái Đất,,"Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. The planet, not soil (đất)."
+fleurs-vi-005,en,vi,,vi-VN,general,athlete,vận động viên,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed.
+fleurs-vi-006,en,vi,,vi-VN,general,president,tổng thống,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Head of state; not chủ tịch (chair) in this sense.
+fleurs-vi-007,en,vi,,vi-VN,general,environment,môi trường,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed.
+fleurs-vi-008,en,vi,,vi-VN,general,traffic,giao thông,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed.
+fleurs-vi-009,en,vi,,vi-VN,general,light,ánh sáng,,"Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Light as radiation, not the adjective."
+fleurs-vi-010,en,vi,,vi-VN,general,world,thế giới,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed.
+fleurs-vi-011,en,vi,,vi-VN,general,city,thành phố,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed.
+fleurs-vi-012,en,vi,,vi-VN,general,society,xã hội,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed.
+fleurs-vi-013,en,vi,,vi-VN,general,culture,văn hóa,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. văn hoá (new tone placement) matches too.
+fleurs-vi-014,en,vi,,vi-VN,general,research,nghiên cứu,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed.
+fleurs-vi-015,en,vi,,vi-VN,general,scientist,nhà khoa học,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed.
+fleurs-vi-016,en,vi,,vi-VN,general,student,học sinh,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. School pupil; a university student is often sinh viên.
+fleurs-vi-017,en,vi,,vi-VN,general,history,lịch sử,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed.
+fleurs-vi-018,en,vi,,vi-VN,general,island,đảo,,"Draft from the FLoRes-101 test sentences (general domain); not native-reviewed. Also inside hòn đảo, quần đảo (archipelago)."
+fleurs-vi-019,en,vi,,vi-VN,general,war,chiến tranh,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed.
+fleurs-vi-020,en,vi,,vi-VN,general,language,ngôn ngữ,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed.
+fleurs-vi-021,en,vi,,vi-VN,general,visa,thị thực,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed.
+fleurs-vi-022,en,vi,,vi-VN,general,police,cảnh sát,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed.
+fleurs-vi-023,en,vi,,vi-VN,general,dinosaur,khủng long,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed.
+fleurs-vi-024,en,vi,,vi-VN,general,computer,máy tính,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed.
+fleurs-vi-025,en,vi,,vi-VN,general,weather,thời tiết,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed.
+fleurs-vi-026,en,vi,,vi-VN,general,energy,năng lượng,,Draft from the FLoRes-101 test sentences (general domain); not native-reviewed.

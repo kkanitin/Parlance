@@ -17,13 +17,14 @@ from parlance.translation_memory.embedder import HashingEmbedder
 from parlance.translation_memory.importer import read_memory_file, reverse_entries
 from parlance.translation_memory.repository import InMemoryTranslationMemoryRepository
 
-# One folder per dataset version: v0.1, v0.2 (Thai, oic-insurance-acts), ja-v0.1 (Japanese).
+# One folder per dataset version: v0.1, v0.2 (Thai, oic-insurance-acts), ja-v0.1 (Japanese),
+# vi-v0.1 (Vietnamese, general domain).
 DATASETS = sorted(p.parent for p in (PROJECT_ROOT / "data" / "public").glob("*/test_set.jsonl"))
 
 
 def test_published_versions_are_found() -> None:
     names = {d.name for d in DATASETS}
-    assert {"v0.1", "v0.2", "ja-v0.1"} <= names
+    assert {"v0.1", "v0.2", "ja-v0.1", "vi-v0.1"} <= names
 
 
 @pytest.fixture(scope="module", params=DATASETS, ids=[d.name for d in DATASETS])
@@ -140,14 +141,15 @@ def test_memory_comes_from_memory_documents_only_and_does_not_leak(
 def test_files_load_into_the_in_memory_back_ends(files: dict[str, Path]) -> None:
     terms = read_glossary_csv(files["glossary"])
     glossary = InMemoryGlossaryRepository(terms + reverse_terms(terms))
-    first, second = load_manifest(files["manifest"]).languages
+    manifest = load_manifest(files["manifest"])
+    first, second = manifest.languages
     pair = LangPair(
         source_lang=first,
         target_lang=second,
         source_locale=get_profile(first).default_locale,
         target_locale=get_profile(second).default_locale,
     )
-    assert glossary.terms_for(pair, "insurance")
+    assert glossary.terms_for(pair, manifest.domain)
     entries = read_memory_file(files["memory"])
     memory = InMemoryTranslationMemoryRepository(
         HashingEmbedder(), entries + reverse_entries(entries)
