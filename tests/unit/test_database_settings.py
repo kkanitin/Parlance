@@ -1,0 +1,52 @@
+"""`Settings.database_url` from parts (PAR-116): docker-compose.yml passes the database as
+host, user, password and name so no password is written into a URL in the compose file."""
+
+import secrets
+
+import pytest
+from sqlalchemy.engine import make_url
+
+from parlance.config import Settings
+
+DATABASE_ENV = (
+    "PARLANCE_DATABASE_URL",
+    "PARLANCE_DATABASE_HOST",
+    "PARLANCE_DATABASE_PORT",
+    "PARLANCE_DATABASE_USER",
+    "PARLANCE_DATABASE_PASSWORD",
+    "PARLANCE_DATABASE_NAME",
+)
+# URL-special characters; each test adds random letters, so no fixed credential is in the file.
+URL_SPECIAL = "@:/#?%"
+
+
+@pytest.fixture(autouse=True)
+def clean_database_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in DATABASE_ENV:
+        monkeypatch.delenv(name, raising=False)
+
+
+def test_url_is_used_as_given_without_a_host() -> None:
+    url = "postgresql+psycopg://db.internal:6543/translations"
+    assert Settings(_env_file=None, database_url=url).database_url == url
+
+
+def test_parts_replace_the_url_when_a_host_is_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PARLANCE_DATABASE_URL", "postgresql+psycopg://localhost:5432/other")
+    monkeypatch.setenv("PARLANCE_DATABASE_HOST", "postgres")
+    monkeypatch.setenv("PARLANCE_DATABASE_USER", "app")
+    generated = secrets.token_hex(8)
+    monkeypatch.setenv("PARLANCE_DATABASE_PASSWORD", generated)
+    monkeypatch.setenv("PARLANCE_DATABASE_NAME", "parlance")
+
+    url = make_url(Settings(_env_file=None).database_url)
+
+    assert url.drivername == "postgresql+psycopg"
+    assert (url.host, url.port, url.username, url.database) == ("postgres", 5432, "app", "parlance")
+    assert url.password == generated
+
+
+def test_password_with_url_characters_survives_the_round_trip() -> None:
+    generated = secrets.token_hex(4) + URL_SPECIAL
+    settings = Settings(_env_file=None, database_host="db", database_password=generated)
+    assert make_url(settings.database_url).password == generated

@@ -82,7 +82,7 @@ files = ["src", "tests"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["pythainlp.*", "litellm.*", "sacrebleu.*", "rapidfuzz.*", "pgvector.*", "fitz.*", "pymupdf.*", "docling.*", "comet.*", "FlagEmbedding.*", "faster_whisper.*", "langfuse.*", "opentelemetry.*"]
+module = ["pythainlp.*", "litellm.*", "sacrebleu.*", "rapidfuzz.*", "pgvector.*", "fitz.*", "pymupdf.*", "docling.*", "comet.*", "FlagEmbedding.*", "faster_whisper.*", "langfuse.*", "opentelemetry.*", "yaml.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

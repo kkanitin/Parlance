@@ -1,0 +1,64 @@
+# Data-residency option: the app calls a model served inside this stack (Ollama), so
+# customer text never leaves the network. Use it on top of docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.local-llm.yml up -d --build
+# Measured model and its quality cost: docs/results.md#local-model-vs-cloud-model.
+# Setup, GPU and model choice: docs/deploy.md#data-residency-option-local-model.
+
+services:
+  ollama:
+    image: ollama/ollama:0.13.0@sha256:d4188c1dfa870386a14e299976aed96daeb83876b69e1a852c9d09ea76463b9f
+    volumes:
+      - ollama:/root/.ollama
+    # Not published: only the app reaches it, over the stack's network.
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+    # NVIDIA GPU (needs the NVIDIA Container Toolkit). Remove this block to run on CPU,
+    # which works but is many times slower.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  ollama-pull:
+    # One-shot: downloads the model into the ollama volume (once; later runs are a no-op).
+    image: ollama/ollama:0.13.0@sha256:d4188c1dfa870386a14e299976aed96daeb83876b69e1a852c9d09ea76463b9f
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    command: ["pull", "${PARLANCE_LOCAL_MODEL:-qwen3:8b}"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    environment:
+      PARLANCE_LLM_MODEL: ollama_chat/${PARLANCE_LOCAL_MODEL:-qwen3:8b}
+      PARLANCE_LLM_API_BASE: http://ollama:11434
+      # qwen3 is a reasoning model: thinking off (about 90% fewer output tokens).
+      PARLANCE_LLM_COMPLETION_PARAMS: '{"ollama_chat/${PARLANCE_LOCAL_MODEL:-qwen3:8b}": {"think": false}}'
+      # Local generation is slower and a retry repeats it.
+      PARLANCE_LLM_TIMEOUT_SECONDS: "300"
+      PARLANCE_LLM_NUM_RETRIES: "0"
+      # Nothing else may send text out. Blank = unset: the quality-estimate judge falls
+      # back to the local model; no tracing, no Google baseline, no cloud provider key.
+      PARLANCE_JUDGE_MODEL: ""
+      PARLANCE_LLM_MODELS: "[]"
+      PARLANCE_LLM_API_BASES: "{}"
+      LANGFUSE_PUBLIC_KEY: ""
+      LANGFUSE_SECRET_KEY: ""
+      PARLANCE_GOOGLE_TRANSLATE_API_KEY: ""
+      ANTHROPIC_API_KEY: ""
+      OPENAI_API_KEY: ""
+    depends_on:
+      ollama-pull:
+        condition: service_completed_successfully
+
+volumes:
+  ollama:

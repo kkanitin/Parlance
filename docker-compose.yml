@@ -1,36 +1,79 @@
+# The whole stack: Postgres + pgvector, a one-shot migration, and the app (API + UI).
+#   docker compose up -d --build          # everything; UI at http://localhost:8000/ui
+#   docker compose up -d postgres migrate # Postgres only, for development on the host
+# Configuration comes from .env (copy .env.example); see docs/deploy.md.
+# Data-residency option (local model, no cloud LLM): add -f docker-compose.local-llm.yml.
+
+x-app-image: &app-image
+  build: .
+  image: ${PARLANCE_IMAGE:-parlance:latest}
+
 services:
   postgres:
     # Official pgvector build of Postgres 16: glossary + translation memory in one DB (ADR 0002).
     image: pgvector/pgvector:pg16
     environment:
-      POSTGRES_USER: parlance
-      POSTGRES_PASSWORD: parlance  # local dev only
-      POSTGRES_DB: parlance
+      POSTGRES_USER: ${POSTGRES_USER:-parlance}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-parlance}  # set your own outside local dev
+      POSTGRES_DB: ${POSTGRES_DB:-parlance}
     ports:
-      - "5432:5432"
+      # Loopback only by default: the host's tools and tests reach it, the network does not.
+      - "${POSTGRES_BIND:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U parlance -d parlance"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 2s
       timeout: 3s
       retries: 30
 
   migrate:
     # One-shot: applies Alembic migrations once Postgres is healthy, then exits.
-    image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
-    working_dir: /app
-    volumes:
-      - .:/app
-      - uv-cache:/root/.cache/uv
-    environment:
-      PARLANCE_DATABASE_URL: postgresql+psycopg://parlance:parlance@postgres:5432/parlance
-      UV_PROJECT_ENVIRONMENT: /opt/venv  # keep the container venv out of the host's .venv
-    command: ["uv", "run", "--frozen", "--no-dev", "alembic", "upgrade", "head"]
+    # Runs on every `up`, so an upgrade (new image) migrates before the app starts.
+    <<: *app-image
+    environment: &database
+      # The app builds its database URL from these parts (src/parlance/config.py), so
+      # the password needs no URL-escaping here.
+      PARLANCE_DATABASE_HOST: postgres
+      PARLANCE_DATABASE_USER: ${POSTGRES_USER:-parlance}
+      PARLANCE_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-parlance}
+      PARLANCE_DATABASE_NAME: ${POSTGRES_DB:-parlance}
+    command: ["alembic", "upgrade", "head"]
     depends_on:
       postgres:
         condition: service_healthy
+    restart: "no"
+
+  app:
+    # API and UI (/ui). Starts only after the migration has finished successfully.
+    <<: *app-image
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Inside the stack Postgres is "postgres", whatever .env says for host-side use.
+      <<: *database
+    ports:
+      # No authentication: loopback by default. Publish wider only behind your own
+      # reverse proxy or VPN (docs/deploy.md).
+      - "${PARLANCE_BIND:-127.0.0.1}:${PARLANCE_PORT:-8000}:8000"
+    volumes:
+      - runs:/app/runs
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+    restart: unless-stopped
 
 volumes:
   pgdata:
-  uv-cache:
+  runs:

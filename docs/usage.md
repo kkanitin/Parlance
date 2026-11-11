@@ -25,7 +25,7 @@ Requires [uv](https://docs.astral.sh/uv/) and Docker.
 uv sync                                  # Python 3.12 + core deps (no torch)
 cp .env.example .env                     # add ANTHROPIC_API_KEY or another LiteLLM provider key
 
-docker compose up -d                     # Postgres 16 + pgvector; the migrate service applies Alembic
+docker compose up -d --build postgres migrate   # Postgres 16 + pgvector; migrate applies Alembic
 uv run parlance glossary import data/glossary.csv   # both directions; --one-way to opt out
 uv run parlance memory import data/translation_memory.csv   # approved pairs; both directions
 

@@ -4,8 +4,9 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import URL
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -22,6 +23,26 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="PARLANCE_", env_file=".env", extra="ignore")
 
     database_url: str = "postgresql+psycopg://parlance:parlance@localhost:5432/parlance"
+    # Or give the parts (docker-compose.yml does): when `database_host` is set, they build
+    # `database_url` and replace it, with the password URL-escaped.
+    database_host: str | None = None
+    database_port: int = 5432
+    database_user: str = "parlance"
+    database_password: str = Field(default="parlance", repr=False)
+    database_name: str = "parlance"
+
+    @model_validator(mode="after")
+    def _database_url_from_parts(self) -> "Settings":
+        if self.database_host:
+            self.database_url = URL.create(
+                "postgresql+psycopg",
+                username=self.database_user,
+                password=self.database_password,
+                host=self.database_host,
+                port=self.database_port,
+                database=self.database_name,
+            ).render_as_string(hide_password=False)
+        return self
 
     llm_model: str = "anthropic/claude-sonnet-5-5"
     llm_temperature: float = 0.0
