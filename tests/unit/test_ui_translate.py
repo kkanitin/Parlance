@@ -5,6 +5,7 @@ Stubbed model only; the page goes through the same `get_pipeline` dependency as
 """
 
 import logging
+import re
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -75,7 +76,8 @@ def client(glossary_terms: list[GlossaryTerm], chat: FakeChatModel) -> Iterator[
 
 
 def _translate(client: TestClient, **form: str) -> tuple[int, str]:
-    response = client.post("/ui/translate", data={"pair": "en-th", "mode": "full"} | form)
+    data = {"pair": "en-th", "mode": "full", "domain": "insurance"} | form  # as the form sends
+    response = client.post("/ui/translate", data=data)
     assert response.headers["content-type"] == "text/html; charset=utf-8"
     return response.status_code, response.text
 
@@ -86,8 +88,46 @@ def test_page_renders_the_form(client: TestClient) -> None:
     assert '<option value="th-en">Thai → English</option>' in html
     assert '<option value="en-th">English → Thai</option>' in html
     assert '<option value="full" selected>' in html
-    assert 'name="domain" value="insurance"' in html
+    assert '<select name="domain">' in html
+    assert '<option value="insurance" selected>insurance</option>' in html
     assert 'aria-current="page"' in html
+
+
+def _domain_options(html: str) -> list[str]:
+    select = html.split('<select name="domain">')[1].split("</select>", maxsplit=1)[0]
+    return re.findall(r'<option value="([^"]*)"', select)
+
+
+def test_domain_picker_lists_no_domain_then_the_domains_in_the_data(
+    glossary_terms: list[GlossaryTerm], chat: FakeChatModel
+) -> None:
+    pipeline = _pipeline(glossary_terms, chat)
+    travel = glossary_terms[0].model_copy(update={"term_id": "trv-001", "domain": "travel"})
+    pipeline._glossary.upsert([travel])
+    app.dependency_overrides[get_pipeline] = lambda: pipeline
+    try:
+        html = TestClient(app).get("/ui/translate").text
+    finally:
+        app.dependency_overrides.clear()
+    assert _domain_options(html) == ["", "insurance", "travel"]
+    assert '<option value="" >No domain (general text)</option>' in html
+
+
+def test_domain_picker_still_offers_no_domain_and_the_default_when_data_is_unreadable(
+    glossary_terms: list[GlossaryTerm], chat: FakeChatModel, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pipeline = _pipeline(glossary_terms, chat)
+
+    def unreadable() -> list[str]:
+        raise OSError("database down")
+
+    monkeypatch.setattr(pipeline, "domains", unreadable)
+    app.dependency_overrides[get_pipeline] = lambda: pipeline
+    try:
+        html = TestClient(app).get("/ui/translate").text
+    finally:
+        app.dependency_overrides.clear()
+    assert _domain_options(html) == ["", "insurance"]
 
 
 def test_page_swaps_error_responses_into_the_result(client: TestClient) -> None:
@@ -121,7 +161,8 @@ def test_thai_paragraph_marks_a_missing_term(glossary_terms: list[GlossaryTerm])
     app.dependency_overrides[get_pipeline] = lambda: pipeline
     try:
         response = TestClient(app).post(
-            "/ui/translate", data={"text": TH_PARAGRAPH, "pair": "th-en", "mode": "glossary"}
+            "/ui/translate",
+            data={"text": TH_PARAGRAPH, "pair": "th-en", "mode": "glossary", "domain": "insurance"},
         )
     finally:
         app.dependency_overrides.clear()
@@ -140,7 +181,8 @@ def test_warnings_are_shown(glossary_terms: list[GlossaryTerm]) -> None:
     app.dependency_overrides[get_pipeline] = lambda: pipeline
     try:
         response = TestClient(app).post(
-            "/ui/translate", data={"text": EN_PARAGRAPH, "pair": "en-th", "mode": "glossary"}
+            "/ui/translate",
+            data={"text": EN_PARAGRAPH, "pair": "en-th", "mode": "glossary", "domain": "insurance"},
         )
     finally:
         app.dependency_overrides.clear()
@@ -177,7 +219,8 @@ def test_provider_failure_is_a_readable_message(
     try:
         with caplog.at_level(logging.INFO):
             response = TestClient(app).post(
-                "/ui/translate", data={"text": EN_PARAGRAPH, "pair": "en-th", "mode": "full"}
+                "/ui/translate",
+                data={"text": EN_PARAGRAPH, "pair": "en-th", "mode": "full", "domain": "insurance"},
             )
     finally:
         app.dependency_overrides.clear()
@@ -223,7 +266,7 @@ def test_unexpected_error_hides_details_and_logs_no_text(
     try:
         with caplog.at_level(logging.INFO):
             response = TestClient(app).post(
-                "/ui/translate", data={"text": EN_PARAGRAPH, "pair": "en-th"}
+                "/ui/translate", data={"text": EN_PARAGRAPH, "pair": "en-th", "domain": "insurance"}
             )
     finally:
         app.dependency_overrides.clear()
@@ -233,3 +276,10 @@ def test_unexpected_error_hides_details_and_logs_no_text(
     assert EN_PARAGRAPH not in response.text
     assert EN_PARAGRAPH not in caplog.text
     assert "RuntimeError" in caplog.text
+
+
+def test_a_blank_domain_translates_with_no_domain(client: TestClient, chat: FakeChatModel) -> None:
+    status, _ = _translate(client, text="The insured must pay.", domain="")
+    assert status == 200
+    _, user = chat.prompts[-1]
+    assert "Domain:" not in user and "Required terminology" not in user

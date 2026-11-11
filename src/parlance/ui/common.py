@@ -1,5 +1,7 @@
 """Shared pieces of the UI pages: templates, static files, form choices, errors."""
 
+import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -9,6 +11,9 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from parlance import __version__
+from parlance.domains import DEFAULT_DOMAIN
+
+logger = logging.getLogger(__name__)
 
 UI_DIR = Path(__file__).resolve().parent
 STATIC_URL = "/ui/static"
@@ -26,8 +31,23 @@ class Choice:
 
 # Translation directions offered by the forms, as `<source>-<target>`.
 PAIRS = [Choice("th-en", "Thai → English"), Choice("en-th", "English → Thai")]
-DEFAULT_DOMAIN = "insurance"
 UNEXPECTED_ERROR = "Something went wrong. See the server log."
+NO_DOMAIN = Choice("", "No domain (general text)")
+
+
+def domain_choices(list_domains: Callable[[], list[str]]) -> list[Choice]:
+    """The domain picker: no domain first, then every domain with data, default included.
+
+    Domains come from the glossary and translation memory, so importing data for a new
+    domain adds it here. If they cannot be read (database down), only the default is
+    offered besides no domain; translating then fails with the usual error.
+    """
+    try:
+        found = set(list_domains())
+    except Exception as exc:
+        logger.warning("Could not list domains: %s", type(exc).__name__)
+        found = set()
+    return [NO_DOMAIN, *(Choice(d, d) for d in sorted(found | {DEFAULT_DOMAIN}))]
 
 
 def split_pair(pair: str) -> tuple[str, str]:

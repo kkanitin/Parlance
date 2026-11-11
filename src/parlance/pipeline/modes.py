@@ -64,6 +64,8 @@ ABLATION_MODES: list[Mode] = [Mode.GLOSSARY, Mode.FULL, *LEAVE_ONE_OUT_MODES]
 
 
 MODEL_SEPARATOR = "@"
+# A variant translated with no domain (PAR-107): ``full-no-domain``, ``full-no-domain@<model>``.
+NO_DOMAIN_SUFFIX = "-no-domain"
 
 
 @dataclass(frozen=True)
@@ -74,12 +76,17 @@ class Variant:
     With no ``model`` the configured default model runs and the label is the
     mode or feature-set label alone; with one, the label is ``<base>@<model>``,
     e.g. ``full@ollama_chat/qwen3:8b``.
+
+    With ``no_domain`` every request is sent with no domain (no glossary or memory
+    lookup, neutral register wording) while scoring still uses the item's own domain;
+    the label then ends in ``-no-domain`` before any model, e.g. ``full-no-domain``.
     """
 
     label: str
     features: ModeFeatures
     mode: Mode | None = None  # None for a custom feature set
     model: str | None = None  # None = the configured default model
+    no_domain: bool = False
 
     @property
     def feature_names(self) -> list[str] | None:
@@ -123,7 +130,35 @@ def with_model(variant: Variant, model: str | None) -> Variant:
         features=variant.features,
         mode=variant.mode,
         model=model,
+        no_domain=variant.no_domain,
     )
+
+
+def without_domain(variant: Variant) -> Variant:
+    """``variant`` translated with no domain: ``full@m`` → ``full-no-domain@m``.
+
+    Raises ValueError for a machine-translation mode, which uses no domain anyway.
+    """
+    if variant.features.engine != "llm":
+        raise ValueError(f"`{variant.label}` does not use a domain")
+    if variant.no_domain:
+        return variant
+    base, model = split_label(variant.label)
+    return Variant(
+        label=join_label(base + NO_DOMAIN_SUFFIX, model),
+        features=variant.features,
+        mode=variant.mode,
+        model=model,
+        no_domain=True,
+    )
+
+
+def with_domain_label(label: str) -> str | None:
+    """The with-domain label of a no-domain variant label; None for any other label."""
+    base, model = split_label(label)
+    if not base.endswith(NO_DOMAIN_SUFFIX):
+        return None
+    return join_label(base.removesuffix(NO_DOMAIN_SUFFIX), model)
 
 
 def parse_features(names: Iterable[str]) -> ModeFeatures:

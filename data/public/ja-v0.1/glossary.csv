@@ -1,0 +1,24 @@
+term_id,source_lang,target_lang,source_locale,target_locale,domain,source_term,target_term,forbidden_variants,notes
+jlt-001,en,ja,,ja-JP,insurance,insurer,保険者,保険会社,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed. 保険会社 (insurance company) is not the legal party 保険者.
+jlt-002,en,ja,,ja-JP,insurance,insured,被保険者,,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed.
+jlt-003,en,ja,,ja-JP,insurance,policyholder,保険契約者,契約者,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed. Bare 契約者 drops 保険; used inside 保険契約者 it is not flagged.
+jlt-004,en,ja,,ja-JP,insurance,beneficiary,保険金受取人,受取人,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed. Bare 受取人 is too general; inside 保険金受取人 it is not flagged.
+jlt-005,en,ja,,ja-JP,insurance,insured event,保険事故,,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed.
+jlt-006,en,ja,,ja-JP,insurance,premium,保険料,,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed.
+jlt-007,en,ja,,ja-JP,insurance,insurance policy,保険契約,,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed. The JLT translation renders 契約 in 保険契約 as policy.
+jlt-008,en,ja,,ja-JP,insurance,non-life insurance policy,損害保険契約,,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed.
+jlt-009,en,ja,,ja-JP,insurance,life insurance policy,生命保険契約,,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed.
+jlt-010,en,ja,,ja-JP,insurance,accident and health insurance policy with a fixed payout,傷害疾病定額保険契約,,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed.
+jlt-011,en,ja,,ja-JP,insurance,liability insurance contract,責任保険契約,,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed.
+jlt-012,en,ja,,ja-JP,insurance,insured value,保険価額,,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed.
+jlt-013,en,ja,,ja-JP,insurance,amount insured,保険金額,,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed.
+jlt-014,en,ja,,ja-JP,insurance,insurance proceeds,保険金,,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed.
+jlt-015,en,ja,,ja-JP,insurance,payment of insurance proceeds,保険給付,,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed.
+jlt-016,en,ja,,ja-JP,insurance,cancellation,解除,,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed.
+jlt-017,en,ja,,ja-JP,insurance,pledge,質権,,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed.
+jlt-018,en,ja,,ja-JP,insurance,risk,危険,,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed.
+jlt-019,en,ja,,ja-JP,insurance,disclosure,告知,,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed.
+jlt-020,en,ja,,ja-JP,insurance,death,死亡,,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed.
+jlt-021,en,ja,,ja-JP,insurance,damage,損害,,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed.
+jlt-022,en,ja,,ja-JP,insurance,notice,通知,,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed.
+jlt-023,en,ja,,ja-JP,insurance,compensation,てん補,,Draft from the Japanese Law Translation (Ministry of Justice) Insurance Act; not native-reviewed. Statutes write てん補; 填補 is the same word (the ja profile matches both).

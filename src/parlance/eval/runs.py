@@ -20,24 +20,28 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
+from parlance.eval.dataset_reviews import DATASET_REVIEWS, ReviewLevel
 from parlance.eval.metrics import chrf
 from parlance.eval.report import (
     CONTRIBUTION_TABLE,
     DIFFERENCE_TABLE,
+    DOMAIN_TABLE,
     MODEL_TABLE,
     SummaryRow,
     Table,
     contribution_table,
     difference_table,
+    domain_table,
     model_table,
+    score_table,
     summary_table,
 )
 from parlance.eval.runner import ItemResult
-from parlance.eval.significance import Comparison
+from parlance.eval.significance import Comparison, ScoreInterval
 from parlance.models import Mode
 
 logger = logging.getLogger(__name__)
@@ -45,20 +49,6 @@ logger = logging.getLogger(__name__)
 MANIFEST = "manifest.json"
 COMPARISONS = "comparisons.json"
 RESULTS = "results.jsonl"
-
-ReviewLevel = Literal["synthetic", "pending", "llm-reviewed", "native-reviewed", "unknown"]
-
-# Who reviewed each public test set version. The manifest records only the item
-# counts per review status, which do not say whether a person or an LLM reviewed,
-# so a version missing here is shown as "reviewer type not recorded".
-DATASET_REVIEWS: dict[str, tuple[ReviewLevel, str]] = {
-    "oic-insurance-acts@0.2": (
-        "llm-reviewed",
-        "LLM-reviewed, not native-reviewed: every item was checked by two ChatGPT "
-        "sessions, not by a native speaker (data/public/v0.2/README.md). Treat references "
-        "and expected terms as LLM-checked.",
-    ),
-}
 
 
 class RunNotFoundError(LookupError):
@@ -185,6 +175,11 @@ class RunStore:
         rows = _summary_rows(run.manifest)
         comparisons = _comparisons(run.path)
         tables = [NamedTable(key="summary", title="Scores per mode", table=summary_table(rows))]
+        scores = score_table(_scores(run.path))
+        if scores is not None:
+            confidence = (run.manifest.get("significance") or {}).get("confidence", 0.95)
+            title = f"Scores with {confidence:.0%} intervals"
+            tables.append(NamedTable(key="scores", title=title, table=scores))
         difference = difference_table(rows, Mode.GLOSSARY.value, comparisons)
         if difference is not None:
             tables.append(
@@ -206,6 +201,15 @@ class RunStore:
                     key=MODEL_TABLE,
                     title="Model comparison (<mode>@<model> minus <mode> on the default model)",
                     table=models,
+                )
+            )
+        domains = domain_table(rows, comparisons)
+        if domains is not None:
+            tables.append(
+                NamedTable(
+                    key=DOMAIN_TABLE,
+                    title="Domain (<mode> minus <mode>-no-domain)",
+                    table=domains,
                 )
             )
         tables += _other_comparison_tables(comparisons)
@@ -323,6 +327,10 @@ def review_note(manifest: Mapping[str, Any]) -> ReviewNote:
             text="Synthetic smoke set: shows the pipeline runs end to end, not translation "
             "quality. References were written for testing, not reviewed by a native speaker.",
         )
+    known = DATASET_REVIEWS.get(manifest.get("dataset_version") or "")
+    if known is not None:
+        level, text = known
+        return ReviewNote(level=level, text=text)
     counts: dict[str, int] = manifest.get("review_status") or {}
     pending = counts.get("pending", 0)
     if pending:
@@ -333,10 +341,6 @@ def review_note(manifest: Mapping[str, Any]) -> ReviewNote:
             "expected terms are not yet confirmed by a native speaker; treat the numbers as "
             "preliminary.",
         )
-    known = DATASET_REVIEWS.get(manifest.get("dataset_version") or "")
-    if known is not None:
-        level, text = known
-        return ReviewNote(level=level, text=text)
     if counts:
         listed = ", ".join(f"{count} {status}" for status, count in sorted(counts.items()))
         return ReviewNote(
@@ -390,9 +394,23 @@ def _comparisons(run_dir: Path) -> list[Comparison]:
         return []
 
 
+def _scores(run_dir: Path) -> list[ScoreInterval]:
+    """Per-mode score intervals from comparisons.json; none in runs written before PAR-109."""
+    path = run_dir / COMPARISONS
+    if not path.is_file():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        raw = data.get("scores", []) if isinstance(data, dict) else []
+        return [ScoreInterval.model_validate(s) for s in raw]
+    except (OSError, ValueError) as exc:  # ValidationError is a ValueError
+        logger.warning("Ignoring unreadable scores in %s: %s", path.name, type(exc).__name__)
+        return []
+
+
 def _other_comparison_tables(comparisons: list[Comparison]) -> list[NamedTable]:
     """Comparisons from experiments with their own table (e.g. write-back), generically."""
-    standard = {DIFFERENCE_TABLE, CONTRIBUTION_TABLE, MODEL_TABLE}
+    standard = {DIFFERENCE_TABLE, CONTRIBUTION_TABLE, MODEL_TABLE, DOMAIN_TABLE}
     grouped: dict[str, list[Comparison]] = defaultdict(list)
     for c in comparisons:
         if c.table not in standard:

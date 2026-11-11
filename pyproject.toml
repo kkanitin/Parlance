@@ -31,6 +31,9 @@ dependencies = [
 
 [project.optional-dependencies]
 # Heavy extras pull torch; core install, CI and unit tests stay torch-free.
+# Speech-to-text for audio/video (PAR-89/90): faster-whisper on CTranslate2, no torch.
+# PyAV 16 breaks faster-whisper 1.2 (`metadata_errors`); lift the pin when it is fixed.
+audio = ["faster-whisper>=1.2", "av>=11,<16"]
 comet = ["unbabel-comet>=2.2"]
 docs = ["docling>=2.0"]
 embed = ["FlagEmbedding>=1.2"]
@@ -82,7 +85,7 @@ files = ["src", "tests"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["pythainlp.*", "litellm.*", "sacrebleu.*", "rapidfuzz.*", "pgvector.*", "fitz.*", "pymupdf.*", "docling.*", "comet.*", "FlagEmbedding.*", "langfuse.*", "opentelemetry.*", "rapidocr.*", "onnxruntime.*"]
+module = ["pythainlp.*", "litellm.*", "sacrebleu.*", "rapidfuzz.*", "pgvector.*", "fitz.*", "pymupdf.*", "docling.*", "comet.*", "FlagEmbedding.*", "faster_whisper.*", "langfuse.*", "opentelemetry.*", "yaml.*", "rapidocr.*", "onnxruntime.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
@@ -92,8 +95,9 @@ markers = [
     "local_llm: needs a running local LLM server; set PARLANCE_SMOKE_LOCAL_MODEL",
     "docling: needs the docs extra and Docling's models (downloaded on first use)",
     "ocr: needs the ocr extra and RapidOCR's models (downloaded on first use)",
+    "audio: needs ffmpeg and/or `--extra audio` (downloads a small Whisper model)",
 ]
-addopts = "-m 'not integration and not local_llm and not docling and not ocr'"
+addopts = "-m 'not integration and not local_llm and not docling and not ocr and not audio'"
 filterwarnings = [
     # LiteLLM's own TypedDicts; not actionable here.
     "ignore:.*is using the `ReadOnly` qualifier:UserWarning",

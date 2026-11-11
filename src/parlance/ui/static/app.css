@@ -126,7 +126,7 @@ table.results td { white-space: nowrap; }
 table.results td.excerpt { white-space: normal; min-width: 240px; }
 td.significant, span.significant { font-weight: 600; }
 .review-cell.review-llm-reviewed, .review-cell.review-pending, .review-cell.review-unknown,
-.review-cell.review-synthetic { color: #9a6a00; }
+.review-cell.review-synthetic, .review-cell.review-unreviewed { color: #9a6a00; }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
 .facts dt { font-weight: 600; }
 .facts dd { margin: 0; }

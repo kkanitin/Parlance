@@ -4,7 +4,7 @@ Rendering is checked on what decides it in the browser (WebView2 is Chromium):
 UTF-8, `lang` on every block of customer text so the Thai line breaker and
 fonts apply, a Thai-capable font stack, and no CSS that breaks inside words.
 How the text actually looks was checked by hand in the `parlance ui` window
-(see the README). Logs are captured at DEBUG for every logger while each page
+(see docs/usage.md). Logs are captured at DEBUG for every logger while each page
 handles Thai and English text, including its failure paths.
 """
 
@@ -140,8 +140,14 @@ def test_no_customer_text_logged_on_success(
     client: TestClient, caplog: pytest.LogCaptureFixture
 ) -> None:
     with caplog.at_level(logging.DEBUG):
-        client.post("/ui/translate", data={"text": EN_SOURCE, "pair": "en-th", "mode": "full"})
-        client.post("/ui/translate", data={"text": TH_SOURCE, "pair": "th-en", "mode": "glossary"})
+        client.post(
+            "/ui/translate",
+            data={"text": EN_SOURCE, "pair": "en-th", "mode": "full", "domain": "insurance"},
+        )
+        client.post(
+            "/ui/translate",
+            data={"text": TH_SOURCE, "pair": "th-en", "mode": "glossary", "domain": "insurance"},
+        )
         sheet = f"source_text,machine_output\n{EN_SOURCE},{TH_OUTPUT}\n"
         client.post(
             "/ui/review/load",

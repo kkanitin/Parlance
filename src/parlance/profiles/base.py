@@ -14,11 +14,24 @@ from pydantic import BaseModel
 
 
 class RegisterOption(BaseModel, frozen=True):
-    """A selectable tone/formality for output in this language."""
+    """A selectable tone/formality for output in this language.
+
+    ``prompt_instruction`` is domain-neutral. A domain that needs its own wording
+    (insurance: "as in insurance policy wording") gives the complete replacement
+    text in ``domain_instructions`` (PAR-106); every other domain, and no domain,
+    gets the neutral text.
+    """
 
     id: str
     description: str
     prompt_instruction: str  # inserted verbatim into the prompt
+    domain_instructions: dict[str, str] = {}
+
+    def instruction_for(self, domain: str | None) -> str:
+        """The instruction for ``domain``: its own wording, or the neutral default."""
+        if domain is None:
+            return self.prompt_instruction
+        return self.domain_instructions.get(domain, self.prompt_instruction)
 
 
 @runtime_checkable
@@ -40,6 +53,12 @@ class LanguageProfile(Protocol):
     # The script an OCR engine must recognise for this language ("thai", "latin"); the
     # engine maps it to a model (sources/ocr.py).
     ocr_script: str
+    # Default speech-to-text model for audio in this language (a faster-whisper model
+    # name, Hugging Face id or local CTranslate2 directory; PAR-89 chose them).
+    # `Settings.speech_to_text_models` overrides it per language.
+    speech_to_text_model: str
+    # Most visible characters on one subtitle line (combining marks not counted).
+    subtitle_line_length: int
 
     def split_sentences(self, text: str) -> list[str]:
         """Split one block of text into sentences (no empty strings)."""
@@ -71,4 +90,8 @@ class LanguageProfile(Protocol):
 
     def fix_ocr_text(self, text: str) -> str:
         """Repair OCR confusions this script is known for (identity when there are none)."""
+        ...
+
+    def line_breaks(self, text: str) -> list[int]:
+        """Offsets into `text` where a subtitle line may break (word boundaries)."""
         ...

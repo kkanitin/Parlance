@@ -14,7 +14,7 @@ from types import MappingProxyType
 from pythainlp.tokenize import sent_tokenize, word_tokenize
 
 from parlance.profiles.base import RegisterOption
-from parlance.profiles.common import base_normalize
+from parlance.profiles.common import base_normalize, space_breaks
 
 SENTENCE_ENGINE = "crfcut"
 WORD_ENGINE = "newmm"
@@ -48,11 +48,17 @@ _THAI_MONTHS = (
 _REGISTERS = [
     RegisterOption(
         id="formal_written",
-        description="Formal written Thai for policy wording and official letters.",
+        description="Formal written Thai for official documents and letters.",
         prompt_instruction=(
-            "Use formal written Thai (ภาษาเขียนทางการ) as in Thai insurance policy wording. "
+            "Use formal written Thai (ภาษาเขียนทางการ). "
             "Do not add polite particles such as ครับ or ค่ะ."
         ),
+        domain_instructions={
+            "insurance": (
+                "Use formal written Thai (ภาษาเขียนทางการ) as in Thai insurance policy wording. "
+                "Do not add polite particles such as ครับ or ค่ะ."
+            ),
+        },
     ),
     RegisterOption(
         id="polite_spoken_male",
@@ -93,6 +99,10 @@ class ThaiProfile:
     # ships with Windows and macOS, so a translated document renders without font setup.
     docx_fonts: Mapping[str, str] = MappingProxyType({"cs": "Tahoma"})
     ocr_script = "thai"
+    # Thonburian Whisper medium (biodatlab, Apache-2.0) as CTranslate2: best Thai CER on
+    # the PAR-89 spike sample. A third-party conversion; see docs/usage.md "Audio and video".
+    speech_to_text_model = "Vinxscribe/biodatlab-whisper-th-medium-faster"
+    subtitle_line_length = 35  # common Thai subtitle guideline (vs 42 for English)
 
     def split_sentences(self, text: str) -> list[str]:
         # crfcut treats spaces as candidate boundaries, which is how Thai marks
@@ -137,3 +147,15 @@ class ThaiProfile:
             lambda m: m.group().replace("0", "๐") if _THAI_DIGIT.search(m.group()) else m.group(),
             text,
         )
+
+    def line_breaks(self, text: str) -> list[int]:
+        # Word boundaries from the tokenizer (newmm keeps whitespace, so the tokens
+        # rebuild the text); if they ever do not, fall back to the spaces.
+        tokens = word_tokenize(text, engine=WORD_ENGINE, keep_whitespace=True)
+        if "".join(tokens) != text:
+            return space_breaks(text)
+        offsets, position = [], 0
+        for token in tokens[:-1]:
+            position += len(token)
+            offsets.append(position)
+        return offsets

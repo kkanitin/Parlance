@@ -1,0 +1,17 @@
+{
+  "started_at": "2026-11-10T00:42:10.385367+00:00",
+  "finished_at": "2026-11-10T01:07:38.597588+00:00",
+  "sample": "data/public/speech-v0.1/sample.jsonl",
+  "sample_sha256": "f0dc11a1777e530fd5ca37575c4723bc0624ee603a5efbe0be314b9f7e3eee2a",
+  "items": 80,
+  "review_status": "published human data, not re-reviewed by us: transcript = the FLoRes sentence the speaker read; reference = the FLoRes human translation of the same sentence",
+  "transcriber": "faster-whisper",
+  "models": {
+    "en": "large-v3-turbo",
+    "th": "Vinxscribe/biodatlab-whisper-th-medium-faster"
+  },
+  "speech_to_text_device": "auto",
+  "mode": "plain",
+  "llm_model": "ollama_chat/qwen3:8b",
+  "parlance_version": "0.1.0"
+}

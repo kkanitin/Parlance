@@ -25,12 +25,12 @@ from pydantic import BaseModel, TypeAdapter, ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from parlance.api.dependencies import MAX_QA_PAIRS, GlossaryDep, qa_or_http_error
+from parlance.domains import DEFAULT_DOMAIN
 from parlance.profiles import get_profile
 from parlance.terminology_qa.batch_file import PairFileError, read_pairs_text
 from parlance.terminology_qa.check import PairReport, TermFinding, TerminologyQaRequest
 from parlance.terminology_qa.summary import summarize
 from parlance.ui.common import (
-    DEFAULT_DOMAIN,
     PAIRS,
     UNEXPECTED_ERROR,
     error,
@@ -128,7 +128,9 @@ class PairForm(BaseModel):
     source_text: str = ""
     target_text: str = ""
     pair: str = "en-th"
-    domain: str = DEFAULT_DOMAIN
+    # The form always sends a domain; FastAPI turns a blank field into this default, so
+    # the default must be blank too: blank = no domain.
+    domain: str = ""
 
 
 @router.post("/ui/qa/check", response_class=HTMLResponse)
@@ -163,7 +165,7 @@ async def check_batch_fragment(
     *,
     pairs_file: Annotated[UploadFile, Form()],
     pair: Annotated[str, Form()] = "en-th",
-    domain: Annotated[str, Form()] = DEFAULT_DOMAIN,
+    domain: Annotated[str, Form()] = "",  # blank = no domain, as in PairForm
 ) -> HTMLResponse:
     """A batch file's summary, its problem pairs and the report download form."""
     name = pairs_file.filename or "pairs.csv"
@@ -248,8 +250,9 @@ def report_filename(name: str) -> str:
     return f"{stem}-terminology-qa.csv"
 
 
-def _domain(value: str) -> str:
-    return " ".join(value.split()) or DEFAULT_DOMAIN
+def _domain(value: str) -> str | None:
+    """The form's domain; blank = no domain (the report then says there is nothing to check)."""
+    return " ".join(value.split()) or None
 
 
 def _error(request: Request, status_code: int, message: str) -> HTMLResponse:

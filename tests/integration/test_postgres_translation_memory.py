@@ -85,3 +85,12 @@ def test_search_excludes_leaked_entries_and_snapshot_counts_rows(en_th: LangPair
     snapshot = repository.snapshot()
     assert snapshot["embedder"] == "hashing-trigram"
     assert isinstance(snapshot["rows"], int) and snapshot["rows"] >= 5
+
+
+@pytest.mark.usefixtures("seeded")
+def test_domains_lists_domains_for_this_embedder() -> None:
+    repo = PostgresTranslationMemoryRepository(get_engine(), HashingEmbedder())
+    domains = repo.domains()
+    assert domains == sorted(domains)
+    assert {DOMAIN, "other-domain"} <= set(domains)
+    assert len(domains) == len(set(domains))

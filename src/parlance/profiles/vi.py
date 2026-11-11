@@ -1,0 +1,156 @@
+"""Vietnamese language profile (rule-based; no word segmenter).
+
+Vietnamese is written in Latin script with a space between every syllable, so a
+multi-syllable word ("bảo hiểm") is several space-separated syllables. PAR-71 found
+that glossary terms match as syllable sequences with word boundaries on normalised
+text, and that a word segmenter (pyvi, underthesea) adds nothing for matching: on the
+Law on Insurance Business the boundary pattern never rejected a substring hit.
+Overlapping terms ("đồng bảo hiểm" inside "hợp đồng bảo hiểm") are resolved by the
+matcher and the post-check (the longest glossary term wins).
+
+`normalize` puts the tone mark in one place. The same official text writes both "hòa"
+and "hoà", "khỏe" and "khoẻ" (old and new placement for oa, oe, uy at the end of a
+syllable); NFC keeps them apart. The old placement (on the first vowel) is used, and
+the length never changes, so offsets line up with the displayed text.
+"""
+
+import re
+from collections.abc import Mapping
+from datetime import date
+from types import MappingProxyType
+
+from parlance.profiles.base import RegisterOption
+from parlance.profiles.common import base_normalize, space_breaks
+
+# Abbreviations that end with a period but do not end a sentence.
+_ABBREVIATIONS = ("v.v.", "tp.", "tr.", "ths.", "ts.", "gs.", "pgs.", "nxb.", "e.g.", "i.e.")
+# A sentence ends at . ! ? or … followed by space; closing quotes/brackets stay with it.
+_SENTENCE_END = re.compile(r"(?<=[.!?…])([\"'”’)\]]*)\s+")
+# "1." or "a." on its own, and legal headings "Điều 1." / "Khoản 2.": not a sentence.
+_ENUMERATOR = re.compile(r"(?:^|\s)(?:\d+|[a-zđ])\.$|(?:điều|khoản|chương|mục|phần)\s+\d+\.$")
+_TOKEN = re.compile(r"\w+(?:[-']\w+)*|[^\w\s]")
+
+# Old tone placement for oa, oe, uy closing a syllable: "hoà" -> "hòa", "thuỷ" -> "thủy".
+# Not after q ("quý": u belongs to qu, the tone stays on y). Each is two characters for
+# two characters, so normalising never changes the length.
+_TONED = {
+    "a": "àáảãạ",
+    "e": "èéẻẽẹ",
+    "y": "ỳýỷỹỵ",
+    "o": "òóỏõọ",
+    "u": "ùúủũụ",
+}
+_NEW_TO_OLD: dict[str, str] = {}
+for _first, _second in (("o", "a"), ("o", "e"), ("u", "y")):
+    for _index, _mark in enumerate(_TONED[_second]):
+        _NEW_TO_OLD[_first + _mark] = _TONED[_first][_index] + _second
+_NEW_PLACEMENT = re.compile(r"(?<!q)(" + "|".join(sorted(_NEW_TO_OLD)) + r")(?!\w)")
+
+_REGISTERS = [
+    RegisterOption(
+        id="formal_written",
+        description="Formal written Vietnamese for official documents and letters.",
+        prompt_instruction=(
+            "Use formal written Vietnamese: precise, impersonal, no conversational particles."
+        ),
+        domain_instructions={
+            "insurance": (
+                "Use formal written Vietnamese as in Vietnamese laws and insurance policy "
+                "wording (văn phong pháp lý): precise, impersonal, no conversational particles."
+            ),
+        },
+    ),
+    RegisterOption(
+        id="polite",
+        description="Polite Vietnamese for letters and emails to customers.",
+        prompt_instruction=(
+            "Use polite, customer-friendly Vietnamese for a letter or email to a customer. "
+            "Address the customer as Quý khách."
+        ),
+    ),
+    RegisterOption(
+        id="neutral",
+        description="Plain neutral Vietnamese.",
+        prompt_instruction="Use clear, neutral Vietnamese.",
+    ),
+]
+
+
+def old_tone_placement(text: str) -> str:
+    """``text`` with oa/oe/uy tone marks on the first vowel ("hoà" -> "hòa"); same length."""
+    return _NEW_PLACEMENT.sub(lambda match: _NEW_TO_OLD[match.group(1)], text)
+
+
+def _leading_zero(value: int, below: int) -> str:
+    return f"{value:02d}" if value < below else str(value)
+
+
+class VietnameseProfile:
+    """Vietnamese (vi). Latin script, a space between every syllable."""
+
+    code = "vi"
+    name = "Vietnamese"
+    default_locale = "vi-VN"
+    default_register = "formal_written"
+    sentence_separator = " "
+    # Median character-length ratio Vietnamese/English: 1.04 on FLEURS vi_vn/en_us test
+    # sentences (PAR-111).
+    relative_length = 1.04
+    docx_fonts: Mapping[str, str] = MappingProxyType({})  # the document's fonts cover Latin script
+    ocr_script = "vietnamese"  # not "latin": its tone marks are unmeasured; OCR is refused
+    # Whisper large-v3-turbo (MIT) handles Vietnamese; not measured here (PAR-89 chose
+    # models for th/en only). Override with PARLANCE_SPEECH_TO_TEXT_MODELS.
+    speech_to_text_model = "large-v3-turbo"
+    subtitle_line_length = 42  # Latin script: the common subtitle guideline, as English
+
+    def split_sentences(self, text: str) -> list[str]:
+        sentences: list[str] = []
+        buffer = ""
+        last = 0
+        for match in _SENTENCE_END.finditer(text):
+            following = text[match.end() : match.end() + 2].lstrip("\"'“‘([")
+            if not following or not (following[0].isupper() or following[0].isdigit()):
+                continue  # a period inside a sentence ("1.000 đồng", "v.v. và")
+            candidate = buffer + text[last : match.end(1)]
+            gap = text[match.end(1) : match.end()]
+            last = match.end()
+            lowered = candidate.rstrip().lower()
+            if lowered.endswith(_ABBREVIATIONS) or _ENUMERATOR.search(lowered):
+                buffer = candidate + gap
+                continue
+            sentences.append(candidate)
+            buffer = ""
+        sentences.append(buffer + text[last:])
+        return [s.strip() for s in sentences if s.strip()]
+
+    def tokenize(self, text: str) -> list[str]:
+        return _TOKEN.findall(text)
+
+    def normalize(self, text: str) -> str:
+        # base_normalize: NFC (composed and decomposed diacritics match), zero-width
+        # characters dropped, whitespace collapsed, casefold.
+        return old_tone_placement(base_normalize(text))
+
+    def term_pattern(self, normalized_term: str) -> re.Pattern[str]:
+        # Whole syllables only ("bảo hiểm" not inside "bảo hiểmx"); any run of spaces or
+        # a hyphen between syllables. No inflection: Vietnamese does not inflect.
+        syllables = [re.escape(s) for s in re.split(r"[\s-]+", normalized_term) if s]
+        return re.compile(r"(?<!\w)" + r"[\s-]+".join(syllables) + r"(?!\w)")
+
+    def register_options(self) -> list[RegisterOption]:
+        return list(_REGISTERS)
+
+    def format_date(self, value: date, locale: str) -> str:
+        if locale.startswith("vi"):
+            # Decree 30/2020/ND-CP (administrative documents): a zero before days 1-9 and
+            # before months 1 and 2, so the date cannot be altered.
+            day = _leading_zero(value.day, 10)
+            month = _leading_zero(value.month, 3)
+            return f"ngày {day} tháng {month} năm {value.year}"
+        return value.isoformat()
+
+    def fix_ocr_text(self, text: str) -> str:
+        return text
+
+    def line_breaks(self, text: str) -> list[int]:
+        return space_breaks(text)

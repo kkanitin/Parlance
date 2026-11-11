@@ -6,9 +6,21 @@ English. Language-specific behaviour lives in `parlance.profiles`.
 
 from datetime import datetime
 from enum import StrEnum
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
+
+from parlance.domains import DEFAULT_DOMAIN, normalize_domain
+
+# A request's domain: blank or null means no domain (`parlance.domains`).
+RequestDomain = Annotated[str | None, BeforeValidator(normalize_domain)]
+DOMAIN_DESCRIPTION = (
+    "Domain whose glossary, translation memory and register wording apply, e.g. "
+    f"`{DEFAULT_DOMAIN}` (the default when omitted, and the best-supported domain). "
+    "`null` or an empty string means no domain: general text, translated with no glossary "
+    "or memory and neutral register wording. Any other name selects that domain's data "
+    "and works even when it has none."
+)
 
 
 class Mode(StrEnum):
@@ -139,6 +151,45 @@ class TermReport(BaseModel):
         return None if total == 0 else len(self.hit) / total
 
 
+class SegmentSignals(BaseModel):
+    """Risk signals for one source segment, collected without an extra model call (PAR-64).
+
+    They say why a segment might be wrong; `parlance.quality.confidence` turns them into a
+    confidence score and a needs-review flag.
+    """
+
+    index: int
+    source: str
+    # The segment's own translation; None when the model broke the `[n]` numbering, so no
+    # translation can be tied to this segment.
+    translation: str | None = None
+    # Glossary terms found in this segment's source, checked on its translation; None
+    # without a translation. The document-level `TranslationResult.terms` stays the record.
+    terms: TermReport | None = None
+    # Best translation memory match for this segment and how many were found (before the
+    # prompt's deduplicated top-n); 0.0 and 0 when nothing passed the minimum score.
+    # None when the memory feature is off.
+    memory_best_score: float | None = None
+    memory_matches: int | None = None
+    warnings: list[str] = Field(default_factory=list)  # e.g. numbering lost, transcription
+    # Reference-free quality estimate (PAR-65), 0..1 with the judge's reason; None when
+    # the estimate is off or gave nothing for this segment.
+    quality_score: float | None = None
+    quality_reason: str | None = None
+    # The decision (PAR-66, `parlance.quality.confidence`): None in results written before.
+    confidence: float | None = None
+    needs_review: bool | None = None
+    reasons: list[str] = Field(default_factory=list)  # why it needs review; empty if not
+
+
+class ReviewSummary(BaseModel):
+    """Document-level count of segments that need a human (PAR-66)."""
+
+    flagged: int
+    total: int
+    threshold: float  # confidence below this needs review
+
+
 class TranslationRequest(BaseModel):
     """Input to the pipeline (CLI, API and eval all build one of these)."""
 
@@ -151,7 +202,7 @@ class TranslationRequest(BaseModel):
     target_lang: str
     source_locale: str | None = None  # defaults to the language profile's locale
     target_locale: str | None = None
-    domain: str = "insurance"
+    domain: RequestDomain = Field(default=DEFAULT_DOMAIN, description=DOMAIN_DESCRIPTION)
     register_id: str | None = Field(default=None, alias="register")  # target profile register
     context_before: str | None = None  # preceding document text, used in `full` mode
     mode: Mode = Mode.GLOSSARY
@@ -165,6 +216,8 @@ class TranslationRequest(BaseModel):
     # whose target text does, are never retrieved. The eval harness passes the
     # item's source and reference so a test segment cannot be its own example.
     memory_exclude: list[str] = Field(default_factory=list)
+    # Segments with a confidence below this need review; None = the configured default.
+    review_threshold: float | None = Field(default=None, ge=0.0, le=1.0)
 
 
 # Where a cost comes from: the provider's price (LiteLLM's table, Google's list
@@ -221,7 +274,7 @@ class TranslationResult(BaseModel):
     mode: str  # the mode name, or a custom feature set's label such as "llm[glossary+memory]"
     features: list[str] = Field(default_factory=list)  # context features switched on
     lang_pair: str
-    domain: str
+    domain: str | None  # None: translated with no domain
     register_id: str | None = Field(alias="register")
     model: str
     prompt_version: str | None
@@ -233,6 +286,13 @@ class TranslationResult(BaseModel):
     matched_terms: list[GlossaryTerm] = Field(default_factory=list)
     memory: list[TranslationMemoryMatch] = Field(default_factory=list)  # examples in the prompt
     warnings: list[str] = Field(default_factory=list)
+    # Per-segment risk signals (PAR-64); empty in results written before they existed.
+    segment_signals: list[SegmentSignals] = Field(default_factory=list)
+    # The quality estimate's own cost (already included in `usage`) and what produced it,
+    # e.g. "llm-judge:anthropic/claude-haiku-5-5 judge.v1@1a2b3c4d"; None when it is off.
+    quality_usage: Usage | None = None
+    quality_estimator: str | None = None
+    review: ReviewSummary | None = None  # segments needing review; None in older results
 
 
 class ReviewDecision(BaseModel):
@@ -251,7 +311,11 @@ class ReviewDecision(BaseModel):
     target_lang: str
     source_locale: str | None = None  # defaults to the language profile's locale
     target_locale: str | None = None
-    domain: str = "insurance"
+    domain: RequestDomain = Field(
+        default=DEFAULT_DOMAIN,
+        description="Domain the approved pair is saved under in translation memory; "
+        f"`{DEFAULT_DOMAIN}` when omitted. Required: `null` or an empty string is rejected.",
+    )
     reviewer: str
     request_id: str | None = None  # the translate run or request the segment came from
 

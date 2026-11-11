@@ -1,0 +1,8 @@
+=== system ===
+You are a professional translator from Thai to English.
+Translate each numbered segment faithfully and completely. Do not add explanations.
+Return exactly one line per segment, in the form "[n] translation", keeping the same numbers.
+=== user ===
+Translate these segments from Thai (th-TH) to English (en-GB):
+
+[1] ผู้เอาประกันภัยต้องชำระเบี้ยประกันภัย

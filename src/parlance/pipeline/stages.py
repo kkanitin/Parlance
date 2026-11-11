@@ -1,6 +1,7 @@
 """Pipeline stages as small pure functions (each unit-testable on its own)."""
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 from parlance.glossary.matcher import GlossaryMatcher
 from parlance.models import GlossaryTerm, LangPair, Segment, TranslationMemoryMatch
@@ -28,35 +29,84 @@ def segment(document: Document, profile: LanguageProfile) -> list[Segment]:
     return segments
 
 
+def lookup_terms_by_segment(
+    segments: list[Segment], terms: list[GlossaryTerm], profile: LanguageProfile
+) -> list[list[GlossaryTerm]]:
+    """Glossary terms found in each segment (each term once per segment, in match order)."""
+    matcher = GlossaryMatcher(terms, profile)
+    per_segment: list[list[GlossaryTerm]] = []
+    for seg in segments:
+        found: dict[str, GlossaryTerm] = {}
+        for term in matcher.find_terms(seg.text):
+            found.setdefault(term.term_id, term)
+        per_segment.append(list(found.values()))
+    return per_segment
+
+
+def merge_terms(per_segment: list[list[GlossaryTerm]]) -> list[GlossaryTerm]:
+    """The document's terms: every segment's terms, first occurrence wins."""
+    found: dict[str, GlossaryTerm] = {}
+    for terms in per_segment:
+        for term in terms:
+            found.setdefault(term.term_id, term)
+    return list(found.values())
+
+
 def lookup_terms(
     segments: list[Segment], terms: list[GlossaryTerm], profile: LanguageProfile
 ) -> list[GlossaryTerm]:
     """Glossary terms that occur anywhere in the segments (first-occurrence order)."""
-    matcher = GlossaryMatcher(terms, profile)
-    found: dict[str, GlossaryTerm] = {}
-    for seg in segments:
-        for term in matcher.find_terms(seg.text):
-            found.setdefault(term.term_id, term)
-    return list(found.values())
+    return merge_terms(lookup_terms_by_segment(segments, terms, profile))
+
+
+@dataclass(frozen=True)
+class MemoryRetrieval:
+    """Translation memory found for a request."""
+
+    examples: list[TranslationMemoryMatch]  # deduplicated top-`limit`: what the prompt gets
+    per_segment: list[list[TranslationMemoryMatch]]  # each segment's own matches, best first
+
+
+def retrieve_memory_detailed(
+    segments: list[Segment],
+    repository: TranslationMemoryRepository,
+    pair: LangPair,
+    domain: str | None,
+    limit: int,
+    *,
+    exclude: Sequence[str] = (),
+) -> MemoryRetrieval:
+    """Search memory once per segment; keep each segment's matches and the prompt's examples.
+
+    With no domain (``None``) nothing is searched: memory entries always have a domain.
+    """
+    per_segment = [
+        [] if domain is None else repository.search(pair, domain, seg.text, limit, exclude=exclude)
+        for seg in segments
+    ]
+    best: dict[str, TranslationMemoryMatch] = {}
+    for matches in per_segment:
+        for match in matches:
+            current = best.get(match.source_text)
+            if current is None or match.score > current.score:
+                best[match.source_text] = match
+    examples = sorted(best.values(), key=lambda m: m.score, reverse=True)[:limit]
+    return MemoryRetrieval(examples=examples, per_segment=per_segment)
 
 
 def retrieve_memory(
     segments: list[Segment],
     repository: TranslationMemoryRepository,
     pair: LangPair,
-    domain: str,
+    domain: str | None,
     limit: int,
     *,
     exclude: Sequence[str] = (),
 ) -> list[TranslationMemoryMatch]:
     """Best translation-memory matches across all segments, deduplicated."""
-    best: dict[str, TranslationMemoryMatch] = {}
-    for seg in segments:
-        for match in repository.search(pair, domain, seg.text, limit, exclude=exclude):
-            current = best.get(match.source_text)
-            if current is None or match.score > current.score:
-                best[match.source_text] = match
-    return sorted(best.values(), key=lambda m: m.score, reverse=True)[:limit]
+    return retrieve_memory_detailed(
+        segments, repository, pair, domain, limit, exclude=exclude
+    ).examples
 
 
 def assemble(segments: list[Segment], translations: list[str], target: LanguageProfile) -> str:

@@ -4,8 +4,9 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import URL
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -22,6 +23,26 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="PARLANCE_", env_file=".env", extra="ignore")
 
     database_url: str = "postgresql+psycopg://parlance:parlance@localhost:5432/parlance"
+    # Or give the parts (docker-compose.yml does): when `database_host` is set, they build
+    # `database_url` and replace it, with the password URL-escaped.
+    database_host: str | None = None
+    database_port: int = 5432
+    database_user: str = "parlance"
+    database_password: str = Field(default="parlance", repr=False)
+    database_name: str = "parlance"
+
+    @model_validator(mode="after")
+    def _database_url_from_parts(self) -> "Settings":
+        if self.database_host:
+            self.database_url = URL.create(
+                "postgresql+psycopg",
+                username=self.database_user,
+                password=self.database_password,
+                host=self.database_host,
+                port=self.database_port,
+                database=self.database_name,
+            ).render_as_string(hide_password=False)
+        return self
 
     llm_model: str = "anthropic/claude-sonnet-5-5"
     llm_temperature: float = 0.0
@@ -95,6 +116,15 @@ class Settings(BaseSettings):
     ocr_models_dir: Path | None = None  # model files for offline use; None = download
     ocr_dpi: int = Field(default=300, ge=72, le=600)  # scanned PDF pages are rendered at this
 
+    # Reference-free quality estimate per segment (PAR-65): an LLM judge rates each
+    # translation in one extra call. Off by default (no call, no cost). judge_model None =
+    # llm_model; a different model avoids a model grading its own output.
+    quality_estimate: bool = False
+    judge_model: str | None = None
+    # A segment whose confidence is below this needs review (PAR-66); a request may
+    # name its own. Hard rules (missed term, forbidden variant...) always flag.
+    review_threshold: float = Field(default=0.7, ge=0.0, le=1.0)
+
     # Langfuse tracing (`uv sync --extra langfuse`). Unprefixed, as the Langfuse SDK names
     # them; read from the environment or `.env`. Tracing is on only when both keys are set.
     langfuse_public_key: str | None = Field(
@@ -116,6 +146,18 @@ class Settings(BaseSettings):
     @classmethod
     def _blank_is_unset(cls, value: str | None) -> str | None:
         return value.strip() or None if value is not None else None
+
+    # Speech-to-text for audio/video (`uv sync --extra audio`, PAR-90). Model per source
+    # language, overriding the profile's default, e.g.
+    # PARLANCE_SPEECH_TO_TEXT_MODELS='{"th": "large-v3"}' (a faster-whisper name, Hugging
+    # Face id or local CTranslate2 directory).
+    speech_to_text_models: dict[str, str] = Field(default_factory=dict)
+    speech_to_text_device: Literal["auto", "cpu", "cuda"] = "auto"
+    # CTranslate2 compute type; "default" lets it pick (float16 on GPU, int8 on CPU).
+    speech_to_text_compute_type: str = "default"
+    # Set to keep models here (`parlance download-speech-models`) and never fetch them
+    # at transcription time; unset = Hugging Face cache, fetched on first use.
+    speech_to_text_models_dir: Path | None = None
 
     prompts_dir: Path = PROJECT_ROOT / "prompts"
     runs_dir: Path = PROJECT_ROOT / "runs"

@@ -31,7 +31,9 @@ def test_home_page_is_utf8_html_with_thai_intact(client: TestClient) -> None:
     assert response.status_code == 200
     assert response.headers["content-type"] == "text/html; charset=utf-8"
     assert '<meta charset="utf-8">' in response.text
-    assert '<p lang="th">แปลเอกสารประกันภัยไทยและอังกฤษ' in response.text
+    assert '<p lang="th">แปลเอกสารไทยและอังกฤษ' in response.text
+    assert "Insurance is the best-supported" in response.text
+    assert "for Thai and English insurance documents" not in response.text
 
 
 def test_home_page_links_vendored_assets(client: TestClient) -> None:

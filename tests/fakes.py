@@ -5,9 +5,12 @@ import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from parlance.models import Usage
+from parlance.profiles import LanguageProfile
+from parlance.sources.audio import TranscriptSegment
 from parlance.sources.ocr import OcrLine
 from parlance.translators.base import ChatCompletion, SegmentTranslation
 
@@ -127,3 +130,44 @@ class FakeOcrEngine:
     def read(self, image: bytes, script: str) -> list[OcrLine]:
         self.calls.append((len(image), script))
         return list(self._lines)
+
+
+class FakeTranscriber:
+    """Returns fixed segments for any audio file; records (file name, language) calls."""
+
+    name = "fake/transcriber"
+
+    def __init__(self, segments: list[TranscriptSegment]) -> None:
+        self._segments = segments
+        self.calls: list[tuple[str, str]] = []
+
+    def transcribe(self, audio: Path, profile: LanguageProfile) -> list[TranscriptSegment]:
+        if not audio.is_file():
+            raise FileNotFoundError(audio)
+        self.calls.append((audio.name, profile.code))
+        return list(self._segments)
+
+
+_JUDGED_PAIR = re.compile(r"^\[(\d+)\] SOURCE: (.*)\n\s+TRANSLATION: (.*)$", re.MULTILINE)
+
+
+class FakeJudgeChatModel:
+    """An LLM judge: answers "[n] score | reason" with ``score(source, translation)``."""
+
+    name = "fake/judge"
+
+    def __init__(self, score: Callable[[str, str], int] = lambda _s, _t: 90) -> None:
+        self._score = score
+        self.prompts: list[tuple[str, str]] = []
+
+    def complete(self, system: str, user: str) -> ChatCompletion:
+        self.prompts.append((system, user))
+        lines = [
+            f"[{n}] {self._score(source, translation)} | fake reason {n}"
+            for n, source, translation in _JUDGED_PAIR.findall(user)
+        ]
+        return ChatCompletion(
+            text="\n".join(lines),
+            model=self.name,
+            usage=Usage(input_tokens=20, output_tokens=4, cost_usd=0.0002),
+        )

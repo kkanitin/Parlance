@@ -121,10 +121,12 @@ def test_written_subsets_copy_lines_and_are_recognised(tmp_path: Path) -> None:
     assert edited is not None and edited["matches_record"] is False
 
 
-def test_published_v02_subsets_match_their_record() -> None:
+@pytest.mark.parametrize("folder", ["v0.2", "ja-v0.1", "vi-v0.1", "th-fleurs-v0.1"])
+def test_published_subsets_match_their_record(folder: str) -> None:
     """The committed S and M files are what the command generates, and stay balanced."""
-    full = load_dataset(V02 / "test_set.jsonl")
-    record = json.loads((V02 / SUBSETS_NAME).read_text(encoding="utf-8"))
+    dataset = PROJECT_ROOT / "data" / "public" / folder
+    full = load_dataset(dataset / "test_set.jsonl")
+    record = json.loads((dataset / SUBSETS_NAME).read_text(encoding="utf-8"))
     memory = record["translation_memory"]
     settings = Settings.model_validate(
         {
@@ -134,20 +136,22 @@ def test_published_v02_subsets_match_their_record() -> None:
         }
     )
     pipeline = build_pipeline(
-        settings, glossary_csv=V02 / "glossary.csv", memory_file=V02 / memory["file"]
+        settings, glossary_csv=dataset / "glossary.csv", memory_file=dataset / memory["file"]
     )
     hits = find_memory_hits(full, pipeline.prepare)
     assert len(hits) == memory["items_with_a_match"]
     sizes = {name: entry["items"] for name, entry in record["subsets"].items()}
     expected = nested_subsets(full, sizes, seed=record["seed"], memory_hits=hits)
     for name in sizes:
-        published = load_dataset(V02 / record["subsets"][name]["file"])
+        published = load_dataset(dataset / record["subsets"][name]["file"])
         assert [i.id for i in published] == [i.id for i in expected[name]]
-        info = subset_info(V02 / record["subsets"][name]["file"])
+        info = subset_info(dataset / record["subsets"][name]["file"])
         assert info is not None and info["matches_record"] is True
         directions = Counter(i.pair_label for i in published)
-        assert directions["en->th"] == directions["th->en"]
-        for direction in ("en->th", "th->en"):
+        # Directions are strata, so each gets its share up to rounding (v0.2: exactly half).
+        assert len(directions) == 2, directions
+        assert abs(directions.most_common()[0][1] - directions.most_common()[1][1]) <= 2
+        for direction in directions:
             part = [i for i in published if i.pair_label == direction]
             whole = [i for i in full if i.pair_label == direction]
             for has in (lambda i: bool(i.expected_terms), lambda i: i.id in hits):

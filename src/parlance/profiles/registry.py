@@ -2,7 +2,9 @@
 
 from parlance.profiles.base import LanguageProfile, RegisterOption
 from parlance.profiles.en import EnglishProfile
+from parlance.profiles.ja import JapaneseProfile
 from parlance.profiles.th import ThaiProfile
+from parlance.profiles.vi import VietnameseProfile
 
 _PROFILES: dict[str, LanguageProfile] = {}
 
@@ -43,3 +45,5 @@ def resolve_register(profile: LanguageProfile, register_id: str | None) -> Regis
 
 register_profile(ThaiProfile())
 register_profile(EnglishProfile())
+register_profile(JapaneseProfile())
+register_profile(VietnameseProfile())

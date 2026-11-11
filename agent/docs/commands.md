@@ -11,16 +11,17 @@
 Python 3.12, managed with `uv`. Always run tools through `uv run`.
 
 ```bash
-uv sync                                   # core deps (torch-free); extras: --extra docs|ocr|embed|comet|langfuse|ui
+uv sync                                   # core deps (torch-free); extras: --extra docs|ocr|embed|comet|langfuse|ui|audio
                                           # comet and langfuse conflict (protobuf); never sync both
 uv run pytest                             # unit tests (integration excluded by default)
 uv run pytest tests/unit/test_pipeline.py::test_name   # single test
-uv run pytest -m integration              # needs Postgres: docker compose up -d
+uv run pytest -m integration              # needs Postgres: docker compose up -d --build postgres migrate
 uv run pytest -m local_llm                # needs a local LLM server, see docs/local-llm.md
 uv run pytest -m docling                  # needs --extra docs; Docling fetches its models on
                                           # first use (or set DOCLING_ARTIFACTS_PATH, see the test)
 uv run pytest -m ocr                      # needs --extra ocr; RapidOCR fetches its models on
                                           # first use (or set PARLANCE_OCR_MODELS_DIR)
+uv run --extra audio pytest -m audio      # real ffmpeg + faster-whisper (downloads Whisper tiny)
 uv run ruff check . && uv run ruff format --check .
 uv run mypy                               # strict, covers src/ and tests/
 ```
@@ -28,20 +29,30 @@ uv run mypy                               # strict, covers src/ and tests/
 ## Running the app
 
 ```bash
-docker compose up -d                      # Postgres 16 + pgvector; migrate service runs Alembic
+docker compose up -d --build postgres migrate   # Postgres 16 + pgvector; migrate runs Alembic in the app image
+                                          # --build: the image carries migrations/, so rebuild after adding one
+docker compose up -d --build              # whole stack incl. app (API + UI) on :8000, see docs/deploy.md
 uv run parlance glossary import data/glossary.csv     # stores both directions; --one-way to opt out
 uv run parlance memory import data/translation_memory.csv   # approved pairs, both directions, idempotent
 uv run parlance review correct "..." --target "..." --reviewer me   # write back to memory (Postgres)
 uv run parlance review import reviewed.csv --reviewer me --from en --to th   # batch; blank rows skipped
 uv run parlance translate --mode glossary --from en --to th "..."   # --dry-run prints the prompt only
+uv run parlance translate --domain "" --from en --to th "..."   # no domain: no glossary/memory, neutral register (default domain: insurance)
 uv run parlance eval --set tests/fixtures/smoke.jsonl --modes glossary,full   # → runs/<timestamp>/
 uv run parlance eval --set tests/fixtures/smoke.jsonl --ablation   # glossary, full, full-minus-*
 uv run parlance eval --set tests/fixtures/smoke.jsonl --concurrency 8   # 8 calls in flight, same results
+uv run parlance eval --set tests/fixtures/smoke.jsonl --modes full --no-domain full   # + full-no-domain, compared with full
+uv run parlance translate --quality-estimate "..."   # + LLM judge score per segment (PARLANCE_JUDGE_MODEL); also on eval
+uv run parlance eval-flagging runs/<id> --tune-set data/public/v0.2/test_set.s.jsonl   # flag rate vs bad caught, offline
 uv run parlance eval-write-back --set data/public/v0.2/test_set.jsonl --memory-file data/public/v0.2/translation_memory.csv --glossary-csv data/public/v0.2/glossary.csv   # PAR-63 experiment
 uv run parlance qa --from en --to th "..." "..." --glossary-csv data/glossary.csv   # terminology QA, no model call
 uv run parlance qa --file pairs.jsonl --glossary-csv data/glossary.csv   # batch → runs/<timestamp>-qa/
 uv run parlance translate-document policy.docx --from en --to th --glossary-csv data/glossary.csv   # DOCX/PDF/PNG/JPG -> DOCX + report
 uv run parlance download-ocr-models       # with --extra ocr: fetch OCR models (into PARLANCE_OCR_MODELS_DIR)
+uv run --extra audio parlance translate-media call.mp4 --from th --to en --format both   # SRT/VTT + transcript
+uv run --extra audio parlance download-speech-models   # th,en models (into PARLANCE_SPEECH_TO_TEXT_MODELS_DIR)
+uv run parlance speech-eval prepare                    # FLEURS audio for data/public/speech-v0.1 → data/raw/fleurs/
+uv run --extra audio parlance speech-eval run --limit 2   # CER/WER + chrF on human vs model transcript → runs/<id>-speech/
 uv run uvicorn parlance.api.app:app --reload          # POST /translate, /translate/document, /review, /qa
 uv run parlance serve                                 # API + UI at http://127.0.0.1:8000/ui
 uv sync --extra ui && uv run parlance ui              # UI in a desktop window (pywebview)
@@ -58,4 +69,6 @@ run without Postgres. Schema changes go through Alembic (`migrations/versions/`)
 
 CI (`.github/workflows/ci.yml`) runs lint, mypy, unit and integration tests
 with `UV_FROZEN=1`, so `uv.lock` must be committed in sync with
-`pyproject.toml`. `smoke-eval.yml` is manual-only because it calls paid APIs.
+`pyproject.toml`. It also builds the `Dockerfile` image and validates both compose files
+(`docker-image` job); `tests/unit/test_deploy_files.py` checks the image stays pinned,
+torch-free and non-root. `smoke-eval.yml` is manual-only because it calls paid APIs.

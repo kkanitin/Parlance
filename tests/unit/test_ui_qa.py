@@ -51,7 +51,7 @@ def client(glossary: InMemoryGlossaryRepository) -> Iterator[TestClient]:
 def _check(client: TestClient, source: str = SOURCE, target: str = TARGET) -> str:
     response = client.post(
         "/ui/qa/check",
-        data={"source_text": source, "target_text": target, "pair": "en-th"},
+        data={"source_text": source, "target_text": target, "pair": "en-th", "domain": "insurance"},
     )
     assert response.status_code == 200
     return response.text
@@ -136,6 +136,7 @@ def test_thai_to_english_is_marked_too(client: TestClient) -> None:
             "source_text": TARGET,
             "target_text": "The insured must read the policy.",
             "pair": "th-en",
+            "domain": "insurance",
         },
     )
     source, target = response.text.split("<h3>Target</h3>", 1)
@@ -467,3 +468,12 @@ def test_a_partial_word_match_is_flagged_loose_even_at_a_perfect_score(
 def test_an_exact_match_is_not_flagged_loose(client: TestClient) -> None:
     html = _check(client)
     assert "(loose match)" not in html
+
+
+def test_a_pair_checked_with_no_domain_says_there_is_nothing_to_check(client: TestClient) -> None:
+    response = client.post(
+        "/ui/qa/check",
+        data={"source_text": SOURCE, "target_text": TARGET, "pair": "en-th", "domain": ""},
+    )
+    assert response.status_code == 200
+    assert "No domain given: there is no glossary to check against." in response.text

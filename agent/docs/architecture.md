@@ -3,10 +3,10 @@
 > **Summary:** How the translation pipeline is built and what each module under
 > `src/parlance/` is responsible for, including the invariants not to break.
 >
-> **Contents:** pipeline flow, runner and factory, modes and variants, prompt template,
-> language profiles, glossary, translation memory, terminology QA, translators, sources,
-> documents (whole-document translation and DOCX output), eval,
-> corpus, config, tracing, UI.
+> **Contents:** pipeline flow, domains (no domain, the default, adding one), runner and
+> factory, modes and variants, prompt template, language profiles, glossary, translation
+> memory, terminology QA, translators, sources (including OCR and audio), documents
+> (whole-document translation and DOCX output), subtitles, eval, corpus, config, tracing, UI.
 
 ## Pipeline
 
@@ -15,6 +15,37 @@ Linear pipeline, plain Python, no orchestration framework (ADR 0003):
 ```
 Source → segment → glossary lookup → translation memory → build prompt → model call → term post-check → TranslationResult
 ```
+
+## Domains
+
+Parlance translates text from any domain; insurance is the best-supported one
+(the only domain with a glossary, translation memory and an LLM-reviewed test set),
+not the only one (ADR 0010).
+
+- A domain is a plain name (`domains.py`). It selects glossary terms and memory
+  entries by exact match, the register wording (`RegisterOption.domain_instructions`)
+  and, in `full`, a domain section in the prompt. A name with no data works: it
+  just finds no terms or memory.
+- **No domain** is `None`: an explicit `null` or `""` (`normalize_domain`; CLI
+  `--domain ""`, UI "No domain"). No domain section, no glossary or memory lookup
+  (`stages.retrieve_memory_detailed` and `terms_for` return nothing), neutral
+  register wording. `general` is **not** reserved; it is an ordinary name
+  (`data/public/vi-v0.1`, `th-fleurs-v0.1`).
+- **The default stays `insurance`** (`DEFAULT_DOMAIN`): a request that leaves the
+  domain out behaves as before PAR-107. Saving a review needs a domain.
+- Register wording follows the request's domain even when the domain feature is
+  off, so `full-minus-domain` prompts did not change; insurance prompts are pinned
+  by `tests/unit/test_prompt_snapshots.py`.
+- `eval --no-domain MODES` adds `<mode>-no-domain` variants (`Variant.no_domain`);
+  requests carry no domain but terms are still scored against the item's domain,
+  and the report's Domain table compares each with its mode.
+
+**Adding a domain:** import a glossary and translation memory whose `domain`
+column has the new name (`parlance glossary import`, `parlance memory import`);
+the UI picker lists it from the data (`TranslationPipeline.domains()`). Optionally
+add wording to the register options in each target profile
+(`domain_instructions={"<name>": "<complete instruction>"}`); without it the
+neutral wording is used.
 
 ## Modules
 
@@ -48,6 +79,16 @@ Source → segment → glossary lookup → translation memory → build prompt �
   breaks (it returns a warning instead). Changing the template wording means
   bumping the version; the template id includes a content hash recorded in run
   manifests.
+- `pipeline/term_checker.py` — the post-check (`check_terms`/`check_terms_detailed`)
+  used by the pipeline, segment signals, eval and terminology QA. A target span
+  counts only for the longest glossary term it matches, mirroring the source
+  matcher (PAR-72): before a term's approved target or a banned variant is
+  searched, longer glossary target terms containing it are blanked, so 被保険者
+  (insured) is not a hit for 保険者 (insurer). `glossary=` (the direction's whole
+  glossary) is a required keyword so no caller can drop it;
+  `tests/unit/test_nested_glossary_terms.py` checks every caller.
+  `TermCheckDetail.containing` lists the terms blanked; terminology QA keeps them
+  in `PairReport.containing_targets` (excluded from JSON) so the QA page marks agree.
 - `pipeline/output_check.py` — flags output that is probably not just a
   translation: much longer than the source needs (`MAX_LENGTH_RATIO` x the
   length expected from the profiles' `relative_length`, plus `LENGTH_SLACK`),
@@ -56,6 +97,35 @@ Source → segment → glossary lookup → translation memory → build prompt �
   warnings; the eval summary counts `EXTRA_TEXT_WARNINGS` as **Extra text**.
   Thresholds were tuned on the v0.2 local-vs-cloud run; re-check that run
   before changing them.
+- `pipeline/segment_signals.py` (PAR-64) — `TranslationResult.segment_signals`:
+  per segment, its own translation, a `TermReport` for the terms in *its* source
+  (`stages.lookup_terms_by_segment`, checked on its translation), its best
+  translation memory score and match count (`stages.retrieve_memory_detailed`;
+  None when the memory feature is off, 0.0 when nothing passed `min_score`) and
+  warnings (`NUMBERING_WARNING` on every segment when numbering broke, then no
+  translation or term check; an audio block's transcription warning). No extra
+  model call. The prompt, its memory examples and the document-level `terms`
+  are unchanged (`tests/unit/test_segment_signals.py`); `check_output` stays
+  document-level because its thresholds were tuned that way.
+- `quality/` (PAR-45) — `estimator.py`: the `QualityEstimator` protocol
+  (reference-free score 0..1 + reason per (source, translation) pair).
+  `llm_judge.py`: `LLMJudgeEstimator`, one `ChatModel` call per translation with
+  `prompts/judge.v1.md` (numbered pairs, "[n] score | reason"; a missing or
+  out-of-range line gives None, never a guess). The pipeline runs it only when
+  built with one (`Settings.quality_estimate` or `--quality-estimate`; the
+  factory uses `judge_model`, default `llm_model`); off means no call and an
+  identical result. Its usage is added to `result.usage` and kept in
+  `quality_usage`; a failing judge only adds `QUALITY_ESTIMATE_FAILED_WARNING`.
+  Segments without their own translation (numbering lost) are not sent. The
+  PAR-65 spike (`docs/results/2026-11-10-qe-spike-oic-v0.2/`) chose the judge
+  over COMET-QE (CometKiwi is non-commercial; torch-free core).
+  `confidence.py` (PAR-66): `assess(signal, document_warnings, threshold)` is
+  the only place a segment's `confidence`/`needs_review`/`reasons` are decided
+  (the runner calls it for every segment and sets `result.review`). Hard rules
+  (missed term, forbidden variant, segment warnings, `EXTRA_TEXT_WARNINGS`)
+  give confidence 0; otherwise the quality estimate or `NO_SIGNAL_CONFIDENCE`,
+  raised (never lowered) by the best memory match. It is pure, so the eval can
+  re-decide stored signals at other thresholds.
 - `profiles/` — each language implements the `LanguageProfile` protocol
   (`profiles/base.py`): sentence splitting, tokenizing, normalizing, term
   patterns, registers, date formatting, DOCX fonts (`docx_fonts`), the OCR
@@ -63,7 +133,18 @@ Source → segment → glossary lookup → translation memory → build prompt �
   in a Thai number back into `๐`). `profiles/registry.py` is the **only**
   place a language code is resolved. Never write `if lang == "th"` in core
   code; add behaviour to the profile instead (ADR 0004). Adding a protocol
-  method means implementing it in every profile.
+  method means implementing it in every profile. Profiles: `th`, `en`, `ja`
+  (PAR-72), `vi` (PAR-111). `ja.py` matches terms as substrings of NFKC text (PAR-71 measured
+  tokenizers and chose none), with optional ・ and a layout space between
+  characters and a small table of kanji/kana spellings (填補/てん補); NFKC can
+  change a text's length (㈱), and the QA page then shows it unmarked.
+  `tokenize`/`line_breaks` use runs of one script, no dictionary. Dates:
+  `ja-JP` → 2026年11月10日, `ja-JP-u-ca-japanese` → 令和8年11月10日.
+  `vi.py` matches whole syllable sequences (no word segmenter, PAR-71) and
+  `normalize` puts oa/oe/uy tone marks on the first vowel (hoà → hòa, khoẻ →
+  khỏe; not after q, not before a final consonant), keeping the length. Dates:
+  ngày 05 tháng 02 năm 2026 (zero before days 1-9 and months 1-2, Decree
+  30/2020/NĐ-CP).
 - `glossary/` — CSV importer, matcher (normalized match + rapidfuzz) and
   repositories (`PostgresGlossaryRepository`, `InMemoryGlossaryRepository`).
   Thai terms are matched on normalized text, not tokens.
@@ -119,7 +200,7 @@ Source → segment → glossary lookup → translation memory → build prompt �
   The committed demo (`docs/results/2026-11-09-terminology-qa-v0.2-references/`,
   PAR-41) has no `manifest.json`, so `RunStore` does not list it as an eval
   run; `tests/unit/test_terminology_qa_demo.py` checks it matches a fresh run,
-  so regenerate it (command in the README) after changing the matcher,
+  so regenerate it (command in `docs/results.md`, "Terminology QA on the human references") after changing the matcher,
   post-check or public glossary.
 - `sources/` — adapters that turn input (plain text, PDF via Docling or
   PyMuPDF fallback, DOCX via python-docx) into `Document` blocks.
@@ -167,6 +248,21 @@ Source → segment → glossary lookup → translation memory → build prompt �
   `tests/unit/test_sources.py` (offline, PyMuPDF and fake Docling items) and
   `tests/integration/test_docling_documents.py` (`-m docling`), both on the
   synthetic fixtures from `tests/fixtures/documents/build_fixtures.py`.
+  `audio.py` (PAR-90): `AudioSource` turns audio, or video via ffmpeg
+  (`ffmpeg_extract_audio`, injectable), into one `caption` block per
+  `TranscriptSegment`, times in `metadata["start"]`/`["end"]` (seconds, 3
+  decimals as text; read them with `block_times`). A segment the transcriber
+  distrusts carries `metadata["transcription_warning"]`. `Transcriber` is the
+  protocol; `FasterWhisperTranscriber` (`audio` extra, imported lazily) runs
+  with VAD and `condition_on_previous_text=False`, flags compression ratio over
+  2.6 as repeated text (2.4 flags correct Thai), and serialises decoding with a lock. Its model per
+  language is the profile's `speech_to_text_model` unless
+  `Settings.speech_to_text_models` overrides it (PAR-89 chose the defaults);
+  with `speech_to_text_models_dir` set it loads only local copies
+  (`parlance download-speech-models`). Tests use `FakeTranscriber`
+  (`tests/fakes.py`) and `tests/fixtures/audio/` (synthetic tones, built by its
+  `build_fixtures.py`); real ffmpeg/Whisper checks are
+  `tests/integration/test_audio_smoke.py` (`-m audio`).
 - `documents/` — whole-document translation (PAR-75). `translate.py:
   translate_document` runs one `TranslationPipeline.translate` per block
   (a one-block `Source`, so segments keep kind and heading path), with the
@@ -206,6 +302,22 @@ Source → segment → glossary lookup → translation memory → build prompt �
   503 back-end or database. The report goes in `X-Parlance-Report` (failed
   blocks capped at `MAX_HEADER_FAILED_BLOCKS`); the download name is generic,
   so the uploaded file name is never echoed or logged.
+- `subtitles/` (PAR-91) — `translate.py: translate_captions` sends caption
+  blocks in windows of `WINDOW_CUES` per `TranslationPipeline.translate` call
+  (neighbouring cues are context in every mode; `full` also gets the previous
+  `CONTEXT_CUES` as `context_before`) and splits the window's text back per cue
+  on `stages.PARAGRAPH_SEPARATOR`. That relies on `stages.assemble` giving one
+  chunk per block (`test_assemble_keeps_one_chunk_per_block`); keep it so. The
+  split is used only without `NUMBERING_WARNING` and with one chunk per cue;
+  otherwise the window is retried cue by cue, and a cue whose call fails keeps
+  its source text with a "not translated" warning. Text never moves to another
+  cue's times; cues are never split or merged. `formats.py`: times are integer
+  milliseconds (`parse_seconds` uses `Decimal`), `to_srt`/`to_vtt`/
+  `to_transcript`, `parse_subtitles` (for tests and checks). Lines wrap at the
+  target profile's `line_breaks` within `subtitle_line_length` visible
+  characters (`visible_width` skips Thai vowel and tone marks); a cue needing
+  more than two lines is flagged in the transcript, not split. CLI:
+  `parlance translate-media`.
 - `eval/` — dataset loading, metrics (chrF, terminology accuracy, optional
   COMET), runner and report writing to `runs/<timestamp>/`. `significance.py`
   pairs items both modes translated and computes bootstrap intervals and
@@ -224,13 +336,42 @@ Source → segment → glossary lookup → translation memory → build prompt �
   retried per `RateLimitBackoff` and counted in `ItemResult.rate_limit_retries`;
   a back-end that can be rate limited should set `status_code` on its error
   (as `GoogleTranslateError` does).
+  `flagging.py` (PAR-67): how well the needs-review flag finds bad items. Unit is
+  the eval item (flagged if any segment needs review); bad = sentence chrF below
+  `BAD_CHRF_BELOW` or a labelled term missed/forbidden, reported apart (the term
+  cause overlaps a hard rule). Decisions are re-made from stored
+  `segment_signals` with `quality.confidence.assess`, per threshold, pair and
+  configuration (signals only / + quality estimate), so `write_run` adds the
+  table to summary.md and `manifest["flagging"]`, and `parlance eval-flagging`
+  recomputes it offline (with `--tune-set` to choose a threshold on some items
+  and report it on the rest). `quality_coverage` counts segments the judge
+  actually scored; an unscored one is "no signal" and gets flagged.
+  `speech.py` (PAR-92, `parlance speech-eval run`) measures transcription and
+  translation apart: CER/WER of the model transcript against the human one
+  (`transcription_errors`: source profile `normalize`, punctuation removed, CER
+  without spaces, WER on the profile tokenizer, micro-averaged), then chrF of
+  the human transcript's and the model transcript's translations against the
+  same reference. Both go through `translate_captions` with one request, so the
+  chrF gap is what transcription costs. It writes `results.jsonl`, `run.json`
+  and `summary.md` but no `manifest.json`, so `RunStore` and the UI never list
+  it as a text eval. `speech_sample.py` (`speech-eval prepare`) draws the
+  FLEURS sample (pinned dataset commit, test split, seeded) and downloads and
+  checksums its audio into `data/raw/fleurs/`.
 - `corpus/` — builds public test sets (ADR 0007): `manifest.py`
   (`sources.json`: URL, sha256, licence, split, extraction filters,
-  `exclude_units`), `download.py`, `extraction.py` (PDF spans filtered by
+  `exclude_units`, optional dataset `review`), `download.py`, `extraction.py` (PDF spans filtered by
   size/colour; `extraction_problems` flags garbled Thai), `alignment.py`
   (number-based clause/section alignment; `FORMATS` are document-genre
-  markers, not language behaviour), `build.py` (test items in both
-  directions, memory from `memory` documents only, leakage filter) and
+  markers, not language behaviour), `interleaved.py` (PAR-73: format `jlt`, a
+  publisher-paired file with the two languages on alternating lines; one file
+  per document with `alternates_with`, units from the English article numbering,
+  headings dropped, an odd line count is an error, length check scaled by the
+  profiles' `relative_length`; `articles` keeps a range), `sentence_pairs.py`
+  (PAR-112: format `fleurs`, one file per language joined on the sentence id;
+  items get no `context_before`, the sentences are unrelated), `build.py` (test items in both
+  directions, memory from `memory` documents only, leakage filter; expected
+  terms labelled with the eval's own post-check, so nested terms count as in
+  eval) and
   `review.py` (review sheet round trip, Cohen's kappa) and `subset.py` (S/M
   test sets: seeded, stratified by direction, document, expected terms and
   translation memory match, each inside the next; `subset_info()` lets the
@@ -324,5 +465,7 @@ Source → segment → glossary lookup → translation memory → build prompt �
     `results.jsonl`; a committed write-up borrows it from the local run with the
     same `started_at` and dataset sha256. Item scores are sentence-level chrF,
     labelled as such. Every page shows `review_note()`: who reviewed the test set
-    comes from `DATASET_REVIEWS` by dataset version (v0.2 is LLM-reviewed), never
+    comes from `eval/dataset_reviews.py: DATASET_REVIEWS` by dataset version (v0.2 is
+    LLM-reviewed, ja-v0.1 unreviewed; an entry wins over pending item counts here and
+    in summary.md), never
     from the review counts alone. No route here builds a pipeline.

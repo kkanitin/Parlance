@@ -3,11 +3,9 @@
 The pipeline only sees `Document` / `Block`, never the input format, so a new
 media type is one new adapter.
 
-Extension point — audio/video (not implemented in this phase):
-    An ``AudioVideoSource`` would run speech-to-text with timestamps and emit one
-    ``Block(kind="caption", text=..., path=[speaker])`` per utterance, carrying
-    start/end times in ``Block.metadata``. Translation and term checking then
-    work unchanged; a subtitle writer would consume the timestamps on the way out.
+Audio/video (`sources/audio.py`, PAR-90): `AudioSource` runs speech-to-text and emits
+one ``Block(kind="caption")`` per segment, with start/end times in ``Block.metadata``.
+Translation and term checking work unchanged; a subtitle writer reads the times.
 """
 
 import re

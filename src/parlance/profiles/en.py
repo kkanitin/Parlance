@@ -6,7 +6,7 @@ from datetime import date
 from types import MappingProxyType
 
 from parlance.profiles.base import RegisterOption
-from parlance.profiles.common import base_normalize
+from parlance.profiles.common import base_normalize, space_breaks
 
 # Abbreviations that end with a period but do not end a sentence.
 _ABBREVIATIONS = ("e.g.", "i.e.", "etc.", "no.", "vs.", "mr.", "mrs.", "ms.", "dr.", "art.", "sec.")
@@ -18,8 +18,11 @@ _TOKEN = re.compile(r"\w+(?:[-']\w+)*|[^\w\s]")
 _REGISTERS = [
     RegisterOption(
         id="formal",
-        description="Formal written English for policy wording and official letters.",
-        prompt_instruction="Use formal, precise English as in insurance policy wording.",
+        description="Formal written English for official documents and letters.",
+        prompt_instruction="Use formal, precise English.",
+        domain_instructions={
+            "insurance": "Use formal, precise English as in insurance policy wording.",
+        },
     ),
     RegisterOption(
         id="plain",
@@ -55,6 +58,8 @@ class EnglishProfile:
     relative_length = 1.0  # the reference point
     docx_fonts: Mapping[str, str] = MappingProxyType({})  # the document's fonts cover Latin
     ocr_script = "latin"
+    speech_to_text_model = "large-v3-turbo"  # OpenAI Whisper (MIT), PAR-89
+    subtitle_line_length = 42  # common subtitle guideline
 
     def split_sentences(self, text: str) -> list[str]:
         sentences: list[str] = []
@@ -101,3 +106,6 @@ class EnglishProfile:
 
     def fix_ocr_text(self, text: str) -> str:
         return text
+
+    def line_breaks(self, text: str) -> list[int]:
+        return space_breaks(text)

@@ -10,11 +10,11 @@ from pydantic import ValidationError
 from sqlalchemy.exc import OperationalError
 
 from parlance.config import get_settings
+from parlance.domains import DEFAULT_DOMAIN
 from parlance.glossary.importer import GlossaryImportError
 from parlance.pipeline.factory import build_glossary
 from parlance.terminology_qa.batch_file import PairFileError, read_pairs_file
 from parlance.terminology_qa.check import (
-    DEFAULT_DOMAIN,
     PairReport,
     TerminologyChecker,
     TerminologyQaRequest,
@@ -52,7 +52,9 @@ def _print_pair(report: PairReport) -> None:
         if finding.forbidden_variant is not None:
             color = typer.colors.YELLOW if finding.status == "hit" else typer.colors.RED
         typer.secho(line, fg=color)
-    if not report.terms:
+    if report.note is not None:
+        typer.secho(f"  {report.note}", fg=typer.colors.YELLOW)
+    elif not report.terms:
         typer.echo("  no glossary terms in the source")
 
 
@@ -87,10 +89,11 @@ def _write_batch(
     }
     summary_json = json.dumps({**metadata, **summary.model_dump()}, ensure_ascii=False, indent=2)
     (run_dir / SUMMARY_JSON_FILE).write_text(summary_json + "\n", encoding="utf-8", newline="\n")
+    no_glossary = sorted({r.note for r in reports if r.note is not None})
     markdown = render_summary(
         summary,
         title="Terminology QA",
-        notes=[f"Pairs: `{file.as_posix()}` · glossary: `{glossary}`", SYNONYM_NOTE],
+        notes=[f"Pairs: `{file.as_posix()}` · glossary: `{glossary}`", SYNONYM_NOTE, *no_glossary],
     )
     (run_dir / SUMMARY_FILE).write_text(markdown, encoding="utf-8", newline="\n")
     return markdown, summary
@@ -107,7 +110,9 @@ def qa(
     ] = "th",
     source_locale: Annotated[str | None, typer.Option("--from-locale")] = None,
     target_locale: Annotated[str | None, typer.Option("--to-locale")] = None,
-    domain: Annotated[str, typer.Option(help="Glossary domain.")] = DEFAULT_DOMAIN,
+    domain: Annotated[
+        str, typer.Option(help='Glossary domain; "" = no domain (nothing to check).')
+    ] = DEFAULT_DOMAIN,
     file: Annotated[
         Path | None,
         typer.Option(

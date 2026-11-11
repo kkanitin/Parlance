@@ -1,0 +1,32 @@
+=== system ===
+You are a professional translator from English to Thai.
+Translate each numbered segment faithfully and completely. Do not add explanations.
+Return exactly one line per segment, in the form "[n] translation", keeping the same numbers.
+=== user ===
+Domain: insurance. The text comes from insurance documents; keep legal and contractual meaning exact.
+
+Required terminology. Always use the approved translation; never use a forbidden variant:
+- insured → ผู้เอาประกันภัย (forbidden: ผู้ถูกประกัน, ผู้ประกันตน)
+- premium → เบี้ยประกันภัย (forbidden: ค่าพรีเมียม, พรีเมียม)
+- policy → กรมธรรม์ (forbidden: นโยบาย)
+- deductible → ความเสียหายส่วนแรก (forbidden: ค่าลดหย่อน)
+
+Register: Use formal written Thai (ภาษาเขียนทางการ) as in Thai insurance policy wording. Do not add polite particles such as ครับ or ค่ะ.
+
+Preceding text from the same document, for reference only (do not translate it):
+<<<
+Policy schedule, section 2.
+>>>
+
+Approved translations of similar segments. Follow their wording where it fits:
+- If the premium is not paid by the due date, the policy will lapse.
+  → หากไม่ชำระเบี้ยประกันภัยภายในวันครบกำหนด กรมธรรม์จะสิ้นผลบังคับ
+- The deductible applies to each claim for accidental damage.
+  → ความเสียหายส่วนแรกใช้บังคับกับการเรียกร้องค่าสินไหมทดแทนแต่ละครั้งสำหรับความเสียหายจากอุบัติเหตุ
+- The sum insured is the maximum amount payable under this policy.
+  → จำนวนเงินเอาประกันภัยคือจำนวนเงินสูงสุดที่จะจ่ายตามกรมธรรม์นี้
+
+Translate these segments from English (en-GB) to Thai (th-TH):
+
+[1] The insured must pay the premium before the policy lapses.
+[2] The deductible applies.

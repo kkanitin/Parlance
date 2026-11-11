@@ -66,6 +66,7 @@ class SignificanceConfig:
     def to_manifest(self) -> dict[str, Any]:
         return {
             "interval": "paired bootstrap over items, percentile interval",
+            "score_interval": "bootstrap over one mode's items, percentile interval",
             "test": "paired approximate randomization, two-sided",
             "correction": "Holm, within each table, language pair and metric",
             **asdict(self),
@@ -159,6 +160,70 @@ def bootstrap_interval(
     tail = 100 * (1 - config.confidence) / 2
     low, high = np.percentile(deltas, [tail, 100 - tail])
     return float(low), float(high)
+
+
+def score_interval(stats: Stats, score: Score, config: SignificanceConfig) -> tuple[float, float]:
+    """Percentile interval of one mode's corpus score under bootstrap resampling of its items.
+
+    The same resampling as `bootstrap_interval`, on one side only (PAR-109): the
+    uncertainty of an absolute score such as chrF 62.4, not of a difference.
+    """
+    n = len(stats)
+    rng = np.random.default_rng(config.seed)
+    counts = rng.multinomial(n, np.full(n, 1 / n), size=config.bootstrap_resamples)
+    scores = np.array([score(summed) for summed in counts @ stats])
+    tail = 100 * (1 - config.confidence) / 2
+    low, high = np.percentile(scores, [tail, 100 - tail])
+    return float(low), float(high)
+
+
+class ScoreInterval(BaseModel):
+    """One mode's absolute score on one language pair, with its bootstrap interval."""
+
+    pair: str
+    mode: str
+    metric: MetricName
+    n: int  # items scored (term accuracy: items with labelled terms)
+    score: float
+    ci_low: float
+    ci_high: float
+
+
+def score_intervals(
+    results: Sequence[ItemResult], config: SignificanceConfig
+) -> list[ScoreInterval]:
+    """chrF and term accuracy with intervals for every (pair, mode), on its successful items."""
+    groups: dict[tuple[str, str], list[ItemResult]] = defaultdict(list)
+    for r in results:
+        if r.hypothesis is not None and r.result is not None:
+            groups[(r.pair, r.mode)].append(r)
+    intervals = []
+    for (pair, mode), ok in sorted(groups.items()):
+        metrics: list[tuple[MetricName, Stats, Score]] = [
+            (
+                "chrf",
+                chrf_statistics([r.hypothesis or "" for r in ok], [r.reference for r in ok]),
+                chrf_from_statistics,
+            )
+        ]
+        terms = term_statistics(ok)
+        labelled = terms[terms[:, 1] > 0]
+        if len(labelled):
+            metrics.append(("term_accuracy", labelled, term_accuracy_from_statistics))
+        for metric, stats, score in metrics:
+            low, high = score_interval(stats, score, config)
+            intervals.append(
+                ScoreInterval(
+                    pair=pair,
+                    mode=mode,
+                    metric=metric,
+                    n=len(stats),
+                    score=score(stats.sum(axis=0)),
+                    ci_low=low,
+                    ci_high=high,
+                )
+            )
+    return intervals
 
 
 def randomization_p_value(
