@@ -50,6 +50,19 @@ jobs:
       - run: uv sync
       - run: uv run pytest
 
+  docker-image:
+    # The customer-environment image (docs/deploy.md) must keep building; no push, no run.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker compose -f docker-compose.yml config --quiet
+      - run: docker compose -f docker-compose.yml -f docker-compose.local-llm.yml config --quiet
+      - run: docker build --tag parlance:ci .
+      - name: Image is torch-free and runs as non-root
+        run: |
+          docker run --rm parlance:ci python -c "import importlib.util, sys; sys.exit(importlib.util.find_spec('torch') is not None)"
+          test "$(docker run --rm parlance:ci id -u)" != "0"
+
   integration-tests:
     runs-on: ubuntu-latest
     services:
