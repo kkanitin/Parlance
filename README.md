@@ -136,6 +136,9 @@ flowchart LR
 - [Playbook: onboard a new customer domain](docs/playbook-new-domain.md): intake,
   glossary, translation memory, eval set, baseline and ablation, go/no-go, deploy, each
   step run on a toy domain.
+- [Deploying Parlance](docs/deploy.md): one `docker compose up` for Postgres, API and UI
+  in a customer's environment; local-model option for data residency; cost per 1,000
+  segments.
 - [Integrating a local LLM](docs/local-llm.md): Ollama, vLLM or LM Studio, end to end.
 - [Tracing with Langfuse](docs/tracing.md): one trace per translation, metadata only
   by default.

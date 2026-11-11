@@ -80,7 +80,7 @@ It reports `log-004` missed with the forbidden ค่าขนส่ง. On a ba
 already approved usually means the glossary entry is wrong or too narrow, not the
 translators. Fix those before going on.
 
-Then load it into Postgres for the API and UI (with `docker compose up -d` running). The
+Then load it into Postgres for the API and UI (with `docker compose up -d --build postgres migrate` running). The
 UI's domain picker lists `logistics` from then on:
 
 ```bash
@@ -256,11 +256,10 @@ loop ([review loop](usage.md#review-loop)), so the memory grows with use.
 
 ## 7. Deploy
 
-The customer-environment deploy (one `docker compose up` for the API, UI and Postgres)
-will be documented in `docs/deploy.md`. That is PAR-116, not written yet. Until then,
-[Using Parlance](usage.md#full-setup) has the full setup and
-[Integrating a local LLM](local-llm.md) covers a model that runs inside the customer's
-network. Before go-live:
+[Deploying Parlance](deploy.md) runs the API, UI and Postgres in the customer's
+environment with one `docker compose up`, including the
+[local-model option](deploy.md#data-residency-option-local-model) for text that may not
+leave their network. Before go-live:
 
 - Import the glossary and memory (steps 2–3) into the customer's Postgres with the
   embedder chosen in step 3.

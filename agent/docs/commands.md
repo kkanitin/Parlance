@@ -15,7 +15,7 @@ uv sync                                   # core deps (torch-free); extras: --ex
                                           # comet and langfuse conflict (protobuf); never sync both
 uv run pytest                             # unit tests (integration excluded by default)
 uv run pytest tests/unit/test_pipeline.py::test_name   # single test
-uv run pytest -m integration              # needs Postgres: docker compose up -d
+uv run pytest -m integration              # needs Postgres: docker compose up -d --build postgres migrate
 uv run pytest -m local_llm                # needs a local LLM server, see docs/local-llm.md
 uv run --extra audio pytest -m audio      # real ffmpeg + faster-whisper (downloads Whisper tiny)
 uv run ruff check . && uv run ruff format --check .
@@ -25,7 +25,9 @@ uv run mypy                               # strict, covers src/ and tests/
 ## Running the app
 
 ```bash
-docker compose up -d                      # Postgres 16 + pgvector; migrate service runs Alembic
+docker compose up -d --build postgres migrate   # Postgres 16 + pgvector; migrate runs Alembic in the app image
+                                          # --build: the image carries migrations/, so rebuild after adding one
+docker compose up -d --build              # whole stack incl. app (API + UI) on :8000, see docs/deploy.md
 uv run parlance glossary import data/glossary.csv     # stores both directions; --one-way to opt out
 uv run parlance memory import data/translation_memory.csv   # approved pairs, both directions, idempotent
 uv run parlance review correct "..." --target "..." --reviewer me   # write back to memory (Postgres)
@@ -61,4 +63,6 @@ run without Postgres. Schema changes go through Alembic (`migrations/versions/`)
 
 CI (`.github/workflows/ci.yml`) runs lint, mypy, unit and integration tests
 with `UV_FROZEN=1`, so `uv.lock` must be committed in sync with
-`pyproject.toml`. `smoke-eval.yml` is manual-only because it calls paid APIs.
+`pyproject.toml`. It also builds the `Dockerfile` image and validates both compose files
+(`docker-image` job); `tests/unit/test_deploy_files.py` checks the image stays pinned,
+torch-free and non-root. `smoke-eval.yml` is manual-only because it calls paid APIs.
