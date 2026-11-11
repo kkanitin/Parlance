@@ -15,7 +15,9 @@ the length never changes, so offsets line up with the displayed text.
 """
 
 import re
+from collections.abc import Mapping
 from datetime import date
+from types import MappingProxyType
 
 from parlance.profiles.base import RegisterOption
 from parlance.profiles.common import base_normalize, space_breaks
@@ -94,6 +96,8 @@ class VietnameseProfile:
     # Median character-length ratio Vietnamese/English: 1.04 on FLEURS vi_vn/en_us test
     # sentences (PAR-111).
     relative_length = 1.04
+    docx_fonts: Mapping[str, str] = MappingProxyType({})  # the document's fonts cover Latin script
+    ocr_script = "vietnamese"  # not "latin": its tone marks are unmeasured; OCR is refused
     # Whisper large-v3-turbo (MIT) handles Vietnamese; not measured here (PAR-89 chose
     # models for th/en only). Override with PARLANCE_SPEECH_TO_TEXT_MODELS.
     speech_to_text_model = "large-v3-turbo"
@@ -144,6 +148,9 @@ class VietnameseProfile:
             month = _leading_zero(value.month, 3)
             return f"ngày {day} tháng {month} năm {value.year}"
         return value.isoformat()
+
+    def fix_ocr_text(self, text: str) -> str:
+        return text
 
     def line_breaks(self, text: str) -> list[int]:
         return space_breaks(text)

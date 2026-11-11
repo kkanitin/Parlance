@@ -104,6 +104,18 @@ class Settings(BaseSettings):
     memory_min_score: float = Field(default=0.5, ge=0.0, le=1.0)  # drop weaker matches
     memory_limit: int = Field(default=3, ge=0)  # examples per prompt (0 disables retrieval)
 
+    # Document translation (`parlance translate-document`, `POST /translate/document`).
+    document_max_mb: float = Field(default=20.0, gt=0)  # upload size limit
+    document_max_pages: int = Field(default=200, ge=1)  # PDF pages
+    document_max_blocks: int = Field(default=5000, ge=1)  # paragraphs and cells to translate
+    document_concurrency: int = Field(default=4, ge=1)  # blocks translated at once
+    document_max_image_megapixels: float = Field(default=50.0, gt=0)  # image uploads
+
+    # OCR for scanned PDF pages and images (`uv sync --extra ocr`); "off" refuses them.
+    ocr: Literal["rapidocr", "off"] = "rapidocr"
+    ocr_models_dir: Path | None = None  # model files for offline use; None = download
+    ocr_dpi: int = Field(default=300, ge=72, le=600)  # scanned PDF pages are rendered at this
+
     # Reference-free quality estimate per segment (PAR-65): an LLM judge rates each
     # translation in one extra call. Off by default (no call, no cost). judge_model None =
     # llm_model; a different model avoids a model grading its own output.

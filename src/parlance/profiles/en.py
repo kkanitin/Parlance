@@ -1,7 +1,9 @@
 """English language profile (rule-based; no external models)."""
 
 import re
+from collections.abc import Mapping
 from datetime import date
+from types import MappingProxyType
 
 from parlance.profiles.base import RegisterOption
 from parlance.profiles.common import base_normalize, space_breaks
@@ -54,6 +56,8 @@ class EnglishProfile:
     default_register = "formal"
     sentence_separator = " "
     relative_length = 1.0  # the reference point
+    docx_fonts: Mapping[str, str] = MappingProxyType({})  # the document's fonts cover Latin
+    ocr_script = "latin"
     speech_to_text_model = "large-v3-turbo"  # OpenAI Whisper (MIT), PAR-89
     subtitle_line_length = 42  # common subtitle guideline
 
@@ -99,6 +103,9 @@ class EnglishProfile:
         if locale == "en-US":
             return f"{month} {value.day}, {value.year}"
         return f"{value.day} {month} {value.year}"
+
+    def fix_ocr_text(self, text: str) -> str:
+        return text
 
     def line_breaks(self, text: str) -> list[int]:
         return space_breaks(text)

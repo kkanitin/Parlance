@@ -5,8 +5,8 @@
 >
 > **Contents:** pipeline flow, domains (no domain, the default, adding one), runner and
 > factory, modes and variants, prompt template, language profiles, glossary, translation
-> memory, terminology QA, translators, sources
-> (including audio), subtitles, eval, corpus, config, tracing, UI.
+> memory, terminology QA, translators, sources (including OCR and audio), documents
+> (whole-document translation and DOCX output), subtitles, eval, corpus, config, tracing, UI.
 
 ## Pipeline
 
@@ -128,7 +128,9 @@ neutral wording is used.
   re-decide stored signals at other thresholds.
 - `profiles/` — each language implements the `LanguageProfile` protocol
   (`profiles/base.py`): sentence splitting, tokenizing, normalizing, term
-  patterns, registers, date formatting. `profiles/registry.py` is the **only**
+  patterns, registers, date formatting, DOCX fonts (`docx_fonts`), the OCR
+  script (`ocr_script`) and OCR repairs (`fix_ocr_text`: Thai turns a Latin `0`
+  in a Thai number back into `๐`). `profiles/registry.py` is the **only**
   place a language code is resolved. Never write `if lang == "th"` in core
   code; add behaviour to the profile instead (ADR 0004). Adding a protocol
   method means implementing it in every profile. Profiles: `th`, `en`, `ja`
@@ -200,8 +202,52 @@ neutral wording is used.
   run; `tests/unit/test_terminology_qa_demo.py` checks it matches a fresh run,
   so regenerate it (command in `docs/results.md`, "Terminology QA on the human references") after changing the matcher,
   post-check or public glossary.
-- `sources/` — adapters that turn input (plain text, PDF/DOCX via Docling or
-  PyMuPDF fallback) into `Document` blocks.
+- `sources/` — adapters that turn input (plain text, PDF via Docling or
+  PyMuPDF fallback, DOCX via python-docx) into `Document` blocks.
+  `docx_source.py` (PAR-79): each block carries `metadata["locator"]` (story,
+  then block-item index, `r<row>/c<cell>` inside tables; see the module
+  docstring), and `iter_paragraphs` is the **one** walk the reader and any
+  writer use, so locators cannot drift. Body first, then headers/footers not
+  linked to the previous section; footnotes, text boxes, content controls,
+  tracked insertions and field results (page numbers) are skipped and left
+  untouched. Kinds come from styles (Title, Heading N with nested heading
+  paths, numbering → `list_item`) and `base.CLAUSE_NUMBER` for typed numbers.
+  For a PDF, Docling (`docs` extra,
+  OCR off) decides the structure, and each item's or table cell's text is read
+  by PyMuPDF from the PDF's text layer inside the box Docling found
+  (`_pdf_text_at`): Docling's own parser splits Thai tone marks and upper vowels
+  off their words. Merged table cells appear once, with `table` (number in
+  reading order) and `row_span`/`col_span`. A corrupt PDF raises
+  `DocumentSourceError`. Pages without text are scans (PAR-104): with an
+  `OcrEngine` and the source `language` they are OCR'd (a fully scanned PDF
+  skips Docling; a scanned page of a text PDF is inserted in page order, its
+  tables numbered after the document's); without one, a PDF with no text at
+  all raises `NoTextLayerError` and other text-less pages go to
+  `Document.unread_pages` (the report lists them, never drop them silently).
+  A page is a scan when it has no text or only a stamp (`STAMP_CHARS`) over
+  images covering `SCANNED_IMAGE_SHARE` of it; its text-layer blocks are
+  replaced by the OCR'd page. Pages render at `ocr_dpi`, lowered by
+  `_render_dpi` to stay under the image pixel limit (refused below
+  `MIN_OCR_DPI`).
+  `ocr.py`: `OcrEngine.read(image, script) -> list[OcrLine]` (boxes);
+  `layout_blocks` turns boxes into blocks by geometry only (rows, word
+  joining, tables, wrapped cells, wrapped paragraphs, tall-line headings),
+  thresholds in median line heights calibrated on real RapidOCR output of the
+  fixtures (module docstring); it prefers splitting to merging. Every OCR block
+  has `metadata["ocr"]`. `read_image` checks pixels from the header before
+  decoding. `RapidOcrEngine` (`ocr` extra: rapidocr + onnxruntime, no torch,
+  imported lazily) maps the profile's `ocr_script` to RapidOCR's (language,
+  version, size); never pick a model by language code. `PARLANCE_OCR_MODELS_DIR`
+  is RapidOCR's `Global.model_root_dir` (`parlance download-ocr-models` fills
+  it). Engine failures (download, missing model, onnxruntime) become
+  `OcrEngineError`, logged by type only, HTTP 503. `build_ocr_engine(settings)`
+  returns None when rapidocr is not installed or `PARLANCE_OCR=off`; the `docs`
+  extra pulls rapidocr too, so it turns OCR on. Tests replay measured boxes
+  (`tests/ocr_samples.py`, `FakeOcrEngine`); `tests/integration/test_ocr_rapidocr.py`
+  (`-m ocr`) asserts Thai words stay whole (no inserted spaces) on real OCR. Tests:
+  `tests/unit/test_sources.py` (offline, PyMuPDF and fake Docling items) and
+  `tests/integration/test_docling_documents.py` (`-m docling`), both on the
+  synthetic fixtures from `tests/fixtures/documents/build_fixtures.py`.
   `audio.py` (PAR-90): `AudioSource` turns audio, or video via ffmpeg
   (`ffmpeg_extract_audio`, injectable), into one `caption` block per
   `TranscriptSegment`, times in `metadata["start"]`/`["end"]` (seconds, 3
@@ -217,6 +263,45 @@ neutral wording is used.
   (`tests/fakes.py`) and `tests/fixtures/audio/` (synthetic tones, built by its
   `build_fixtures.py`); real ffmpeg/Whisper checks are
   `tests/integration/test_audio_smoke.py` (`-m audio`).
+- `documents/` — whole-document translation (PAR-75). `translate.py:
+  translate_document` runs one `TranslationPipeline.translate` per block
+  (a one-block `Source`, so segments keep kind and heading path), with the
+  heading path and the previous block's source text as `context_before`
+  (used only with the `context` feature, so documents default to `full`).
+  Request errors (mode, language, register, model) are checked once up front
+  and fail the document; only `ModelCallError` fails a block, which keeps its
+  source text. Blocks with no letters (amounts, Thai digits, codes) are
+  skipped without a call. `concurrency` uses a thread pool; outcomes stay in
+  block order. `report.py: DocumentReport` carries **no customer text**
+  (counts, block indices, kinds, error *types*, warning constants), so it can
+  go in a header or a log; keep it that way. `short_segments` counts probable
+  Thai over-splits (segments under `SHORT_SEGMENT_CHARS` in a split block).
+  `docx_writer.py` (PAR-81) writes translated blocks into a copy of the
+  original DOCX through their locators, refusing (`DocxWriteError`) a block
+  without a locator or a paragraph whose text differs from the block (wrong
+  file). Only paragraph text changes: `pPr`, tables, sections and unread parts
+  stay byte-identical (`tests/unit/test_docx_writer.py` compares them). The
+  paragraph takes its **dominant run**'s formatting (most source characters,
+  outside hyperlinks first); other text runs are emptied, keeping images and
+  footnote references; field runs are never touched. The target profile's
+  `docx_fonts` go on that run (Thai: complex-script Tahoma, with `bCs`/`iCs`/
+  `szCs` mirrored in schema order); never pick a font by language code.
+  `docx_builder.py` (PAR-82) turns a PDF's `Document` into a **source-language**
+  DOCX (kind → Word style; cells with the same `table` number → one Table Grid
+  table, merged by `row_span`/`col_span`), which then goes through the DOCX
+  path above, so PDF and DOCX share one translate-and-write path. Exact PDF
+  layout is out of scope.
+  `service.py: translate_file` (PAR-83) is the **only** entry point for a file:
+  `parlance translate-document` and `POST /translate/document` both call it
+  (the API through `api/dependencies.py: document_or_http_error`, which a UI
+  page must reuse). It checks the upload first (suffix, `DocumentLimits` from
+  `PARLANCE_DOCUMENT_*`, magic bytes, then PDF pages, image pixels and block
+  count), validates the request, then PDF or PNG/JPEG (`OcrOptions`) →
+  `build_docx` → `DocxSource` → `translate_document` → `write_docx`, and adds
+  `ocr_blocks` and `unread_pages` (from the source `Document`) to the report. HTTP: 415 type, 413 limit, 422 unreadable/scanned/bad request,
+  503 back-end or database. The report goes in `X-Parlance-Report` (failed
+  blocks capped at `MAX_HEADER_FAILED_BLOCKS`); the download name is generic,
+  so the uploaded file name is never echoed or logged.
 - `subtitles/` (PAR-91) — `translate.py: translate_captions` sends caption
   blocks in windows of `WINDOW_CUES` per `TranslationPipeline.translate` call
   (neighbouring cues are context in every mode; `full` also gets the previous

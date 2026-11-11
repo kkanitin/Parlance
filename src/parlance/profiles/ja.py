@@ -14,7 +14,9 @@ either needs real words later, a pure-Python tokenizer (Janome) can go in an ext
 import itertools
 import re
 import unicodedata
+from collections.abc import Mapping
 from datetime import date
+from types import MappingProxyType
 
 from parlance.profiles.base import RegisterOption
 from parlance.profiles.common import base_normalize, space_breaks
@@ -171,6 +173,9 @@ class JapaneseProfile:
     # pairs, 0.42 on FLEURS ja_jp/en_us test sentences (PAR-71/72). The higher one is
     # used, so a correct en→ja translation of general text is not flagged as too long.
     relative_length = 0.42
+    # Word picks its East Asian font from the document theme.
+    docx_fonts: Mapping[str, str] = MappingProxyType({})
+    ocr_script = "japanese"  # no RapidOCR model wired up for it yet, so OCR is refused
     # Whisper large-v3-turbo (MIT) handles Japanese; not measured here (PAR-89 chose
     # models for th/en only). Override with PARLANCE_SPEECH_TO_TEXT_MODELS.
     speech_to_text_model = "large-v3-turbo"
@@ -227,6 +232,9 @@ class JapaneseProfile:
         if locale.startswith("ja"):
             return f"{value.year}年{value.month}月{value.day}日"
         return value.isoformat()
+
+    def fix_ocr_text(self, text: str) -> str:
+        return text
 
     def line_breaks(self, text: str) -> list[int]:
         # Roughly between phrases (bunsetsu): after a hiragana run (particle or verb

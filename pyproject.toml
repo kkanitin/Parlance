@@ -26,6 +26,7 @@ dependencies = [
     "tenacity>=8.5",
     "jinja2>=3.1",           # UI templates (ADR 0009); already a FastAPI-ecosystem dependency
     "python-multipart>=0.0.9",
+    "python-docx>=1.2",      # DOCX in and out (sources/docx_source.py); pure Python + lxml
 ]
 
 [project.optional-dependencies]
@@ -36,6 +37,8 @@ audio = ["faster-whisper>=1.2", "av>=11,<16"]
 comet = ["unbabel-comet>=2.2"]
 docs = ["docling>=2.0"]
 embed = ["FlagEmbedding>=1.2"]
+# OCR for scanned PDFs and PNG/JPG uploads (sources/ocr.py): onnxruntime, no torch.
+ocr = ["rapidocr>=3.10", "onnxruntime>=1.20"]  # tested: rapidocr 3.10, onnxruntime 1.31
 # Tracing to Langfuse (`LangfuseTracer`); used only when LANGFUSE_* keys are set.
 langfuse = ["langfuse>=5.2"]
 # Native desktop window for `parlance ui` (ADR 0009); the pages work in any browser without it.
@@ -82,7 +85,7 @@ files = ["src", "tests"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["pythainlp.*", "litellm.*", "sacrebleu.*", "rapidfuzz.*", "pgvector.*", "fitz.*", "pymupdf.*", "docling.*", "comet.*", "FlagEmbedding.*", "faster_whisper.*", "langfuse.*", "opentelemetry.*", "yaml.*"]
+module = ["pythainlp.*", "litellm.*", "sacrebleu.*", "rapidfuzz.*", "pgvector.*", "fitz.*", "pymupdf.*", "docling.*", "comet.*", "FlagEmbedding.*", "faster_whisper.*", "langfuse.*", "opentelemetry.*", "yaml.*", "rapidocr.*", "onnxruntime.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
@@ -90,9 +93,11 @@ testpaths = ["tests"]
 markers = [
     "integration: needs a running Postgres (docker compose up)",
     "local_llm: needs a running local LLM server; set PARLANCE_SMOKE_LOCAL_MODEL",
+    "docling: needs the docs extra and Docling's models (downloaded on first use)",
+    "ocr: needs the ocr extra and RapidOCR's models (downloaded on first use)",
     "audio: needs ffmpeg and/or `--extra audio` (downloads a small Whisper model)",
 ]
-addopts = "-m 'not integration and not local_llm and not audio'"
+addopts = "-m 'not integration and not local_llm and not docling and not ocr and not audio'"
 filterwarnings = [
     # LiteLLM's own TypedDicts; not actionable here.
     "ignore:.*is using the `ReadOnly` qualifier:UserWarning",

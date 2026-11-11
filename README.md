@@ -79,7 +79,7 @@ comparisons under [`docs/results/`](docs/results/).
 flowchart LR
     subgraph Input
         T[Plain text] --> S
-        D[PDF / DOCX<br/>Docling · PyMuPDF] --> S
+        D[PDF / DOCX / scans<br/>Docling · PyMuPDF · python-docx · RapidOCR] --> S
         AV[Audio / video<br/>faster-whisper] --> S
     end
     S[Source adapter<br/>→ Document blocks] --> SEG
@@ -126,7 +126,8 @@ flowchart LR
 
 - [Case study](docs/case-study.md): problem, approach, measured outcome, tradeoffs.
 - [Using Parlance](docs/usage.md): full setup, HTTP API, domains, desktop UI,
-  review loop, needs-review flags, terminology QA, subtitles from audio and video,
+  review loop, needs-review flags, terminology QA, document translation (DOCX, PDF,
+  scans), subtitles from audio and video,
   development commands.
 - [Evaluating translations](docs/evaluation.md): translation memory hit rates,
   ablation study, significance, local models, the public test sets, sizes and
@@ -183,9 +184,21 @@ summary and comparisons are committed in [`docs/results/`](docs/results/).
   cloud model's outputs vary between runs (differences under about 1 chrF are
   noise). The requested temperature is recorded in each run manifest.
 - Thai sentence splitting (PyThaiNLP `crfcut`) can over-split long legal clauses.
-  All segments go to the model in one call to limit the damage.
-- The Docling path is written but not exercised in tests (needs the `docs` extra).
-  The PyMuPDF fallback has an offline unit test.
+  All segments go to the model in one call to limit the damage. Measured on six
+  public OIC Thai PDFs (PyMuPDF blocks, 2026-11-09): 15–39% of blocks have a
+  segment under 12 characters, against about 1.6% for two English acts. Document
+  translation counts these per document (`short_segments` in the report).
+- PDF input is tested on synthetic fixtures (`tests/fixtures/documents/`,
+  English and Thai, headings, numbered clauses, a table). The PyMuPDF fallback
+  runs in the offline suite; the Docling path runs with `uv run pytest -m
+  docling` after `uv sync --extra docs` (not in CI). Without Docling, a PDF
+  has no headings or table structure, only text blocks and numbered clauses.
+- Scanned PDFs and page images need the `ocr` extra and are read in Thai or
+  English only. Without it, a PDF with no text layer is refused, and scanned
+  pages inside a text PDF are listed as unread. OCR layout is a geometry
+  heuristic (see [Translate a document](docs/usage.md#translate-a-document)).
+  Docling's layout model can join neighbouring Thai clauses into one block;
+  their text and numbers are kept, in order.
 - Changing `PARLANCE_EMBEDDER` needs a re-import of translation memory (vectors are
   stored per embedder), and reviewed entries must be written again too.
 - Japanese and Vietnamese work in the CLI, API and eval, but the desktop UI's
