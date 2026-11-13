@@ -12,10 +12,11 @@ the stored target text and provenance instead of adding a second row.
 
 import hashlib
 import math
+import operator
 import threading
 from collections.abc import Iterable, Sequence
 from itertools import batched
-from typing import Any, Literal, Protocol
+from typing import Any, Literal, NamedTuple, Protocol
 
 from sqlalchemy import Engine, and_, distinct, literal_column, select
 from sqlalchemy.dialects.postgresql import insert
@@ -121,9 +122,24 @@ def _same_direction(entry: TranslationMemoryEntry, pair: LangPair, domain: str) 
     )
 
 
-def _cosine(a: list[float], b: list[float]) -> float:
-    dot = sum(x * y for x, y in zip(a, b, strict=True))
-    norm = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
+class _Vector(NamedTuple):
+    """An embedding with its norm, computed once instead of on every comparison."""
+
+    values: list[float]
+    norm: float
+
+
+def _vector(values: list[float]) -> _Vector:
+    return _Vector(values, math.sqrt(sum(x * x for x in values)))
+
+
+def _cosine(a: _Vector, b: _Vector) -> float:
+    # Same sums in the same order as before the norms were cached, so scores (and
+    # the published subsets that depend on them) are bit-identical.
+    if len(a.values) != len(b.values):
+        raise ValueError("embedding dimensions differ")
+    dot = sum(map(operator.mul, a.values, b.values))
+    norm = a.norm * b.norm
     return dot / norm if norm else 0.0
 
 
@@ -145,7 +161,7 @@ class InMemoryTranslationMemoryRepository:
         self._min_score = min_score
         self._candidates = candidates
         self._lock = threading.Lock()
-        self._entries: list[tuple[TranslationMemoryEntry, list[float]]] = []
+        self._entries: list[tuple[TranslationMemoryEntry, _Vector]] = []
         self.add(entries)
 
     def __len__(self) -> int:
@@ -180,7 +196,7 @@ class InMemoryTranslationMemoryRepository:
                     known.add(key)
                     new.append(entry)
             vectors = self._embedder.embed([e.source_text for e in new]) if new else []
-            self._entries.extend(zip(new, vectors, strict=True))
+            self._entries.extend(zip(new, map(_vector, vectors), strict=True))
         return written + len(new)
 
     def save_reviewed(self, entries: Sequence[TranslationMemoryEntry]) -> list[WriteStatus]:
@@ -198,11 +214,11 @@ class InMemoryTranslationMemoryRepository:
             for entry, vector in zip(entries, vectors, strict=True):
                 key = review_key(entry, self._embedder.name)
                 if key in positions:
-                    self._entries[positions[key]] = (entry, vector)
+                    self._entries[positions[key]] = (entry, _vector(vector))
                     statuses.append("updated")
                 else:
                     positions[key] = len(self._entries)
-                    self._entries.append((entry, vector))
+                    self._entries.append((entry, _vector(vector)))
                     statuses.append("written")
         return statuses
 
@@ -231,7 +247,7 @@ class InMemoryTranslationMemoryRepository:
         ]
         if not scoped or limit <= 0:
             return []
-        [query] = self._embedder.embed([text])
+        query = _vector(self._embedder.embed([text])[0])
         nearest = sorted(
             (
                 Candidate(
