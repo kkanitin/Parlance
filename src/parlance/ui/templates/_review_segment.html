@@ -1,31 +1,42 @@
+{% from "_icons.html" import icon %}
 {% if problems %}
 <div class="panel warning" role="status">
+  {{ icon("warning") }}
   <h3>Some rows were left out</h3>
   <ul>{% for problem in problems %}<li>{{ problem }}</li>{% endfor %}</ul>
 </div>
 {% endif %}
 
-<form class="panel" hx-target="#review-area" hx-disabled-elt="find button">
+<form class="panel review-segment" hx-target="#review-area" hx-disabled-elt="find button">
   <input type="hidden" name="batch" value="{{ batch_json }}">
   <input type="hidden" name="index" value="{{ index }}">
 
-  <div class="result-head">
+  <div class="head">
     <h2>Segment {{ index + 1 }} of {{ batch.segments|length }}</h2>
-    <span class="muted">{{ batch.name }} · line {{ segment.line }} · {{ segment.source_lang }}→{{ segment.target_lang }} · reviewer {{ batch.reviewer }}</span>
+    <p class="meta">
+      <span class="chip">{{ batch.name }}</span>
+      <span class="chip">line {{ segment.line }}</span>
+      <span class="chip">{{ segment.source_lang }}→{{ segment.target_lang }}</span>
+      <span class="chip">reviewer {{ batch.reviewer }}</span>
+    </p>
   </div>
-  <p class="muted progress">{{ decided }} done: {{ approved }} approved · {{ corrected }} corrected · {{ skipped }} skipped</p>
+  <p class="hint">{{ decided }} done: {{ approved }} approved · {{ corrected }} corrected · {{ skipped }} skipped</p>
+  <div class="meter" aria-hidden="true"><span style="width: {{ (decided * 100 / batch.segments|length)|round(1) }}%"></span></div>
 
   {% if rejected %}
-  <div class="panel error" role="alert"><strong>Not saved:</strong> {{ rejected }}</div>
+  <div class="panel error" role="alert">
+    {{ icon("error") }}
+    <p><strong>Not saved:</strong> {{ rejected }}</p>
+  </div>
   {% endif %}
 
   <div class="columns">
     <div>
-      <h3>Source</h3>
+      <h3 class="eyebrow">Source</h3>
       <div class="segment-text" lang="{{ segment.source_lang }}">{{ segment.source_text }}</div>
     </div>
     <div>
-      <h3>Machine translation</h3>
+      <h3 class="eyebrow">Machine translation</h3>
       {% if segment.machine_output %}
       <div class="segment-text" lang="{{ segment.target_lang }}">{{ segment.machine_output }}</div>
       {% else %}
@@ -33,17 +44,17 @@
       {% endif %}
     </div>
     <div>
-      <label for="target_text"><h3>Your translation</h3></label>
+      <h3 class="eyebrow"><label for="target_text">Your translation</label></h3>
       <textarea id="target_text" name="target_text" rows="6" lang="{{ segment.target_lang }}">{{ target_text }}</textarea>
     </div>
   </div>
 
-  <div class="actions">
+  <div class="actions decide">
     <button type="button" hx-post="/ui/review/decide" hx-vals='{"action": "approve"}'
-            title="The machine translation is right">Approve as-is</button>
-    <button type="button" hx-post="/ui/review/decide" hx-vals='{"action": "correct"}'
+            title="The machine translation is right">{{ icon("check", 16) }}Approve as-is</button>
+    <button type="button" class="secondary" hx-post="/ui/review/decide" hx-vals='{"action": "correct"}'
             title="Save the text in “Your translation”">Save correction</button>
-    <button type="button" class="secondary" hx-post="/ui/review/skip"
+    <button type="button" class="secondary skip" hx-post="/ui/review/skip"
             title="Write nothing for this segment">Skip</button>
   </div>
 </form>

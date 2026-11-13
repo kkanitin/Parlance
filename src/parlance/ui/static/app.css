@@ -252,13 +252,27 @@ a.card:hover { color: var(--text); border-color: var(--accent); }
 .skeleton span:nth-child(3) { width: 54%; }
 .empty .icon { color: var(--muted); }
 
+/* Review: load form with the sheet's needs beside it; one segment with three columns */
+.review-load { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.review-load > .panel { min-width: 0; margin-bottom: 0; }
+.review-load > form { flex: 2 1 480px; }
+.review-load > .aside { flex: 1 1 280px; background: var(--sunken); border-color: transparent; }
+.aside p:not(.eyebrow) { font-size: 14px; }
+.aside code { background: var(--surface); }  /* the aside is already sunken */
+.head .meta { margin: 0; }
+.review-segment .hint { margin: 0; }
+.review-segment h3.eyebrow { margin: 0 0 6px; }
+.review-segment h3 label { margin: 0; font: inherit; letter-spacing: inherit; }
+.review-segment textarea { margin-top: 0; font-size: 17px; }
+.actions.decide { padding-top: 20px; border-top: 1px solid var(--border); }
+.actions .skip { margin-left: auto; }
+
 /* Page rules from the PAR-97 UI, kept so the pages not yet ported still look right.
    Each goes when its page is ported (PAR-125 to PAR-128). */
 .result-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
 .result-head h2 { margin: 0; }
 .columns h3 { margin: 8px 0; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .qa-text { font-size: 17px; }
-.progress { margin-top: 0; }
 .summary { width: auto; }
 .summary th { padding-right: 32px; font-size: 16px; color: var(--text); }
 .term-row-missing td:last-child, .term-row-wrong td:last-child { color: var(--missing); font-weight: 600; }

@@ -2,32 +2,41 @@
 {% block title %}Review · Parlance{% endblock %}
 {% block content %}
 <h1>Review</h1>
-<p class="muted">Approve or correct machine translations one segment at a time.
+<p class="lede">Approve or correct machine translations one segment at a time.
 Approved and corrected segments go straight into translation memory; skipped ones are not written.</p>
 <div id="review-area">
-  <form class="panel" hx-post="/ui/review/load" hx-encoding="multipart/form-data"
-        hx-target="#review-area" hx-indicator="#loading" hx-disabled-elt="find button[type=submit]">
-    <label for="sheet">Sheet to review (.csv or .jsonl, UTF-8)</label>
-    <input id="sheet" name="sheet" type="file" accept=".csv,.jsonl,.ndjson" required>
-    <p class="muted hint">Columns: <code>source_text</code>, <code>machine_output</code>, and optionally
-      <code>target_text</code>, <code>source_lang</code>, <code>target_lang</code>, <code>domain</code>,
-      <code>request_id</code> — the same sheet <code>parlance review import</code> reads.
-      Up to {{ max_segments }} segments.</p>
-    <div class="row">
-      <label>Reviewer
-        <input name="reviewer" required autocomplete="name" placeholder="Your name">
-      </label>
-      <label>Direction (when the sheet has no languages)
-        <select name="pair">
-          {% for pair in pairs %}<option value="{{ pair.value }}" {% if pair.value == "en-th" %}selected{% endif %}>{{ pair.label }}</option>{% endfor %}
-        </select>
-      </label>
-      <label>Domain
-        <input name="domain" value="{{ default_domain }}">
-      </label>
-    </div>
-    <button type="submit">Load sheet</button>
-    <span id="loading" class="htmx-indicator muted">Loading…</span>
-  </form>
+  <div class="review-load">
+    <form class="panel" hx-post="/ui/review/load" hx-encoding="multipart/form-data"
+          hx-target="#review-area" hx-indicator="#loading" hx-disabled-elt="find button[type=submit]">
+      <h2>Load a sheet</h2>
+      <label for="sheet">Sheet to review (.csv or .jsonl, UTF-8)</label>
+      <input id="sheet" name="sheet" type="file" accept=".csv,.jsonl,.ndjson" required aria-describedby="sheet-help">
+      <div class="row">
+        <label>Reviewer
+          <input name="reviewer" required autocomplete="name" placeholder="Your name">
+        </label>
+        <label>Direction (when the sheet has no languages)
+          <select name="pair">
+            {% for pair in pairs %}<option value="{{ pair.value }}" {% if pair.value == "en-th" %}selected{% endif %}>{{ pair.label }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Domain
+          <input name="domain" value="{{ default_domain }}">
+        </label>
+      </div>
+      <div class="actions">
+        <button type="submit">Load sheet</button>
+        <span id="loading" class="htmx-indicator">Loading…</span>
+      </div>
+    </form>
+    <aside class="panel aside" id="sheet-help" aria-label="What the sheet needs">
+      <p class="eyebrow">What the sheet needs</p>
+      <p>Columns: <code>source_text</code>, <code>machine_output</code>, and optionally
+        <code>target_text</code>, <code>source_lang</code>, <code>target_lang</code>, <code>domain</code>,
+        <code>request_id</code>.</p>
+      <p>It is the same sheet <code>parlance review import</code> reads.</p>
+      <p>Up to {{ max_segments }} segments.</p>
+    </aside>
+  </div>
 </div>
 {% endblock %}

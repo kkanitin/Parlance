@@ -1,15 +1,21 @@
 <div class="panel" role="status">
-  <h2>Review finished</h2>
-  <p class="muted">{{ batch.name }} · {{ batch.segments|length }} segments · reviewer {{ batch.reviewer }}</p>
-  <table class="summary">
-    <tbody>
-      <tr><th>Approved</th><td>{{ approved }}</td></tr>
-      <tr><th>Corrected</th><td>{{ corrected }}</td></tr>
-      <tr><th>Skipped (not written)</th><td>{{ skipped }}</td></tr>
-    </tbody>
-  </table>
+  <div class="head">
+    <h2>Review finished</h2>
+    <p class="meta">
+      <span class="chip">{{ batch.name }}</span>
+      <span class="chip">{{ batch.segments|length }} segments</span>
+      <span class="chip">reviewer {{ batch.reviewer }}</span>
+    </p>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>{{ approved }}</b>Approved</div>
+    <div class="stat"><b>{{ corrected }}</b>Corrected</div>
+    <div class="stat"><b>{{ skipped }}</b>Skipped (not written)</div>
+  </div>
   {% if replaced %}
   <p class="muted">{{ replaced }} of the saved segments replaced an earlier review of the same source.</p>
   {% endif %}
-  <p><a class="button" href="/ui/review">Review another sheet</a></p>
+  <div class="actions">
+    <a class="button" href="/ui/review">Review another sheet</a>
+  </div>
 </div>
