@@ -1,32 +1,39 @@
 {% extends "base.html" %}
-{% from "_results_macros.html" import run_link %}
+{% from "_icons.html" import icon %}
+{% from "_results_macros.html" import run_link, review_pill %}
 {% block main_attrs %} class="wide"{% endblock %}
 {% block title %}Eval results · Parlance{% endblock %}
 {% block content %}
 <h1>Eval results</h1>
-<p class="muted">Finished eval runs: committed write-ups (<code>results/…</code>, from <code>docs/results/</code>)
+<p class="lede">Finished eval runs: committed write-ups (<code>results/…</code>, from <code>docs/results/</code>)
 and local runs (<code>runs/…</code>). This page only reads them; start a run with <code>parlance eval</code>.</p>
 {% if runs %}
-<div class="table-scroll">
+<div class="panel table-panel">
+<div class="table-scroll" tabindex="0" role="region" aria-label="Eval runs">
 <table class="results">
   <thead><tr><th>Run</th><th>Started (UTC)</th><th>Model</th><th>Test set</th><th>Modes</th><th>Review</th></tr></thead>
   <tbody>
   {% for info in runs %}
     <tr>
-      <td>{{ run_link(info) }}{% if info.experiment %}<br><span class="muted">{{ info.experiment }}</span>{% endif %}</td>
-      <td>{{ (info.started_at or "–")[:16]|replace("T", " ") }}</td>
-      <td>{{ info.models|join(", ") or "–" }}</td>
-      <td>{{ info.dataset_version or info.dataset or "–" }}{% if info.items %} ({{ info.items }} items){% endif %}</td>
-      <td>{{ info.modes|join(", ") }}</td>
-      <td class="review-cell review-{{ info.review.level }}">{{ info.review.level|replace("-", " ") }}</td>
+      <td>{{ run_link(info) }}{% if info.experiment %}<br><span class="hint">{{ info.experiment }}</span>{% endif %}</td>
+      <td class="mono">{{ (info.started_at or "–")[:16]|replace("T", " ") }}</td>
+      <td class="wrap">{{ info.models|join(", ") or "–" }}</td>
+      <td class="wrap">{{ info.dataset_version or info.dataset or "–" }}{% if info.items %} ({{ info.items }} items){% endif %}</td>
+      <td class="excerpt">{{ info.modes|join(", ") }}</td>
+      <td>{{ review_pill(info.review) }}</td>
     </tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
-<p class="muted hint">Review: <em>llm reviewed</em> = checked by an LLM, not a native speaker;
+</div>
+<p class="hint">Review: <em>llm reviewed</em> = checked by an LLM, not a native speaker;
 <em>pending</em> = not reviewed yet; <em>unknown</em> = reviewer type not recorded. Open a run for details.</p>
 {% else %}
-<div class="panel"><p>No eval runs found. Run <code>parlance eval</code> to create one under <code>runs/</code>.</p></div>
+<div class="empty">
+  {{ icon("results", 32) }}
+  <strong>No eval runs found</strong>
+  <span>Run <code>parlance eval</code> to create one under <code>runs/</code>.</span>
+</div>
 {% endif %}
 {% endblock %}

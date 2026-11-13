@@ -1,0 +1,120 @@
+<!doctype html>
+<!-- PAR-120 reference mockup, exported from Claude Design: not served by the app.
+     The real UI is src/parlance/ui/. Open with #dark at the end of the URL for the dark theme. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terminology QA: batch result</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="parlance.css">
+<style>body{margin:0}</style>
+</head>
+<body>
+<div class="pl" data-theme="light" style="min-height: 1500px">
+<header class="top">
+<a class="brand" href="home.html"><span class="brand-mark" aria-hidden="true">Aก</span>Parlance</a>
+<nav class="nav" aria-label="Main">
+<a href="translate.html">Translate</a>
+<a href="review.html">Review</a>
+<a href="qa.html" aria-current="page">Terminology QA</a>
+<a href="results.html">Eval results</a>
+</nav>
+</header>
+<main class="main wide">
+<a class="crumb" href="qa.html">↑ The two check forms stay above this result</a>
+<section id="qa-result" aria-live="polite">
+<div class="panel">
+<div class="head">
+<h2>smoke-pairs.csv</h2>
+<button type="submit" class="secondary">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/></svg>
+Download report (CSV)</button>
+</div>
+<div class="stats">
+<div class="stat"><b>24</b>Pairs checked (19 contain glossary terms)</div>
+<div class="stat"><b>61</b>Glossary terms found: 52 found, 6 missing, 3 wrong term</div>
+<div class="stat"><b>85.2%</b>Term accuracy (52 of 61 terms used the approved term)</div>
+<div class="stat"><b>3</b>Pairs with a wrong term</div>
+</div>
+<p class="hint">The report has one row per glossary term found in a source: <code>pair_id</code>, <code>direction</code>, <code>source_term</code>, <code>approved_term</code>, <code>status</code> (found / missing / wrong term) and <code>wrong_variant</code>.</p>
+<h3>By direction</h3>
+<div class="table-scroll">
+<table>
+<thead><tr><th>Direction</th><th class="num">Pairs</th><th class="num">Terms found</th><th class="num">Term accuracy</th><th class="num">Wrong terms</th></tr></thead>
+<tbody>
+<tr><td>en-&gt;th</td><td class="num">14</td><td class="num">38</td><td class="num">86.8%</td><td class="num">2</td></tr>
+<tr><td>th-&gt;en</td><td class="num">10</td><td class="num">23</td><td class="num">82.6%</td><td class="num">1</td></tr>
+</tbody>
+</table>
+</div>
+<div class="columns" style="gap: 32px">
+<div>
+<h3>Terms missed most often</h3>
+<div class="table-scroll">
+<table>
+<thead><tr><th>Source term</th><th>Approved target</th><th class="num">Missed</th></tr></thead>
+<tbody>
+<tr><td>sum insured</td><td lang="th">จำนวนเงินเอาประกันภัย</td><td class="num">3</td></tr>
+<tr><td>lapse</td><td lang="th">ขาดอายุ</td><td class="num">2</td></tr>
+<tr><td lang="th">เบี้ยประกันภัย</td><td>premium</td><td class="num">1</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<div>
+<h3>Wrong terms used</h3>
+<div class="table-scroll">
+<table>
+<thead><tr><th>Source term</th><th>Approved target</th><th>Used instead</th><th class="num">Pairs</th></tr></thead>
+<tbody>
+<tr><td>beneficiary</td><td lang="th">ผู้รับประโยชน์</td><td lang="th">ผู้รับผลประโยชน์</td><td class="num">2</td></tr>
+<tr><td lang="th">ผู้เอาประกันภัย</td><td>the insured</td><td>the assured</td><td class="num">1</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+<div class="panel">
+<h2>Pairs to fix (7)</h2>
+<p class="muted">Only pairs with a missing or wrong term. Open one to see its terms marked.</p>
+<details class="qa-pair" open>
+<summary><strong>pair-003</strong><span class="chip">en-&gt;th</span><span class="pill missing">1 missing</span><span class="pill wrong">1 wrong term</span></summary>
+<div class="columns">
+<div>
+<p class="eyebrow">Source</p>
+<div class="segment-text" lang="en">The <mark class="term term-wrong" title="wrong term used">beneficiary</mark> may claim the <mark class="term term-missing" title="missing">sum insured</mark> after <mark class="term term-found" title="found">the insured</mark> dies.</div>
+</div>
+<div>
+<p class="eyebrow">Target</p>
+<div class="segment-text" lang="th"><mark class="term term-wrong" title="wrong term used">ผู้รับผลประโยชน์</mark>สามารถเรียกร้องเงินได้หลังจาก<mark class="term term-found" title="found">ผู้เอาประกันภัย</mark>เสียชีวิต</div>
+<ul class="qa-missing">
+<li>missing: <span lang="th">จำนวนเงินเอาประกันภัย</span> <span class="muted">(for sum insured)</span></li>
+<li>wrong term: <span lang="th">ผู้รับผลประโยชน์</span>, use <span lang="th">ผู้รับประโยชน์</span> <span class="muted">(for beneficiary)</span></li>
+</ul>
+</div>
+</div>
+</details>
+<details class="qa-pair">
+<summary><strong>pair-008</strong><span class="chip">en-&gt;th</span><span class="pill missing">2 missing</span></summary>
+</details>
+<details class="qa-pair">
+<summary><strong>pair-011</strong><span class="chip">th-&gt;en</span><span class="pill wrong">1 wrong term</span></summary>
+</details>
+<details class="qa-pair">
+<summary><strong>pair-015</strong><span class="chip">en-&gt;th</span><span class="pill missing">1 missing</span></summary>
+</details>
+</div>
+<p class="eyebrow" style="margin-top: 32px">When nothing needs fixing</p>
+<div class="panel">
+<h2>Pairs to fix (0)</h2>
+<p class="muted">Every glossary term found was translated with its approved term.</p>
+</div>
+</section>
+</main>
+<footer class="bottom">Parlance [VERSION]</footer>
+</div>
+<script>if (location.hash === "#dark") document.querySelector(".pl").dataset.theme = "dark";</script>
+</body>
+</html>

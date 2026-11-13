@@ -1,6 +1,7 @@
 """Shared pieces of the UI pages: templates, static files, form choices, errors."""
 
 import logging
+import mimetypes
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,6 +21,8 @@ STATIC_URL = "/ui/static"
 
 templates = Jinja2Templates(directory=UI_DIR / "templates")
 templates.env.globals["version"] = __version__
+# Python 3.12 has no type for .woff2, so the vendored fonts would go out as text/plain.
+mimetypes.add_type("font/woff2", ".woff2")
 static_files = StaticFiles(directory=UI_DIR / "static")
 
 

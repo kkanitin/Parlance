@@ -1,0 +1,90 @@
+<!doctype html>
+<!-- PAR-120 reference mockup, exported from Claude Design: not served by the app.
+     The real UI is src/parlance/ui/. Open with #dark at the end of the URL for the dark theme. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eval results: one item</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="parlance.css">
+<style>body{margin:0}</style>
+</head>
+<body>
+<div class="pl" data-theme="light" style="min-height: 1200px">
+<header class="top">
+<a class="brand" href="home.html"><span class="brand-mark" aria-hidden="true">Aก</span>Parlance</a>
+<nav class="nav" aria-label="Main">
+<a href="translate.html">Translate</a>
+<a href="review.html">Review</a>
+<a href="qa.html">Terminology QA</a>
+<a href="results.html" aria-current="page">Eval results</a>
+</nav>
+</header>
+<main class="main wide">
+<a class="crumb" href="results-items.html">← Items of results/2026-11-08-ablation-oic-v0.2</a>
+<h1 style="margin-bottom: 20px">life-act-s05-th-en</h1>
+<div class="note" role="note">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>
+<p style="margin: 0"><strong>Test set review:</strong> LLM-reviewed, not native-reviewed: every item was checked by two ChatGPT sessions, not by a native speaker (data/public/v0.2/README.md). Treat references and expected terms as LLM-checked.</p>
+</div>
+<div class="panel">
+<p class="meta" style="margin: 0 0 16px">
+<span class="chip">th-&gt;en</span>
+<span class="chip">document life-act</span>
+</p>
+<div class="columns">
+<div>
+<p class="eyebrow">Source</p>
+<div class="segment-text" lang="th">มาตรา ๕ ในพระราชบัญญัตินี้ “บริษัท” หมายความว่า บริษัทมหาชนจำกัดที่ได้รับใบอนุญาตประกอบธุรกิจประกันชีวิตตามพระราชบัญญัตินี้ และหมายความรวมถึงสาขาของบริษัทประกันชีวิตต่างประเทศที่ได้รับใบอนุญาตประกอบธุรกิจประกันชีวิตในราชอาณาจักรตามพระราชบัญญัตินี้ด้วย</div>
+</div>
+<div>
+<p class="eyebrow">Reference</p>
+<div class="segment-text" lang="en">Section 5 In this Act, “company” means a public limited company that is licensed to undertake the life insurance business under this Act, and shall include the branch office of a foreign life insurance company that is licensed to undertake the life insurance business in the Kingdom under this Act.</div>
+</div>
+</div>
+</div>
+<p class="hint">Score = <strong>sentence-level chrF</strong> of this one output against the reference: noisy, and not comparable with the run's corpus chrF.</p>
+<section class="panel">
+<div class="head">
+<h2>glossary</h2>
+<span class="chip" style="font-size: 14px; color: var(--text)">chrF 75.2</span>
+</div>
+<div class="segment-text" lang="en" style="background: transparent; padding: 0">Section 5. In this Act, “Company” means a public limited company that has been granted a license to carry on life insurance business under this Act, and also includes a branch office of a foreign life insurance company that has been granted a license to carry on life insurance business in the Kingdom under this Act.</div>
+<p class="meta">
+<span class="pill found">11 used</span>
+<span class="pill found">0 missing</span>
+<span class="pill found">0 banned variants</span>
+<span class="chip">0 memory examples</span>
+</p>
+</section>
+<section class="panel">
+<div class="head">
+<h2>full-minus-glossary</h2>
+<span class="chip" style="font-size: 14px; color: var(--text)">chrF [SCORE]</span>
+</div>
+<div class="segment-text muted" lang="en" style="background: transparent; padding: 0">[Output of this mode]</div>
+<p class="meta">
+<span class="pill found">[N] used</span>
+<span class="pill missing">[N] missing ([terms])</span>
+<span class="pill wrong">[N] banned variants ([variants])</span>
+<span class="chip">[N] memory examples</span>
+</p>
+<ul class="hint" style="margin: 12px 0 0; padding-left: 20px"><li>[Warning from the pipeline, when there is one]</li></ul>
+</section>
+<section class="panel">
+<div class="head">
+<h2>full</h2>
+<span class="chip" style="font-size: 14px; color: var(--text)">–</span>
+</div>
+<p style="margin: 0; color: var(--missing)"><strong>Failed:</strong> [error message from the provider]</p>
+<p class="meta">
+<span class="chip">0 memory examples</span>
+</p>
+</section>
+</main>
+<footer class="bottom">Parlance [VERSION]</footer>
+</div>
+<script>if (location.hash === "#dark") document.querySelector(".pl").dataset.theme = "dark";</script>
+</body>
+</html>

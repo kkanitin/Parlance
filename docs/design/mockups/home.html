@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- PAR-120 reference mockup, exported from Claude Design: not served by the app.
+     The real UI is src/parlance/ui/. Open with #dark at the end of the URL for the dark theme. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parlance home</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="parlance.css">
+<style>body{margin:0}</style>
+</head>
+<body>
+<div class="pl" data-theme="light" style="min-height: 760px">
+<header class="top">
+<a class="brand" href="home.html"><span class="brand-mark" aria-hidden="true">Aก</span>Parlance</a>
+<nav class="nav" aria-label="Main">
+<a href="translate.html">Translate</a>
+<a href="review.html">Review</a>
+<a href="qa.html">Terminology QA</a>
+<a href="results.html">Eval results</a>
+</nav>
+</header>
+<main class="main" style="padding-top: 64px">
+<p class="eyebrow">Thai ↔ English · insurance best supported</p>
+<h1 style="max-width: 20ch; font-size: 44px; line-height: 1.15">Context-aware translation for Thai and English documents</h1>
+<p class="lede" style="margin-top: 16px; font-size: 18px">Insurance is the best-supported domain: it has a glossary, translation memory and its own test set.</p>
+<p class="lede" lang="th" style="font-size: 17px">แปลเอกสารไทยและอังกฤษโดยใช้บริบท: อภิธานศัพท์ หน่วยความจำการแปล และบริบทของเอกสาร รองรับเอกสารประกันภัยได้ดีที่สุด เพราะมีอภิธานศัพท์ หน่วยความจำการแปล และชุดทดสอบของตัวเอง</p>
+<div class="cards">
+<a class="card" href="translate.html">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h8M8 3v2M5.5 5c.6 3.4 2.6 6 5.5 7.5M10.5 5C10 8.6 7.7 11.300 4 13"/><path d="M12.500 20l4-9 4 9M14 17h5"/></svg>
+<strong>Translate text</strong>
+<span>Paste Thai or English text and see which glossary terms and memory examples shaped the output.</span>
+</a>
+<a class="card" href="review.html">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>
+<strong>Review translations</strong>
+<span>Approve or correct machine translations one segment at a time. Saved segments go into translation memory.</span>
+</a>
+<a class="card" href="qa.html">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.500-4.500M8.500 11l1.800 1.800 3.200-3.300"/></svg>
+<strong>Terminology QA</strong>
+<span>Check an existing translation against the approved glossary, without translating again.</span>
+</a>
+<a class="card" href="results.html">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/></svg>
+<strong>Eval results</strong>
+<span>Browse finished eval runs and see what each piece of context adds, item by item.</span>
+</a>
+</div>
+</main>
+<footer class="bottom">Parlance [VERSION]</footer>
+</div>
+<script>if (location.hash === "#dark") document.querySelector(".pl").dataset.theme = "dark";</script>
+</body>
+</html>

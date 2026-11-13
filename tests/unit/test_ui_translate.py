@@ -143,7 +143,8 @@ def test_english_paragraph_shows_translation_terms_and_memory(
     assert status == 200
     assert 'lang="th">ผู้เอาประกันภัยต้องชำระเบี้ยประกันภัย ผู้รับประกันภัยจ่ายค่าสินไหม</div>' in html
     assert 'data-copy-target="#translation-text"' in html
-    assert "en-GB-&gt;th-TH · full · fake/echo" in html  # escaped "->"
+    for chip in ["en-GB-&gt;th-TH", "full", "fake/echo"]:  # escaped "->"
+        assert f'<span class="chip">{chip}</span>' in html
     # Glossary terms found in the source, with the post-check outcome.
     assert '<td lang="en">insured</td>' in html
     assert '<td lang="th">ผู้เอาประกันภัย</td>' in html

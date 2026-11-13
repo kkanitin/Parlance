@@ -1,6 +1,8 @@
 """UI pages served by the API app (ADR 0009). No pipeline or model is built."""
 
+import re
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -44,12 +46,32 @@ def test_home_page_links_vendored_assets(client: TestClient) -> None:
 
 @pytest.mark.parametrize(
     ("path", "content_type"),
-    [("vendor/htmx.min.js", "javascript"), ("app.css", "text/css")],
+    [
+        ("vendor/htmx.min.js", "javascript"),
+        ("app.css", "text/css"),
+        ("vendor/fonts/IBMPlexSansThai-Regular.woff2", "font/woff2"),
+    ],
 )
 def test_static_assets_are_served_locally(client: TestClient, path: str, content_type: str) -> None:
     response = client.get(f"/ui/static/{path}")
     assert response.status_code == 200
     assert content_type in response.headers["content-type"]
+
+
+def test_stylesheet_loads_only_vendored_fonts() -> None:
+    # The desktop window must work offline: every @font-face points at a vendored
+    # file, and nothing in the stylesheet or base template reaches the network.
+    static = Path(__file__).resolve().parents[2] / "src" / "parlance" / "ui" / "static"
+    css = (static / "app.css").read_text(encoding="utf-8")
+    base = (static.parent / "templates" / "base.html").read_text(encoding="utf-8")
+    urls = re.findall(r'url\("([^"]+)"\)', css)
+    assert urls, "app.css declares no @font-face"
+    for url in urls:
+        assert url.startswith("vendor/fonts/") and (static / url).is_file(), url
+    assert (static / "vendor" / "fonts" / "OFL.txt").is_file()
+    assert "//" not in "".join(urls)
+    for text in (css, base):
+        assert "https://" not in text and "http://" not in text
 
 
 def test_ui_routes_stay_out_of_the_openapi_schema(client: TestClient) -> None:

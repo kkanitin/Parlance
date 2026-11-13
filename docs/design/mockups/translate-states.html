@@ -1,0 +1,98 @@
+<!doctype html>
+<!-- PAR-120 reference mockup, exported from Claude Design: not served by the app.
+     The real UI is src/parlance/ui/. Open with #dark at the end of the URL for the dark theme. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Translate: empty, loading and error states</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="parlance.css">
+<style>body{margin:0}</style>
+</head>
+<body>
+<div class="pl" data-theme="light" style="min-height: 1000px">
+<header class="top">
+<a class="brand" href="home.html"><span class="brand-mark" aria-hidden="true">Aก</span>Parlance</a>
+<nav class="nav" aria-label="Main">
+<a href="translate.html" aria-current="page">Translate</a>
+<a href="review.html">Review</a>
+<a href="qa.html">Terminology QA</a>
+<a href="results.html">Eval results</a>
+</nav>
+</header>
+<main class="main wide">
+<h1>Translate</h1>
+<p class="lede">Paste text, pick a direction, and see the translation next to the context that shaped it.</p>
+<div class="split">
+<form class="panel">
+<label for="text">Source text</label>
+<textarea id="text" name="text" rows="9" lang="th" placeholder="Paste Thai or English text">ผู้เอาประกันภัยต้องแจ้งให้บริษัททราบโดยไม่ชักช้าเมื่อเกิดความเสียหาย</textarea>
+<div class="row">
+<label>Direction
+<select name="pair"><option>Thai → English</option><option>English → Thai</option></select>
+</label>
+<label>Domain
+<select name="domain"><option>insurance</option><option>general</option></select>
+</label>
+<label>Mode
+<select name="mode"><option>full</option><option>glossary</option></select>
+</label>
+</div>
+<div class="actions" style="margin-top: 0">
+<button type="submit" disabled>Translate</button>
+<span class="working"><span class="spinner" aria-hidden="true"></span>Translating…</span>
+</div>
+</form>
+<section aria-live="polite" style="display: flex; flex-direction: column; gap: 24px">
+<div>
+<p class="eyebrow">Empty: before the first translation</p>
+<div class="empty">
+<svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h8M8 3v2M5.5 5c.6 3.4 2.6 6 5.5 7.5M10.5 5C10 8.6 7.7 11.3 4 13"/><path d="M12.5 20l4-9 4 9M14 17h5"/></svg>
+<strong>The translation appears here</strong>
+<span>With the glossary terms and memory examples that were used.</span>
+</div>
+</div>
+<div>
+<p class="eyebrow">Loading: while the request runs</p>
+<div class="panel" aria-busy="true">
+<div class="head">
+<h2>Translation</h2>
+<span class="working"><span class="spinner" aria-hidden="true"></span>Translating…</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="height: 18px; width: 92%; border-radius: 6px; background: var(--sunken)"></div>
+<div style="height: 18px; width: 78%; border-radius: 6px; background: var(--sunken)"></div>
+<div style="height: 18px; width: 54%; border-radius: 6px; background: var(--sunken)"></div>
+</div>
+</div>
+</div>
+<div>
+<p class="eyebrow">Error: the server's message replaces the result</p>
+<div class="note error" role="alert">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16v.5"/></svg>
+<div>
+<h3>Translation failed</h3>
+<p style="margin: 0">The model provider did not answer in time. Your text is still in the box: try again.</p>
+</div>
+</div>
+</div>
+<div>
+<p class="eyebrow">Not found: a run or item that does not exist</p>
+<a class="crumb" href="results.html">← All runs</a>
+<div class="note error" role="alert">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16v.5"/></svg>
+<div>
+<h3>Run not found</h3>
+<p style="margin: 0">No eval run named <code>runs/20261101T000000Z</code> is here.</p>
+</div>
+</div>
+</div>
+</section>
+</div>
+</main>
+<footer class="bottom">Parlance [VERSION]</footer>
+</div>
+<script>if (location.hash === "#dark") document.querySelector(".pl").dataset.theme = "dark";</script>
+</body>
+</html>

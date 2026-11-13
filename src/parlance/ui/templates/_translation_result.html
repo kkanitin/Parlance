@@ -1,60 +1,74 @@
+{% from "_icons.html" import icon %}
 <div class="panel">
-  <div class="result-head">
+  <div class="head">
     <h2>Translation</h2>
-    <button type="button" data-copy-target="#translation-text">Copy</button>
+    <button type="button" class="secondary" data-copy-target="#translation-text">{{ icon("copy", 16) }}<span data-copy-label>Copy</span></button>
   </div>
   <div id="translation-text" class="translation" lang="{{ target_lang }}">{{ result.text }}</div>
-  <p class="muted meta">
-    {{ result.lang_pair }} · {{ result.mode }} · {{ result.model }} · {{ result.latency_ms }} ms
-    · {{ result.usage.input_tokens }} in / {{ result.usage.output_tokens }} out tokens
-    {% if result.usage.cost_usd is not none %}· ${{ "%.4f"|format(result.usage.cost_usd) }}{% endif %}
+  <p class="meta">
+    <span class="chip">{{ result.lang_pair }}</span>
+    <span class="chip">{{ result.mode }}</span>
+    <span class="chip">{{ result.model }}</span>
+    <span class="chip">{{ result.latency_ms }} ms</span>
+    <span class="chip">{{ result.usage.input_tokens }} in / {{ result.usage.output_tokens }} out tokens</span>
+    {% if result.usage.cost_usd is not none %}<span class="chip">${{ "%.4f"|format(result.usage.cost_usd) }}</span>{% endif %}
   </p>
 </div>
 
 {% if result.warnings %}
 <div class="panel warning" role="status">
+  {{ icon("warning") }}
   <h3>Check this output</h3>
   <ul>{% for warning in result.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
 </div>
 {% endif %}
 
 <div class="panel">
-  <h3>Context used</h3>
-  <p class="muted">Features on: {{ result.features|join(", ") if result.features else "none" }}</p>
+  <h2>Context used</h2>
+  {% if result.features %}
+  <p class="meta features"><span class="muted">Features on:</span>
+    {% for feature in result.features %}<span class="chip">{{ feature }}</span>{% endfor %}</p>
+  {% else %}
+  <p class="muted">Features on: none</p>
+  {% endif %}
 
-  <h4>Glossary terms</h4>
+  <h3>Glossary terms</h3>
   {% if term_rows %}
+  <div class="table-scroll">
   <table>
     <thead><tr><th>Source term</th><th>Approved target</th><th>In output</th></tr></thead>
     <tbody>
     {% for term, status in term_rows %}
-      <tr class="term-{{ status }}">
+      <tr>
         <td lang="{{ source_lang }}">{{ term.source_term }}</td>
         <td lang="{{ target_lang }}">{{ term.target_term }}</td>
-        <td>{% if status == "hit" %}✓ used{% elif status == "missed" %}✗ missing{% elif status == "forbidden" %}✗ banned variant used{% endif %}</td>
+        <td>{% if status == "hit" %}<span class="pill found">✓ used</span>{% elif status == "missed" %}<span class="pill missing">✗ missing</span>{% elif status == "forbidden" %}<span class="pill wrong">✗ banned variant used</span>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
-  {% if "glossary" not in result.features %}<p class="muted">Checked only: this mode does not put glossary terms in the prompt.</p>{% endif %}
+  </div>
+  {% if "glossary" not in result.features %}<p class="hint">Checked only: this mode does not put glossary terms in the prompt.</p>{% endif %}
   {% else %}
   <p class="muted">No glossary terms found in the source.</p>
   {% endif %}
 
-  <h4>Translation memory examples</h4>
+  <h3>Translation memory examples</h3>
   {% if result.memory %}
+  <div class="table-scroll">
   <table>
-    <thead><tr><th>Source</th><th>Approved translation</th><th>Score</th></tr></thead>
+    <thead><tr><th>Source</th><th>Approved translation</th><th class="num">Score</th></tr></thead>
     <tbody>
     {% for match in result.memory %}
       <tr>
         <td lang="{{ source_lang }}">{{ match.source_text }}</td>
         <td lang="{{ target_lang }}">{{ match.target_text }}</td>
-        <td>{{ "%.2f"|format(match.score) }}</td>
+        <td class="num">{{ "%.2f"|format(match.score) }}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
+  </div>
   {% elif "memory" in result.features %}
   <p class="muted">No similar approved translations found.</p>
   {% else %}

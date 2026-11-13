@@ -1,0 +1,90 @@
+<!doctype html>
+<!-- PAR-120 reference mockup, exported from Claude Design: not served by the app.
+     The real UI is src/parlance/ui/. Open with #dark at the end of the URL for the dark theme. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eval results: one run</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="parlance.css">
+<style>body{margin:0}</style>
+</head>
+<body>
+<div class="pl" data-theme="light" style="min-height: 1280px">
+<header class="top">
+<a class="brand" href="home.html"><span class="brand-mark" aria-hidden="true">Aก</span>Parlance</a>
+<nav class="nav" aria-label="Main">
+<a href="translate.html">Translate</a>
+<a href="review.html">Review</a>
+<a href="qa.html">Terminology QA</a>
+<a href="results.html" aria-current="page">Eval results</a>
+</nav>
+</header>
+<main class="main wide">
+<a class="crumb" href="results.html">← All runs</a>
+<h1 style="margin-bottom: 20px">results/2026-11-08-ablation-oic-v0.2</h1>
+<div class="note" role="note">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>
+<p style="margin: 0"><strong>Test set review:</strong> LLM-reviewed, not native-reviewed: every item was checked by two ChatGPT sessions, not by a native speaker (data/public/v0.2/README.md). Treat references and expected terms as LLM-checked.</p>
+</div>
+<div class="panel">
+<dl class="facts">
+<dt>Started</dt><dd class="mono">2026-11-08T12:57:36+00:00</dd>
+<dt>Test set</dt><dd><code>data/public/v0.2/test_set.jsonl</code> · oic-insurance-acts@0.2 · 622 items</dd>
+<dt>Model</dt><dd>anthropic/claude-sonnet-5-5</dd>
+<dt>Prompt</dt><dd><code>translate.v1@8efe4b52</code></dd>
+<dt>Git</dt><dd><code>f7a1315</code></dd>
+<dt>Per-item results</dt><dd><a href="results-items.html">Browse items</a> <span class="muted">(from the local run runs/20261108T125736Z)</span></dd>
+</dl>
+</div>
+<section class="panel">
+<h2>Scores per mode</h2>
+<div class="table-scroll">
+<table class="results">
+<thead><tr><th>Pair</th><th>Mode</th><th class="num">N</th><th class="num">chrF</th><th class="num">Term acc.</th><th class="num">TM hit rate</th><th class="num">Forbidden</th><th class="num">Errors</th><th class="num">Numbering failures</th><th class="num">Extra text</th><th class="num">Avg latency (ms)</th><th class="num">Cached input</th><th class="num">Cost (USD)</th><th class="num">Cost / 1k items (USD)</th></tr></thead>
+<tbody>
+<tr><td>en-&gt;th</td><td>full</td><td class="num">311</td><td class="num">78.3</td><td class="num">100%</td><td class="num">59%</td><td class="num">0</td><td class="num">0</td><td class="num">0 (0%)</td><td class="num">1 (0%)</td><td class="num">5324</td><td class="num">0%</td><td class="num">1.2524</td><td class="num">4.03</td></tr>
+<tr><td>en-&gt;th</td><td>full-minus-context</td><td class="num">311</td><td class="num">78.3</td><td class="num">100%</td><td class="num">59%</td><td class="num">0</td><td class="num">0</td><td class="num">0 (0%)</td><td class="num">0 (0%)</td><td class="num">2194</td><td class="num">0%</td><td class="num">1.1908</td><td class="num">3.83</td></tr>
+<tr><td>en-&gt;th</td><td>full-minus-domain</td><td class="num">311</td><td class="num">78.3</td><td class="num">100%</td><td class="num">59%</td><td class="num">0</td><td class="num">0</td><td class="num">0 (0%)</td><td class="num">0 (0%)</td><td class="num">2213</td><td class="num">0%</td><td class="num">1.2494</td><td class="num">4.02</td></tr>
+<tr><td>en-&gt;th</td><td>full-minus-glossary</td><td class="num">311</td><td class="num">77.9</td><td class="num">93%</td><td class="num">59%</td><td class="num">0</td><td class="num">0</td><td class="num">0 (0%)</td><td class="num">1 (0%)</td><td class="num">2223</td><td class="num">0%</td><td class="num">1.2328</td><td class="num">3.96</td></tr>
+<tr><td>en-&gt;th</td><td>full-minus-memory</td><td class="num">311</td><td class="num">74.7</td><td class="num">100%</td><td class="num">–</td><td class="num">0</td><td class="num">0</td><td class="num">0 (0%)</td><td class="num">0 (0%)</td><td class="num">2178</td><td class="num">0%</td><td class="num">0.9265</td><td class="num">2.98</td></tr>
+<tr><td>en-&gt;th</td><td>full-minus-register</td><td class="num">311</td><td class="num">78.1</td><td class="num">100%</td><td class="num">59%</td><td class="num">0</td><td class="num">0</td><td class="num">0 (0%)</td><td class="num">0 (0%)</td><td class="num">2168</td><td class="num">0%</td><td class="num">1.2057</td><td class="num">3.88</td></tr>
+<tr><td>en-&gt;th</td><td>glossary</td><td class="num">311</td><td class="num">73.8</td><td class="num">100%</td><td class="num">–</td><td class="num">0</td><td class="num">0</td><td class="num">0 (0%)</td><td class="num">0 (0%)</td><td class="num">2235</td><td class="num">0%</td><td class="num">0.8381</td><td class="num">2.69</td></tr>
+<tr><td>th-&gt;en</td><td>full</td><td class="num">311</td><td class="num">68.0</td><td class="num">100%</td><td class="num">25%</td><td class="num">0</td><td class="num">0</td><td class="num">0 (0%)</td><td class="num">0 (0%)</td><td class="num">1696</td><td class="num">0%</td><td class="num">0.7835</td><td class="num">2.52</td></tr>
+<tr><td>th-&gt;en</td><td>full-minus-context</td><td class="num">311</td><td class="num">68.0</td><td class="num">100%</td><td class="num">25%</td><td class="num">0</td><td class="num">0</td><td class="num">0 (0%)</td><td class="num">0 (0%)</td><td class="num">1738</td><td class="num">0%</td><td class="num">0.6745</td><td class="num">2.17</td></tr>
+<tr><td>th-&gt;en</td><td>full-minus-domain</td><td class="num">311</td><td class="num">67.8</td><td class="num">100%</td><td class="num">25%</td><td class="num">0</td><td class="num">0</td><td class="num">0 (0%)</td><td class="num">0 (0%)</td><td class="num">1687</td><td class="num">0%</td><td class="num">0.7632</td><td class="num">2.45</td></tr>
+<tr><td>th-&gt;en</td><td>full-minus-glossary</td><td class="num">311</td><td class="num">67.6</td><td class="num">87%</td><td class="num">25%</td><td class="num">0</td><td class="num">0</td><td class="num">0 (0%)</td><td class="num">0 (0%)</td><td class="num">1714</td><td class="num">0%</td><td class="num">0.7536</td><td class="num">2.42</td></tr>
+<tr><td>th-&gt;en</td><td>full-minus-memory</td><td class="num">311</td><td class="num">67.8</td><td class="num">100%</td><td class="num">–</td><td class="num">0</td><td class="num">0</td><td class="num">0 (0%)</td><td class="num">0 (0%)</td><td class="num">1718</td><td class="num">0%</td><td class="num">0.7037</td><td class="num">2.26</td></tr>
+<tr><td>th-&gt;en</td><td>full-minus-register</td><td class="num">311</td><td class="num">67.7</td><td class="num">100%</td><td class="num">25%</td><td class="num">0</td><td class="num">0</td><td class="num">0 (0%)</td><td class="num">0 (0%)</td><td class="num">1707</td><td class="num">0%</td><td class="num">0.7605</td><td class="num">2.45</td></tr>
+<tr><td>th-&gt;en</td><td>glossary</td><td class="num">311</td><td class="num">67.5</td><td class="num">100%</td><td class="num">–</td><td class="num">0</td><td class="num">0</td><td class="num">0 (0%)</td><td class="num">0 (0%)</td><td class="num">1749</td><td class="num">0%</td><td class="num">0.5491</td><td class="num">1.77</td></tr>
+</tbody>
+</table>
+</div>
+<p class="hint">Term acc. = labelled expected terms rendered with the approved translation (micro-average). TM hit rate = items whose prompt had at least one translation memory example. Forbidden = outputs using a banned variant. Cached input = share of input tokens read from the provider's prompt cache. Quality columns exclude errored items.</p>
+</section>
+<section class="panel">
+<h2>Feature contribution (full minus full-minus-&lt;feature&gt;)</h2>
+<div class="table-scroll">
+<table class="results">
+<thead><tr><th>Pair</th><th>Feature</th><th class="num">Δ chrF</th><th class="num">Δ Term acc. (pp)</th><th class="num">Δ Forbidden</th><th class="num">Δ Cost (USD)</th><th class="num">Δ Avg latency (ms)</th><th class="num">Errors (full / without)</th><th class="num">p chrF</th><th class="num">p Term</th><th class="num">Paired N</th></tr></thead>
+<tbody>
+<tr><td>en-&gt;th</td><td>domain</td><td class="num">-0.0 [-0.4, +0.4]</td><td class="num">+0 [+0, +0]</td><td class="num">+0</td><td class="num">+0.0030</td><td class="num">+3111</td><td class="num">0 / 0</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">311</td></tr>
+<tr><td>en-&gt;th</td><td>glossary</td><td class="num">+0.4 [-0.2, +0.9]</td><td class="num significant">+7 [+5, +10] *</td><td class="num">+0</td><td class="num">+0.0195</td><td class="num">+3100</td><td class="num">0 / 0</td><td class="num">0.838</td><td class="num">&lt;0.001</td><td class="num">311</td></tr>
+<tr><td>en-&gt;th</td><td>register</td><td class="num">+0.2 [-0.2, +0.6]</td><td class="num">+0 [+0, +0]</td><td class="num">+0</td><td class="num">+0.0467</td><td class="num">+3155</td><td class="num">0 / 0</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">311</td></tr>
+<tr><td>en-&gt;th</td><td>context</td><td class="num">+0.0 [-0.4, +0.4]</td><td class="num">+0 [+0, +0]</td><td class="num">+0</td><td class="num">+0.0616</td><td class="num">+3130</td><td class="num">0 / 0</td><td class="num">1.000</td><td class="num">1.000</td><td class="num">311</td></tr>
+<tr><td>en-&gt;th</td><td>memory</td><td class="num significant">+3.6 [+3.0, +4.4] *</td><td class="num">+0 [+0, +0]</td><td class="num">+0</td><td class="num">+0.3259</td><td class="num">+3146</td><td class="num">0 / 0</td><td class="num">&lt;0.001</td><td class="num">1.000</td><td class="num">311</td></tr>
+<tr><td>th-&gt;en</td><td>domain</td><td class="num">+0.2 [-0.1, +0.7]</td><td class="num">-0 [-1, +0]</td><td class="num">+0</td><td class="num">+0.0203</td><td class="num">+9</td><td class="num">0 / 0</td><td class="num">0.803</td><td class="num">1.000</td><td class="num">311</td></tr>
+<tr><td>th-&gt;en</td><td>glossary</td><td class="num">+0.5 [+0.1, +1.0]</td><td class="num significant">+13 [+10, +17] *</td><td class="num">+0</td><td class="num">+0.0298</td><td class="num">-18</td><td class="num">0 / 0</td><td class="num">0.129</td><td class="num">&lt;0.001</td><td class="num">311</td></tr>
+</tbody>
+</table>
+</div>
+<p class="hint">Each row is <code>full</code> minus <code>full</code> without that feature: a positive Δ chrF or Δ Term acc. means the feature helps; Δ Cost and Δ Avg latency are what it adds.</p>
+</section>
+<p class="hint">Δ cells read <code>difference [95% interval]</code> over the items both modes translated (Paired N). <strong>*</strong> marks p &lt; 0.05 after Holm correction within each table, language pair and metric; p columns are those corrected p-values.</p>
+</main>
+<footer class="bottom">Parlance [VERSION]</footer>
+</div>
+<script>if (location.hash === "#dark") document.querySelector(".pl").dataset.theme = "dark";</script>
+</body>
+</html>

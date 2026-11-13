@@ -1,0 +1,79 @@
+<!doctype html>
+<!-- PAR-120 reference mockup, exported from Claude Design: not served by the app.
+     The real UI is src/parlance/ui/. Open with #dark at the end of the URL for the dark theme. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review: one segment</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="parlance.css">
+<style>body{margin:0}</style>
+</head>
+<body>
+<div class="pl" data-theme="light" style="min-height: 860px">
+<header class="top">
+<a class="brand" href="home.html"><span class="brand-mark" aria-hidden="true">Aก</span>Parlance</a>
+<nav class="nav" aria-label="Main">
+<a href="translate.html">Translate</a>
+<a href="review.html" aria-current="page">Review</a>
+<a href="qa.html">Terminology QA</a>
+<a href="results.html">Eval results</a>
+</nav>
+</header>
+<main class="main wide">
+<h1>Review</h1>
+<p class="lede">Approve or correct machine translations one segment at a time. Approved and corrected segments go straight into translation memory; skipped ones are not written.</p>
+<div class="note" role="status">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>
+<div>
+<h3>Some rows were left out</h3>
+<ul><li>line 9: source_text is empty</li></ul>
+</div>
+</div>
+<form class="panel">
+<div class="head">
+<h2>Segment 4 of 12</h2>
+<p class="meta" style="margin: 0">
+<span class="chip">smoke-review.csv</span>
+<span class="chip">line 5</span>
+<span class="chip">en→th</span>
+<span class="chip">reviewer Mali</span>
+</p>
+</div>
+<p class="hint" style="margin: 0">3 done: 2 approved · 1 corrected · 0 skipped</p>
+<div class="meter" role="img" aria-label="3 of 12 segments done"><span style="width: 25%"></span></div>
+<div class="columns">
+<div>
+<p class="eyebrow">Source</p>
+<div class="segment-text" lang="en">The insured must notify the company without delay when a loss occurs.</div>
+</div>
+<div>
+<p class="eyebrow">Machine translation</p>
+<div class="segment-text" lang="th">ผู้เอาประกันภัยต้องแจ้งให้บริษัททราบโดยไม่ชักช้าเมื่อเกิดความเสียหาย</div>
+</div>
+<div>
+<label class="eyebrow" for="target_text">Your translation</label>
+<textarea id="target_text" name="target_text" rows="5" lang="th" style="margin-top: 0; font-size: 17px">ผู้เอาประกันภัยต้องแจ้งให้บริษัททราบโดยไม่ชักช้าเมื่อเกิดความเสียหาย</textarea>
+</div>
+</div>
+<div class="actions" style="padding-top: 20px; border-top: 1px solid var(--border)">
+<button type="button" title="The machine translation is right">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+Approve as-is</button>
+<button type="button" class="secondary" title="Save the text in “Your translation”">Save correction</button>
+<span style="flex: 1"></span>
+<button type="button" class="secondary" title="Write nothing for this segment">Skip</button>
+</div>
+</form>
+<p class="eyebrow" style="margin-top: 32px">When a decision is not saved</p>
+<div class="note error" role="alert">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16v.5"/></svg>
+<p style="margin: 0"><strong>Not saved:</strong> the translation is empty.</p>
+</div>
+</main>
+<footer class="bottom">Parlance [VERSION]</footer>
+</div>
+<script>if (location.hash === "#dark") document.querySelector(".pl").dataset.theme = "dark";</script>
+</body>
+</html>

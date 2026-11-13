@@ -1,11 +1,15 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Translate · Parlance{% endblock %}
+{% block main_attrs %} class="wide"{% endblock %}
 {% block content %}
 <h1>Translate</h1>
-<form class="panel" hx-post="/ui/translate" hx-target="#result" hx-indicator="#working"
+<p class="lede">Paste text, pick a direction, and see the translation next to the context that shaped it.</p>
+<div class="split">
+<form class="panel translate-form" hx-post="/ui/translate" hx-target="#result" hx-indicator="#working, #result-loading"
       hx-disabled-elt="find button[type=submit]">
   <label for="text">Source text</label>
-  <textarea id="text" name="text" rows="8" required
+  <textarea id="text" name="text" rows="9" required
             placeholder="Paste Thai or English text"></textarea>
   <div class="row">
     <label>Direction
@@ -28,8 +32,24 @@
       </select>
     </label>
   </div>
-  <button type="submit">Translate</button>
-  <span id="working" class="htmx-indicator muted">Translating…</span>
+  <div class="actions">
+    <button type="submit">Translate</button>
+    <span id="working" class="htmx-indicator">Translating…</span>
+  </div>
 </form>
-<section id="result" aria-live="polite"></section>
+<div class="result-pane">
+  {# Shown by htmx while a translation runs (hx-indicator); hides the previous result. #}
+  <div id="result-loading" class="panel result-loading" aria-hidden="true">
+    <h2>Translation</h2>
+    <div class="skeleton"><span></span><span></span><span></span></div>
+  </div>
+  <section id="result" aria-live="polite">
+    <div class="empty">
+      {{ icon("translate", 32) }}
+      <strong>The translation appears here</strong>
+      <span>With the glossary terms and memory examples that were used.</span>
+    </div>
+  </section>
+</div>
+</div>
 {% endblock %}

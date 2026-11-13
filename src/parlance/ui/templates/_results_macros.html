@@ -1,16 +1,46 @@
+{% from "_icons.html" import icon %}
+
+{# The test set's review status (PAR-21): on every results page. #}
 {% macro review_note(review) -%}
-<div class="panel review-{{ review.level }}{% if review.level != 'native-reviewed' %} warning{% endif %}" role="note">
-  <strong>Test set review:</strong> {{ review.text }}
+{% if review.level == 'native-reviewed' %}
+<div class="panel review-{{ review.level }}" role="note">
+  <p><strong>Test set review:</strong> {{ review.text }}</p>
 </div>
+{% else %}
+<div class="note review-{{ review.level }}" role="note">
+  {{ icon("warning") }}
+  <p><strong>Test set review:</strong> {{ review.text }}</p>
+</div>
+{% endif %}
 {%- endmacro %}
 
-{% macro results_table(table) -%}
-<div class="table-scroll">
+{# The review level in the runs list: green when native-reviewed, amber otherwise. #}
+{% macro review_pill(review) -%}
+<span class="pill {{ 'found' if review.level == 'native-reviewed' else 'pending' }}">{{ review.level|replace("-", " ") }}</span>
+{%- endmacro %}
+
+{# A column is numeric when every filled cell starts like a number ("–" means no value), so
+   its header and cells line up on the right. Decided here, from the cells the view passes. #}
+{% macro results_table(table, label) -%}
+{% set columns = namespace(numeric=[]) %}
+{% for column in range(table.header|length) %}
+  {% set count = namespace(filled=0, text=0) %}
+  {% for row in table.rows %}
+    {% set cell = row[column] if column < row|length else "" %}
+    {% if cell not in ("", "–", "-", "n/a") %}
+      {% set count.filled = count.filled + 1 %}
+      {% if cell[:1] not in "0123456789+-<." %}{% set count.text = count.text + 1 %}{% endif %}
+    {% endif %}
+  {% endfor %}
+  {% if count.filled and not count.text %}{% set columns.numeric = columns.numeric + [column] %}{% endif %}
+{% endfor %}
+{% set numeric = columns.numeric %}
+<div class="table-scroll" tabindex="0" role="region" aria-label="{{ label }}">
 <table class="results">
-  <thead><tr>{% for cell in table.header %}<th scope="col">{{ cell }}</th>{% endfor %}</tr></thead>
+  <thead><tr>{% for cell in table.header %}<th scope="col"{% if loop.index0 in numeric %} class="num"{% endif %}>{{ cell }}</th>{% endfor %}</tr></thead>
   <tbody>
   {% for row in table.rows %}
-    <tr>{% for cell in row %}<td{% if cell.endswith(" *") %} class="significant"{% endif %}>{{ cell }}</td>{% endfor %}</tr>
+    <tr>{% for cell in row %}{% set classes = (["num"] if loop.index0 in numeric else []) + (["significant"] if cell.endswith(" *") else []) %}<td{% if classes %} class="{{ classes|join(' ') }}"{% endif %}>{{ cell }}</td>{% endfor %}</tr>
   {% endfor %}
   </tbody>
 </table>

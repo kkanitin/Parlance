@@ -146,9 +146,9 @@ def test_approve_and_correct_write_to_memory_and_later_translations_retrieve_the
     _, html = _skip(client, html)
 
     assert "Review finished" in html
-    assert re.search(r"<th>Approved</th><td>1</td>", html)
-    assert re.search(r"<th>Corrected</th><td>1</td>", html)
-    assert re.search(r"<th>Skipped \(not written\)</th><td>1</td>", html)
+    assert '<div class="stat"><b>1</b>Approved</div>' in html
+    assert '<div class="stat"><b>1</b>Corrected</div>' in html
+    assert '<div class="stat"><b>1</b>Skipped (not written)</div>' in html
 
     assert _memory_targets(client, GRACE_EN) == [GRACE_MACHINE]
     assert _memory_targets(client, LAPSE_EN) == [LAPSE_CORRECTED]
@@ -188,7 +188,7 @@ def test_skipped_segments_are_not_revisited_and_write_nothing(
     for _ in range(3):
         _, html = _skip(client, html)
     assert "Review finished" in html
-    assert re.search(r"<th>Skipped \(not written\)</th><td>3</td>", html)
+    assert '<div class="stat"><b>3</b>Skipped (not written)</div>' in html
     assert _entries(memory) == []
 
 
