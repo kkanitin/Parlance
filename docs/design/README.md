@@ -81,3 +81,9 @@ and 390 px:
 - All text/background colour pairs pass WCAG AA.
 
 The fixes from that review are already in these files.
+
+## After the port
+
+[verification.md](verification.md) records how the redesign was checked against the
+pre-redesign UI (PAR-129): the before/after diff, Thai, widths, contrast, keyboard and
+offline.
