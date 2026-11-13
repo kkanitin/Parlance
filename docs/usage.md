@@ -97,17 +97,20 @@ there). Eval results need neither.
 | **Terminology QA** | Check an existing translation against the glossary, without translating again. Paste a source and target, or upload a pairs file in the `parlance qa --file` format (CSV or JSONL, up to 500 pairs). Each glossary term is marked in both texts: found, missing or wrong term used, with missing terms listed next to the target. A term matched fuzzily or inside a longer word ("license" in "licensed") is marked where it was matched and flagged as a loose match, so you can spot a false match. A batch shows the summary and only the pairs with a problem, and **Download report (CSV)** gives one row per term found (`pair_id`, `direction`, `source_term`, `approved_term`, `status`, `wrong_variant`). Same check as `parlance qa` and `POST /qa` (see [Check existing translations](#check-existing-translations)). |
 | **Eval results** | Browse finished eval runs, both the committed write-ups in `docs/results/` and your local `runs/`. Each run shows the scores per mode and the difference vs `glossary`, plus the feature contribution table with 95% intervals and significance, cost and tokens. The tables use the same cells as the run's `summary.md`. You can open any test item to compare its source, reference and each mode's output. The test set's review status is shown on every page: v0.2 is LLM-reviewed, not native-reviewed. Read-only: the page never starts a run. |
 
+![Translate: the source form on the left; the translation, its metadata and the glossary terms it used on the right](images/ui/translate.jpg)
+
 ![Eval results: an ablation run with the LLM-reviewed note](images/ui/eval-run.jpg)
 
 ![Feature contribution with intervals and significance](images/ui/eval-contribution.jpg)
 
-![One test item: Thai source and English reference wrap cleanly](images/ui/eval-item-thai.jpg)
+![One test item: Thai source and English reference side by side, wrapping inside their boxes](images/ui/eval-item-thai.jpg)
 
 Thai renders in IBM Plex Sans Thai, shipped with the app so the window looks
 the same offline and on every machine (ADR 0009). If the font cannot load, the
 system Thai font takes over: Leelawadee UI on Windows, then Noto Sans Thai,
 Sarabun or Tahoma. The UI follows the system's light or dark setting. Lines break at word boundaries using the browser's Thai
-dictionary, so words are not split. The UI never logs source or target text,
+dictionary, so words are almost never split; the dictionary occasionally misreads a
+compound (it splits ตามพระราชบัญญัติ after ตามพ). The UI never logs source or target text,
 the same rule as tracing: errors are logged by type only.
 
 ## Review loop
