@@ -215,13 +215,18 @@ BATCH = (
 
 def test_batch_shows_the_summary_and_only_pairs_with_problems(client: TestClient) -> None:
     html = _batch(client, BATCH)
-    assert "<th>Pairs checked</th><td>3 (2 contain glossary terms)</td>" in html
+    assert "<b>3</b>Pairs checked (2 contain glossary terms)" in html
     # Same three statuses as the pair list and the CSV; accuracy is the CLI's figure.
-    assert "<td>4: 3 found, 0 missing, 1 wrong term</td>" in html
-    assert "75.0% (3 of 4 terms used the approved term)" in html
+    assert "<b>4</b>Glossary terms found: 3 found, 0 missing, 1 wrong term" in html
+    assert "<b>75.0%</b>Term accuracy (3 of 4 terms used the approved term)" in html
+    assert "<b>1</b>Pairs with a wrong term" in html
     assert "Pairs to fix (1)" in html
     assert html.count('<details class="qa-pair">') == 1
-    assert "<strong>bad</strong> · en-GB-&gt;th-TH · 1 wrong term</summary>" in html
+    summary = html.split('<details class="qa-pair">', 1)[1].split("</summary>", 1)[0]
+    assert "<strong>bad</strong>" in summary
+    assert '<span class="chip">en-GB-&gt;th-TH</span>' in summary
+    assert '<span class="pill wrong">1 wrong term</span>' in summary
+    assert "missing" not in summary
     assert "<strong>good</strong>" not in html
     assert ("wrong", "นโยบาย") in MARK.findall(html)
 

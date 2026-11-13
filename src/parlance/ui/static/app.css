@@ -267,16 +267,31 @@ a.card:hover { color: var(--text); border-color: var(--accent); }
 .actions.decide { padding-top: 20px; border-top: 1px solid var(--border); }
 .actions .skip { margin-left: auto; }
 
+/* Source / Target / Reference headings over side-by-side text: small capitals, like .eyebrow,
+   but real headings so screen readers can jump between them. */
+.columns h3 { margin: 0 0 6px; font-size: 12px; line-height: 1.4; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+/* Terminology QA: the two check forms side by side, the result below */
+.qa-forms { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.qa-forms > .panel { min-width: 0; }
+.qa-pair-form { flex: 2 1 560px; }
+.qa-batch-form { flex: 1 1 340px; }
+.qa-forms .row { margin-bottom: 0; }
+.file-help { margin: 8px 0 0; }
+#qa-result { margin-top: 8px; }
+.qa-terms { margin-top: 20px; }
+.qa-terms + .meta { margin-top: 4px; }
+.pill [lang] { margin-left: 4px; }
+.pill + .hint { margin-left: 4px; }
+.qa-tables { gap: 32px; }
+details.qa-pair { border-top: 1px solid var(--border); }
+details.qa-pair summary { min-height: 48px; padding: 10px 0; cursor: pointer; }
+details.qa-pair summary .chip, details.qa-pair summary .pill { margin-left: 6px; vertical-align: 1px; }
+details.qa-pair[open] { padding-bottom: 16px; }
+
 /* Page rules from the PAR-97 UI, kept so the pages not yet ported still look right.
    Each goes when its page is ported (PAR-125 to PAR-128). */
 .result-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
 .result-head h2 { margin: 0; }
-.columns h3 { margin: 8px 0; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.qa-text { font-size: 17px; }
-.summary { width: auto; }
-.summary th { padding-right: 32px; font-size: 16px; color: var(--text); }
-.term-row-missing td:last-child, .term-row-wrong td:last-child { color: var(--missing); font-weight: 600; }
 .review-cell.review-llm-reviewed, .review-cell.review-pending, .review-cell.review-unknown,
 .review-cell.review-synthetic, .review-cell.review-unreviewed { color: var(--wrong); font-weight: 600; }
-details.qa-pair { padding: 8px 0; border-top: 1px solid var(--border); }
-details.qa-pair summary { min-height: 44px; cursor: pointer; }

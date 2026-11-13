@@ -1,24 +1,26 @@
 {% extends "base.html" %}
 {% block title %}Terminology QA · Parlance{% endblock %}
+{% block main_attrs %} class="wide"{% endblock %}
 {% block content %}
 <h1>Terminology QA</h1>
-<p class="muted">Check an existing translation against the approved glossary, without translating again.
+<p class="lede">Check an existing translation against the approved glossary, without translating again.
 Each glossary term in the source is marked:
 <mark class="term term-found">found</mark>,
 <mark class="term term-missing">missing</mark> or
 <mark class="term term-wrong">wrong term used</mark>.</p>
 
-<form class="panel" hx-post="/ui/qa/check" hx-target="#qa-result" hx-indicator="#checking"
+<div class="qa-forms">
+<form class="panel qa-pair-form" hx-post="/ui/qa/check" hx-target="#qa-result" hx-indicator="#checking"
       hx-disabled-elt="find button[type=submit]">
   <h2>Check one pair</h2>
   <div class="columns">
     <div>
       <label for="source_text">Source text</label>
-      <textarea id="source_text" name="source_text" rows="6" required></textarea>
+      <textarea id="source_text" name="source_text" rows="5" required></textarea>
     </div>
     <div>
       <label for="target_text">Target text (the translation to check)</label>
-      <textarea id="target_text" name="target_text" rows="6" required></textarea>
+      <textarea id="target_text" name="target_text" rows="5" required></textarea>
     </div>
   </div>
   <div class="row">
@@ -31,19 +33,21 @@ Each glossary term in the source is marked:
       <input name="domain" value="{{ default_domain }}">
     </label>
   </div>
-  <button type="submit">Check</button>
-  <span id="checking" class="htmx-indicator muted">Checking…</span>
+  <div class="actions">
+    <button type="submit">Check</button>
+    <span id="checking" class="htmx-indicator">Checking…</span>
+  </div>
 </form>
 
-<form class="panel" hx-post="/ui/qa/batch" hx-encoding="multipart/form-data"
+<form class="panel qa-batch-form" hx-post="/ui/qa/batch" hx-encoding="multipart/form-data"
       hx-target="#qa-result" hx-indicator="#checking-batch" hx-disabled-elt="find button[type=submit]">
   <h2>Check a batch file</h2>
   <label for="pairs_file">Pairs file (.csv or .jsonl, UTF-8)</label>
-  <input id="pairs_file" name="pairs_file" type="file" accept=".csv,.jsonl,.ndjson" required>
-  <p class="muted hint">Columns: <code>id</code>, <code>source</code> (or <code>source_text</code>),
+  <input id="pairs_file" name="pairs_file" type="file" accept=".csv,.jsonl,.ndjson" required aria-describedby="pairs-file-help">
+  <p class="hint file-help" id="pairs-file-help">Columns: <code>id</code>, <code>source</code> (or <code>source_text</code>),
     <code>target</code> (or <code>target_text</code>, <code>reference</code>), and optionally
-    <code>direction</code>, <code>source_lang</code>, <code>target_lang</code>, <code>domain</code>
-    — the same file <code>parlance qa --file</code> reads. Up to {{ max_pairs }} pairs.</p>
+    <code>direction</code>, <code>source_lang</code>, <code>target_lang</code>, <code>domain</code>:
+    the same file <code>parlance qa --file</code> reads. Up to {{ max_pairs }} pairs.</p>
   <div class="row">
     <label>Direction (when the file has none)
       <select name="pair">
@@ -54,9 +58,12 @@ Each glossary term in the source is marked:
       <input name="domain" value="{{ default_domain }}">
     </label>
   </div>
-  <button type="submit">Check file</button>
-  <span id="checking-batch" class="htmx-indicator muted">Checking…</span>
+  <div class="actions">
+    <button type="submit" class="secondary">Check file</button>
+    <span id="checking-batch" class="htmx-indicator">Checking…</span>
+  </div>
 </form>
+</div>
 
 <section id="qa-result" aria-live="polite"></section>
 {% endblock %}

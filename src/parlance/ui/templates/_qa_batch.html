@@ -1,60 +1,74 @@
 {% from "_qa_macros.html" import pair_detail %}
+{% from "_icons.html" import icon %}
 {% macro percent(value) %}{{ "%.1f%%"|format(value * 100) if value is not none else "n/a" }}{% endmacro %}
 <div class="panel">
-  <div class="result-head">
+  <div class="head">
     <h2>{{ name }}</h2>
     {# A plain form, not htmx: the response is a file the browser (or the desktop window) saves. #}
     <form method="post" action="/ui/qa/report" enctype="multipart/form-data">
       <input type="hidden" name="name" value="{{ name }}">
       {% for field in report_fields %}<input type="hidden" name="rows" value="{{ field }}">
       {% endfor %}
-      <button type="submit">Download report (CSV)</button>
+      <button type="submit" class="secondary">{{ icon("download", 16) }}Download report (CSV)</button>
     </form>
   </div>
-  <table class="summary">
-    <tr><th>Pairs checked</th><td>{{ summary.pairs }} ({{ summary.pairs_with_terms }} contain glossary terms)</td></tr>
-    <tr><th>Glossary terms found</th><td>{{ summary.terms_found }}: {{ counts.found }} found, {{ counts.missing }} missing, {{ counts.wrong }} wrong term</td></tr>
-    <tr><th>Term accuracy</th><td>{{ percent(summary.term_accuracy) }} ({{ summary.hits }} of {{ summary.terms_found }} terms used the approved term)</td></tr>
-    <tr><th>Pairs with a wrong term</th><td>{{ summary.pairs_with_forbidden }}</td></tr>
-  </table>
-  <p class="muted hint">The report has one row per glossary term found in a source:
+  <div class="stats">
+    <div class="stat"><b>{{ summary.pairs }}</b>Pairs checked ({{ summary.pairs_with_terms }} contain glossary terms)</div>
+    <div class="stat"><b>{{ summary.terms_found }}</b>Glossary terms found: {{ counts.found }} found, {{ counts.missing }} missing, {{ counts.wrong }} wrong term</div>
+    <div class="stat"><b>{{ percent(summary.term_accuracy) }}</b>Term accuracy ({{ summary.hits }} of {{ summary.terms_found }} terms used the approved term)</div>
+    <div class="stat"><b>{{ summary.pairs_with_forbidden }}</b>Pairs with a wrong term</div>
+  </div>
+  <p class="hint">The report has one row per glossary term found in a source:
     <code>pair_id</code>, <code>direction</code>, <code>source_term</code>, <code>approved_term</code>,
     <code>status</code> (found / missing / wrong term) and <code>wrong_variant</code>.</p>
 
   {% if summary.directions|length > 1 %}
   <h3>By direction</h3>
+  <div class="table-scroll">
   <table>
-    <thead><tr><th>Direction</th><th>Pairs</th><th>Terms found</th><th>Term accuracy</th><th>Wrong terms</th></tr></thead>
+    <thead><tr><th>Direction</th><th class="num">Pairs</th><th class="num">Terms found</th><th class="num">Term accuracy</th><th class="num">Wrong terms</th></tr></thead>
     <tbody>
     {% for d in summary.directions %}
-      <tr><td>{{ d.lang_pair }}</td><td>{{ d.pairs }}</td><td>{{ d.terms_found }}</td><td>{{ percent(d.term_accuracy) }}</td><td>{{ d.forbidden }}</td></tr>
+      <tr><td>{{ d.lang_pair }}</td><td class="num">{{ d.pairs }}</td><td class="num">{{ d.terms_found }}</td><td class="num">{{ percent(d.term_accuracy) }}</td><td class="num">{{ d.forbidden }}</td></tr>
     {% endfor %}
     </tbody>
   </table>
+  </div>
   {% endif %}
 
-  {% if summary.most_missed %}
-  <h3>Terms missed most often</h3>
-  <table>
-    <thead><tr><th>Source term</th><th>Approved target</th><th>Missed</th></tr></thead>
-    <tbody>
-    {% for t in summary.most_missed %}
-      <tr><td>{{ t.source_term }}</td><td>{{ t.target_term }}</td><td>{{ t.count }}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% endif %}
-
-  {% if summary.forbidden_variants %}
-  <h3>Wrong terms used</h3>
-  <table>
-    <thead><tr><th>Source term</th><th>Approved target</th><th>Used instead</th><th>Pairs</th></tr></thead>
-    <tbody>
-    {% for t in summary.forbidden_variants %}
-      <tr><td>{{ t.source_term }}</td><td>{{ t.target_term }}</td><td>{{ t.forbidden_variant }}</td><td>{{ t.count }}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
+  {% if summary.most_missed or summary.forbidden_variants %}
+  <div class="columns qa-tables">
+    {% if summary.most_missed %}
+    <div>
+      <h3>Terms missed most often</h3>
+      <div class="table-scroll">
+      <table>
+        <thead><tr><th>Source term</th><th>Approved target</th><th class="num">Missed</th></tr></thead>
+        <tbody>
+        {% for t in summary.most_missed %}
+          <tr><td>{{ t.source_term }}</td><td>{{ t.target_term }}</td><td class="num">{{ t.count }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+    {% endif %}
+    {% if summary.forbidden_variants %}
+    <div>
+      <h3>Wrong terms used</h3>
+      <div class="table-scroll">
+      <table>
+        <thead><tr><th>Source term</th><th>Approved target</th><th>Used instead</th><th class="num">Pairs</th></tr></thead>
+        <tbody>
+        {% for t in summary.forbidden_variants %}
+          <tr><td>{{ t.source_term }}</td><td>{{ t.target_term }}</td><td>{{ t.forbidden_variant }}</td><td class="num">{{ t.count }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+    {% endif %}
+  </div>
   {% endif %}
 </div>
 
@@ -64,9 +78,9 @@
   <p class="muted">Only pairs with a missing or wrong term. Open one to see its terms marked.</p>
   {% for item in problems %}
   <details class="qa-pair">
-    <summary><strong>{{ item.request.id }}</strong> · {{ item.report.lang_pair }}
-      {%- if item.count("missing") %} · {{ item.count("missing") }} missing{% endif %}
-      {%- if item.count("wrong") %} · {{ item.count("wrong") }} wrong term{{ "s" if item.count("wrong") > 1 }}{% endif %}</summary>
+    <summary><strong>{{ item.request.id }}</strong> <span class="chip">{{ item.report.lang_pair }}</span>
+      {%- if item.count("missing") %} <span class="pill missing">{{ item.count("missing") }} missing</span>{% endif %}
+      {%- if item.count("wrong") %} <span class="pill wrong">{{ item.count("wrong") }} wrong term{{ "s" if item.count("wrong") > 1 }}</span>{% endif %}</summary>
     {{ pair_detail(item) }}
   </details>
   {% endfor %}

@@ -3,11 +3,23 @@
 {% macro marked_text(text, lang) -%}
 <div class="segment-text qa-text" lang="{{ lang }}">{% for piece in text.pieces %}{% if piece.mark %}<mark class="term term-{{ piece.mark }}" title="{{ piece.title }}">{{ piece.text }}</mark>{% else %}{{ piece.text }}{% endif %}{% endfor %}</div>
 {%- if not text.marked %}
-<p class="muted hint">Terms could not be marked in this text; the table below has the result.</p>
+<p class="hint">Terms could not be marked in this text; the table below has the result.</p>
 {%- endif %}
 {%- endmacro %}
 
-{% macro pair_detail(item) -%}
+{# Direction, domain and term accuracy as chips; only when the source has glossary terms. #}
+{% macro pair_meta(item) -%}
+{% if item.terms %}
+<p class="meta">
+  <span class="chip">{{ item.report.lang_pair }}</span>
+  <span class="chip">{{ item.report.domain or "no domain" }}</span>
+  <span class="chip">term accuracy {{ "%.0f%%"|format(item.report.accuracy * 100) if item.report.accuracy is not none else "n/a" }}</span>
+</p>
+{% endif %}
+{%- endmacro %}
+
+{# meta=False when the caller already shows pair_meta (the one-pair result has it in its heading row). #}
+{% macro pair_detail(item, meta=True) -%}
 {% set source_lang = item.request.source_lang %}{% set target_lang = item.request.target_lang %}
 <div class="columns">
   <div>
@@ -33,21 +45,22 @@
   </div>
 </div>
 {% if item.terms %}
+<div class="table-scroll qa-terms">
 <table>
   <thead><tr><th>Source term</th><th>Approved target</th><th>In target</th></tr></thead>
   <tbody>
   {% for finding, mark in item.terms %}
-    <tr class="term-row-{{ mark }}">
+    <tr>
       <td><span lang="{{ source_lang }}">{{ finding.source_term }}</span>
-        {%- if finding.term_id in item.marked.loose %} <span class="muted hint" title="Matched fuzzily or inside a longer word: check the source really has this term">(loose match)</span>{% endif %}</td>
+        {%- if finding.term_id in item.marked.loose %} <span class="hint" title="Matched fuzzily or inside a longer word: check the source really has this term">(loose match)</span>{% endif %}</td>
       <td lang="{{ target_lang }}">{{ finding.target_term }}</td>
-      <td>{% if mark == "found" %}✓ found{% elif mark == "missing" %}✗ missing{% else %}✗ wrong term used: <span lang="{{ target_lang }}">{{ finding.forbidden_variant }}</span>{% if finding.status == "hit" %} (approved term also used){% endif %}{% endif %}</td>
+      <td>{% if mark == "found" %}<span class="pill found">✓ found</span>{% elif mark == "missing" %}<span class="pill missing">✗ missing</span>{% else %}<span class="pill wrong">✗ wrong term used: <span lang="{{ target_lang }}">{{ finding.forbidden_variant }}</span></span>{% if finding.status == "hit" %} <span class="hint">(approved term also used)</span>{% endif %}{% endif %}</td>
     </tr>
   {% endfor %}
   </tbody>
 </table>
-<p class="muted meta">{{ item.report.lang_pair }} · {{ item.report.domain or "no domain" }}
-  · term accuracy {{ "%.0f%%"|format(item.report.accuracy * 100) if item.report.accuracy is not none else "n/a" }}</p>
+</div>
+{% if meta %}{{ pair_meta(item) }}{% endif %}
 {% elif item.report.note %}
 <p class="muted">{{ item.report.note }}</p>
 {% else %}
