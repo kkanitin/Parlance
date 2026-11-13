@@ -48,7 +48,7 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync
-      - run: uv run pytest
+      - run: uv run pytest -n auto --dist worksteal  # parallel (pytest-xdist)
 
   docker-image:
     # The customer-environment image (docs/deploy.md) must keep building; no push, no run.

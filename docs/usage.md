@@ -400,6 +400,7 @@ uv run --extra audio parlance translate-media call.mp4 --from th --to en --forma
 
 ```bash
 uv run pytest                    # unit tests; any non-loopback network access fails the test
+uv run pytest -n auto --dist worksteal   # the same unit tests in parallel (pytest-xdist)
 uv run pytest -m integration     # needs docker compose up
 uv run pytest -m local_llm       # needs a local LLM server (see docs/local-llm.md)
 uv run pytest -m docling         # needs --extra docs (Docling models)
