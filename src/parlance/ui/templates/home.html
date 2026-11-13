@@ -1,12 +1,27 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block content %}
-<h1>Parlance</h1>
-<p>Context-aware translation for Thai and English documents. Insurance is the best-supported
-   domain: it has a glossary, translation memory and its own test set.</p>
+<div class="home">
+<p class="eyebrow">Thai ↔ English · insurance best supported</p>
+<h1>Context-aware translation for Thai and English documents</h1>
+<div class="intro">
+<p>Insurance is the best-supported domain: it has a glossary, translation memory and its own test set.</p>
 <p lang="th">แปลเอกสารไทยและอังกฤษโดยใช้บริบท: อภิธานศัพท์ หน่วยความจำการแปล และบริบทของเอกสาร
    รองรับเอกสารประกันภัยได้ดีที่สุด เพราะมีอภิธานศัพท์ หน่วยความจำการแปล และชุดทดสอบของตัวเอง</p>
-<p><a class="button" href="/ui/translate">Translate text</a>
-   <a class="button" href="/ui/review">Review translations</a>
-   <a class="button" href="/ui/qa">Terminology QA</a>
-   <a class="button" href="/ui/results">Eval results</a></p>
+</div>
+<nav class="cards" aria-label="Tasks">
+  <a class="card" href="/ui/translate">{{ icon("translate", 28) }}
+    <strong>Translate text</strong>
+    <span>Paste Thai or English text and see which glossary terms and memory examples shaped the output.</span></a>
+  <a class="card" href="/ui/review">{{ icon("review", 28) }}
+    <strong>Review translations</strong>
+    <span>Approve or correct machine translations one segment at a time. Saved segments go into translation memory.</span></a>
+  <a class="card" href="/ui/qa">{{ icon("qa", 28) }}
+    <strong>Terminology QA</strong>
+    <span>Check an existing translation against the approved glossary, without translating again.</span></a>
+  <a class="card" href="/ui/results">{{ icon("results", 28) }}
+    <strong>Eval results</strong>
+    <span>Browse finished eval runs and see what each piece of context adds, item by item.</span></a>
+</nav>
+</div>
 {% endblock %}

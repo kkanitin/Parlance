@@ -222,6 +222,36 @@ td.significant, span.significant { font-weight: 700; }
 .stat { padding: 14px 16px; font-size: 14px; color: var(--muted); background: var(--sunken); border-radius: 10px; }
 .stat b { display: block; font-family: var(--mono); font-size: 28px; line-height: 1.3; font-weight: 600; color: var(--text); }
 
+/* Home */
+.home { padding-top: 32px; }
+.home h1 { max-width: 20ch; font-size: 44px; line-height: 1.15; }
+.intro { max-width: 72ch; margin-top: 16px; color: var(--muted); }
+.intro p { font-size: 18px; }
+.intro p[lang="th"] { font-size: 17px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; margin-top: 32px; }
+a.card { display: flex; flex-direction: column; gap: 6px; min-height: 168px; padding: 20px; color: var(--text); text-decoration: none; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+a.card:hover { color: var(--text); border-color: var(--accent); }
+.card .icon { margin-bottom: 6px; color: var(--accent); }
+.card strong { font-size: 18px; }
+.card span { font-size: 14px; color: var(--muted); }
+
+/* Translate: form on the left, result on the right; one column on a narrow window */
+@media (min-width: 900px) {
+  .translate-form { position: sticky; top: 16px; }
+}
+.translate-form .row { margin-bottom: 0; }
+.features { align-items: center; margin: 0 0 4px; }
+.features .muted { font-size: 14px; }
+.result-loading { display: none; }
+.result-loading.htmx-request { display: block; }
+.result-loading.htmx-request + #result { display: none; }
+.skeleton { display: flex; flex-direction: column; gap: 12px; }
+.skeleton span { height: 18px; border-radius: 6px; background: var(--sunken); }
+.skeleton span:nth-child(1) { width: 92%; }
+.skeleton span:nth-child(2) { width: 78%; }
+.skeleton span:nth-child(3) { width: 54%; }
+.empty .icon { color: var(--muted); }
+
 /* Page rules from the PAR-97 UI, kept so the pages not yet ported still look right.
    Each goes when its page is ported (PAR-125 to PAR-128). */
 .result-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
@@ -231,7 +261,6 @@ td.significant, span.significant { font-weight: 700; }
 .progress { margin-top: 0; }
 .summary { width: auto; }
 .summary th { padding-right: 32px; font-size: 16px; color: var(--text); }
-.term-missed td:last-child, .term-forbidden td:last-child,
 .term-row-missing td:last-child, .term-row-wrong td:last-child { color: var(--missing); font-weight: 600; }
 .review-cell.review-llm-reviewed, .review-cell.review-pending, .review-cell.review-unknown,
 .review-cell.review-synthetic, .review-cell.review-unreviewed { color: var(--wrong); font-weight: 600; }
