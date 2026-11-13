@@ -6,6 +6,7 @@ two cannot drift: tests that override `get_pipeline` cover both.
 
 import logging
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Annotated
 
@@ -13,11 +14,21 @@ from fastapi import Depends, HTTPException
 from sqlalchemy.exc import OperationalError
 
 from parlance.config import get_settings
+from parlance.documents.service import (
+    DocumentLimits,
+    DocumentTooLargeError,
+    DocumentTranslation,
+    OcrOptions,
+    UnsupportedDocumentError,
+    translate_file,
+)
 from parlance.eval.runs import RunNotFoundError, RunStore
 from parlance.glossary.repository import GlossaryRepository
 from parlance.models import ReviewDecision, ReviewOutcome, TranslationRequest, TranslationResult
 from parlance.pipeline.factory import build_glossary, build_pipeline, build_writable_memory
 from parlance.pipeline.runner import ModelCallError, PipelineConfigError, TranslationPipeline
+from parlance.sources.base import DocumentSourceError
+from parlance.sources.ocr import OcrEngineError, build_ocr_engine
 from parlance.terminology_qa import PairReport, TerminologyChecker, TerminologyQaRequest
 from parlance.translation_memory.repository import WritableTranslationMemoryRepository
 from parlance.translation_memory.review import write_reviews
@@ -83,6 +94,72 @@ def review_or_http_error(
     except OperationalError as exc:
         logger.error("Translation memory write failed: %s", type(exc).__name__)
         raise HTTPException(status_code=503, detail="Translation memory unavailable") from exc
+
+
+@dataclass(frozen=True)
+class DocumentOptions:
+    """Limits and settings for `POST /translate/document`."""
+
+    limits: DocumentLimits
+    concurrency: int
+    prefer_docling: bool = True
+    ocr: OcrOptions = field(default_factory=OcrOptions)
+
+
+@lru_cache
+def get_document_options() -> DocumentOptions:
+    settings = get_settings()
+    return DocumentOptions(
+        limits=DocumentLimits.from_settings(settings),
+        concurrency=settings.document_concurrency,
+        ocr=OcrOptions(build_ocr_engine(settings), settings.ocr_dpi),
+    )
+
+
+DocumentOptionsDep = Annotated[DocumentOptions, Depends(get_document_options)]
+
+
+def document_or_http_error(
+    pipeline: TranslationPipeline,
+    options: DocumentOptions,
+    data: bytes,
+    filename: str,
+    request: TranslationRequest,
+) -> DocumentTranslation:
+    """Translate an uploaded document, mapping errors to HTTP codes.
+
+    415 unsupported type or content, 413 over a limit, 422 unreadable file, scanned
+    PDF or image without OCR, or a bad request (language, register, model), 503 no
+    back-end, database or a failing OCR engine.
+    A block whose model call fails does not fail the request: it is in the report.
+    Only error types are logged; no file name or document text.
+    """
+    try:
+        return translate_file(
+            data,
+            filename,
+            request,
+            pipeline,
+            options.limits,
+            concurrency=options.concurrency,
+            prefer_docling=options.prefer_docling,
+            ocr=options.ocr,
+        )
+    except UnsupportedDocumentError as exc:
+        raise HTTPException(status_code=415, detail=str(exc)) from exc
+    except DocumentTooLargeError as exc:
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
+    except OcrEngineError as exc:  # installed but failing: a server problem, not the file
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except DocumentSourceError as exc:  # unreadable, or no text layer
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except PipelineConfigError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except OperationalError as exc:
+        logger.error("Glossary or memory read failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Glossary or memory unavailable") from exc
+    except ValueError as exc:  # unknown language or model, bad register
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @lru_cache

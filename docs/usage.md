@@ -1,7 +1,7 @@
 # Using Parlance
 
 How to run Parlance day to day: the full setup with Postgres, the HTTP API, domains,
-the desktop UI, the review loop, needs-review flags, terminology QA and subtitles.
+the desktop UI, the review loop, needs-review flags, terminology QA, document translation and subtitles.
 The short version is the [quickstart](../README.md#quickstart) in the README.
 
 - [Full setup](#full-setup)
@@ -10,6 +10,7 @@ The short version is the [quickstart](../README.md#quickstart) in the README.
 - [Review loop](#review-loop)
 - [Confidence and needs-review flags](#confidence-and-needs-review-flags)
 - [Check existing translations](#check-existing-translations)
+- [Translate a document](#translate-a-document)
 - [Audio and video (subtitles)](#audio-and-video-subtitles)
 - [Development](#development)
 
@@ -260,6 +261,93 @@ synonym in the target shows up as a miss. See
 [Terminology QA on the human references](results.md#terminology-qa-on-the-human-references)
 for a run on the public test set.
 
+## Translate a document
+
+Hand over a DOCX, a PDF or a page image (PNG/JPG) and get back a translated DOCX
+that keeps the layout, plus a report. Each paragraph and table cell is translated with the same
+glossary, translation memory and register as a single request. Its heading
+path and the previous paragraph are passed as document context, so the default
+mode is `full`.
+
+```bash
+uv run parlance translate-document policy.docx --from en --to th \
+  --glossary-csv data/glossary.csv          # -> policy.th.docx + policy.th.docx.report.json
+uv run parlance translate-document wording.pdf --from th --to en --out wording.en.docx
+uv sync --extra ocr && uv run parlance translate-document claim-letter.jpg --from th --to en
+curl -F file=@policy.docx -F source_lang=en -F target_lang=th \
+  -o policy.th.docx -D - http://127.0.0.1:8000/translate/document
+```
+
+`POST /translate/document` takes a multipart upload (`file`, `source_lang`,
+`target_lang`, optional `mode`, `domain`, `register`, `model`). It returns the
+DOCX with the report as JSON in the `X-Parlance-Report` header.
+
+| Input | What comes back |
+| --- | --- |
+| DOCX | The same file with each paragraph's text replaced. Styles, numbering and list levels, tables (merged and nested cells), headers and footers, images, page breaks and section layout are kept. |
+| PDF with a text layer | A new DOCX rebuilt from the structure: title, headings, paragraphs, numbered clauses, bullet lists and tables (with merged cells), in reading order. Install Docling (`uv sync --extra docs`) for headings and tables; without it you get paragraphs and clauses only. Page layout, fonts and columns are not kept. |
+| Scanned PDF, or scanned pages in a text PDF | Read by OCR (needs `uv sync --extra ocr`) and rebuilt like a text PDF: headings, paragraphs, clauses and tables, in page order. Without OCR, a PDF with no text at all is refused ("no text layer"), and scanned pages inside a text PDF are left out and listed in the report (`unread_pages`). |
+| PNG or JPG (a photographed or scanned page) | Read by OCR, as one page. Without OCR, refused ("an image needs OCR"). |
+| Anything else | Refused (HTTP 415). |
+
+**OCR** is RapidOCR on onnxruntime (no torch), with a Thai and a Latin
+recognition model chosen by the source language. `uv sync --extra ocr` installs
+it. The Docling extra installs RapidOCR too, so `--extra docs` also turns OCR
+on. RapidOCR downloads its models on first use, from modelscope.cn, which can
+take minutes. To work offline, set `PARLANCE_OCR_MODELS_DIR`, run
+`uv run parlance download-ocr-models` once while online, and the models stay
+in that directory. `PARLANCE_OCR=off` turns OCR off. Scanned pages render at
+`PARLANCE_OCR_DPI` (300), lowered for a page that would exceed the image pixel
+limit. A page whose text is only a stamp (a page or Bates number) over a
+full-page image counts as scanned. OCR only sees text
+boxes, so layout comes from geometry:
+
+- Lines side by side are table cells.
+- A line that ran to the margin, followed closely by another, is one wrapped
+  paragraph.
+- A clearly taller line is a heading.
+- Otherwise, each line is its own paragraph. When unsure it splits, because a
+  wrong merge would mix two clauses.
+
+On the clean synthetic fixtures, Thai comes back with about 2% character errors
+(an occasional dropped tone mark) and no spaces inserted inside words; English
+comes back exact. A real scan will do worse, so the report counts OCR-read
+blocks (`ocr_blocks`). A Latin `0` read in a Thai number (`๑,000`) is turned
+back into `๐`. Rotated pages and handwriting are not handled. Thai lines that
+mix in Latin words or digits have not been measured yet. If the OCR engine is
+installed but fails (no models, a download error), the API returns 503.
+
+What is not kept:
+
+- **Formatting inside a sentence.** A translation cannot be matched word for
+  word to the source's runs, so each paragraph takes the formatting of its
+  longest run. A bold term inside a sentence loses its bold. Tabs and line
+  breaks inside a paragraph become spaces.
+- **Not translated:** footnotes and endnotes, comments, text boxes, content
+  controls, and field results such as page numbers (Word recomputes them).
+  They stay in the source language.
+
+For a Thai target, translated text gets a Thai-capable font (Tahoma, on Windows
+and macOS). Paragraphs with no letters, such as amounts, dates in digits and
+codes, are kept as they are and cost no model call.
+
+**Report** (`report.json`, or the header): blocks translated, skipped and failed
+(with the index and error type of each failed block), segments, glossary term
+hits, misses and forbidden variants, term accuracy, translation memory hit rate,
+tokens and cost, warnings, probable Thai over-splits, blocks read by OCR and
+scanned pages left unread. It contains no
+document text, so it is safe to log. A block whose model call fails stays in
+the source language and is listed. The rest of the document is still
+translated, and the CLI warns.
+
+**Limits** (`.env`): `PARLANCE_DOCUMENT_MAX_MB` (20), `PARLANCE_DOCUMENT_MAX_PAGES`
+(200 PDF pages), `PARLANCE_DOCUMENT_MAX_BLOCKS` (5000 paragraphs and cells) and
+`PARLANCE_DOCUMENT_CONCURRENCY` (4 blocks at a time), plus
+`PARLANCE_DOCUMENT_MAX_IMAGE_MEGAPIXELS` (50), checked from the image header
+before decoding. Over a limit, the API returns 413 and the CLI exits with an
+error. Unreadable files, scans and images without OCR, and a bad language,
+register or model return 422.
+
 ## Audio and video (subtitles)
 
 Parlance can transcribe a recording and translate it into subtitles that keep
@@ -314,6 +402,8 @@ uv run --extra audio parlance translate-media call.mp4 --from th --to en --forma
 uv run pytest                    # unit tests; any non-loopback network access fails the test
 uv run pytest -m integration     # needs docker compose up
 uv run pytest -m local_llm       # needs a local LLM server (see docs/local-llm.md)
+uv run pytest -m docling         # needs --extra docs (Docling models)
+uv run pytest -m ocr             # needs --extra ocr (RapidOCR models)
 uv run ruff check . && uv run ruff format --check . && uv run mypy
 uv run pre-commit install
 ```

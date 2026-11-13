@@ -6,6 +6,7 @@ language means adding one module, never an ``if lang == ...`` branch.
 """
 
 import re
+from collections.abc import Mapping
 from datetime import date
 from typing import Protocol, runtime_checkable
 
@@ -45,6 +46,13 @@ class LanguageProfile(Protocol):
     # Characters this language usually needs for the same content as English (English =
     # 1.0). Used to tell when an output is far longer than its source should need.
     relative_length: float
+    # Word font slots (``w:rFonts`` attributes: ascii, hAnsi, eastAsia, cs) a translated
+    # DOCX run gets so this language's script renders, e.g. Thai {"cs": "Tahoma"}. Empty
+    # keeps the document's own fonts.
+    docx_fonts: Mapping[str, str]
+    # The script an OCR engine must recognise for this language ("thai", "latin"); the
+    # engine maps it to a model (sources/ocr.py).
+    ocr_script: str
     # Default speech-to-text model for audio in this language (a faster-whisper model
     # name, Hugging Face id or local CTranslate2 directory; PAR-89 chose them).
     # `Settings.speech_to_text_models` overrides it per language.
@@ -78,6 +86,10 @@ class LanguageProfile(Protocol):
 
     def format_date(self, value: date, locale: str) -> str:
         """Format a date the way a reader in `locale` expects."""
+        ...
+
+    def fix_ocr_text(self, text: str) -> str:
+        """Repair OCR confusions this script is known for (identity when there are none)."""
         ...
 
     def line_breaks(self, text: str) -> list[int]:

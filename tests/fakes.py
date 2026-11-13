@@ -11,6 +11,7 @@ from typing import Any
 from parlance.models import Usage
 from parlance.profiles import LanguageProfile
 from parlance.sources.audio import TranscriptSegment
+from parlance.sources.ocr import OcrLine
 from parlance.translators.base import ChatCompletion, SegmentTranslation
 
 _LINE = re.compile(r"^\[(\d+)\] (.*)$", re.MULTILINE)
@@ -115,6 +116,20 @@ class FakeLangfuseClient:
 
     def children(self, parent: FakeObservation) -> list[FakeObservation]:
         return [o for o in self.observations if o.parent is parent]
+
+
+class FakeOcrEngine:
+    """Returns the same boxes for every image; records (image size, script) per call."""
+
+    name = "fake/ocr"
+
+    def __init__(self, lines: list[OcrLine]) -> None:
+        self._lines = lines
+        self.calls: list[tuple[int, str]] = []
+
+    def read(self, image: bytes, script: str) -> list[OcrLine]:
+        self.calls.append((len(image), script))
+        return list(self._lines)
 
 
 class FakeTranscriber:
