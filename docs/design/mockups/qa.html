@@ -1,0 +1,111 @@
+<!doctype html>
+<!-- PAR-120 reference mockup, exported from Claude Design: not served by the app.
+     The real UI is src/parlance/ui/. Open with #dark at the end of the URL for the dark theme. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terminology QA: one pair</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="parlance.css">
+<style>body{margin:0}</style>
+</head>
+<body>
+<div class="pl" data-theme="light" style="min-height: 1320px">
+<header class="top">
+<a class="brand" href="home.html"><span class="brand-mark" aria-hidden="true">Aก</span>Parlance</a>
+<nav class="nav" aria-label="Main">
+<a href="translate.html">Translate</a>
+<a href="review.html">Review</a>
+<a href="qa.html" aria-current="page">Terminology QA</a>
+<a href="results.html">Eval results</a>
+</nav>
+</header>
+<main class="main wide">
+<h1>Terminology QA</h1>
+<p class="lede">Check an existing translation against the approved glossary, without translating again. Each glossary term in the source is marked: <mark class="term term-found">found</mark>, <mark class="term term-missing">missing</mark> or <mark class="term term-wrong">wrong term used</mark>.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<form class="panel" style="flex: 2 1 560px; min-width: 0">
+<h2>Check one pair</h2>
+<div class="columns">
+<div>
+<label for="source_text">Source text</label>
+<textarea id="source_text" name="source_text" rows="5" lang="en">The beneficiary may claim the sum insured after the insured dies.</textarea>
+</div>
+<div>
+<label for="target_text">Target text (the translation to check)</label>
+<textarea id="target_text" name="target_text" rows="5" lang="th">ผู้รับผลประโยชน์สามารถเรียกร้องเงินได้หลังจากผู้เอาประกันภัยเสียชีวิต</textarea>
+</div>
+</div>
+<div class="row">
+<label>Direction
+<select name="pair"><option>English → Thai</option><option>Thai → English</option></select>
+</label>
+<label>Domain
+<input name="domain" value="insurance">
+</label>
+</div>
+<div class="actions" style="margin-top: 0">
+<button type="submit">Check</button>
+</div>
+</form>
+<form class="panel" style="flex: 1 1 340px; min-width: 0">
+<h2>Check a batch file</h2>
+<label for="pairs_file">Pairs file (.csv or .jsonl, UTF-8)</label>
+<input id="pairs_file" name="pairs_file" type="file" accept=".csv,.jsonl,.ndjson">
+<p class="hint" style="margin-top: 8px">Columns: <code>id</code>, <code>source</code> (or <code>source_text</code>), <code>target</code> (or <code>target_text</code>, <code>reference</code>), and optionally <code>direction</code>, <code>source_lang</code>, <code>target_lang</code>, <code>domain</code>: the same file <code>parlance qa --file</code> reads. Up to [MAX PAIRS] pairs.</p>
+<div class="row">
+<label>Direction (when the file has none)
+<select name="pair"><option>English → Thai</option><option>Thai → English</option></select>
+</label>
+<label>Domain
+<input name="domain" value="insurance">
+</label>
+</div>
+<div class="actions" style="margin-top: 0">
+<a class="button secondary" href="qa-batch.html">Check file</a>
+</div>
+</form>
+</div>
+<section id="qa-result" aria-live="polite" style="margin-top: 8px">
+<div class="panel">
+<div class="head">
+<h2>Result</h2>
+<p class="meta" style="margin: 0">
+<span class="chip">en-&gt;th</span>
+<span class="chip">insurance</span>
+<span class="chip">term accuracy 33%</span>
+</p>
+</div>
+<div class="columns">
+<div>
+<p class="eyebrow">Source</p>
+<div class="segment-text" lang="en">The <mark class="term term-wrong" title="wrong term used">beneficiary</mark> may claim the <mark class="term term-missing" title="missing">sum insured</mark> after <mark class="term term-found" title="found">the insured</mark> dies.</div>
+</div>
+<div>
+<p class="eyebrow">Target</p>
+<div class="segment-text" lang="th"><mark class="term term-wrong" title="wrong term used">ผู้รับผลประโยชน์</mark>สามารถเรียกร้องเงินได้หลังจาก<mark class="term term-found" title="found">ผู้เอาประกันภัย</mark>เสียชีวิต</div>
+<ul class="qa-missing">
+<li>missing: <span lang="th">จำนวนเงินเอาประกันภัย</span> <span class="muted">(for sum insured)</span></li>
+<li>wrong term: <span lang="th">ผู้รับผลประโยชน์</span>, use <span lang="th">ผู้รับประโยชน์</span> <span class="muted">(for beneficiary)</span></li>
+</ul>
+</div>
+</div>
+<div class="table-scroll" style="margin-top: 20px">
+<table>
+<thead><tr><th>Source term</th><th>Approved target</th><th>In target</th></tr></thead>
+<tbody>
+<tr><td>beneficiary</td><td lang="th">ผู้รับประโยชน์</td><td><span class="pill wrong">✗ wrong term used: <span lang="th" style="margin-left: 4px">ผู้รับผลประโยชน์</span></span></td></tr>
+<tr><td>sum insured</td><td lang="th">จำนวนเงินเอาประกันภัย</td><td><span class="pill missing">✗ missing</span></td></tr>
+<tr><td>the insured <span class="hint" title="Matched fuzzily or inside a longer word: check the source really has this term">(loose match)</span></td><td lang="th">ผู้เอาประกันภัย</td><td><span class="pill found">✓ found</span></td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+</main>
+<footer class="bottom">Parlance [VERSION]</footer>
+</div>
+<script>if (location.hash === "#dark") document.querySelector(".pl").dataset.theme = "dark";</script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- PAR-120 reference mockup, exported from Claude Design: not served by the app.
+     The real UI is src/parlance/ui/. Open with #dark at the end of the URL for the dark theme. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eval results: items of a run</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="parlance.css">
+<style>body{margin:0}</style>
+</head>
+<body>
+<div class="pl" data-theme="light" style="min-height: 900px">
+<header class="top">
+<a class="brand" href="home.html"><span class="brand-mark" aria-hidden="true">Aก</span>Parlance</a>
+<nav class="nav" aria-label="Main">
+<a href="translate.html">Translate</a>
+<a href="review.html">Review</a>
+<a href="qa.html">Terminology QA</a>
+<a href="results.html" aria-current="page">Eval results</a>
+</nav>
+</header>
+<main class="main wide">
+<a class="crumb" href="results-run.html">← results/2026-11-08-ablation-oic-v0.2</a>
+<h1 style="margin-bottom: 20px">Items</h1>
+<div class="note" role="note">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>
+<p style="margin: 0"><strong>Test set review:</strong> LLM-reviewed, not native-reviewed: every item was checked by two ChatGPT sessions, not by a native speaker (data/public/v0.2/README.md). Treat references and expected terms as LLM-checked.</p>
+</div>
+<div class="head" style="align-items: flex-end">
+<form style="flex: 0 1 220px">
+<label style="margin: 0">Direction
+<select name="pair"><option>All</option><option>en-&gt;th</option><option>th-&gt;en</option></select>
+</label>
+</form>
+<p class="hint" style="flex: 1 1 320px; margin: 0; text-align: right">622 items, from the local run runs/20261108T125736Z. Scores are <strong>sentence-level chrF</strong> of each output: noisy, and not comparable with the run's corpus chrF.</p>
+</div>
+<div class="panel" style="padding: 8px 12px">
+<div class="table-scroll">
+<table class="results">
+<thead><tr><th>Item</th><th>Source</th><th class="num">full</th><th class="num">full-minus-glossary</th><th class="num">full-minus-memory</th><th class="num">glossary</th></tr></thead>
+<tbody>
+<tr>
+<td><a href="results-item.html">life-act-s05-th-en</a><br><span class="hint">th-&gt;en</span></td>
+<td class="excerpt" lang="th">มาตรา ๕ ในพระราชบัญญัตินี้ “บริษัท” หมายความว่า บริษัทมหาชนจำกัดที่ได้รับใบอนุญาตประกอบธุรกิจประกันชีวิตตามพระราชบัญญัตินี้ และหมายความรวมถึงสาขาของบริษัทประกันชีวิตต่างประเทศ...</td>
+<td class="num">[chrF]</td><td class="num">[chrF]</td><td class="num">[chrF]</td><td class="num">75.2</td>
+</tr>
+<tr>
+<td><a href="results-item.html">life-act-s05-en-th</a><br><span class="hint">en-&gt;th</span></td>
+<td class="excerpt" lang="en">Section 5 In this Act, “company” means a public limited company that is licensed to undertake the life insurance business under this Act, and shall include the branch office of a foreign life...</td>
+<td class="num">[chrF]</td><td class="num">[chrF]</td><td class="num">[chrF]</td><td class="num">[chrF]</td>
+</tr>
+<tr>
+<td><a href="results-item.html">[ITEM ID]</a><br><span class="hint">th-&gt;en</span></td>
+<td class="excerpt muted">[Source excerpt, up to 160 characters]</td>
+<td class="num">[chrF]</td><td class="num">error</td><td class="num">[chrF]</td><td class="num">–</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p class="pager">
+<a class="button secondary" href="results-items.html">← Previous</a>
+<span class="muted">51–100 of 622</span>
+<a class="button secondary" href="results-items.html">Next →</a>
+</p>
+</main>
+<footer class="bottom">Parlance [VERSION]</footer>
+</div>
+<script>if (location.hash === "#dark") document.querySelector(".pl").dataset.theme = "dark";</script>
+</body>
+</html>

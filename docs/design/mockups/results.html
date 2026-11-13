@@ -1,0 +1,63 @@
+<!doctype html>
+<!-- PAR-120 reference mockup, exported from Claude Design: not served by the app.
+     The real UI is src/parlance/ui/. Open with #dark at the end of the URL for the dark theme. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eval results: all runs</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="parlance.css">
+<style>body{margin:0}</style>
+</head>
+<body>
+<div class="pl" data-theme="light" style="min-height: 760px">
+<header class="top">
+<a class="brand" href="home.html"><span class="brand-mark" aria-hidden="true">Aก</span>Parlance</a>
+<nav class="nav" aria-label="Main">
+<a href="translate.html">Translate</a>
+<a href="review.html">Review</a>
+<a href="qa.html">Terminology QA</a>
+<a href="results.html" aria-current="page">Eval results</a>
+</nav>
+</header>
+<main class="main wide">
+<h1>Eval results</h1>
+<p class="lede">Finished eval runs: committed write-ups (<code>results/…</code>, from <code>docs/results/</code>) and local runs (<code>runs/…</code>). This page only reads them; start a run with <code>parlance eval</code>.</p>
+<div class="panel" style="padding: 8px 12px">
+<div class="table-scroll">
+<table class="results">
+<thead><tr><th>Run</th><th>Started (UTC)</th><th>Model</th><th>Test set</th><th>Modes</th><th>Review</th></tr></thead>
+<tbody>
+<tr>
+<td><a href="results-run.html">results/2026-11-08-ablation-oic-v0.2</a></td>
+<td class="mono">2026-11-08 12:57</td>
+<td>anthropic/claude-sonnet-5-5</td>
+<td>oic-insurance-acts@0.2 (622 items)</td>
+<td class="excerpt">full, full-minus-context, full-minus-domain, full-minus-glossary, full-minus-memory, full-minus-register, glossary</td>
+<td><span class="pill pending">llm reviewed</span></td>
+</tr>
+<tr>
+<td><a href="results-run.html">runs/20261108T125736Z</a></td>
+<td class="mono">2026-11-08 12:57</td>
+<td>anthropic/claude-sonnet-5-5</td>
+<td>oic-insurance-acts@0.2 (622 items)</td>
+<td class="excerpt">full, full-minus-context, full-minus-domain, full-minus-glossary, full-minus-memory, full-minus-register, glossary</td>
+<td><span class="pill pending">llm reviewed</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p class="hint">Review: <em>llm reviewed</em> = checked by an LLM, not a native speaker; <em>pending</em> = not reviewed yet; <em>unknown</em> = reviewer type not recorded. Open a run for details.</p>
+<p class="eyebrow" style="margin-top: 40px">Empty: no runs yet</p>
+<div class="empty" style="min-height: 180px">
+<strong>No eval runs found</strong>
+<span>Run <code>parlance eval</code> to create one under <code>runs/</code>.</span>
+</div>
+</main>
+<footer class="bottom">Parlance [VERSION]</footer>
+</div>
+<script>if (location.hash === "#dark") document.querySelector(".pl").dataset.theme = "dark";</script>
+</body>
+</html>

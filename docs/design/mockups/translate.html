@@ -1,0 +1,112 @@
+<!doctype html>
+<!-- PAR-120 reference mockup, exported from Claude Design: not served by the app.
+     The real UI is src/parlance/ui/. Open with #dark at the end of the URL for the dark theme. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Translate, with a result</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="parlance.css">
+<style>body{margin:0}</style>
+</head>
+<body>
+<div class="pl" data-theme="light" style="min-height: 1240px">
+<header class="top">
+<a class="brand" href="home.html"><span class="brand-mark" aria-hidden="true">Aก</span>Parlance</a>
+<nav class="nav" aria-label="Main">
+<a href="translate.html" aria-current="page">Translate</a>
+<a href="review.html">Review</a>
+<a href="qa.html">Terminology QA</a>
+<a href="results.html">Eval results</a>
+</nav>
+</header>
+<main class="main wide">
+<h1>Translate</h1>
+<p class="lede">Paste text, pick a direction, and see the translation next to the context that shaped it.</p>
+<div class="split">
+<form class="panel" style="position: sticky; top: 16px">
+<label for="text">Source text</label>
+<textarea id="text" name="text" rows="9" lang="en" placeholder="Paste Thai or English text">The policyholder must pay the premium within the grace period. If the premium remains unpaid, the policy will lapse and the insurer is released from liability.</textarea>
+<div class="row">
+<label>Direction
+<select name="pair"><option>English → Thai</option><option>Thai → English</option></select>
+</label>
+<label>Domain
+<select name="domain"><option>insurance</option><option>general</option></select>
+</label>
+<label>Mode
+<select name="mode"><option>full</option><option>glossary</option></select>
+</label>
+</div>
+<div class="actions" style="margin-top: 0">
+<button type="submit">Translate</button>
+</div>
+</form>
+<section id="result" aria-live="polite">
+<div class="panel">
+<div class="head">
+<h2>Translation</h2>
+<button type="button" class="secondary">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+Copy</button>
+</div>
+<div class="translation" lang="th">ผู้ถือกรมธรรม์ต้องชำระเบี้ยประกันภัยภายในระยะเวลาผ่อนผัน หากยังไม่ชำระเบี้ยประกันภัย กรมธรรม์จะสิ้นผลบังคับ และผู้รับประกันภัยจะหลุดพ้นจากความรับผิด</div>
+<p class="meta">
+<span class="chip">en-&gt;th</span>
+<span class="chip">full</span>
+<span class="chip">anthropic/claude-sonnet-5-5</span>
+<span class="chip">2194 ms</span>
+<span class="chip">1412 in / 96 out tokens</span>
+<span class="chip">$0.0041</span>
+</p>
+</div>
+<div class="note" role="status">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>
+<div>
+<h3>Check this output</h3>
+<ul><li>Glossary term not used: lapse → <span lang="th">ขาดอายุ</span></li></ul>
+</div>
+</div>
+<div class="panel">
+<h2>Context used</h2>
+<p class="meta" style="margin: 0 0 4px">
+<span class="muted" style="font-size: 14px">Features on:</span>
+<span class="chip">glossary</span>
+<span class="chip">register</span>
+<span class="chip">context</span>
+<span class="chip">memory</span>
+<span class="chip">domain</span>
+</p>
+<h3>Glossary terms</h3>
+<div class="table-scroll">
+<table>
+<thead><tr><th>Source term</th><th>Approved target</th><th>In output</th></tr></thead>
+<tbody>
+<tr><td>policyholder</td><td lang="th">ผู้ถือกรมธรรม์</td><td><span class="pill found">✓ used</span></td></tr>
+<tr><td>premium</td><td lang="th">เบี้ยประกันภัย</td><td><span class="pill found">✓ used</span></td></tr>
+<tr><td>grace period</td><td lang="th">ระยะเวลาผ่อนผัน</td><td><span class="pill found">✓ used</span></td></tr>
+<tr><td>lapse</td><td lang="th">ขาดอายุ</td><td><span class="pill missing">✗ missing</span></td></tr>
+<tr><td>insurer</td><td lang="th">ผู้รับประกันภัย</td><td><span class="pill found">✓ used</span></td></tr>
+</tbody>
+</table>
+</div>
+<h3>Translation memory examples</h3>
+<div class="table-scroll">
+<table>
+<thead><tr><th>Source</th><th>Approved translation</th><th class="num">Score</th></tr></thead>
+<tbody>
+<tr><td>The premium must be paid within the grace period.</td><td lang="th">ต้องชำระเบี้ยประกันภัยภายในระยะเวลาผ่อนผัน</td><td class="num">0.86</td></tr>
+<tr><td>The insurer is released from liability under this policy.</td><td lang="th">ผู้รับประกันภัยหลุดพ้นจากความรับผิดตามกรมธรรม์นี้</td><td class="num">0.71</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+</div>
+</main>
+<footer class="bottom">Parlance [VERSION]</footer>
+</div>
+<script>if (location.hash === "#dark") document.querySelector(".pl").dataset.theme = "dark";</script>
+</body>
+</html>
