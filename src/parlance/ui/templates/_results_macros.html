@@ -21,7 +21,7 @@
 
 {# A column is numeric when every filled cell starts like a number ("–" means no value), so
    its header and cells line up on the right. Decided here, from the cells the view passes. #}
-{% macro results_table(table) -%}
+{% macro results_table(table, label) -%}
 {% set columns = namespace(numeric=[]) %}
 {% for column in range(table.header|length) %}
   {% set count = namespace(filled=0, text=0) %}
@@ -35,7 +35,7 @@
   {% if count.filled and not count.text %}{% set columns.numeric = columns.numeric + [column] %}{% endif %}
 {% endfor %}
 {% set numeric = columns.numeric %}
-<div class="table-scroll">
+<div class="table-scroll" tabindex="0" role="region" aria-label="{{ label }}">
 <table class="results">
   <thead><tr>{% for cell in table.header %}<th scope="col"{% if loop.index0 in numeric %} class="num"{% endif %}>{{ cell }}</th>{% endfor %}</tr></thead>
   <tbody>

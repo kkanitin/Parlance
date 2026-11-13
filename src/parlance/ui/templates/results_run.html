@@ -26,7 +26,7 @@
 {% for named in run.tables %}
 <section class="panel">
   <h2>{{ named.title }}</h2>
-  {{ results_table(named.table) }}
+  {{ results_table(named.table, named.title) }}
   {% if named.key == "summary" %}
   <p class="hint">Term acc. = labelled expected terms rendered with the approved translation (micro-average).
     TM hit rate = items whose prompt had at least one translation memory example. Forbidden = outputs using a banned variant.

@@ -31,6 +31,7 @@
   {% endif %}
   <p class="meta">
     {% if not output.error %}
+    <span class="hint">Expected terms:</span>
     <span class="pill found">{{ output.terms.hit|length }} used</span>
     <span class="pill {{ 'missing' if output.terms.missed else 'found' }}">{{ output.terms.missed|length }} missing{% if output.terms.missed %} ({{ output.terms.missed|join(", ") }}){% endif %}</span>
     <span class="pill {{ 'wrong' if output.terms.forbidden_used else 'found' }}">{{ output.terms.forbidden_used|length }} banned variants{% if output.terms.forbidden_used %} ({{ output.terms.forbidden_used|join(", ") }}){% endif %}</span>

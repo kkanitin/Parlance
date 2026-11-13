@@ -9,7 +9,7 @@
 and local runs (<code>runs/…</code>). This page only reads them; start a run with <code>parlance eval</code>.</p>
 {% if runs %}
 <div class="panel table-panel">
-<div class="table-scroll">
+<div class="table-scroll" tabindex="0" role="region" aria-label="Eval runs">
 <table class="results">
   <thead><tr><th>Run</th><th>Started (UTC)</th><th>Model</th><th>Test set</th><th>Modes</th><th>Review</th></tr></thead>
   <tbody>
@@ -20,7 +20,7 @@ and local runs (<code>runs/…</code>). This page only reads them; start a run w
       <td class="wrap">{{ info.models|join(", ") or "–" }}</td>
       <td class="wrap">{{ info.dataset_version or info.dataset or "–" }}{% if info.items %} ({{ info.items }} items){% endif %}</td>
       <td class="excerpt">{{ info.modes|join(", ") }}</td>
-      <td class="review-cell">{{ review_pill(info.review) }}</td>
+      <td>{{ review_pill(info.review) }}</td>
     </tr>
   {% endfor %}
   </tbody>
