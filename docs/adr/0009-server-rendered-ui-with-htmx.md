@@ -71,3 +71,26 @@ Two stacks were compared:
   SPA.
 - Upgrading htmx means replacing the vendored file and updating the version
   and hash here.
+- The UI revision (PAR-120) uses IBM Plex fonts, vendored the same way so
+  the desktop window never loads a font from the network. They are the
+  unmodified `fonts/complete/woff2` files from the npm packages
+  `@ibm/plex-sans@1.1.0`, `@ibm/plex-sans-thai@1.1.0` and
+  `@ibm/plex-mono@2.5.0` (via `cdn.jsdelivr.net/npm/`), in
+  `src/parlance/ui/static/vendor/fonts/` with their licence `OFL.txt`
+  (SIL Open Font License 1.1, Reserved Font Name "Plex", so the files are
+  not subset or otherwise changed). The Thai font stack above stays as the
+  fallback. Upgrading a font means replacing its files and updating the
+  versions and hashes here. sha256:
+
+  | File | sha256 |
+  | --- | --- |
+  | `IBMPlexSans-Regular.woff2` | `ba711a3085ff9f27440b6b9c4550cfc47c97bf36591d5da958b975bb3add8c1a` |
+  | `IBMPlexSans-Medium.woff2` | `5660f8a658f8bb50dbc005232f885eadffd2bc1c235c4f6fbb63469d1f9cde6d` |
+  | `IBMPlexSans-SemiBold.woff2` | `f78048030eab62e860efa39a0df79e2e5581bf122eb95b9bc42c0b8a4988d205` |
+  | `IBMPlexSans-Bold.woff2` | `fa7130d854a660b39a7fc9e6e0f2dc23dba5f1346e2adea3e1fe37b6d884133d` |
+  | `IBMPlexSansThai-Regular.woff2` | `0350508969dad82ffd2b7608d8299454bf19ec54e464a16a66e5a9733e83654d` |
+  | `IBMPlexSansThai-Medium.woff2` | `8249537de3768f46ce7b04e9e832c47f3ffa84900bdac2b18968d431d8814c61` |
+  | `IBMPlexSansThai-SemiBold.woff2` | `83f9d86c099e0006077854cac1cf6f9d3177fb0c4f356254a7d56d047c097e52` |
+  | `IBMPlexSansThai-Bold.woff2` | `c65640f017e19c668aa927ec7e539d4306a8c77fec717ea979b12a1bb1c40121` |
+  | `IBMPlexMono-Regular.woff2` | `ba204497f16b6d334cee9d1e963a831b73e3a56e1d6300a8489d18df7214b350` |
+  | `IBMPlexMono-SemiBold.woff2` | `6a825b4824c01cbb401e829e5a066a1818411bcb3538b5a5792c5ca9b82343c3` |
