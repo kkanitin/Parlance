@@ -85,6 +85,11 @@ nothing from the network.
   place Thai appears: the translate result, a QA pair, a QA batch pair and a review
   segment. It also checked an eval item from `data/public/v0.2`. No text box, panel,
   chip or pill overflowed, at 1280, 1366, 600 and 390 px wide.
+- **Line breaks.** Thai wraps where the browser's ICU dictionary finds word boundaries.
+  ICU sometimes misreads a compound: it splits ตามพระราชบัญญัติ into
+  `ตามพ|ระ|ราช|บัญญัติ` (checked with `Intl.Segmenter`), so a line can end in the middle
+  of that phrase. That comes from the browser and is the same in the old UI. No CSS
+  rule forces breaks inside words.
 
 ## 3. Laptop width and narrow windows
 
