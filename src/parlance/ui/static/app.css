@@ -202,6 +202,7 @@ tbody tr:last-child > * { border-bottom: 0; }
 table.results { font-size: 14px; }
 table.results td { white-space: nowrap; }
 table.results td.excerpt { min-width: 200px; white-space: normal; }
+table.results td.wrap { min-width: 160px; white-space: normal; }
 td.num, th.num { text-align: right; font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums; }
 thead th.num { font-family: var(--font); font-size: 12px; }
 table.results tbody tr:hover { background: var(--sunken); }
@@ -289,9 +290,20 @@ details.qa-pair summary { min-height: 48px; padding: 10px 0; cursor: pointer; }
 details.qa-pair summary .chip, details.qa-pair summary .pill { margin-left: 6px; vertical-align: 1px; }
 details.qa-pair[open] { padding-bottom: 16px; }
 
-/* Page rules from the PAR-97 UI, kept so the pages not yet ported still look right.
-   Each goes when its page is ported (PAR-125 to PAR-128). */
-.result-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
-.result-head h2 { margin: 0; }
-.review-cell.review-llm-reviewed, .review-cell.review-pending, .review-cell.review-unknown,
-.review-cell.review-synthetic, .review-cell.review-unreviewed { color: var(--wrong); font-weight: 600; }
+/* Eval results: tables in a slim panel, ids that may be long, one card per mode */
+.table-panel { padding: 8px 12px; }
+.table-panel table { margin-bottom: 0; }
+h1.page-id { margin-bottom: 20px; }
+.note > p { margin: 0; }
+.items-head { align-items: flex-end; }
+.items-filter { flex: 0 1 220px; }
+.items-filter label { margin: 0; }
+.items-head .hint { flex: 1 1 320px; margin: 0; text-align: right; }
+@media (max-width: 640px) {
+  .items-head .hint { text-align: left; }
+}
+.item-meta { margin: 0 0 16px; }
+.chip.score { font-size: 14px; color: var(--text); }
+.segment-text.output { padding: 0; background: transparent; }
+.failed { margin: 0; color: var(--missing); }
+ul.warnings { margin: 12px 0 0; padding-left: 20px; }

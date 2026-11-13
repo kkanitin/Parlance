@@ -3,35 +3,41 @@
 {% block main_attrs %} class="wide"{% endblock %}
 {% block title %}{{ item.item_id }} · Parlance{% endblock %}
 {% block content %}
-<p><a href="/ui/results/{{ info.id }}/items">← Items of {{ info.id }}</a></p>
-<h1>{{ item.item_id }}</h1>
+<a class="crumb" href="/ui/results/{{ info.id }}/items">← Items of {{ info.id }}</a>
+<h1 class="page-id">{{ item.item_id }}</h1>
 {{ review_note(info.review) }}
 <div class="panel">
-  <p class="muted meta">{{ item.pair }} · document {{ item.doc_id }}</p>
+  <p class="meta item-meta">
+    <span class="chip">{{ item.pair }}</span>
+    <span class="chip">document {{ item.doc_id }}</span>
+  </p>
   <div class="columns">
     <div><h3>Source</h3><div class="segment-text" lang="{{ source_lang }}">{{ item.source }}</div></div>
     <div><h3>Reference</h3><div class="segment-text" lang="{{ target_lang }}">{{ item.reference }}</div></div>
   </div>
 </div>
-<p class="muted">Score = <strong>sentence-level chrF</strong> of this one output against the reference:
+<p class="hint">Score = <strong>sentence-level chrF</strong> of this one output against the reference:
   noisy, and not comparable with the run's corpus chrF.</p>
 {% for output in item.outputs %}
 <section class="panel">
-  <div class="result-head">
+  <div class="head">
     <h2>{{ output.mode }}</h2>
-    <span>{% if output.sentence_chrf is none %}–{% else %}chrF {{ "%.1f"|format(output.sentence_chrf) }}{% endif %}</span>
+    <span class="chip score">{% if output.sentence_chrf is none %}–{% else %}chrF {{ "%.1f"|format(output.sentence_chrf) }}{% endif %}</span>
   </div>
   {% if output.error %}
-  <p class="term-missed">Failed: {{ output.error }}</p>
+  <p class="failed"><strong>Failed:</strong> {{ output.error }}</p>
   {% else %}
-  <div class="segment-text" lang="{{ target_lang }}">{{ output.hypothesis }}</div>
+  <div class="segment-text output" lang="{{ target_lang }}">{{ output.hypothesis }}</div>
   {% endif %}
-  <p class="muted meta">
-    Expected terms: {{ output.terms.hit|length }} used, {{ output.terms.missed|length }} missing{% if output.terms.missed %} ({{ output.terms.missed|join(", ") }}){% endif %},
-    {{ output.terms.forbidden_used|length }} banned variants{% if output.terms.forbidden_used %} ({{ output.terms.forbidden_used|join(", ") }}){% endif %}
-    · {{ output.memory_matches }} memory examples
+  <p class="meta">
+    {% if not output.error %}
+    <span class="pill found">{{ output.terms.hit|length }} used</span>
+    <span class="pill {{ 'missing' if output.terms.missed else 'found' }}">{{ output.terms.missed|length }} missing{% if output.terms.missed %} ({{ output.terms.missed|join(", ") }}){% endif %}</span>
+    <span class="pill {{ 'wrong' if output.terms.forbidden_used else 'found' }}">{{ output.terms.forbidden_used|length }} banned variants{% if output.terms.forbidden_used %} ({{ output.terms.forbidden_used|join(", ") }}){% endif %}</span>
+    {% endif %}
+    <span class="chip">{{ output.memory_matches }} memory examples</span>
   </p>
-  {% if output.warnings %}<ul class="hint">{% for warning in output.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>{% endif %}
+  {% if output.warnings %}<ul class="hint warnings">{% for warning in output.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>{% endif %}
 </section>
 {% endfor %}
 {% endblock %}
