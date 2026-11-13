@@ -119,15 +119,19 @@ both themes:
 - **Light theme, visually:** checked on the Terminology QA result and an eval item, with
   the dark-theme rule removed in the page.
 
-**Keyboard.** Tab was pressed through the Terminology QA page with a batch result
-loaded, and through an eval run page. Every control was reachable in reading order with
-a visible 3 px focus ring:
+**Keyboard.** Tab was pressed through five pages: Translate with a result, a Review
+segment, Terminology QA with a batch result, an eval run, and the eval items list. Every
+control was reachable in reading order with a visible 3 px focus ring:
 
 - the nav and back links
 - textareas, selects and the file input
-- the Check, Check file and Download buttons
+- Translate and Copy
+- Approve as-is, Save correction and Skip
+- Check, Check file and Download
 - each "Pairs to fix" `<summary>`
-- each eval table region
+- each eval table region, the item links, and the direction filter
+
+The pager links are plain links after the item links.
 
 No element has a negative `tabindex`.
 
