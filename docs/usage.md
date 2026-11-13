@@ -103,8 +103,10 @@ there). Eval results need neither.
 
 ![One test item: Thai source and English reference wrap cleanly](images/ui/eval-item-thai.jpg)
 
-Thai renders with the Windows Thai font (Leelawadee UI, then Noto Sans Thai,
-Sarabun or Tahoma). Lines break at word boundaries using the browser's Thai
+Thai renders in IBM Plex Sans Thai, shipped with the app so the window looks
+the same offline and on every machine (ADR 0009). If the font cannot load, the
+system Thai font takes over: Leelawadee UI on Windows, then Noto Sans Thai,
+Sarabun or Tahoma. The UI follows the system's light or dark setting. Lines break at word boundaries using the browser's Thai
 dictionary, so words are not split. The UI never logs source or target text,
 the same rule as tracing: errors are logged by type only.
 

@@ -1,39 +1,52 @@
-/* Parlance UI. Font stack covers Thai: Leelawadee UI ships with Windows,
+/* Parlance UI (PAR-120 redesign, ported by hand from docs/design/mockups/parlance.css).
+   Fonts are vendored (ADR 0009): IBM Plex Sans for Latin text, IBM Plex Sans Thai for
+   Thai, then the system Thai stack as fallback. Leelawadee UI ships with Windows,
    Noto Sans Thai / Sarabun where installed, Tahoma as the last Thai-capable fallback. */
+
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url("vendor/fonts/IBMPlexSans-Regular.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-display: swap; src: url("vendor/fonts/IBMPlexSans-Medium.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: swap; src: url("vendor/fonts/IBMPlexSans-SemiBold.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 700; font-display: swap; src: url("vendor/fonts/IBMPlexSans-Bold.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans Thai"; font-weight: 400; font-display: swap; src: url("vendor/fonts/IBMPlexSansThai-Regular.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans Thai"; font-weight: 500; font-display: swap; src: url("vendor/fonts/IBMPlexSansThai-Medium.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans Thai"; font-weight: 600; font-display: swap; src: url("vendor/fonts/IBMPlexSansThai-SemiBold.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans Thai"; font-weight: 700; font-display: swap; src: url("vendor/fonts/IBMPlexSansThai-Bold.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url("vendor/fonts/IBMPlexMono-Regular.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 600; font-display: swap; src: url("vendor/fonts/IBMPlexMono-SemiBold.woff2") format("woff2"); }
+
+/* Tokens. Every text/background pair passes WCAG AA in both themes. */
 :root {
-  --font: "Segoe UI", "Leelawadee UI", "Noto Sans Thai", "Sarabun", Tahoma, system-ui, sans-serif;
-  --text: #1d2125;
-  --muted: #5e6670;
-  --bg: #f7f8fa;
-  --surface: #ffffff;
-  --border: #d9dde3;
-  --accent: #1f5fbf;
-  --on-accent: #ffffff;
-  --found-bg: #d8f0dc;
-  --missing-bg: #fbdcd8;
-  --wrong-bg: #fbe3c4;
-  --wrong-line: #c0392b;
+  --font: "IBM Plex Sans", "IBM Plex Sans Thai", "Segoe UI", "Leelawadee UI", "Noto Sans Thai", "Sarabun", Tahoma, system-ui, sans-serif;
+  /* Thai inside monospace chips (names, domains) stays in Plex Sans Thai. */
+  --mono: "IBM Plex Mono", "IBM Plex Sans Thai", ui-monospace, Consolas, monospace;
+  color-scheme: light dark;
+  --bg: #f4f5f8; --surface: #ffffff; --sunken: #eef0f5;
+  --text: #161b26; --muted: #566070;
+  --border: #d5dae3; --border-strong: #8a93a3;
+  --accent: #3344c8; --accent-hover: #2836a6; --accent-soft: #e8ebfb; --on-accent: #ffffff;
+  --found: #17663a; --found-bg: #ddf2e4;
+  --missing: #a8241b; --missing-bg: #fbe2df;
+  --wrong: #7a4d00; --wrong-bg: #fce9c3; --wrong-line: #b97a00;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --text: #e6e8eb;
-    --muted: #a0a8b2;
-    --bg: #16191d;
-    --surface: #1f2328;
-    --border: #353b43;
-    --accent: #7aa7f0;
-    --on-accent: #0b1a33;
-    --found-bg: #1f4a2a;
-    --missing-bg: #5a2620;
-    --wrong-bg: #5a3a12;
-    --wrong-line: #f08a7e;
+    --bg: #12151c; --surface: #1b1f29; --sunken: #232836;
+    --text: #e7eaf0; --muted: #a3acba;
+    --border: #333a48; --border-strong: #6f7989;
+    --accent: #9aa8ff; --accent-hover: #b4beff; --accent-soft: #252c52; --on-accent: #0d1440;
+    --found: #7fd9a0; --found-bg: #173a26;
+    --missing: #ff9d94; --missing-bg: #4a1f1b;
+    --wrong: #f5c56b; --wrong-bg: #46300c; --wrong-line: #f5c56b;
   }
 }
 
 * { box-sizing: border-box; }
 
 body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
   margin: 0;
   font-family: var(--font);
   font-size: 16px;
@@ -47,100 +60,179 @@ body {
    wrap it, and only break inside a word when nothing else fits. */
 main, textarea, pre { overflow-wrap: break-word; word-break: normal; }
 
-.top, .bottom { padding: 12px 24px; background: var(--surface); border-color: var(--border); }
-.top { border-bottom: 1px solid var(--border); }
-.bottom { border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
-.brand { font-weight: 600; color: var(--accent); text-decoration: none; }
-main { max-width: 960px; margin: 0 auto; padding: 24px; }
-.muted { color: var(--muted); }
 a { color: var(--accent); }
+a:hover { color: var(--accent-hover); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 
-.top { display: flex; gap: 24px; align-items: baseline; }
-nav a { color: var(--muted); text-decoration: none; margin-right: 16px; }
-nav a[aria-current="page"] { color: var(--text); font-weight: 600; }
+/* Shell */
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 0 32px; padding: 0 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
+a.brand { display: flex; align-items: center; gap: 10px; min-height: 56px; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; color: var(--text); text-decoration: none; }
+.brand-mark { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-size: 13px; font-weight: 700; letter-spacing: 0; }
+.nav { display: flex; flex-wrap: wrap; gap: 4px; }
+.nav a { display: flex; align-items: center; min-height: 56px; padding: 0 12px; color: var(--muted); font-weight: 500; text-decoration: none; border-top: 3px solid transparent; border-bottom: 3px solid transparent; }
+.nav a:hover { color: var(--text); }
+.nav a:focus-visible { outline-offset: -3px; }  /* inside the bar, not cut off by the window edge */
+.nav a[aria-current="page"] { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
+main { flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: 32px 24px 48px; }
+main.wide { max-width: 1400px; }
+.bottom { padding: 12px 24px; border-top: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 13px; }
 
-.panel {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 16px 20px;
+/* Type */
+h1 { margin: 0 0 8px; font-size: 30px; line-height: 1.25; font-weight: 600; letter-spacing: -0.02em; }
+h2 { margin: 0 0 12px; font-size: 20px; line-height: 1.3; font-weight: 600; }
+h3 { margin: 24px 0 8px; font-size: 16px; line-height: 1.4; font-weight: 600; }
+p { margin: 0 0 12px; }
+.lede { max-width: 72ch; margin-bottom: 24px; color: var(--muted); }
+.muted { color: var(--muted); }
+.hint { font-size: 13px; color: var(--muted); }
+.eyebrow { display: block; margin: 0 0 6px; font-size: 12px; line-height: 1.4; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+code, .mono { font-family: var(--mono); font-size: 13px; }
+code { padding: 1px 5px; border-radius: 4px; background: var(--sunken); }
+.crumb { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 4px; font-size: 14px; }
+
+/* Surfaces */
+.panel { margin-bottom: 16px; padding: 20px 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.panel > :last-child { margin-bottom: 0; }
+.panel > h2:first-child, .panel > h3:first-child { margin-top: 0; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
+.head h2 { margin: 0; }
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 24px; align-items: start; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 20px; }
+
+/* Notes: a warning (amber) or an error (red). The icon is optional, so a note
+   without one still lines up. `.panel.warning` and `.panel.error` are the same
+   notes under the class names the templates already use. */
+.note, .panel.warning, .panel.error {
+  position: relative;
   margin-bottom: 16px;
-}
-.panel.warning { border-left: 4px solid #c98a00; }
-.panel.error { border-left: 4px solid #c0392b; }
-.panel h2, .panel h3 { margin-top: 0; }
-
-label { display: block; font-weight: 600; margin-bottom: 4px; }
-.row { display: flex; flex-wrap: wrap; gap: 16px; margin: 12px 0; }
-.row label { font-weight: 600; }
-textarea, input, select {
-  font: inherit;
+  padding: 14px 18px;
   color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 6px 8px;
+  background: var(--wrong-bg);
+  border: 1px solid var(--wrong-line);
+  border-radius: 12px;
 }
-textarea { width: 100%; resize: vertical; }
-.row select, .row input { display: block; margin-top: 4px; font-weight: 400; }
+.note:has(> .icon), .panel.warning:has(> .icon), .panel.error:has(> .icon) { padding-left: 48px; }
+.note > .icon, .panel.warning > .icon, .panel.error > .icon { position: absolute; left: 18px; top: 18px; color: var(--wrong); }
+.note h3, .panel.warning h3, .panel.error h3 { margin: 0 0 4px; color: var(--wrong); }
+.note ul, .panel.warning ul, .panel.error ul { margin: 0; padding-left: 20px; }
+.note > :last-child, .panel.warning > :last-child, .panel.error > :last-child { margin-bottom: 0; }
+.note.error, .panel.error { background: var(--missing-bg); border-color: var(--missing); }
+.note.error > .icon, .panel.error > .icon, .note.error h3, .panel.error h3 { color: var(--missing); }
 
-button, .button {
+.empty { display: grid; place-items: center; align-content: center; gap: 6px; min-height: 260px; padding: 32px; text-align: center; color: var(--muted); border: 1px dashed var(--border-strong); border-radius: 12px; }
+.empty strong { color: var(--text); font-size: 17px; }
+
+/* Forms */
+label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; margin: 16px 0; }
+.row > label { flex: 1 1 180px; margin: 0; }
+textarea, select, input:not([type="hidden"], [type="checkbox"], [type="radio"]) {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 8px 12px;
   font: inherit;
-  cursor: pointer;
+  font-weight: 400;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+}
+textarea { resize: vertical; line-height: 1.7; }
+::placeholder { color: var(--muted); opacity: 1; }
+input[type="file"] { padding: 6px; background: var(--sunken); border-style: dashed; }
+input[type="file"]::file-selector-button { margin-right: 12px; padding: 4px 12px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: 6px; cursor: pointer; }
+
+button, a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  font: inherit;
+  font-weight: 600;
   color: var(--on-accent);
   background: var(--accent);
-  border: 0;
-  border-radius: 6px;
-  padding: 6px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
   text-decoration: none;
-  display: inline-block;
+  cursor: pointer;
 }
+button:hover, a.button:hover { color: var(--on-accent); background: var(--accent-hover); border-color: var(--accent-hover); }
+button.secondary, a.button.secondary { color: var(--text); background: var(--surface); border-color: var(--border-strong); }
+button.secondary:hover, a.button.secondary:hover { color: var(--text); background: var(--sunken); }
 button[disabled] { opacity: 0.6; cursor: progress; }
-.htmx-indicator { display: none; margin-left: 8px; }
-.htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: inline; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px; }
 
-.result-head { display: flex; justify-content: space-between; align-items: center; }
-.translation { white-space: pre-wrap; font-size: 18px; }
-.meta { font-size: 13px; margin-bottom: 0; }
+/* Loading: htmx shows the indicator while its request runs; the spinner comes from CSS. */
+.htmx-indicator { display: none; align-items: center; gap: 8px; margin-left: 8px; color: var(--muted); }
+.htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: inline-flex; }
+.htmx-indicator::before, .spinner { content: ""; flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .htmx-indicator::before, .spinner { animation: none; }
+}
 
-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
-th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
-th { font-size: 13px; color: var(--muted); }
-.term-missed td:last-child, .term-forbidden td:last-child { color: #c0392b; }
+/* Text being translated or checked */
+.segment-text { padding: 12px 16px; font-size: 17px; white-space: pre-wrap; background: var(--sunken); border-radius: 8px; }
+.translation { font-size: 20px; line-height: 1.8; white-space: pre-wrap; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 0; }
+.chip { display: inline-flex; align-items: center; padding: 2px 10px; font-family: var(--mono); font-size: 12px; line-height: 1.7; color: var(--muted); background: var(--sunken); border-radius: 999px; }
 
-.hint { font-size: 13px; }
-.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-.columns h3 { font-size: 14px; color: var(--muted); margin: 8px 0; }
-.segment-text { white-space: pre-wrap; }
-.progress { margin-top: 0; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
-.summary { width: auto; }
-.summary th { padding-right: 32px; font-size: 16px; color: var(--text); }
-code { font-size: 13px; }
+/* Term status: colour plus a label, and a different underline for each mark */
+.pill { display: inline-flex; align-items: center; padding: 1px 10px; font-size: 13px; font-weight: 600; border-radius: 999px; white-space: nowrap; }
+.pill.found { color: var(--found); background: var(--found-bg); }
+.pill.missing { color: var(--missing); background: var(--missing-bg); }
+.pill.wrong, .pill.pending { color: var(--wrong); background: var(--wrong-bg); }
+mark.term { padding: 1px 3px; color: inherit; border-radius: 4px; }
+mark.term-found { background: var(--found-bg); }
+mark.term-missing { background: var(--missing-bg); text-decoration: underline dashed var(--missing); text-underline-offset: 4px; }
+mark.term-wrong { background: var(--wrong-bg); text-decoration: underline wavy var(--wrong-line); text-underline-offset: 4px; }
+.qa-missing { margin: 10px 0 0; padding-left: 20px; font-size: 14px; color: var(--missing); }
 
-/* Eval results (PAR-102) */
+/* Tables: wide ones scroll inside their own box */
 .table-scroll { overflow-x: auto; }
+table { width: 100%; margin-bottom: 12px; border-collapse: collapse; font-size: 15px; }
+th, td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+thead th { font-size: 12px; line-height: 1.4; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); vertical-align: bottom; border-bottom-color: var(--border-strong); }
+tbody tr:last-child > * { border-bottom: 0; }
 table.results { font-size: 14px; }
 table.results td { white-space: nowrap; }
-table.results td.excerpt { white-space: normal; min-width: 240px; }
-td.significant, span.significant { font-weight: 600; }
-.review-cell.review-llm-reviewed, .review-cell.review-pending, .review-cell.review-unknown,
-.review-cell.review-synthetic, .review-cell.review-unreviewed { color: #9a6a00; }
-.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
-.facts dt { font-weight: 600; }
-.facts dd { margin: 0; }
-.pager { display: flex; gap: 12px; align-items: center; }
-main.wide { max-width: 1400px; }
-table.results th { vertical-align: bottom; }
+table.results td.excerpt { min-width: 200px; white-space: normal; }
+td.num, th.num { text-align: right; font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums; }
+thead th.num { font-family: var(--font); font-size: 12px; }
+table.results tbody tr:hover { background: var(--sunken); }
+td.significant, span.significant { font-weight: 700; }
+.facts { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 8px 24px; margin: 0; }
+.facts dt { font-size: 14px; font-weight: 600; color: var(--muted); }
+.facts dd { min-width: 0; margin: 0; }
+@media (max-width: 480px) {
+  /* Tables outside a scroll box must still fit a narrow window. */
+  th, td { padding: 8px 6px; }
+}
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
 
-/* Terminology QA (PAR-101) */
-mark.term { color: inherit; border-radius: 3px; padding: 0 2px; }
-mark.term-found { background: var(--found-bg); }
-mark.term-missing { background: var(--missing-bg); }
-mark.term-wrong { background: var(--wrong-bg); text-decoration: underline wavy var(--wrong-line); }
+/* Progress and summary numbers */
+.meter { display: flex; height: 8px; margin: 8px 0 20px; overflow: hidden; background: var(--sunken); border-radius: 999px; }
+.meter span { background: var(--accent); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0; }
+.stat { padding: 14px 16px; font-size: 14px; color: var(--muted); background: var(--sunken); border-radius: 10px; }
+.stat b { display: block; font-family: var(--mono); font-size: 28px; line-height: 1.3; font-weight: 600; color: var(--text); }
+
+/* Page rules from the PAR-97 UI, kept so the pages not yet ported still look right.
+   Each goes when its page is ported (PAR-125 to PAR-128). */
+.result-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
+.result-head h2 { margin: 0; }
+.columns h3 { margin: 8px 0; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .qa-text { font-size: 17px; }
-.qa-missing { margin: 8px 0 0; padding-left: 20px; color: var(--wrong-line); }
-.term-row-missing td:last-child, .term-row-wrong td:last-child { color: var(--wrong-line); }
-details.qa-pair { border-top: 1px solid var(--border); padding: 8px 0; }
-details.qa-pair summary { cursor: pointer; }
+.progress { margin-top: 0; }
+.summary { width: auto; }
+.summary th { padding-right: 32px; font-size: 16px; color: var(--text); }
+.term-missed td:last-child, .term-forbidden td:last-child,
+.term-row-missing td:last-child, .term-row-wrong td:last-child { color: var(--missing); font-weight: 600; }
+.review-cell.review-llm-reviewed, .review-cell.review-pending, .review-cell.review-unknown,
+.review-cell.review-synthetic, .review-cell.review-unreviewed { color: var(--wrong); font-weight: 600; }
+details.qa-pair { padding: 8px 0; border-top: 1px solid var(--border); }
+details.qa-pair summary { min-height: 44px; cursor: pointer; }
