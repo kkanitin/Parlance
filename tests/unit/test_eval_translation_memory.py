@@ -61,7 +61,7 @@ def leaky_setup(
     pipeline = TranslationPipeline(
         glossary=InMemoryGlossaryRepository(glossary_terms + reverse_terms(glossary_terms)),
         memory=memory,
-        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
         chat_model=chat,
     )
     return pipeline, chat, memory

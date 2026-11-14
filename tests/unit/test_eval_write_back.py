@@ -74,7 +74,7 @@ def _pipeline(memory: InMemoryTranslationMemoryRepository) -> TranslationPipelin
     return TranslationPipeline(
         glossary=InMemoryGlossaryRepository([]),
         memory=memory,
-        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
         chat_model=FakeChatModel(),
     )
 

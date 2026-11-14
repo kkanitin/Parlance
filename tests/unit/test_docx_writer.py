@@ -28,7 +28,7 @@ from parlance.sources.docx_source import (
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from tests.fakes import FakeChatModel
 
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "documents"
 
 # Layout elements that must come through a translation unchanged.

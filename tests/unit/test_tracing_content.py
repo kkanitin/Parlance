@@ -16,7 +16,7 @@ from parlance.translation_memory.repository import EmptyTranslationMemoryReposit
 from parlance.translators.base import ChatCompletion
 from tests.fakes import FakeChatModel, FakeLangfuseClient, FakeSegmentTranslator
 
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 # A claims-letter sentence: personal and health data that must not leave by default.
 SOURCE = "Mr Somchai Jaidee was admitted to hospital for dengue fever on 3 May."
 

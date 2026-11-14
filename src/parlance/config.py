@@ -1,6 +1,8 @@
 """Application settings loaded from environment / `.env` (see `.env.example`)."""
 
 from functools import lru_cache
+from importlib.resources import files
+from importlib.resources.abc import Traversable
 from pathlib import Path
 from typing import Any, Literal
 
@@ -8,7 +10,11 @@ from pydantic import AliasChoices, Field, SecretStr, field_validator, model_vali
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
+# The repository root in a checkout (editable install). Only checkout tooling uses it
+# (tests, dataset and docs commands); an installed wheel has no repository around it.
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+# Prompt templates shipped inside the package (PAR-145).
+PACKAGED_PROMPTS: Traversable = files("parlance") / "prompts"
 
 # `litellm.completion` arguments `LiteLLMChatModel` sets itself; `llm_completion_params`
 # may not override them (the call would fail with a duplicate keyword argument).
@@ -173,10 +179,19 @@ class Settings(BaseSettings):
     # at transcription time; unset = Hugging Face cache, fetched on first use.
     speech_to_text_models_dir: Path | None = None
 
-    prompts_dir: Path = PROJECT_ROOT / "prompts"
-    runs_dir: Path = PROJECT_ROOT / "runs"
+    # Prompt templates. None = the ones packaged with Parlance (`parlance/prompts/`, read
+    # with importlib.resources, so an installed wheel has them; PAR-145).
+    prompts_dir: Path | None = None
+    # Working directories, not package data: relative paths resolve against the current
+    # directory (a checkout's root in development, /app in the Docker image).
+    runs_dir: Path = Path("runs")
     # Committed eval runs (results write-ups); the eval results page lists these and runs_dir.
-    results_dir: Path = PROJECT_ROOT / "docs" / "results"
+    results_dir: Path = Path("docs") / "results"
+
+    @property
+    def prompt_templates(self) -> Traversable:
+        """Where the prompt templates are: `prompts_dir` if set, else the packaged ones."""
+        return self.prompts_dir if self.prompts_dir is not None else PACKAGED_PROMPTS
 
 
 @lru_cache

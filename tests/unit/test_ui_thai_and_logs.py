@@ -45,7 +45,7 @@ def _pipeline(reply: str, chat_model: object | None = None) -> TranslationPipeli
     return TranslationPipeline(
         glossary=InMemoryGlossaryRepository([]),
         memory=InMemoryTranslationMemoryRepository(HashingEmbedder()),
-        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
         chat_model=chat_model or FakeChatModel(reply=lambda _: reply),  # type: ignore[arg-type]
     )
 

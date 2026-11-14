@@ -11,7 +11,7 @@ from parlance.pipeline.prompt_builder import (
 )
 from parlance.profiles import get_profile, resolve_register
 
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 EN, TH = get_profile("en"), get_profile("th")
 
 

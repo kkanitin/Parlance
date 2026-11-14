@@ -155,7 +155,7 @@ def test_an_upload_at_the_limit_is_translated(client: TestClient) -> None:
     pipeline = TranslationPipeline(
         glossary=InMemoryGlossaryRepository([]),
         memory=EmptyTranslationMemoryRepository(),
-        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
         chat_model=FakeChatModel(),
     )
     app.dependency_overrides[get_pipeline] = lambda: pipeline

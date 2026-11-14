@@ -38,7 +38,7 @@ def _pipeline(chat: FakeChatModel, glossary_terms: list[GlossaryTerm]) -> Transl
     return TranslationPipeline(
         glossary=InMemoryGlossaryRepository(glossary_terms),
         memory=EmptyTranslationMemoryRepository(),
-        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
         chat_model=chat,
     )
 

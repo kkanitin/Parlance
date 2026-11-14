@@ -33,7 +33,7 @@ from parlance.translation_memory.review import write_reviews
 from tests.fakes import FakeChatModel
 
 ROOT = Path(__file__).resolve().parents[2]
-PROMPTS_DIR = ROOT / "prompts"
+PROMPTS_DIR = ROOT / "src" / "parlance" / "prompts"
 GLOSSARY_CSV = ROOT / "data" / "glossary.csv"
 MEMORY_CSV = ROOT / "data" / "translation_memory.csv"
 SMOKE = ROOT / "tests" / "fixtures" / "smoke.jsonl"

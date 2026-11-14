@@ -17,7 +17,7 @@ from parlance.translators.base import ChatCompletion
 from tests.fakes import FakeChatModel, FakeLangfuseClient, FakeObservation
 
 ROOT = Path(__file__).resolve().parents[2]
-PROMPTS_DIR = ROOT / "prompts"
+PROMPTS_DIR = ROOT / "src" / "parlance" / "prompts"
 SMOKE = ROOT / "tests" / "fixtures" / "smoke.jsonl"
 STAGES = [
     "segment",

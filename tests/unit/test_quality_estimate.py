@@ -26,7 +26,7 @@ from parlance.translation_memory.repository import EmptyTranslationMemoryReposit
 from parlance.translators.base import ChatCompletion
 from tests.fakes import FakeChatModel, FakeJudgeChatModel
 
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 EN, TH = get_profile("en"), get_profile("th")
 TEXT = "Read your policy. Pay the premium."
 EMPTY_GLOSSARY = (

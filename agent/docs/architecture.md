@@ -74,12 +74,15 @@ neutral wording is used.
   unchanged. The report compares `X@m` with `glossary@m` (difference),
   `full@m` with `full-minus-*@m` (contribution) and with `X` on the default
   model (model table).
-- `prompts/translate.v1.md` — one template for all LLM modes; optional sections
+- `src/parlance/prompts/translate.v1.md` — one template for all LLM modes; optional sections
   are rendered per feature flags (ADR 0005). Segments go in one call as
   `[n] text` lines and `parse_numbered_output` refuses to guess if numbering
   breaks (it returns a warning instead). Changing the template wording means
   bumping the version; the template id includes a content hash recorded in run
-  manifests.
+  manifests (`tests/unit/test_packaging.py` pins the v1 ids). The templates are
+  package data, read with `importlib.resources` (`config.PACKAGED_PROMPTS`), so a
+  built wheel has them; `PARLANCE_PROMPTS_DIR` overrides the location
+  (`Settings.prompt_templates`, PAR-145).
 - `pipeline/term_checker.py` — the post-check (`check_terms`/`check_terms_detailed`)
   used by the pipeline, segment signals, eval and terminology QA. A target span
   counts only for the longest glossary term it matches, mirroring the source
@@ -111,7 +114,7 @@ neutral wording is used.
 - `quality/` (PAR-45) — `estimator.py`: the `QualityEstimator` protocol
   (reference-free score 0..1 + reason per (source, translation) pair).
   `llm_judge.py`: `LLMJudgeEstimator`, one `ChatModel` call per translation with
-  `prompts/judge.v1.md` (numbered pairs, "[n] score | reason"; a missing or
+  `src/parlance/prompts/judge.v1.md` (numbered pairs, "[n] score | reason"; a missing or
   out-of-range line gives None, never a guess). The pipeline runs it only when
   built with one (`Settings.quality_estimate` or `--quality-estimate`; the
   factory uses `judge_model`, default `llm_model`); off means no call and an
@@ -418,6 +421,11 @@ neutral wording is used.
   `langfuse_secret_key`) are `SecretStr`, so `repr`/`model_dump` show `**********`;
   call `.get_secret_value()` only at the point of use (PAR-141). A blank key is None.
   The Google key goes in the `X-goog-api-key` header, never a URL (URLs get logged).
+  `runs_dir` (`runs`) and `results_dir` (`docs/results`) are working directories,
+  relative to the current directory unless absolute: a checkout's root in development,
+  `/app` in the Docker image, wherever the command runs for an installed wheel (PAR-145).
+  `PROJECT_ROOT` is the repository root in a checkout and is used only by checkout
+  tooling (tests, `dataset`, `markdown`, `speech-eval` paths under `data/`).
 - `tracing.py` — `Tracer` protocol: `span(name, **attrs)` yields a `Span`
   whose `update(**attrs)` adds attributes once a stage knows them, and
   `flush()` sends buffered spans (the CLI calls `pipeline.flush_traces()` in a

@@ -72,7 +72,7 @@ def test_end_to_end_eval_writes_run(tmp_path: Path, both_directions: list[Glossa
     pipeline = TranslationPipeline(
         glossary=InMemoryGlossaryRepository(both_directions),
         memory=EmptyTranslationMemoryRepository(),
-        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
         chat_model=FakeChatModel(),
     )
     calls = 0

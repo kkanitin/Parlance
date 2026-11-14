@@ -233,7 +233,7 @@ def test_subtitle_lines_wrap_at_japanese_phrase_boundaries() -> None:
 
 # --- end to end: translate and terminology QA in both directions ---------------------
 
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 EN_JA = [
     GlossaryTerm(
         term_id="ja-001",

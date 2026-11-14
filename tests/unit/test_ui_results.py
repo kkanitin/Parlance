@@ -60,7 +60,7 @@ def results(glossary_terms: list[GlossaryTerm]) -> list[ItemResult]:
     pipeline = TranslationPipeline(
         glossary=InMemoryGlossaryRepository(glossary_terms + reverse_terms(glossary_terms)),
         memory=EmptyTranslationMemoryRepository(),
-        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
         chat_model=FakeChatModel(),
     )
 

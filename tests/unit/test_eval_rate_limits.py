@@ -57,7 +57,7 @@ def _pipeline(chat: FlakyChatModel, terms: list[GlossaryTerm]) -> TranslationPip
     return TranslationPipeline(
         glossary=InMemoryGlossaryRepository(terms + reverse_terms(terms)),
         memory=EmptyTranslationMemoryRepository(),
-        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
         chat_model=chat,
     )
 

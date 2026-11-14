@@ -55,6 +55,7 @@ dev = [
     "pre-commit>=3.8",
     "pytest-xdist>=3.8.0",
     "markdown-it-py>=3.0",  # structure checks of generated Markdown translations (PAR-121)
+    "hatchling>=1.27",  # builds the wheel offline in tests/unit/test_packaging.py (PAR-145)
 ]
 
 [build-system]

@@ -24,7 +24,7 @@ from parlance.translation_memory.repository import EmptyTranslationMemoryReposit
 from tests.fakes import FakeChatModel
 
 ROOT = Path(__file__).resolve().parents[2]
-PROMPTS_DIR = ROOT / "prompts"
+PROMPTS_DIR = ROOT / "src" / "parlance" / "prompts"
 DOCX = ROOT / "tests" / "fixtures" / "documents" / "policy_en.docx"
 SECRET = "SECRET CLAUSE"
 

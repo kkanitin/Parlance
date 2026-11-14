@@ -17,7 +17,7 @@ from parlance.translation_memory.embedder import HashingEmbedder
 from parlance.translation_memory.repository import InMemoryTranslationMemoryRepository
 from tests.fakes import FakeChatModel
 
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 
 GRACE_EN = "If the premium is not paid within the grace period, the policy lapses."
 GRACE_TH = "หากไม่ชำระเบี้ยประกันภัยภายในระยะเวลาผ่อนผัน กรมธรรม์จะสิ้นผลบังคับ"

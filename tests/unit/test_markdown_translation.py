@@ -38,7 +38,7 @@ from parlance.pipeline.runner import TranslationPipeline
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from tests.fakes import FakeChatModel
 
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 TODAY = date(2026, 11, 14)
 SOURCE = """# Parlance
 

@@ -22,7 +22,7 @@ from parlance.translation_memory.embedder import HashingEmbedder
 from parlance.translation_memory.repository import InMemoryTranslationMemoryRepository
 from tests.fakes import FakeChatModel
 
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 
 EN_PARAGRAPH = "The insured must pay the premium. The insurer pays the claim."
 TH_PARAGRAPH = "ผู้เอาประกันภัยต้องชำระเบี้ยประกันภัย ผู้รับประกันภัยต้องจ่ายค่าสินไหมทดแทน"

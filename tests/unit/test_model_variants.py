@@ -113,7 +113,7 @@ def _pipeline(glossary_terms: list[GlossaryTerm]) -> TranslationPipeline:
     return TranslationPipeline(
         glossary=InMemoryGlossaryRepository(glossary_terms),
         memory=EmptyTranslationMemoryRepository(),
-        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
         chat_model=_named_fake("cloud/default"),
         chat_models={LOCAL: _named_fake(LOCAL, str.lower)},
     )
@@ -270,7 +270,7 @@ def test_summary_counts_numbering_failures_per_variant(
     pipeline = TranslationPipeline(
         glossary=InMemoryGlossaryRepository(glossary_terms),
         memory=EmptyTranslationMemoryRepository(),
-        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
         chat_model=_named_fake("cloud/default"),
         chat_models={LOCAL: broken},
     )
@@ -352,7 +352,7 @@ def test_summary_labels_unpriced_and_configured_costs(glossary_terms: list[Gloss
     pipeline = TranslationPipeline(
         glossary=InMemoryGlossaryRepository(glossary_terms),
         memory=EmptyTranslationMemoryRepository(),
-        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
         chat_model=_PricedFake(0.002, "provider"),
         chat_models={
             "local/unpriced": _PricedFake(None, "not priced"),

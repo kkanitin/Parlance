@@ -21,7 +21,7 @@ from parlance.quality.llm_judge import LLMJudgeEstimator
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from tests.fakes import FakeChatModel, FakeJudgeChatModel
 
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 
 
 def _signal(**fields: object) -> SegmentSignals:

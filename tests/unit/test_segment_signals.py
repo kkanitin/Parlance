@@ -23,7 +23,7 @@ from parlance.sources.base import Block, Document
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from tests.fakes import FakeChatModel, FakeSegmentTranslator
 
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 
 # "Read your policy." -> correct; "Pay the premium." -> a forbidden variant;
 # "The insured signs." -> the term is missing.

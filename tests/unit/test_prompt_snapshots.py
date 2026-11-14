@@ -47,7 +47,7 @@ def _pipeline() -> TranslationPipeline:
         memory=InMemoryTranslationMemoryRepository(
             HashingEmbedder(), entries + reverse_entries(entries)
         ),
-        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
     )
 
 
