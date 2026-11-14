@@ -1,4 +1,5 @@
-"""Prompt templates ship inside the package, so a built wheel works (PAR-145).
+"""Prompt templates ship inside the package, so a built wheel works (PAR-145); the wheel
+is typed and carries its licence (PAR-146).
 
 Offline: the wheel is built in-process through hatchling's PEP 517 hook (a dev
 dependency), not by an isolated build that would download it.
@@ -53,5 +54,10 @@ def test_wheel_contains_the_prompt_templates(
     wheel = tmp_path / build_wheel(str(tmp_path))
     with zipfile.ZipFile(wheel) as archive:
         names = set(archive.namelist())
+        [metadata_name] = [n for n in names if n.endswith(".dist-info/METADATA")]
+        metadata = archive.read(metadata_name).decode("utf-8")
     for name in TEMPLATE_IDS:
         assert f"parlance/prompts/{name}" in names
+    assert "parlance/py.typed" in names  # typed package (PEP 561, PAR-146)
+    assert "License-Expression: MIT" in metadata.splitlines()  # PEP 639 (PAR-146)
+    assert any(n.endswith(".dist-info/licenses/LICENSE") for n in names)
