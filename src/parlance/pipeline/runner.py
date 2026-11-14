@@ -6,7 +6,7 @@ The runner only branches on *mode features*, never on language.
 
 import time
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from parlance.errors import RequestError
 from parlance.glossary.repository import DomainSource, GlossaryRepository
@@ -77,6 +77,18 @@ class PreparedTranslation:
     terms_by_segment: list[list[GlossaryTerm]] | None = None  # `terms`, per segment
     # Each segment's own memory matches; None when the memory feature is off.
     memory_by_segment: list[list[TranslationMemoryMatch]] | None = None
+
+
+@dataclass(frozen=True)
+class ModelCallOutput:
+    """What one model call returned, from the LLM or the machine translator."""
+
+    text: str  # the translation, reassembled from the segments
+    model: str
+    usage: Usage
+    parts: list[str] | None  # per-segment translations; None if the numbering broke
+    raw: str | None = None  # the LLM's answer before reassembly; None for machine translation
+    warnings: list[str] = field(default_factory=list)
 
 
 class TranslationPipeline:
@@ -271,9 +283,6 @@ class TranslationPipeline:
         if not prepared.segments:
             raise EmptyInputError("Nothing to translate: input is empty")
 
-        warnings: list[str] = []
-        raw: str | None = None  # the LLM's answer before reassembly
-        parts: list[str] | None = None  # per-segment translations; None if numbering broke
         # Chosen before the call so an unknown model is a request error, not a model failure.
         chat = None if prepared.prompt is None else self.chat_model_for(variant.model)
         started = time.perf_counter()
@@ -286,11 +295,9 @@ class TranslationPipeline:
         ) as span:
             try:
                 if prepared.prompt is None or chat is None:
-                    text, model, usage, parts = self._call_machine(prepared)
+                    output = self._call_machine(prepared)
                 else:
-                    text, model, usage, warnings, raw, parts = self._call_llm(
-                        prepared, prepared.prompt, chat
-                    )
+                    output = self._call_llm(prepared, prepared.prompt, chat)
             except PipelineConfigError:
                 raise
             except Exception as exc:  # provider SDKs raise many types; normalize them
@@ -300,20 +307,22 @@ class TranslationPipeline:
                 input={"system": prepared.prompt.system, "user": prepared.prompt.user}
                 if prepared.prompt
                 else [s.text for s in prepared.segments],
-                output=raw if raw is not None else text,
+                output=output.raw if output.raw is not None else output.text,
             )
-            span.record_usage(model, usage)
-            span.update(latency_ms=latency_ms, pricing=usage.pricing)
+            span.record_usage(output.model, output.usage)
+            span.update(latency_ms=latency_ms, pricing=output.usage.pricing)
 
         with self._tracer.span("post_check"):
-            report = check_terms(prepared.terms, text, prepared.target, glossary=prepared.glossary)
+            report = check_terms(
+                prepared.terms, output.text, prepared.target, glossary=prepared.glossary
+            )
             source_text = " ".join(s.text for s in prepared.segments)
-            warnings = warnings + check_output(
-                source_text, text, prepared.source, prepared.target, raw_output=raw
+            warnings = output.warnings + check_output(
+                source_text, output.text, prepared.source, prepared.target, raw_output=output.raw
             )
             segment_signals = build_segment_signals(
                 prepared.segments,
-                translations=parts,
+                translations=output.parts,
                 terms_by_segment=(
                     prepared.terms_by_segment
                     if prepared.terms_by_segment is not None
@@ -326,6 +335,7 @@ class TranslationPipeline:
                 alignment_warning=NUMBERING_WARNING,
             )
 
+        usage = output.usage
         quality_usage: Usage | None = None
         quality_estimator: str | None = None
         if self._quality is not None:
@@ -349,13 +359,13 @@ class TranslationPipeline:
         )
 
         return TranslationResult(
-            text=text,
+            text=output.text,
             mode=variant.label,
             features=variant.features.enabled,
             lang_pair=str(prepared.pair),
             domain=request.domain,
             register_id=request.register_id or prepared.target.default_register,
-            model=model,
+            model=output.model,
             prompt_version=prepared.prompt.template_id if prepared.prompt else None,
             latency_ms=latency_ms,
             usage=usage,
@@ -408,7 +418,7 @@ class TranslationPipeline:
 
     def _call_llm(
         self, prepared: PreparedTranslation, prompt: BuiltPrompt, chat: ChatModel
-    ) -> tuple[str, str, Usage, list[str], str, list[str] | None]:
+    ) -> ModelCallOutput:
         completion = chat.complete(prompt.system, prompt.user)
         parts = parse_numbered_output(completion.text, len(prepared.segments))
         if parts is None:
@@ -417,18 +427,23 @@ class TranslationPipeline:
                 line.split("] ", 1)[-1] if line.lstrip().startswith("[") else line
                 for line in completion.text.strip().splitlines()
             )
-            return (
-                raw,
-                completion.model,
-                completion.usage,
-                [NUMBERING_WARNING],
-                completion.text,
-                None,
+            return ModelCallOutput(
+                text=raw,
+                model=completion.model,
+                usage=completion.usage,
+                parts=None,
+                raw=completion.text,
+                warnings=[NUMBERING_WARNING],
             )
-        text = stages.assemble(prepared.segments, parts, prepared.target)
-        return text, completion.model, completion.usage, [], completion.text, parts
+        return ModelCallOutput(
+            text=stages.assemble(prepared.segments, parts, prepared.target),
+            model=completion.model,
+            usage=completion.usage,
+            parts=parts,
+            raw=completion.text,
+        )
 
-    def _call_machine(self, prepared: PreparedTranslation) -> tuple[str, str, Usage, list[str]]:
+    def _call_machine(self, prepared: PreparedTranslation) -> ModelCallOutput:
         if self._machine is None:
             raise PipelineConfigError("No machine translator configured for this mode")
         output = self._machine.translate(
@@ -436,5 +451,9 @@ class TranslationPipeline:
             prepared.pair.source_lang,
             prepared.pair.target_lang,
         )
-        text = stages.assemble(prepared.segments, output.texts, prepared.target)
-        return text, output.model, output.usage, list(output.texts)
+        return ModelCallOutput(
+            text=stages.assemble(prepared.segments, output.texts, prepared.target),
+            model=output.model,
+            usage=output.usage,
+            parts=list(output.texts),
+        )
