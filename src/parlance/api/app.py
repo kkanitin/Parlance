@@ -8,9 +8,11 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import FastAPI, File, Form, Query, Response, UploadFile
+from fastapi import FastAPI, File, Form, Query, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+from starlette.types import Scope
 
 from parlance import __version__
 from parlance.api.dependencies import (
@@ -33,6 +35,7 @@ from parlance.api.dependencies import (
     run_or_http_error,
     translate_or_http_error,
 )
+from parlance.api.upload_limit import UploadLimitMiddleware
 from parlance.db import get_engine
 from parlance.documents.service import DOCX_MEDIA_TYPE
 from parlance.eval.runs import ItemDetail, ItemPage, RunDetail, RunInfo
@@ -49,6 +52,7 @@ from parlance.profiles import available_languages, get_profile
 from parlance.terminology_qa import PairReport, TerminologyQaRequest
 from parlance.terminology_qa.summary import BatchSummary, summarize
 from parlance.ui import routes as ui_routes
+from parlance.ui.common import error as ui_error
 
 # Re-exported: tests override these dependencies through this module.
 __all__ = [
@@ -97,6 +101,29 @@ app = FastAPI(
 )
 app.mount(ui_routes.STATIC_URL, ui_routes.static_files, name="ui_static")
 app.include_router(ui_routes.router)
+
+# Routes that take a file upload; all share `PARLANCE_DOCUMENT_MAX_MB` (PAR-143).
+UPLOAD_PATHS = ("/translate/document", "/ui/qa/batch", "/ui/review/load")
+
+
+def _upload_max_bytes() -> int:
+    options = app.dependency_overrides.get(get_document_options, get_document_options)()
+    return int(options.limits.max_bytes)
+
+
+def _refuse_upload(scope: Scope, status_code: int, message: str) -> Response:
+    """The UI gets its error panel (htmx swaps it in); the JSON API gets a `detail`."""
+    if scope["path"].startswith("/ui/"):
+        return ui_error(Request(scope), status_code, "The file was not accepted", message)
+    return JSONResponse({"detail": message}, status_code=status_code)
+
+
+app.add_middleware(
+    UploadLimitMiddleware,
+    paths=UPLOAD_PATHS,
+    max_bytes=_upload_max_bytes,
+    refuse=_refuse_upload,
+)
 
 
 class ReviewRequest(BaseModel):

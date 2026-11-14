@@ -452,6 +452,12 @@ neutral wording is used.
   `INTERNAL_ERROR_DETAIL`, and only its type is logged (`internal_error`): an internal
   `ValueError` or pydantic `ValidationError` can carry request text. A new request
   error subclasses `RequestError`; never catch bare `ValueError` for a 422.
+  `app.py`'s lifespan builds the pipeline at start-up (a config error stops the server)
+  and flushes traces and disposes the engine at shutdown (PAR-142).
+  `upload_limit.py: UploadLimitMiddleware` refuses an upload route's request by its
+  `Content-Length` (413 over `PARLANCE_DOCUMENT_MAX_MB` + `ENVELOPE_BYTES`, 411 with
+  none) before the body is read (PAR-143); a new route taking an `UploadFile` goes in
+  `app.UPLOAD_PATHS` (`tests/unit/test_upload_limit.py` checks it).
 - `ui/` — server-rendered UI (ADR 0009): Jinja2 `templates/`, `static/`
   (`app.css`, `app.js`, vendored `vendor/htmx.min.js`; no CDN, no JS build).
   `routes.py` mounts one module per page (`translate.py`, `review.py`, `qa.py`, `results.py`) and
