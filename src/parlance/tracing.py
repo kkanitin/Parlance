@@ -126,5 +126,8 @@ def build_tracer(settings: Settings) -> Tracer:
     from parlance.langfuse_tracer import create_langfuse_tracer  # noqa: PLC0415
 
     return create_langfuse_tracer(
-        public_key, secret_key, settings.langfuse_host, content=settings.trace_content
+        public_key,
+        secret_key.get_secret_value(),
+        settings.langfuse_host,
+        content=settings.trace_content,
     )

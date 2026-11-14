@@ -93,4 +93,4 @@ translation_memory_segment = Table(
 @lru_cache
 def get_engine() -> Engine:
     """Process-wide engine built from settings."""
-    return create_engine(get_settings().database_url, pool_pre_ping=True)
+    return create_engine(get_settings().database_url.get_secret_value(), pool_pre_ping=True)

@@ -413,7 +413,11 @@ neutral wording is used.
   (`eval/runner.py: eval_request`), so they are what a run retrieves. CLI:
   `parlance dataset ...` in `corpus/cli.py`.
 - `config.py` — `Settings` from env/`.env`, prefix `PARLANCE_` (see
-  `.env.example`). Default model is a LiteLLM model string.
+  `.env.example`). Default model is a LiteLLM model string. Secrets (`database_url`,
+  which carries the password, `database_password`, `google_translate_api_key`,
+  `langfuse_secret_key`) are `SecretStr`, so `repr`/`model_dump` show `**********`;
+  call `.get_secret_value()` only at the point of use (PAR-141). A blank key is None.
+  The Google key goes in the `X-goog-api-key` header, never a URL (URLs get logged).
 - `tracing.py` — `Tracer` protocol: `span(name, **attrs)` yields a `Span`
   whose `update(**attrs)` adds attributes once a stage knows them, and
   `flush()` sends buffered spans (the CLI calls `pipeline.flush_traces()` in a

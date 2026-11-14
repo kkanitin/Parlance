@@ -43,9 +43,11 @@ class GoogleTranslator:
         texts: list[str] = []
         for start in range(0, len(segments), MAX_SEGMENTS_PER_REQUEST):
             batch = segments[start : start + MAX_SEGMENTS_PER_REQUEST]
+            # The key goes in a header, never the URL: URLs get logged (httpx logs each
+            # request URL at INFO) and the key would be written with them.
             response = self._client.post(
                 ENDPOINT,
-                params={"key": self._api_key},
+                headers={"X-goog-api-key": self._api_key},
                 json={"q": batch, "source": source_lang, "target": target_lang, "format": "text"},
             )
             if response.status_code != 200:

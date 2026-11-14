@@ -46,7 +46,7 @@ INTERNAL_ERROR_DETAIL = "Something went wrong. See the server log."
 def get_pipeline() -> TranslationPipeline:
     """One pipeline per process; Google is enabled only when a key is configured."""
     settings = get_settings()
-    return build_pipeline(settings, with_google=bool(settings.google_translate_api_key))
+    return build_pipeline(settings, with_google=settings.google_translate_api_key is not None)
 
 
 PipelineDep = Annotated[TranslationPipeline, Depends(get_pipeline)]

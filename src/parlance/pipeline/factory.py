@@ -3,6 +3,8 @@
 from collections.abc import Iterable
 from pathlib import Path
 
+from pydantic import SecretStr
+
 from parlance.config import Settings
 from parlance.db import get_engine
 from parlance.glossary.importer import read_glossary_csv, reverse_terms
@@ -123,7 +125,7 @@ def build_pipeline(
         prompt_builder=PromptBuilder(settings.prompts_dir),
         chat_model=build_chat_model(settings, settings.llm_model),
         chat_models={model: build_chat_model(settings, model) for model in extra},
-        machine_translator=GoogleTranslator(settings.google_translate_api_key)
+        machine_translator=GoogleTranslator(_secret(settings.google_translate_api_key))
         if with_google
         else None,
         tracer=tracer or build_tracer(settings),
@@ -133,6 +135,10 @@ def build_pipeline(
         else None,
         review_threshold=settings.review_threshold,
     )
+
+
+def _secret(value: SecretStr | None) -> str | None:
+    return None if value is None else value.get_secret_value()
 
 
 def build_quality_estimator(settings: Settings) -> QualityEstimator:
