@@ -12,7 +12,7 @@ document goes on. Anything else (unknown language or model, missing back-end) is
 request error and fails the whole document before any model call.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from concurrent.futures import ThreadPoolExecutor
 
 from pydantic import BaseModel
@@ -61,13 +61,16 @@ def translate_document(
     *,
     concurrency: int = 1,
     on_block: Callable[[BlockOutcome], None] | None = None,
+    only: Collection[int] | None = None,
 ) -> TranslatedDocument:
     """Translate every block of ``document`` with ``request``'s languages and mode.
 
     ``request.text`` and ``request.context_before`` are ignored (each block sets its
     own). With ``concurrency`` > 1, up to that many blocks are translated at once;
     the outcomes still come back in block order. ``on_block`` is called on the
-    calling thread as each block finishes.
+    calling thread as each block finishes. With ``only``, just the blocks at those
+    indices are translated; the others come back ``skipped`` with their source text,
+    and still give the translated blocks their context (an incremental re-translation).
     """
     if concurrency < 1:
         raise ValueError(f"concurrency must be at least 1, got {concurrency}")
@@ -80,6 +83,8 @@ def translate_document(
 
     def run(job: tuple[int, Block, str | None]) -> BlockOutcome:
         index, block, context = job
+        if only is not None and index not in only:
+            return BlockOutcome(index=index, block=block, status="skipped", text=block.text)
         return _translate_block(pipeline, request, index, block, context)
 
     outcomes: list[BlockOutcome] = []

@@ -40,6 +40,7 @@ class LanguageProfile(Protocol):
 
     code: str  # ISO 639-1, e.g. "th"
     name: str  # English name, used in prompts, e.g. "Thai"
+    native_name: str  # the language's name in itself, for language switchers, e.g. "ไทย"
     default_locale: str  # BCP-47, e.g. "th-TH"
     default_register: str  # id of one of register_options()
     sentence_separator: str  # joins translated sentences within a paragraph

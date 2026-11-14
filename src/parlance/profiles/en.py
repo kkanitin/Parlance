@@ -52,6 +52,7 @@ class EnglishProfile:
 
     code = "en"
     name = "English"
+    native_name = "English"
     default_locale = "en-GB"
     default_register = "formal"
     sentence_separator = " "

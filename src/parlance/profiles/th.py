@@ -58,6 +58,12 @@ _REGISTERS = [
                 "Use formal written Thai (ภาษาเขียนทางการ) as in Thai insurance policy wording. "
                 "Do not add polite particles such as ครับ or ค่ะ."
             ),
+            "software-docs": (
+                "Use clear written Thai as in Thai software documentation, without polite "
+                "particles. Keep product names, commands and metric names in English. Keep "
+                "every {{n}} placeholder exactly as written, and write numbers as in the "
+                "source (ASCII digits, '.' as the decimal mark)."
+            ),
         },
     ),
     RegisterOption(
@@ -89,6 +95,7 @@ class ThaiProfile:
 
     code = "th"
     name = "Thai"
+    native_name = "ไทย"
     default_locale = "th-TH"
     default_register = "formal_written"
     sentence_separator = " "  # Thai marks sentence breaks with a space
