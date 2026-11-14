@@ -11,6 +11,7 @@ from typer.testing import CliRunner
 from parlance import cli
 from parlance.api import app as api
 from parlance.config import Settings
+from parlance.eval import cli as eval_cli
 from parlance.eval.dataset import load_dataset
 from parlance.eval.report import comparison_requests, render_summary, summarize
 from parlance.eval.runner import ItemResult, run_eval
@@ -210,9 +211,9 @@ def test_eval_cli_compares_two_models_in_one_run(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     settings = Settings.model_validate({"llm_model": "fake/default", "embedder": "hashing"})
-    monkeypatch.setattr(cli, "get_settings", lambda: settings)
+    monkeypatch.setattr(eval_cli, "get_settings", lambda: settings)
     monkeypatch.setattr("parlance.pipeline.factory.LiteLLMChatModel", _fake_by_model)
-    monkeypatch.setattr(cli, "describe_local_model", lambda *_: None)
+    monkeypatch.setattr(eval_cli, "describe_local_model", lambda *_: None)
     args = ["eval", "--set", str(SMOKE), "--modes", f"full,full@{LOCAL}"]
     args += ["--glossary-csv", str(GLOSSARY_CSV), "--out", str(tmp_path)]
     result = CliRunner().invoke(cli.app, [*args, "--bootstrap-resamples", "50"])
@@ -243,7 +244,7 @@ def test_eval_cli_compares_two_models_in_one_run(
 
 
 def test_models_option_runs_every_llm_mode_on_each_model() -> None:
-    variants = cli._variants("plain,google", ["glossary"], False, [LOCAL])
+    variants = eval_cli._variants("plain,google", ["glossary"], False, [LOCAL])
     assert [v.label for v in variants] == [
         "plain",
         "google",

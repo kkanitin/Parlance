@@ -9,6 +9,7 @@ from typer.testing import CliRunner
 
 from parlance import cli
 from parlance.config import Settings
+from parlance.eval import cli as eval_cli
 from parlance.eval.progress import ProgressReporter
 from parlance.eval.runner import ItemResult
 from parlance.models import TermReport
@@ -89,7 +90,7 @@ def test_last_item_has_no_estimate() -> None:
 
 def _run_eval(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *extra: str) -> tuple[str, Path]:
     settings = Settings.model_validate({"embedder": "hashing"})
-    monkeypatch.setattr(cli, "get_settings", lambda: settings)
+    monkeypatch.setattr(eval_cli, "get_settings", lambda: settings)
     monkeypatch.setattr("parlance.pipeline.factory.LiteLLMChatModel", lambda **_: FakeChatModel())
     args = ["eval", "--set", str(SMOKE), "--modes", "plain,glossary"]
     args += ["--glossary-csv", str(GLOSSARY_CSV), "--out", str(tmp_path), "--limit", "2", *extra]

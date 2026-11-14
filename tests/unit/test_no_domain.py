@@ -15,6 +15,7 @@ from parlance.api.dependencies import DocumentOptions
 from parlance.config import Settings
 from parlance.documents.service import DocumentLimits
 from parlance.domains import DEFAULT_DOMAIN, describe_domain, normalize_domain
+from parlance.eval import cli as eval_cli
 from parlance.eval.runs import RunStore
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
@@ -266,10 +267,10 @@ def test_eval_no_domain_variant_is_compared_with_its_mode(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     settings = Settings.model_validate({"llm_model": "fake/default", "embedder": "hashing"})
-    monkeypatch.setattr(cli, "get_settings", lambda: settings)
+    monkeypatch.setattr(eval_cli, "get_settings", lambda: settings)
     chat = FakeChatModel()
     monkeypatch.setattr("parlance.pipeline.factory.LiteLLMChatModel", lambda **_: chat)
-    monkeypatch.setattr(cli, "describe_local_model", lambda *_: None)
+    monkeypatch.setattr(eval_cli, "describe_local_model", lambda *_: None)
     args = ["eval", "--set", str(SMOKE), "--modes", "full", "--no-domain", "full"]
     args += ["--glossary-csv", str(GLOSSARY_CSV), "--memory-file", str(MEMORY_CSV)]
     result = CliRunner().invoke(

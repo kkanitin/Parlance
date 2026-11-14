@@ -13,6 +13,7 @@ from parlance import cli
 from parlance.api.app import app, get_document_options, get_pipeline
 from parlance.api.dependencies import DocumentOptions
 from parlance.config import Settings
+from parlance.documents import cli as documents_cli
 from parlance.documents.service import (
     DOCX_MEDIA_TYPE,
     DocumentLimits,
@@ -118,9 +119,9 @@ def run_cli(
         *args: str, reply: Callable[[str], str] = _thai, settings: Settings | None = None
     ) -> Result:
         pipeline = _pipeline(glossary_terms, reply)
-        monkeypatch.setattr(cli, "_build_or_exit", lambda *a, **k: pipeline)
+        monkeypatch.setattr(documents_cli, "build_or_exit", lambda *a, **k: pipeline)
         if settings is not None:
-            monkeypatch.setattr(cli, "get_settings", lambda: settings)
+            monkeypatch.setattr(documents_cli, "get_settings", lambda: settings)
         return CliRunner().invoke(cli.app, ["translate-document", *args])
 
     return run
@@ -311,7 +312,7 @@ def test_api_logs_no_customer_text_and_reports_failed_blocks(
 @pytest.fixture(autouse=True)
 def _no_real_ocr(monkeypatch: pytest.MonkeyPatch) -> None:
     """A developer's installed `ocr` extra must not change what these tests see."""
-    monkeypatch.setattr(cli, "build_ocr_engine", lambda settings: None)
+    monkeypatch.setattr(documents_cli, "build_ocr_engine", lambda settings: None)
 
 
 def _ocr(lines: list[OcrLine] = ENGLISH_PAGE) -> OcrOptions:
@@ -361,14 +362,16 @@ def test_a_scanned_page_without_ocr_is_reported(glossary_terms: list[GlossaryTer
 def test_cli_reads_an_image_with_ocr_and_warns_about_unread_pages(
     run_cli: Callable[..., Result], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(cli, "build_ocr_engine", lambda settings: FakeOcrEngine(ENGLISH_PAGE))
+    monkeypatch.setattr(
+        documents_cli, "build_ocr_engine", lambda settings: FakeOcrEngine(ENGLISH_PAGE)
+    )
     out = tmp_path / "scan.docx"
     result = run_cli(str(FIXTURES / "ocr_en.jpg"), "--out", str(out))
     assert result.exit_code == 0, result.output
     assert "note: 12 blocks were read by OCR" in result.output
     assert DocxSource(out).load().blocks[0].text == "แปล Sample Motor Insurance Policy"
 
-    monkeypatch.setattr(cli, "build_ocr_engine", lambda settings: None)
+    monkeypatch.setattr(documents_cli, "build_ocr_engine", lambda settings: None)
     result = run_cli(str(FIXTURES / "mixed_en.pdf"), "--out", str(out), "--no-docling")
     assert result.exit_code == 0, result.output
     assert "pages with no text were not read (no OCR installed): 2" in result.output
@@ -429,7 +432,7 @@ def test_download_ocr_models_needs_the_extra_then_loads_both_scripts(
         return object()
 
     monkeypatch.setattr(engine, "_build", build)
-    monkeypatch.setattr(cli, "build_ocr_engine", lambda settings: engine)
+    monkeypatch.setattr(documents_cli, "build_ocr_engine", lambda settings: engine)
 
     result = CliRunner().invoke(cli.app, ["download-ocr-models"])
 

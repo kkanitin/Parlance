@@ -1,4 +1,7 @@
-"""``parlance review ...``: approve or correct translations and write them to memory.
+"""``parlance memory import`` and ``parlance review ...``: fill the translation memory.
+
+``memory import`` embeds approved pairs from a file; ``review`` approves or corrects
+translations and writes them to memory.
 
 Reviews go to the Postgres translation memory (`build_writable_memory`), so later
 ``translate``/``eval`` runs against Postgres retrieve them as examples.
@@ -11,14 +14,24 @@ from typing import Annotated, Literal
 import typer
 
 from parlance.config import get_settings
+from parlance.db import get_engine
 from parlance.domains import DEFAULT_DOMAIN
 from parlance.models import ReviewDecision, ReviewOutcome
 from parlance.pipeline.factory import build_writable_memory
-from parlance.translation_memory.embedder import EmbedderUnavailableError
-from parlance.translation_memory.repository import WritableTranslationMemoryRepository
+from parlance.translation_memory.embedder import EmbedderUnavailableError, build_embedder
+from parlance.translation_memory.importer import (
+    TranslationMemoryImportError,
+    read_memory_file,
+    reverse_entries,
+)
+from parlance.translation_memory.repository import (
+    PostgresTranslationMemoryRepository,
+    WritableTranslationMemoryRepository,
+)
 from parlance.translation_memory.review import write_reviews
 from parlance.translation_memory.review_file import ReviewFileError, read_review_file
 
+memory_app = typer.Typer(help="Manage the translation memory.", no_args_is_help=True)
 review_app = typer.Typer(
     help="Approve or correct translations; reviewed pairs are written to translation memory.",
     no_args_is_help=True,
@@ -196,3 +209,36 @@ def review_import(
         typer.echo(f"  line {line}: {message}")
     if tally["rejected"]:
         raise typer.Exit(1)
+
+
+@memory_app.command("import")
+def memory_import(
+    path: Annotated[
+        Path, typer.Argument(exists=True, dir_okay=False, help="Approved pairs (.csv or .jsonl).")
+    ],
+    bidirectional: Annotated[
+        bool,
+        typer.Option(
+            "--bidirectional/--one-way",
+            help="Also store each pair in the reverse direction (default).",
+        ),
+    ] = True,
+) -> None:
+    """Embed approved segment translations and store them in Postgres.
+
+    Rows are one-directional in the file; by default each is also stored
+    reversed. Re-importing the same file adds nothing.
+    """
+    try:
+        entries = read_memory_file(path)
+        embedder = build_embedder(get_settings().embedder)
+    except (TranslationMemoryImportError, EmbedderUnavailableError) as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(1) from exc
+    if bidirectional:
+        entries += reverse_entries(entries)
+    written = PostgresTranslationMemoryRepository(get_engine(), embedder).add(entries)
+    typer.echo(
+        f"Imported {written} new translation memory segments from {path} "
+        f"({len(entries) - written} already stored; embedder {embedder.name})"
+    )

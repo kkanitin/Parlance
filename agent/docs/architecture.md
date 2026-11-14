@@ -7,7 +7,7 @@
 > factory, modes and variants, prompt template, language profiles, glossary, translation
 > memory, terminology QA, translators, sources (including OCR and audio), documents
 > (whole-document translation and DOCX output), Markdown translations (the README's), subtitles,
-> eval, corpus, config, tracing, API (which errors are a 422), UI.
+> eval, corpus, config, CLI modules, tracing, API (which errors are a 422), UI.
 
 ## Pipeline
 
@@ -353,7 +353,7 @@ neutral wording is used.
   target profile's `line_breaks` within `subtitle_line_length` visible
   characters (`visible_width` skips Thai vowel and tone marks); a cue needing
   more than two lines is flagged in the transcript, not split. CLI:
-  `parlance translate-media`.
+  `parlance translate-media` and `download-speech-models` (`subtitles/cli.py`).
 - `eval/` — dataset loading, metrics (chrF, terminology accuracy, optional
   COMET), runner and report writing to `runs/<timestamp>/`. `significance.py`
   pairs items both modes translated and computes bootstrap intervals and
@@ -426,6 +426,15 @@ neutral wording is used.
   `/app` in the Docker image, wherever the command runs for an installed wheel (PAR-145).
   `PROJECT_ROOT` is the repository root in a checkout and is used only by checkout
   tooling (tests, `dataset`, `markdown`, `speech-eval` paths under `data/`).
+- `cli.py` — the `parlance` Typer app: defines `translate`, `ui` and `serve` and registers
+  every other command, in the order `parlance --help` lists them (commands, then groups).
+  Each command group lives next to its feature: `glossary/cli.py`, `translation_memory/cli.py`
+  (`memory import`, `review`), `documents/cli.py` (`translate-document`,
+  `download-ocr-models`), `eval/cli.py` (`eval`, `eval-write-back`, `eval-flagging`),
+  `eval/speech_cli.py`, `subtitles/cli.py`, `corpus/cli.py`, `terminology_qa/cli.py`,
+  `markdown_translation/cli.py`. `cli_common.py` holds the shared options and helpers
+  (`build_or_exit`, `new_run_dir`, `flushing_traces`...) and imports no command module.
+  Tests patch a name where the command looks it up (e.g. `parlance.eval.cli.get_settings`).
 - `tracing.py` — `Tracer` protocol: `span(name, **attrs)` yields a `Span`
   whose `update(**attrs)` adds attributes once a stage knows them, and
   `flush()` sends buffered spans (the CLI calls `pipeline.flush_traces()` in a

@@ -18,6 +18,7 @@ from parlance.corpus.subset import (
     subset_info,
     write_subsets,
 )
+from parlance.eval import cli as eval_cli
 from parlance.eval.dataset import EvalItem, load_dataset
 from parlance.pipeline.factory import build_pipeline
 from tests.fakes import FakeChatModel
@@ -165,7 +166,7 @@ def test_eval_names_the_subset_in_manifest_and_summary(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     settings = Settings.model_validate({"embedder": "hashing"})
-    monkeypatch.setattr(cli, "get_settings", lambda: settings)
+    monkeypatch.setattr(eval_cli, "get_settings", lambda: settings)
     monkeypatch.setattr("parlance.pipeline.factory.LiteLLMChatModel", lambda **_: FakeChatModel())
     args = ["eval", "--set", str(V02 / "test_set.s.jsonl"), "--modes", "plain", "--quiet"]
     args += ["--glossary-csv", str(GLOSSARY_CSV), "--out", str(tmp_path), "--limit", "2"]

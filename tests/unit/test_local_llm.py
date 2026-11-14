@@ -11,6 +11,7 @@ from typer.testing import CliRunner
 
 from parlance import cli
 from parlance.config import Settings
+from parlance.eval import cli as eval_cli
 from parlance.models import Mode, TranslationRequest
 from parlance.pipeline.factory import build_pipeline
 from parlance.translators.local import (
@@ -163,9 +164,9 @@ SMOKE = ROOT / "tests" / "fixtures" / "smoke.jsonl"
 def _run_eval_cli(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, settings: Settings
 ) -> tuple[dict[str, Any], str]:
-    monkeypatch.setattr(cli, "get_settings", lambda: settings)
+    monkeypatch.setattr(eval_cli, "get_settings", lambda: settings)
     monkeypatch.setattr("parlance.pipeline.factory.LiteLLMChatModel", lambda **_: FakeChatModel())
-    monkeypatch.setattr(cli, "describe_local_model", lambda *_: {"digest": "500a1f067a9f"})
+    monkeypatch.setattr(eval_cli, "describe_local_model", lambda *_: {"digest": "500a1f067a9f"})
     args = ["eval", "--set", str(SMOKE), "--modes", "plain", "--glossary-csv", str(GLOSSARY_CSV)]
     result = CliRunner().invoke(cli.app, [*args, "--out", str(tmp_path), "--limit", "1"])
     assert result.exit_code == 0, result.output
@@ -208,9 +209,9 @@ def test_ollama_variant_without_a_base_records_the_default_endpoint(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     settings = _settings()
-    monkeypatch.setattr(cli, "get_settings", lambda: settings)
+    monkeypatch.setattr(eval_cli, "get_settings", lambda: settings)
     monkeypatch.setattr("parlance.pipeline.factory.LiteLLMChatModel", lambda **_: FakeChatModel())
-    monkeypatch.setattr(cli, "describe_local_model", lambda *_: None)
+    monkeypatch.setattr(eval_cli, "describe_local_model", lambda *_: None)
     args = ["eval", "--set", str(SMOKE), "--modes", "plain", "--models", "ollama_chat/qwen3:8b"]
     args += ["--glossary-csv", str(GLOSSARY_CSV), "--out", str(tmp_path), "--limit", "1"]
     result = CliRunner().invoke(cli.app, args)

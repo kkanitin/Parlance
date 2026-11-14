@@ -23,6 +23,7 @@ from parlance.sources.audio import (
     TranscriptSegment,
 )
 from parlance.sources.base import Block, Document
+from parlance.subtitles import cli as subtitles_cli
 from parlance.subtitles.formats import (
     TOO_MANY_LINES_WARNING,
     SubtitleCue,
@@ -277,8 +278,10 @@ def test_translate_media_writes_subtitles_and_transcript(
         TranscriptSegment(0.25, 1.25, "Hello there."),
         TranscriptSegment(1.75, 2.75, "Bye."),
     ]
-    monkeypatch.setattr(cli, "build_transcriber", lambda _settings: FakeTranscriber(segments))
-    monkeypatch.setattr(cli, "_build_or_exit", lambda *_args, **_kwargs: _pipeline())
+    monkeypatch.setattr(
+        subtitles_cli, "build_transcriber", lambda _settings: FakeTranscriber(segments)
+    )
+    monkeypatch.setattr(subtitles_cli, "build_or_exit", lambda *_args, **_kwargs: _pipeline())
 
     args = ["translate-media", str(FIXTURE), "--from", "en", "--to", "th", "--format", "both"]
     result = CliRunner().invoke(cli.app, [*args, "--output-dir", str(tmp_path)])

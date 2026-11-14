@@ -84,6 +84,10 @@ ignore = ["PLR0913", "PLR2004", "RUF001", "RUF002", "RUF003"]  # Thai text trigg
 "src/parlance/translation_memory/cli.py" = ["PLR0917"]
 "src/parlance/terminology_qa/cli.py" = ["PLR0917"]
 "src/parlance/markdown_translation/cli.py" = ["PLR0917"]
+"src/parlance/documents/cli.py" = ["PLR0917"]
+"src/parlance/eval/cli.py" = ["PLR0917"]
+"src/parlance/eval/speech_cli.py" = ["PLR0917"]
+"src/parlance/subtitles/cli.py" = ["PLR0917"]
 
 [tool.mypy]
 python_version = "3.12"
