@@ -5,9 +5,10 @@ segment, ``{{n}}`` tokens as the model saw them). The reviewer fills ``action`` 
 or correct) and, for a correction, ``target_text``. `import_review` reads it with the
 same reader (`translation_memory.review_file`) and validates each decision with the same
 rules (`translation_memory.review.review_entry`), then updates the record: a segment is
-approved or corrected, with the reviewer and date. A row whose ``machine_output`` no
-longer matches the record (the segment was translated again after the sheet was made)
-is rejected, so an old sheet cannot approve new wording.
+approved or corrected, with the reviewer and date. A translation that loses a number or
+interval of the source is rejected (the README check would fail on it). A row whose
+``machine_output`` no longer matches the record (the segment was translated again after
+the sheet was made) is rejected, so an old sheet cannot approve new wording.
 
 `memory_rows` turns every approved or corrected body segment into a translation memory
 row for the domain. The committed memory uses origin ``public`` (the README is the
@@ -22,7 +23,8 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 from pathlib import Path
 
-from parlance.markdown_translation.record import TranslationRecord
+from parlance.markdown_translation.publish import NUMBERS_WARNING, missing_facts
+from parlance.markdown_translation.record import SegmentRecord, TranslationRecord
 from parlance.models import ReviewDecision
 from parlance.sources.markdown import TOKEN, MarkdownTokenError, restore
 from parlance.translation_memory.review import ReviewRejectedError, review_entry
@@ -117,30 +119,43 @@ def _apply(
         entry = review_entry(decision, datetime.combine(today, time(), tzinfo=UTC))
     except ReviewRejectedError as exc:
         return ImportedRow(line, "rejected", str(exc))
-    if (entry.target_lang, entry.source_lang) != (record.target_lang, record.source_lang):
-        return ImportedRow(line, "rejected", "the sheet is for another language pair")
     matches = [s for s in record.segments if " ".join(s.source.split()) == entry.source_text]
-    if not matches:
-        return ImportedRow(line, "rejected", "no segment with this source text in the record")
-    if decision.machine_output is not None and all(
-        " ".join(s.machine_output.split()) != " ".join(decision.machine_output.split())
-        for s in matches
-    ):
-        return ImportedRow(
-            line, "rejected", "machine_output differs from the record: make a new sheet"
-        )
-    tokens = ("",) * len(TOKEN.findall(matches[0].source))
-    try:
-        restore(entry.target_text, tokens)
-    except MarkdownTokenError as exc:
-        return ImportedRow(line, "rejected", f"{exc} (keep every {{{{n}}}} exactly once)")
+    if problem := _problem(record, matches, decision, entry.target_text, entry.target_lang):
+        return ImportedRow(line, "rejected", problem)
     assert entry.review is not None
     for segment in matches:
+        segment.warnings = [w for w in segment.warnings if w != NUMBERS_WARNING]
         segment.translation = entry.target_text
         segment.status = entry.review.action
         segment.reviewer = entry.review.reviewer
         segment.reviewed_on = today
     return ImportedRow(line, entry.review.action)
+
+
+def _problem(
+    record: TranslationRecord,
+    matches: list[SegmentRecord],
+    decision: ReviewDecision,
+    target_text: str,
+    target_lang: str,
+) -> str | None:
+    """Why a valid decision still cannot apply to this record, or None."""
+    if target_lang != record.target_lang:
+        return "the sheet is for another language pair"
+    if not matches:
+        return "no segment with this source text in the record"
+    machine = decision.machine_output
+    if machine is not None and all(
+        " ".join(s.machine_output.split()) != " ".join(machine.split()) for s in matches
+    ):
+        return "machine_output differs from the record: make a new sheet"
+    try:
+        restore(target_text, ("",) * len(TOKEN.findall(matches[0].source)))
+    except MarkdownTokenError as exc:
+        return f"{exc} (keep every {{{{n}}}} exactly once)"
+    if missing := missing_facts(matches[0].source, target_text):
+        return f"numbers or intervals missing: {missing}"
+    return None
 
 
 def memory_rows(records: Sequence[TranslationRecord]) -> list[dict[str, str]]:

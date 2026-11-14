@@ -245,6 +245,11 @@ def test_review_rows_that_do_not_fit_the_record_are_rejected(
     _record, rows = import_review(record, sheet, reviewer="R", today=TODAY)
     assert any(r.status == "rejected" and "token" in (r.reason or "") for r in rows)
 
+    lost_number = _filled(sheet_text, {"+3.3": ("correct", "ไทย {{1}}details{{2}} 311")})
+    sheet.write_text(lost_number, encoding="utf-8")
+    _record, rows = import_review(record, sheet, reviewer="R", today=TODAY)
+    assert any(r.status == "rejected" and "+3.3" in (r.reason or "") for r in rows)
+
     stale = lost_token.replace("ไทย Run {{1}} first.", "older wording {{1}}")
     stale = _filled(stale, {"Run {{1}} first.": ("approve", "")})
     sheet.write_text(stale, encoding="utf-8")
@@ -279,6 +284,7 @@ def test_numbers_and_intervals_must_survive() -> None:
         "[+2.6, +4.0]",
     ]
     assert missing_facts("20% of {{1}}", "20％ ของ {{1}}") == []  # full-width is the same fact
+    assert missing_facts("for −0.8 chrF", "-0.8 chrF") == []  # U+2212 or a typed hyphen
 
 
 def test_a_changed_number_is_flagged_on_its_segment(project: tuple[Path, Path]) -> None:

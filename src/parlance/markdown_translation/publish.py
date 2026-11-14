@@ -113,14 +113,15 @@ def banner_template(state: ReviewState) -> tuple[str, tuple[str, ...]]:
 
 # --- facts that must survive -------------------------------------------------------
 
-_NUMBER = re.compile(r"[+\-−]?\d+(?:[.,]\d+)*%?")
-_INTERVAL = re.compile(r"\[[+\-−]?\d[^\[\]]*\]")
+_NUMBER = re.compile(r"[+\-]?\d+(?:[.,]\d+)*%?")
+_INTERVAL = re.compile(r"\[[+\-]?\d[^\[\]]*\]")
+_MINUS = str.maketrans({"−": "-"})  # a typed hyphen is the same sign as U+2212
 _TOKEN = re.compile(r"\{\{\d+\}\}")
 
 
 def facts(text: str) -> Counter[str]:
     """Numbers and bracketed intervals in prose (tokens, i.e. code and URLs, excluded)."""
-    prose = unicodedata.normalize("NFKC", _TOKEN.sub(" ", text))
+    prose = unicodedata.normalize("NFKC", _TOKEN.sub(" ", text)).translate(_MINUS)
     found: Counter[str] = Counter(_NUMBER.findall(prose))
     found.update(" ".join(interval.split()) for interval in _INTERVAL.findall(prose))
     return found

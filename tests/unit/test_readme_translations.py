@@ -23,6 +23,7 @@ from parlance.markdown_translation.publish import (
     switcher,
 )
 from parlance.markdown_translation.record import BODY, TranslationRecord, strip_switcher
+from parlance.pipeline.output_check import MARKDOWN_OUTPUT_WARNING
 from parlance.profiles import get_profile
 from parlance.sources.markdown import parse_markdown
 
@@ -130,6 +131,11 @@ def test_every_number_and_interval_survives(record: TranslationRecord) -> None:
         if missing := missing_facts(slot.text, segment.translation):
             problems.append(f"{missing}: {slot.markdown[:70]}")
     assert problems == [], f"README.{record.target_lang}.md lost numbers or intervals"
+
+
+@pytest.mark.parametrize("record", RECORDS, ids=_ids)
+def test_no_translation_added_markdown_its_source_did_not_have(record: TranslationRecord) -> None:
+    assert [s.source for s in record.segments if MARKDOWN_OUTPUT_WARNING in s.warnings] == []
 
 
 @pytest.mark.parametrize("record", RECORDS, ids=_ids)
