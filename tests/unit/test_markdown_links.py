@@ -30,6 +30,7 @@ EXTERNAL = re.compile(r"^[a-z][a-z0-9+.-]*:", re.IGNORECASE)
 
 def markdown_files() -> list[Path]:
     files = [PROJECT_ROOT / name for name in ROOT_FILES if (PROJECT_ROOT / name).exists()]
+    files += sorted(PROJECT_ROOT.glob("README.*.md"))  # generated translations (PAR-121)
     for tree in TREES:
         files += sorted((PROJECT_ROOT / tree).rglob("*.md"))
     generated = PROJECT_ROOT / GENERATED_TREE
@@ -95,6 +96,7 @@ def broken_links(path: Path) -> list[str]:
 def test_markdown_files_are_found() -> None:
     names = {f.relative_to(PROJECT_ROOT).as_posix() for f in markdown_files()}
     assert {"README.md", "docs/local-llm.md", "agent/docs/architecture.md"} <= names
+    assert {"README.th.md", "README.ja.md", "README.vi.md"} <= names
 
 
 @pytest.mark.parametrize(
