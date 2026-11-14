@@ -76,6 +76,12 @@ build the URL from them, escaping the password. A set `PARLANCE_DATABASE_HOST` r
 is ignored by the containers. To use the customer's own Postgres instead of the bundled
 one, point those `PARLANCE_DATABASE_*` parts at it in an override file.
 
+Settings that only make sense on one machine, such as a bind mount to a host folder instead
+of the `pgdata` volume, belong in a personal compose file of your own. The name
+`docker-compose-local.yml` is git-ignored for this purpose, so such a file is never
+committed. The supported entry points are `docker-compose.yml` and, for a local model,
+`docker-compose.local-llm.yml`.
+
 Postgres reads `POSTGRES_PASSWORD` only when the `pgdata` volume is first created.
 
 Changing it later leaves the database on the old password and `migrate` fails to log in.

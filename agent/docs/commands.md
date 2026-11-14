@@ -34,6 +34,8 @@ uv run mypy                               # strict, covers src/ and tests/
 docker compose up -d --build postgres migrate   # Postgres 16 + pgvector; migrate runs Alembic in the app image
                                           # --build: the image carries migrations/, so rebuild after adding one
 docker compose up -d --build              # whole stack incl. app (API + UI) on :8000, see docs/deploy.md
+                                          # docker-compose-local.yml: git-ignored personal copy (own paths);
+                                          # never commit it, and don't document it as an entry point
 uv run parlance glossary import data/glossary.csv     # stores both directions; --one-way to opt out
 uv run parlance memory import data/translation_memory.csv   # approved pairs, both directions, idempotent
 uv run parlance review correct "..." --target "..." --reviewer me   # write back to memory (Postgres)
