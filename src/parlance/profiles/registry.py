@@ -1,5 +1,6 @@
 """Profile registry: the single place where a language code becomes behaviour."""
 
+from parlance.errors import RequestError
 from parlance.profiles.base import LanguageProfile, RegisterOption
 from parlance.profiles.en import EnglishProfile
 from parlance.profiles.ja import JapaneseProfile
@@ -9,8 +10,12 @@ from parlance.profiles.vi import VietnameseProfile
 _PROFILES: dict[str, LanguageProfile] = {}
 
 
-class UnknownLanguageError(ValueError):
+class UnknownLanguageError(RequestError):
     """Raised when no profile is registered for a language code."""
+
+
+class UnknownRegisterError(RequestError):
+    """Raised when a register id is not one of the target profile's registers."""
 
 
 def register_profile(profile: LanguageProfile) -> None:
@@ -40,7 +45,9 @@ def resolve_register(profile: LanguageProfile, register_id: str | None) -> Regis
         if option.id == wanted:
             return option
     ids = [o.id for o in profile.register_options()]
-    raise ValueError(f"Register {wanted!r} not valid for {profile.code}; choose from {ids}")
+    raise UnknownRegisterError(
+        f"Register {wanted!r} not valid for {profile.code}; choose from {ids}"
+    )
 
 
 register_profile(ThaiProfile())

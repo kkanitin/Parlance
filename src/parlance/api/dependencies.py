@@ -22,6 +22,7 @@ from parlance.documents.service import (
     UnsupportedDocumentError,
     translate_file,
 )
+from parlance.errors import RequestError
 from parlance.eval.runs import RunNotFoundError, RunStore
 from parlance.glossary.repository import GlossaryRepository
 from parlance.models import ReviewDecision, ReviewOutcome, TranslationRequest, TranslationResult
@@ -34,6 +35,10 @@ from parlance.translation_memory.repository import WritableTranslationMemoryRepo
 from parlance.translation_memory.review import write_reviews
 
 logger = logging.getLogger(__name__)
+
+# The detail of every unexpected (500) error: the exception's message may echo the request.
+# The UI's error panel shows the same text.
+INTERNAL_ERROR_DETAIL = "Something went wrong. See the server log."
 
 
 @lru_cache
@@ -58,12 +63,24 @@ ReviewMemoryDep = Annotated[WritableTranslationMemoryRepository, Depends(get_rev
 MAX_REVIEW_SEGMENTS = 500
 
 
+def internal_error(exc: Exception, what: str) -> HTTPException:
+    """A 500 for an unexpected error: only its type is logged, and the detail is fixed.
+
+    The message of an unexpected error (a pydantic `ValidationError` prints its input)
+    may hold request text, so it reaches neither the log nor the response.
+    """
+    logger.error("%s failed: %s", what, type(exc).__name__)
+    return HTTPException(status_code=500, detail=INTERNAL_ERROR_DETAIL)
+
+
 def translate_or_http_error(
     pipeline: TranslationPipeline, request: TranslationRequest
 ) -> TranslationResult:
-    """Translate, mapping pipeline errors to HTTP errors (503, 502, 422).
+    """Translate, mapping pipeline errors to HTTP errors (503, 502, 422, 500).
 
-    Error details never contain request text or raw provider messages.
+    Only a `RequestError` (unknown language, register, mode, feature or model; empty
+    text) is a 422 with its message; anything else unexpected is a 500. Error details
+    never contain request text or raw provider messages.
     """
     try:
         return pipeline.translate(request)
@@ -77,8 +94,10 @@ def translate_or_http_error(
         raise HTTPException(
             status_code=502, detail=f"Translation back-end failed ({cause})"
         ) from exc
-    except ValueError as exc:  # unknown language, bad register, empty text
+    except RequestError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise internal_error(exc, "Translation") from exc
 
 
 def review_or_http_error(
@@ -129,8 +148,8 @@ def document_or_http_error(
     """Translate an uploaded document, mapping errors to HTTP codes.
 
     415 unsupported type or content, 413 over a limit, 422 unreadable file, scanned
-    PDF or image without OCR, or a bad request (language, register, model), 503 no
-    back-end, database or a failing OCR engine.
+    PDF or image without OCR, or a `RequestError` (language, register, mode, model),
+    503 no back-end, database or a failing OCR engine, 500 anything unexpected.
     A block whose model call fails does not fail the request: it is in the report.
     Only error types are logged; no file name or document text.
     """
@@ -158,8 +177,10 @@ def document_or_http_error(
     except OperationalError as exc:
         logger.error("Glossary or memory read failed: %s", type(exc).__name__)
         raise HTTPException(status_code=503, detail="Glossary or memory unavailable") from exc
-    except ValueError as exc:  # unknown language or model, bad register
+    except RequestError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise internal_error(exc, "Document translation") from exc
 
 
 @lru_cache
@@ -177,7 +198,7 @@ MAX_QA_PAIRS = 500
 def qa_or_http_error(
     glossary: GlossaryRepository, requests: Sequence[TerminologyQaRequest], *, batch: bool
 ) -> list[PairReport]:
-    """Check pairs against the glossary, mapping an unknown language to 422 and an outage to 503.
+    """Check pairs against the glossary: unknown language 422, outage 503, anything else 500.
 
     A batch's 422 names the pair by its index. Only the error type of a database
     failure is logged; no pair text reaches a log or an error detail.
@@ -188,12 +209,16 @@ def qa_or_http_error(
         for index, request in enumerate(requests):
             try:
                 reports.append(checker.check(request))
-            except ValueError as exc:  # unknown language
+            except RequestError as exc:  # unknown language
                 where = f"pairs[{index}]: " if batch else ""
                 raise HTTPException(status_code=422, detail=f"{where}{exc}") from exc
+    except HTTPException:
+        raise
     except OperationalError as exc:
         logger.error("Glossary read failed: %s", type(exc).__name__)
         raise HTTPException(status_code=503, detail="Glossary unavailable") from exc
+    except Exception as exc:
+        raise internal_error(exc, "Terminology QA") from exc
     return reports
 
 

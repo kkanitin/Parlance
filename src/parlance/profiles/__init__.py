@@ -3,6 +3,7 @@
 from parlance.profiles.base import LanguageProfile, RegisterOption
 from parlance.profiles.registry import (
     UnknownLanguageError,
+    UnknownRegisterError,
     available_languages,
     get_profile,
     register_profile,
@@ -13,6 +14,7 @@ __all__ = [
     "LanguageProfile",
     "RegisterOption",
     "UnknownLanguageError",
+    "UnknownRegisterError",
     "available_languages",
     "get_profile",
     "register_profile",

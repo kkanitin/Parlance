@@ -7,7 +7,7 @@
 > factory, modes and variants, prompt template, language profiles, glossary, translation
 > memory, terminology QA, translators, sources (including OCR and audio), documents
 > (whole-document translation and DOCX output), Markdown translations (the README's), subtitles,
-> eval, corpus, config, tracing, UI.
+> eval, corpus, config, tracing, API (which errors are a 422), UI.
 
 ## Pipeline
 
@@ -437,6 +437,17 @@ neutral wording is used.
   Langfuse records it, sending only the type (provider errors echo requests),
   and exports only its own spans (`should_export_span=is_langfuse_span`).
   `tests/unit/test_tracing_content.py` guards this.
+- `api/` — FastAPI app (`app.py`) and the back-ends and error mapping it shares with
+  the UI (`dependencies.py`). **Only `errors.RequestError` is a 422 with its message**
+  (PAR-138): `UnknownLanguageError`, `UnknownRegisterError` (`profiles/registry.py`),
+  `UnknownModeError` (`pipeline/modes.py`: mode, feature set, `@model` label),
+  `UnknownModelError` and `EmptyInputError` (`pipeline/runner.py`). Its message is shown
+  to the caller, so it may name a bad short field (language, register, model) but never
+  request text. Any other exception in `translate_or_http_error`,
+  `document_or_http_error` or `qa_or_http_error` is a 500 with the fixed
+  `INTERNAL_ERROR_DETAIL`, and only its type is logged (`internal_error`): an internal
+  `ValueError` or pydantic `ValidationError` can carry request text. A new request
+  error subclasses `RequestError`; never catch bare `ValueError` for a 422.
 - `ui/` — server-rendered UI (ADR 0009): Jinja2 `templates/`, `static/`
   (`app.css`, `app.js`, vendored `vendor/htmx.min.js`; no CDN, no JS build).
   `routes.py` mounts one module per page (`translate.py`, `review.py`, `qa.py`, `results.py`) and

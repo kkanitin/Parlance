@@ -8,6 +8,7 @@ import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from parlance.errors import RequestError
 from parlance.glossary.repository import DomainSource, GlossaryRepository
 from parlance.models import (
     GlossaryTerm,
@@ -45,8 +46,12 @@ class PipelineConfigError(RuntimeError):
     """A mode was requested whose back-end is not configured."""
 
 
-class UnknownModelError(ValueError):
+class UnknownModelError(RequestError):
     """A request named a model this pipeline was not built with."""
+
+
+class EmptyInputError(RequestError):
+    """The request has no text to translate."""
 
 
 class ModelCallError(RuntimeError):
@@ -264,7 +269,7 @@ class TranslationPipeline:
     ) -> TranslationResult:
         prepared = self.prepare(request, source)
         if not prepared.segments:
-            raise ValueError("Nothing to translate: input is empty")
+            raise EmptyInputError("Nothing to translate: input is empty")
 
         warnings: list[str] = []
         raw: str | None = None  # the LLM's answer before reassembly

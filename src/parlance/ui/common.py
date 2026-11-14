@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from parlance import __version__
+from parlance.api.dependencies import INTERNAL_ERROR_DETAIL
 from parlance.domains import DEFAULT_DOMAIN
 
 logger = logging.getLogger(__name__)
@@ -34,7 +35,7 @@ class Choice:
 
 # Translation directions offered by the forms, as `<source>-<target>`.
 PAIRS = [Choice("th-en", "Thai → English"), Choice("en-th", "English → Thai")]
-UNEXPECTED_ERROR = "Something went wrong. See the server log."
+UNEXPECTED_ERROR = INTERNAL_ERROR_DETAIL  # the JSON API's 500 detail, so both say the same
 NO_DOMAIN = Choice("", "No domain (general text)")
 
 
