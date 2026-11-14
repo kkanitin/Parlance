@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Annotated
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, Form, HTTPException, Request
 from sqlalchemy.exc import OperationalError
 
 from parlance.config import get_settings
@@ -22,6 +22,7 @@ from parlance.documents.service import (
     UnsupportedDocumentError,
     translate_file,
 )
+from parlance.domains import DEFAULT_DOMAIN
 from parlance.errors import RequestError
 from parlance.eval.runs import RunNotFoundError, RunStore
 from parlance.glossary.repository import GlossaryRepository
@@ -136,6 +137,32 @@ def get_document_options() -> DocumentOptions:
 
 
 DocumentOptionsDep = Annotated[DocumentOptions, Depends(get_document_options)]
+
+DOCUMENT_DOMAIN_DESCRIPTION = (
+    f"Domain whose glossary, translation memory and register wording apply. Leave the "
+    f"field out for `{DEFAULT_DOMAIN}` (the default); send it empty for no domain "
+    "(general text: no glossary or memory lookup, neutral register wording)."
+)
+
+
+async def document_domain(
+    request: Request,
+    domain: Annotated[str | None, Form(description=DOCUMENT_DOMAIN_DESCRIPTION)] = None,
+) -> str | None:
+    """The domain of a multipart document request: omitted → default, blank → no domain.
+
+    FastAPI turns a blank form field into the parameter's default, so ``domain`` alone
+    cannot tell "left out" from "sent empty". The raw form (already parsed and cached
+    by Starlette) can; ``domain`` is declared so the field appears in the API docs.
+    """
+    form = await request.form()
+    if "domain" not in form:
+        return DEFAULT_DOMAIN
+    value = form["domain"]
+    return value.strip() or None if isinstance(value, str) else DEFAULT_DOMAIN
+
+
+DocumentDomainDep = Annotated[str | None, Depends(document_domain)]
 
 
 def document_or_http_error(

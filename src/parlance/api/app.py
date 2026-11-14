@@ -13,6 +13,7 @@ from parlance import __version__
 from parlance.api.dependencies import (
     MAX_QA_PAIRS,
     MAX_REVIEW_SEGMENTS,
+    DocumentDomainDep,
     DocumentOptionsDep,
     GlossaryDep,
     PipelineDep,
@@ -124,7 +125,7 @@ def translate_document_file(
     source_lang: Annotated[LanguageTag, Form()],
     target_lang: Annotated[LanguageTag, Form()],
     mode: Annotated[Mode, Form()] = Mode.FULL,
-    domain: Annotated[str, Form()] = "insurance",
+    domain: DocumentDomainDep,
     register_id: Annotated[str | None, Form(alias="register")] = None,
     model: Annotated[str | None, Form()] = None,
 ) -> Response:
@@ -134,7 +135,8 @@ def translate_document_file(
     from its structure; scanned pages and PNG/JPEG images are read by OCR (when the
     `ocr` extra is installed). A block whose model call fails stays in the source language
     and is listed in the report. Mode defaults to `full` (uses headings and the
-    previous block as context).
+    previous block as context). Leave `domain` out for `insurance`; send it empty
+    for no domain (no glossary or memory lookup, neutral register wording).
     """
     data = file.file.read(options.limits.max_bytes + 1)  # one byte over: "too large"
     request = TranslationRequest(

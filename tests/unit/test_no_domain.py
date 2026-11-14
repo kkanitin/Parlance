@@ -10,13 +10,15 @@ from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
 from parlance import cli
-from parlance.api.app import app, get_pipeline
+from parlance.api.app import app, get_document_options, get_pipeline
+from parlance.api.dependencies import DocumentOptions
 from parlance.config import Settings
+from parlance.documents.service import DocumentLimits
 from parlance.domains import DEFAULT_DOMAIN, describe_domain, normalize_domain
 from parlance.eval.runs import RunStore
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
-from parlance.models import GlossaryTerm, Mode, ReviewDecision, TranslationRequest
+from parlance.models import GlossaryTerm, LangPair, Mode, ReviewDecision, TranslationRequest
 from parlance.pipeline.modes import mode_variant, with_domain_label, with_model, without_domain
 from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
@@ -35,6 +37,7 @@ PROMPTS_DIR = ROOT / "prompts"
 GLOSSARY_CSV = ROOT / "data" / "glossary.csv"
 MEMORY_CSV = ROOT / "data" / "translation_memory.csv"
 SMOKE = ROOT / "tests" / "fixtures" / "smoke.jsonl"
+DOCX = ROOT / "tests" / "fixtures" / "documents" / "policy_en.docx"
 SOURCE = "If the premium is not paid by the due date, the policy will lapse."
 SECTIONS = ("Domain:", "Required terminology", "Approved translations")
 
@@ -135,6 +138,58 @@ def test_api_translate_domain(client: TestClient, payload: dict[str, Any], domai
     result = response.json()
     assert result["domain"] == domain
     assert bool(result["matched_terms"]) is (domain is not None)
+
+
+class _RecordingGlossary(InMemoryGlossaryRepository):
+    """Records the domain of every glossary lookup."""
+
+    def __init__(self, terms: list[GlossaryTerm]) -> None:
+        super().__init__(terms + reverse_terms(terms))
+        self.domains_asked: list[str | None] = []
+
+    def terms_for(self, pair: LangPair, domain: str | None) -> list[GlossaryTerm]:
+        self.domains_asked.append(domain)
+        return super().terms_for(pair, domain)
+
+
+@pytest.mark.parametrize(
+    ("form", "domain"),
+    [({}, "insurance"), ({"domain": ""}, None), ({"domain": "travel"}, "travel")],
+    ids=["omitted", "empty", "named"],
+)
+def test_api_document_domain(
+    glossary_terms: list[GlossaryTerm], form: dict[str, str], domain: str | None
+) -> None:
+    glossary = _RecordingGlossary(glossary_terms)
+    chat = FakeChatModel()
+    pipeline = TranslationPipeline(
+        glossary=glossary,
+        memory=EmptyTranslationMemoryRepository(),
+        prompt_builder=PromptBuilder(PROMPTS_DIR),
+        chat_model=chat,
+    )
+    app.dependency_overrides[get_pipeline] = lambda: pipeline
+    app.dependency_overrides[get_document_options] = lambda: DocumentOptions(
+        limits=DocumentLimits(max_bytes=5 * 1024 * 1024, max_pages=50, max_blocks=500),
+        concurrency=1,
+        prefer_docling=False,
+    )
+    try:
+        response = TestClient(app).post(
+            "/translate/document",
+            files={"file": ("policy.docx", DOCX.read_bytes())},
+            data={"source_lang": "en", "target_lang": "th", **form},
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200, response.text
+    # Every lookup is for the request's domain; no domain asks with None (no terms).
+    assert set(glossary.domains_asked) == ({domain} if domain else {None})
+    _, user = chat.prompts[0]
+    assert ("Domain:" in user) is (domain is not None)
+    assert ("insurance" in user) is (domain == "insurance")
+    assert "Register: Use formal written Thai" in user
 
 
 # --- terminology QA and review -------------------------------------------------------

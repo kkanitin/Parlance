@@ -62,7 +62,8 @@ wording a translation uses (ADR 0010).
 - **Default.** A request that names no domain uses `insurance`, the
   best-supported domain.
 - **No domain.** For text from other areas, pass an empty domain: `--domain ""`
-  on the CLI, `"domain": null` or `""` in the API, or "No domain" in the UI.
+  on the CLI, `"domain": null` or `""` in the API, an empty `domain` form field
+  (`-F domain=`) on `POST /translate/document`, or "No domain" in the UI.
   The translation then uses no glossary or memory and neutral register wording.
   Any other name works too; it uses whatever data that domain has.
 - **Adding a domain** needs no code (the full onboarding, from intake to go/no-go,
@@ -287,7 +288,8 @@ curl -F file=@policy.docx -F source_lang=en -F target_lang=th \
 
 `POST /translate/document` takes a multipart upload (`file`, `source_lang`,
 `target_lang`, optional `mode`, `domain`, `register`, `model`). It returns the
-DOCX with the report as JSON in the `X-Parlance-Report` header.
+DOCX with the report as JSON in the `X-Parlance-Report` header. Leave `domain` out
+for `insurance`; send it empty (`-F domain=`) for no domain.
 
 | Input | What comes back |
 | --- | --- |
