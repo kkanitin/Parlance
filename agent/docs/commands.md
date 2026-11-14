@@ -3,7 +3,7 @@
 > **Summary:** How to install, test, lint, type-check and run Parlance, and what CI
 > expects.
 >
-> **Contents:** dev tooling (`uv`, pytest, ruff, mypy), running the CLI/API/eval and
+> **Contents:** dev tooling (`uv`, pytest and parallel runs, ruff, mypy), running the CLI/API/eval and
 > dataset build, running without Postgres, Alembic migrations, CI and `uv.lock`.
 
 ## Development
@@ -14,6 +14,8 @@ Python 3.12, managed with `uv`. Always run tools through `uv run`.
 uv sync                                   # core deps (torch-free); extras: --extra docs|ocr|embed|comet|langfuse|ui|audio
                                           # comet and langfuse conflict (protobuf); never sync both
 uv run pytest                             # unit tests (integration excluded by default)
+uv run pytest -n auto --dist worksteal    # same, in parallel (pytest-xdist): faster for the whole
+                                          # suite, slower for one test (workers take ~10 s to start)
 uv run pytest tests/unit/test_pipeline.py::test_name   # single test
 uv run pytest -m integration              # needs Postgres: docker compose up -d --build postgres migrate
 uv run pytest -m local_llm                # needs a local LLM server, see docs/local-llm.md
