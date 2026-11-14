@@ -1,0 +1,727 @@
+{
+  "source_path": "README.md",
+  "source_lang": "en",
+  "target_lang": "vi",
+  "domain": "software-docs",
+  "order": 2,
+  "source_sha256": "a5f843a178df9b9c297b95ca33fed5c190728f6be8bd896d2573edd2faf40725",
+  "source_commit": "f03d26c",
+  "model": "claude-sonnet-5-5",
+  "translated_on": "2026-11-14",
+  "segments": [
+    {
+      "part": "body",
+      "source": "Parlance",
+      "machine_output": "Parlance",
+      "translation": "Parlance",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Context-aware translation for regulated industries, with an eval harness that measures whether the context helps.**",
+      "machine_output": "**Dịch thuật có nhận biết ngữ cảnh dành cho các ngành được quản lý chặt chẽ, kèm eval harness để đo lường xem ngữ cảnh có thực sự mang lại hiệu quả hay không.**",
+      "translation": "**Dịch thuật có nhận biết ngữ cảnh dành cho các ngành được quản lý chặt chẽ, kèm eval harness để đo lường xem ngữ cảnh có thực sự mang lại hiệu quả hay không.**",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Machine translation without context goes wrong in ways that matter in regulated work. \"Policy\" becomes นโยบาย (government policy) instead of กรมธรรม์ (insurance policy), one term is translated three ways in one document, and a claims letter comes out in the register of a contract. Parlance gives an LLM what a professional translator would use (an approved glossary, translation memory, the surrounding document and the target register) and then **measures** each piece of that context: chrF against reference translations, terminology accuracy, cost and latency per mode, with paired significance tests. It translates Thai↔English from any domain; insurance is the best-supported one.",
+      "machine_output": "Bản dịch máy không có ngữ cảnh gây ra những sai sót đáng kể trong các công việc thuộc lĩnh vực được quản lý chặt chẽ. \"Policy\" bị dịch thành นโยบาย (chính sách của chính phủ) thay vì กรมธรรม์ (hợp đồng bảo hiểm), một thuật ngữ bị dịch theo ba cách khác nhau trong cùng một tài liệu, và một thư giải quyết bồi thường được viết theo văn phong của hợp đồng. Parlance cung cấp cho LLM những gì một dịch giả chuyên nghiệp sẽ sử dụng (bảng thuật ngữ đã được phê duyệt, bộ nhớ dịch, phần tài liệu xung quanh và văn phong đích) rồi **đo lường** từng thành phần ngữ cảnh đó: chrF so với các bản dịch tham chiếu, độ chính xác của thuật ngữ, chi phí và độ trễ theo từng chế độ, kèm các kiểm định ý nghĩa thống kê theo cặp. Công cụ dịch Thái↔Anh thuộc mọi lĩnh vực; trong đó lĩnh vực bảo hiểm được hỗ trợ tốt nhất.",
+      "translation": "Bản dịch máy không có ngữ cảnh gây ra những sai sót đáng kể trong các công việc thuộc lĩnh vực được quản lý chặt chẽ. \"Policy\" bị dịch thành นโยบาย (chính sách của chính phủ) thay vì กรมธรรม์ (hợp đồng bảo hiểm), một thuật ngữ bị dịch theo ba cách khác nhau trong cùng một tài liệu, và một thư giải quyết bồi thường được viết theo văn phong của hợp đồng. Parlance cung cấp cho LLM những gì một dịch giả chuyên nghiệp sẽ sử dụng (bảng thuật ngữ đã được phê duyệt, bộ nhớ dịch, phần tài liệu xung quanh và văn phong đích) rồi **đo lường** từng thành phần ngữ cảnh đó: chrF so với các bản dịch tham chiếu, độ chính xác của thuật ngữ, chi phí và độ trễ theo từng chế độ, kèm các kiểm định ý nghĩa thống kê theo cặp. Công cụ dịch Thái↔Anh thuộc mọi lĩnh vực; trong đó lĩnh vực bảo hiểm được hỗ trợ tốt nhất.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Headline result.** On Thai insurance law (en→th, Claude Sonnet 5.5), the insurance domain (glossary, translation memory and domain wording) raises chrF by **+3.3 [+2.6, +4.0]** and term accuracy by **+7 pp [+5, +10]** over the same model with no domain (paired bootstrap 95% intervals over 311 items, 187 of them with labelled terms; both significant after Holm correction). Test set: oic v0.2, **LLM-reviewed, not native-reviewed (PAR-42)**. {{1}}Details{{2}}.",
+      "machine_output": "**Kết quả chính.** Trên luật bảo hiểm Thái Lan (en→th, Claude Sonnet 5.5), miền bảo hiểm (bảng thuật ngữ, bộ nhớ dịch và cách diễn đạt đặc thù của miền) giúp tăng chrF thêm **+3.3 [+2.6, +4.0]** và độ chính xác thuật ngữ thêm **+7 pp [+5, +10]** so với cùng mô hình khi không dùng miền (khoảng tin cậy 95% theo paired bootstrap trên 311 mục, trong đó 187 mục có thuật ngữ được gán nhãn; cả hai đều có ý nghĩa thống kê sau hiệu chỉnh Holm). Bộ kiểm thử: oic v0.2, **được LLM rà soát, không phải người bản ngữ rà soát (PAR-42)**. {{1}}Chi tiết{{2}}.",
+      "translation": "**Kết quả chính.** Trên luật bảo hiểm Thái Lan (en→th, Claude Sonnet 5.5), miền bảo hiểm (bảng thuật ngữ, bộ nhớ dịch và cách diễn đạt đặc thù của miền) giúp tăng chrF thêm **+3.3 [+2.6, +4.0]** và độ chính xác thuật ngữ thêm **+7 pp [+5, +10]** so với cùng mô hình khi không dùng miền (khoảng tin cậy 95% theo paired bootstrap trên 311 mục, trong đó 187 mục có thuật ngữ được gán nhãn; cả hai đều có ý nghĩa thống kê sau hiệu chỉnh Holm). Bộ kiểm thử: oic v0.2, **được LLM rà soát, không phải người bản ngữ rà soát (PAR-42)**. {{1}}Chi tiết{{2}}.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**{{1}}Case study{{2}}**: the customer problem, what was built and what wasn't, the measured outcome and the tradeoffs, in two pages.",
+      "machine_output": "**{{1}}Nghiên cứu điển hình{{2}}**: vấn đề của khách hàng, những gì đã được xây dựng và những gì chưa được xây dựng, kết quả đo lường được cùng các đánh đổi, trong hai trang.",
+      "translation": "**{{1}}Nghiên cứu điển hình{{2}}**: vấn đề của khách hàng, những gì đã được xây dựng và những gì chưa được xây dựng, kết quả đo lường được cùng các đánh đổi, trong hai trang.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Translate page: an English sentence translated to Thai, with the glossary terms it used{{2}}",
+      "machine_output": "{{1}}Trang dịch: một câu tiếng Anh được dịch sang tiếng Thái, kèm các thuật ngữ trong bảng thuật ngữ đã được sử dụng{{2}}",
+      "translation": "{{1}}Trang dịch: một câu tiếng Anh được dịch sang tiếng Thái, kèm các thuật ngữ trong bảng thuật ngữ đã được sử dụng{{2}}",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Eval results page: an ablation run, with the test set's LLM-reviewed note{{2}}",
+      "machine_output": "{{1}}Trang kết quả Eval: một lần chạy ablation, kèm ghi chú của test set do LLM đánh giá{{2}}",
+      "translation": "{{1}}Trang kết quả Eval: một lần chạy ablation, kèm ghi chú của test set do LLM đánh giá{{2}}",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Quickstart",
+      "machine_output": "Hướng dẫn bắt đầu nhanh",
+      "translation": "Hướng dẫn bắt đầu nhanh",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Requires {{1}}uv{{2}}. No database needed for a first run.",
+      "machine_output": "Yêu cầu {{1}}uv{{2}}. Không cần cơ sở dữ liệu cho lần chạy đầu tiên.",
+      "translation": "Yêu cầu {{1}}uv{{2}}. Không cần cơ sở dữ liệu cho lần chạy đầu tiên.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Add {{1}} to see the prompt without calling a model (no key needed). The full setup with Postgres, the HTTP API and the desktop UI is in {{2}}Using Parlance{{3}}.",
+      "machine_output": "Thêm {{1}} để xem prompt mà không cần gọi mô hình (không cần khóa). Hướng dẫn thiết lập đầy đủ với Postgres, HTTP API và giao diện desktop có trong {{2}}Using Parlance{{3}}.",
+      "translation": "Thêm {{1}} để xem prompt mà không cần gọi mô hình (không cần khóa). Hướng dẫn thiết lập đầy đủ với Postgres, HTTP API và giao diện desktop có trong {{2}}Using Parlance{{3}}.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "What this demonstrates",
+      "machine_output": "Nội dung minh họa",
+      "translation": "Nội dung minh họa",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Each claim links to its evidence: a committed run with manifest, summary and comparisons under {{1}}{{2}}{{3}}.",
+      "machine_output": "Mỗi tuyên bố đều được liên kết với bằng chứng tương ứng: một lần chạy đã được commit, kèm manifest, bản tóm tắt và các bản so sánh trong {{1}}{{2}}{{3}}.",
+      "translation": "Mỗi tuyên bố đều được liên kết với bằng chứng tương ứng: một lần chạy đã được commit, kèm manifest, bản tóm tắt và các bản so sánh trong {{1}}{{2}}{{3}}.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**An eval harness that says whether a difference is real.** Every Δ comes with a paired bootstrap interval and a paired randomization test, Holm-corrected ({{1}}ADR 0006{{2}}, {{3}}how it works{{4}}).",
+      "machine_output": "**Một eval harness cho biết sự khác biệt có thực sự hay không.** Mỗi Δ đều đi kèm khoảng tin cậy paired bootstrap và kiểm định paired randomization, có hiệu chỉnh Holm ({{1}}ADR 0006{{2}}, {{3}}cách hoạt động{{4}}).",
+      "translation": "**Một eval harness cho biết sự khác biệt có thực sự hay không.** Mỗi Δ đều đi kèm khoảng tin cậy paired bootstrap và kiểm định paired randomization, có hiệu chỉnh Holm ({{1}}ADR 0006{{2}}, {{3}}cách hoạt động{{4}}).",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**An ablation that finds which context feature pays.** Translation memory brings the en→th chrF gain (+3.6 [+3.0, +4.4]); the glossary brings terminology (+7 pp en→th, +13 pp th→en); domain, register and document context show no measurable effect ({{1}}ablation{{2}}).",
+      "machine_output": "**Một phép ablation xác định tính năng ngữ cảnh nào thực sự mang lại hiệu quả.** Bộ nhớ dịch mang lại mức cải thiện chrF cho cặp en→th (+3.6 [+3.0, +4.4]); bảng thuật ngữ cải thiện độ chính xác về thuật ngữ (+7 pp en→th, +13 pp th→en); lĩnh vực, văn phong và ngữ cảnh tài liệu không cho thấy tác động đo lường được ({{1}}ablation{{2}}).",
+      "translation": "**Một phép ablation xác định tính năng ngữ cảnh nào thực sự mang lại hiệu quả.** Bộ nhớ dịch mang lại mức cải thiện chrF cho cặp en→th (+3.6 [+3.0, +4.4]); bảng thuật ngữ cải thiện độ chính xác về thuật ngữ (+7 pp en→th, +13 pp th→en); lĩnh vực, văn phong và ngữ cảnh tài liệu không cho thấy tác động đo lường được ({{1}}ablation{{2}}).",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Local vs cloud model.** {{1}} on one desktop GPU is 17–23 chrF behind Sonnet 5.5 into Thai; the glossary closes the terminology gap (47% → 97–98%) but not the rest ({{2}}local vs cloud{{3}}, {{4}}local model guide{{5}}).",
+      "machine_output": "**Mô hình cục bộ so với mô hình đám mây.** {{1}} chạy trên một GPU máy tính để bàn kém Sonnet 5.5 từ 17–23 chrF khi dịch sang tiếng Thái; bảng thuật ngữ thu hẹp khoảng cách về thuật ngữ (47% → 97–98%) nhưng không thu hẹp được phần còn lại ({{2}}local vs cloud{{3}}, {{4}}local model guide{{5}}).",
+      "translation": "**Mô hình cục bộ so với mô hình đám mây.** {{1}} chạy trên một GPU máy tính để bàn kém Sonnet 5.5 từ 17–23 chrF khi dịch sang tiếng Thái; bảng thuật ngữ thu hẹp khoảng cách về thuật ngữ (47% → 97–98%) nhưng không thu hẹp được phần còn lại ({{2}}local vs cloud{{3}}, {{4}}local model guide{{5}}).",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Cost per mode.** Every run reports USD per 1,000 segments; Haiku 5.5 with full context costs 15–20× less than Sonnet 5.5 for −0.8 to −3.3 chrF ({{1}}Haiku vs Sonnet{{2}}, {{3}}baseline cost{{4}}).",
+      "machine_output": "**Chi phí theo từng chế độ.** Mỗi lần chạy đều báo cáo chi phí bằng USD trên 1,000 segment; Haiku 5.5 với ngữ cảnh đầy đủ có chi phí thấp hơn Sonnet 5.5 từ 15–20 lần, với mức chênh lệch từ −0.8 đến −3.3 chrF ({{1}}Haiku vs Sonnet{{2}}, {{3}}baseline cost{{4}}).",
+      "translation": "**Chi phí theo từng chế độ.** Mỗi lần chạy đều báo cáo chi phí bằng USD trên 1,000 segment; Haiku 5.5 với ngữ cảnh đầy đủ có chi phí thấp hơn Sonnet 5.5 từ 15–20 lần, với mức chênh lệch từ −0.8 đến −3.3 chrF ({{1}}Haiku vs Sonnet{{2}}, {{3}}baseline cost{{4}}).",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Needs-review flagging, measured honestly.** Each segment is flagged with reasons; the target of reviewing ~20% of items at a useful recall is **not** reached yet ({{1}}flagging results{{2}}).",
+      "machine_output": "**Đánh dấu cần rà soát, được đo lường một cách trung thực.** Mỗi segment được đánh dấu kèm theo các lý do; mục tiêu rà soát khoảng 20% số mục với mức recall hữu ích **chưa** đạt được ({{1}}flagging results{{2}}).",
+      "translation": "**Đánh dấu cần rà soát, được đo lường một cách trung thực.** Mỗi segment được đánh dấu kèm theo các lý do; mục tiêu rà soát khoảng 20% số mục với mức recall hữu ích **chưa** đạt được ({{1}}flagging results{{2}}).",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Language and domain as plug-ins.** Japanese and Vietnamese were added as profiles without changing the core, and general-domain Thai runs with no domain data. These sets (ja v0.1, vi v0.1, th-fleurs v0.1) are **unreviewed** ({{1}}four more directions{{2}}, {{3}}general domain{{4}}).",
+      "machine_output": "**Ngôn ngữ và lĩnh vực dưới dạng plug-in.** Tiếng Nhật và tiếng Việt đã được bổ sung dưới dạng profile mà không thay đổi phần lõi, và tiếng Thái thuộc lĩnh vực chung chạy được mà không cần dữ liệu lĩnh vực. Các bộ dữ liệu này (ja v0.1, vi v0.1, th-fleurs v0.1) **chưa được rà soát** ({{1}}bốn hướng dịch bổ sung{{2}}, {{3}}lĩnh vực chung{{4}}).",
+      "translation": "**Ngôn ngữ và lĩnh vực dưới dạng plug-in.** Tiếng Nhật và tiếng Việt đã được bổ sung dưới dạng profile mà không thay đổi phần lõi, và tiếng Thái thuộc lĩnh vực chung chạy được mà không cần dữ liệu lĩnh vực. Các bộ dữ liệu này (ja v0.1, vi v0.1, th-fleurs v0.1) **chưa được rà soát** ({{1}}bốn hướng dịch bổ sung{{2}}, {{3}}lĩnh vực chung{{4}}).",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**A reviewer loop that feeds memory.** Approved and corrected translations go back into translation memory; writing back half a document lifts chrF on the other half by +1.4 to +1.6 ({{1}}write-back{{2}}).",
+      "machine_output": "**Vòng lặp người rà soát nạp lại bộ nhớ.** Các bản dịch đã được phê duyệt và đã chỉnh sửa được đưa ngược trở lại vào bộ nhớ dịch; việc ghi ngược một nửa tài liệu giúp nâng chrF trên nửa còn lại từ +1.4 đến +1.6 ({{1}}write-back{{2}}).",
+      "translation": "**Vòng lặp người rà soát nạp lại bộ nhớ.** Các bản dịch đã được phê duyệt và đã chỉnh sửa được đưa ngược trở lại vào bộ nhớ dịch; việc ghi ngược một nửa tài liệu giúp nâng chrF trên nửa còn lại từ +1.4 đến +1.6 ({{1}}write-back{{2}}).",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Architecture",
+      "machine_output": "Kiến trúc",
+      "translation": "Kiến trúc",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Language profiles** ({{1}}) are plug-ins: sentence splitting, tokenizing, normalizing, term matching, registers (e.g. Thai ครับ/ค่ะ) and locale dates (Thai Buddhist-era years). The core never branches on a language code ({{2}}ADR 0004{{3}}).",
+      "machine_output": "**Hồ sơ ngôn ngữ** ({{1}}) là các plug-in: tách câu, tách token, chuẩn hóa, đối sánh thuật ngữ, các register (ví dụ: ครับ/ค่ะ trong tiếng Thái) và định dạng ngày theo locale (năm theo Phật lịch của Thái Lan). Phần lõi không bao giờ rẽ nhánh theo mã ngôn ngữ ({{2}}ADR 0004{{3}}).",
+      "translation": "**Hồ sơ ngôn ngữ** ({{1}}) là các plug-in: tách câu, tách token, chuẩn hóa, đối sánh thuật ngữ, các register (ví dụ: ครับ/ค่ะ trong tiếng Thái) và định dạng ngày theo locale (năm theo Phật lịch của Thái Lan). Phần lõi không bao giờ rẽ nhánh theo mã ngôn ngữ ({{2}}ADR 0004{{3}}).",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Modes** turn context features on one at a time: {{1}} → {{2}} → {{3}}, with {{4}} as an external baseline and leave-one-out modes for ablation. Terms are checked in every mode, so modes compare directly.",
+      "machine_output": "**Modes** (chế độ) lần lượt bật từng tính năng ngữ cảnh: {{1}} → {{2}} → {{3}}, trong đó {{4}} đóng vai trò đường cơ sở bên ngoài, cùng các chế độ leave-one-out dùng cho ablation. Thuật ngữ được kiểm tra ở mọi chế độ, do đó các chế độ có thể được so sánh trực tiếp với nhau.",
+      "translation": "**Modes** (chế độ) lần lượt bật từng tính năng ngữ cảnh: {{1}} → {{2}} → {{3}}, trong đó {{4}} đóng vai trò đường cơ sở bên ngoài, cùng các chế độ leave-one-out dùng cho ablation. Thuật ngữ được kiểm tra ở mọi chế độ, do đó các chế độ có thể được so sánh trực tiếp với nhau.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Translation memory** retrieves approved translations of similar segments (pgvector cosine + rapidfuzz re-ranking), with a leakage guard so a test item never retrieves itself ({{1}}details{{2}}).",
+      "machine_output": "**Bộ nhớ dịch** truy xuất các bản dịch đã được phê duyệt của những phân đoạn tương tự (pgvector cosine + xếp hạng lại bằng rapidfuzz), kèm cơ chế bảo vệ chống rò rỉ để một mục kiểm thử không bao giờ truy xuất chính nó ({{1}}chi tiết{{2}}).",
+      "translation": "**Bộ nhớ dịch** truy xuất các bản dịch đã được phê duyệt của những phân đoạn tương tự (pgvector cosine + xếp hạng lại bằng rapidfuzz), kèm cơ chế bảo vệ chống rò rỉ để một mục kiểm thử không bao giờ truy xuất chính nó ({{1}}chi tiết{{2}}).",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**One prompt template** is shared by all LLM modes, so the only difference between two modes is the feature being tested ({{1}}ADR 0005{{2}}).",
+      "machine_output": "**Một prompt template** được dùng chung cho tất cả các chế độ LLM, do đó điểm khác biệt duy nhất giữa hai chế độ là tính năng được kiểm thử ({{1}}ADR 0005{{2}}).",
+      "translation": "**Một prompt template** được dùng chung cho tất cả các chế độ LLM, do đó điểm khác biệt duy nhất giữa hai chế độ là tính năng được kiểm thử ({{1}}ADR 0005{{2}}).",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Documentation",
+      "machine_output": "Tài liệu",
+      "translation": "Tài liệu",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Case study{{2}}: problem, approach, measured outcome, tradeoffs.",
+      "machine_output": "{{1}}Nghiên cứu tình huống{{2}}: vấn đề, cách tiếp cận, kết quả đo lường được, các đánh đổi.",
+      "translation": "{{1}}Nghiên cứu tình huống{{2}}: vấn đề, cách tiếp cận, kết quả đo lường được, các đánh đổi.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Using Parlance{{2}}: full setup, HTTP API, domains, desktop UI, review loop, needs-review flags, terminology QA, document translation (DOCX, PDF, scans), subtitles from audio and video, development commands.",
+      "machine_output": "{{1}}Sử dụng Parlance{{2}}: thiết lập đầy đủ, HTTP API, các domain, giao diện desktop, vòng lặp rà soát, cờ needs-review, QA thuật ngữ, dịch tài liệu (DOCX, PDF, bản quét), phụ đề từ âm thanh và video, các lệnh phát triển.",
+      "translation": "{{1}}Sử dụng Parlance{{2}}: thiết lập đầy đủ, HTTP API, các domain, giao diện desktop, vòng lặp rà soát, cờ needs-review, QA thuật ngữ, dịch tài liệu (DOCX, PDF, bản quét), phụ đề từ âm thanh và video, các lệnh phát triển.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Evaluating translations{{2}}: translation memory hit rates, ablation study, significance, local models, the public test sets, sizes and faster runs.",
+      "machine_output": "{{1}}Đánh giá bản dịch{{2}}: tỷ lệ khớp của bộ nhớ dịch, nghiên cứu loại trừ (ablation study), ý nghĩa thống kê, mô hình cục bộ, các bộ kiểm thử công khai, kích thước và các lần chạy nhanh hơn.",
+      "translation": "{{1}}Đánh giá bản dịch{{2}}: tỷ lệ khớp của bộ nhớ dịch, nghiên cứu loại trừ (ablation study), ý nghĩa thống kê, mô hình cục bộ, các bộ kiểm thử công khai, kích thước và các lần chạy nhanh hơn.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Results{{2}}: every measured run, with settings, intervals and how to read it.",
+      "machine_output": "{{1}}Kết quả{{2}}: toàn bộ các lần chạy đã đo, kèm theo thiết lập, khoảng giá trị và cách diễn giải.",
+      "translation": "{{1}}Kết quả{{2}}: toàn bộ các lần chạy đã đo, kèm theo thiết lập, khoảng giá trị và cách diễn giải.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Playbook: onboard a new customer domain{{2}}: intake, glossary, translation memory, eval set, baseline and ablation, go/no-go, deploy, each step run on a toy domain.",
+      "machine_output": "{{1}}Playbook: onboard a new customer domain{{2}}: tiếp nhận yêu cầu, bảng thuật ngữ, bộ nhớ dịch, eval set, baseline và ablation, go/no-go, triển khai, mỗi bước đều được chạy trên một toy domain.",
+      "translation": "{{1}}Playbook: onboard a new customer domain{{2}}: tiếp nhận yêu cầu, bảng thuật ngữ, bộ nhớ dịch, eval set, baseline và ablation, go/no-go, triển khai, mỗi bước đều được chạy trên một toy domain.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Deploying Parlance{{2}}: one {{3}} for Postgres, API and UI in a customer's environment; local-model option for data residency; cost per 1,000 segments.",
+      "machine_output": "{{1}}Triển khai Parlance{{2}}: một {{3}} cho Postgres, API và UI trong môi trường của khách hàng; tùy chọn mô hình cục bộ để đáp ứng yêu cầu lưu trú dữ liệu; chi phí trên mỗi 1,000 phân đoạn.",
+      "translation": "{{1}}Triển khai Parlance{{2}}: một {{3}} cho Postgres, API và UI trong môi trường của khách hàng; tùy chọn mô hình cục bộ để đáp ứng yêu cầu lưu trú dữ liệu; chi phí trên mỗi 1,000 phân đoạn.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Integrating a local LLM{{2}}: Ollama, vLLM or LM Studio, end to end.",
+      "machine_output": "{{1}}Tích hợp LLM cục bộ{{2}}: Ollama, vLLM hoặc LM Studio, từ đầu đến cuối.",
+      "translation": "{{1}}Tích hợp LLM cục bộ{{2}}: Ollama, vLLM hoặc LM Studio, từ đầu đến cuối.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Tracing with Langfuse{{2}}: one trace per translation, metadata only by default.",
+      "machine_output": "{{1}}Tracing với Langfuse{{2}}: mỗi bản dịch tạo một trace, theo mặc định chỉ ghi siêu dữ liệu.",
+      "translation": "{{1}}Tracing với Langfuse{{2}}: mỗi bản dịch tạo một trace, theo mặc định chỉ ghi siêu dữ liệu.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Data rules and file formats{{2}}: what data may enter the repo, glossary, memory and test set formats.",
+      "machine_output": "{{1}}Quy tắc dữ liệu và định dạng tệp{{2}}: loại dữ liệu được phép đưa vào repo, cùng các định dạng của bảng thuật ngữ, memory và bộ kiểm thử.",
+      "translation": "{{1}}Quy tắc dữ liệu và định dạng tệp{{2}}: loại dữ liệu được phép đưa vào repo, cùng các định dạng của bảng thuật ngữ, memory và bộ kiểm thử.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Dataset review guideline{{2}} and the dataset cards in {{3}}{{4}}{{5}}.",
+      "machine_output": "{{1}}Hướng dẫn rà soát bộ dữ liệu{{2}} và các thẻ bộ dữ liệu (dataset card) trong {{3}}{{4}}{{5}}.",
+      "translation": "{{1}}Hướng dẫn rà soát bộ dữ liệu{{2}} và các thẻ bộ dữ liệu (dataset card) trong {{3}}{{4}}{{5}}.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Decisions (ADRs){{2}}.",
+      "machine_output": "{{1}}Các quyết định (ADR){{2}}.",
+      "translation": "{{1}}Các quyết định (ADR){{2}}.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Public test sets",
+      "machine_output": "Các bộ dữ liệu kiểm thử công khai",
+      "translation": "Các bộ dữ liệu kiểm thử công khai",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Set",
+      "machine_output": "Bộ",
+      "translation": "Bộ",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Languages",
+      "machine_output": "Ngôn ngữ",
+      "translation": "Ngôn ngữ",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Items",
+      "machine_output": "Các mục",
+      "translation": "Các mục",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Review status",
+      "machine_output": "Trạng thái xem xét",
+      "translation": "Trạng thái xem xét",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}{{2}} v0.2{{3}}",
+      "machine_output": "{{1}}{{2}} v0.2{{3}}",
+      "translation": "{{1}}{{2}} v0.2{{3}}",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "en↔th, insurance law",
+      "machine_output": "en↔th, luật bảo hiểm",
+      "translation": "en↔th, luật bảo hiểm",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**LLM-reviewed, not native-reviewed** (native spot-check: PAR-42)",
+      "machine_output": "**được LLM rà soát, không phải người bản ngữ rà soát** (kiểm tra chọn mẫu bởi người bản ngữ: PAR-42)",
+      "translation": "**được LLM rà soát, không phải người bản ngữ rà soát** (kiểm tra chọn mẫu bởi người bản ngữ: PAR-42)",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}{{2}} v0.1{{3}}",
+      "machine_output": "{{1}}{{2}} v0.1{{3}}",
+      "translation": "{{1}}{{2}} v0.1{{3}}",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "en↔ja, insurance law",
+      "machine_output": "en↔ja, luật bảo hiểm",
+      "translation": "en↔ja, luật bảo hiểm",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "unreviewed",
+      "machine_output": "chưa được rà soát",
+      "translation": "chưa được rà soát",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}{{2}} v0.1{{3}}",
+      "machine_output": "{{1}}{{2}} v0.1{{3}}",
+      "translation": "{{1}}{{2}} v0.1{{3}}",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "en↔vi, general domain",
+      "machine_output": "en↔vi, lĩnh vực chung",
+      "translation": "en↔vi, lĩnh vực chung",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "unreviewed",
+      "machine_output": "chưa được rà soát",
+      "translation": "chưa được rà soát",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}{{2}} v0.1{{3}} (th-fleurs)",
+      "machine_output": "{{1}}{{2}} v0.1{{3}} (th-fleurs)",
+      "translation": "{{1}}{{2}} v0.1{{3}} (th-fleurs)",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "en↔th, general domain",
+      "machine_output": "en↔th, lĩnh vực chung",
+      "translation": "en↔th, lĩnh vực chung",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "unreviewed",
+      "machine_output": "chưa được rà soát",
+      "translation": "chưa được rà soát",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Sources, licences and checksums are in each set's {{1}}; see {{2}}Public test set{{3}} for sizes and run costs.",
+      "machine_output": "Nguồn, giấy phép và checksum được nêu trong {{1}} của từng bộ dữ liệu; xem {{2}}Public test set{{3}} để biết kích thước và chi phí chạy.",
+      "translation": "Nguồn, giấy phép và checksum được nêu trong {{1}} của từng bộ dữ liệu; xem {{2}}Public test set{{3}} để biết kích thước và chi phí chạy.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Results",
+      "machine_output": "Kết quả",
+      "translation": "Kết quả",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Every measured run, with its settings, 95% intervals and how to read it, is in {{1}}Results{{2}}: the Sonnet 5.5 baseline, the ablation, local vs cloud, Haiku vs Sonnet, general domain vs insurance, Japanese and Vietnamese, review write-back, terminology QA, speech, and needs-review flagging. Each run's manifest, summary and comparisons are committed in {{3}}{{4}}{{5}}.",
+      "machine_output": "Mọi lần chạy đã đo, cùng với thiết lập, khoảng tin cậy 95% và cách diễn giải, đều nằm trong {{1}}Results{{2}}: baseline Sonnet 5.5, ablation, local so với cloud, Haiku so với Sonnet, lĩnh vực tổng quát so với bảo hiểm, tiếng Nhật và tiếng Việt, review write-back, terminology QA (kiểm tra chất lượng thuật ngữ), speech, và việc gắn cờ needs-review. Manifest, summary và các bản so sánh của từng lần chạy được commit trong {{3}}{{4}}{{5}}.",
+      "translation": "Mọi lần chạy đã đo, cùng với thiết lập, khoảng tin cậy 95% và cách diễn giải, đều nằm trong {{1}}Results{{2}}: baseline Sonnet 5.5, ablation, local so với cloud, Haiku so với Sonnet, lĩnh vực tổng quát so với bảo hiểm, tiếng Nhật và tiếng Việt, review write-back, terminology QA (kiểm tra chất lượng thuật ngữ), speech, và việc gắn cờ needs-review. Manifest, summary và các bản so sánh của từng lần chạy được commit trong {{3}}{{4}}{{5}}.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Known limitations",
+      "machine_output": "Các hạn chế đã biết",
+      "translation": "Các hạn chế đã biết",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**No test set is native-reviewed.** oic v0.2 was reviewed by two LLM reviewers (Cohen's κ 0.76); the other sets are unreviewed. Read every score as \"against these references\", not as human-judged quality.",
+      "machine_output": "**Không có tập kiểm thử nào được người bản ngữ rà soát.** oic v0.2 đã được hai bộ rà soát LLM rà soát (Cohen's κ 0.76); các tập còn lại chưa được rà soát. Mọi điểm số cần được hiểu là \"so với các bản tham chiếu này\", không phải là chất lượng do con người đánh giá.",
+      "translation": "**Không có tập kiểm thử nào được người bản ngữ rà soát.** oic v0.2 đã được hai bộ rà soát LLM rà soát (Cohen's κ 0.76); các tập còn lại chưa được rà soát. Mọi điểm số cần được hiểu là \"so với các bản tham chiếu này\", không phải là chất lượng do con người đánh giá.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Needs-review flagging does not yet let a reviewer skip most segments.** Without the LLM judge almost every segment is flagged; with it, the flags catch only a little more than chance ({{1}}results{{2}}).",
+      "machine_output": "**Tính năng gắn cờ cần xem xét hiện chưa cho phép người đánh giá bỏ qua phần lớn các đoạn.** Nếu không có LLM judge, hầu như mọi đoạn đều bị gắn cờ; khi dùng LLM judge, các cờ chỉ phát hiện nhỉnh hơn một chút so với mức ngẫu nhiên ({{1}}results{{2}}).",
+      "translation": "**Tính năng gắn cờ cần xem xét hiện chưa cho phép người đánh giá bỏ qua phần lớn các đoạn.** Nếu không có LLM judge, hầu như mọi đoạn đều bị gắn cờ; khi dùng LLM judge, các cờ chỉ phát hiện nhỉnh hơn một chút so với mức ngẫu nhiên ({{1}}results{{2}}).",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Insurance is the only domain with data.** Other text translates with no glossary or memory; adding a domain needs a glossary and approved translations ({{1}}ADR 0010{{2}}, {{3}}playbook{{4}}).",
+      "machine_output": "**Insurance là lĩnh vực duy nhất có dữ liệu.** Các văn bản khác được dịch mà không có bảng thuật ngữ hoặc bộ nhớ dịch; để bổ sung một lĩnh vực cần có bảng thuật ngữ và các bản dịch đã được phê duyệt ({{1}}ADR 0010{{2}}, {{3}}playbook{{4}}).",
+      "translation": "**Insurance là lĩnh vực duy nhất có dữ liệu.** Các văn bản khác được dịch mà không có bảng thuật ngữ hoặc bộ nhớ dịch; để bổ sung một lĩnh vực cần có bảng thuật ngữ và các bản dịch đã được phê duyệt ({{1}}ADR 0010{{2}}, {{3}}playbook{{4}}).",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Some models accept only {{1}}. LiteLLM drops the unsupported parameter, so those runs are not deterministic, and even at temperature 0 the cloud model's outputs vary between runs (differences under about 1 chrF are noise). The requested temperature is recorded in each run manifest.",
+      "machine_output": "Một số mô hình chỉ chấp nhận {{1}}. LiteLLM loại bỏ tham số không được hỗ trợ, do đó các lần chạy này không mang tính xác định, và ngay cả ở temperature 0, kết quả đầu ra của mô hình đám mây vẫn thay đổi giữa các lần chạy (chênh lệch dưới khoảng 1 chrF được coi là nhiễu). Temperature được yêu cầu sẽ được ghi lại trong manifest của từng lần chạy.",
+      "translation": "Một số mô hình chỉ chấp nhận {{1}}. LiteLLM loại bỏ tham số không được hỗ trợ, do đó các lần chạy này không mang tính xác định, và ngay cả ở temperature 0, kết quả đầu ra của mô hình đám mây vẫn thay đổi giữa các lần chạy (chênh lệch dưới khoảng 1 chrF được coi là nhiễu). Temperature được yêu cầu sẽ được ghi lại trong manifest của từng lần chạy.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Thai sentence splitting (PyThaiNLP {{1}}) can over-split long legal clauses. All segments go to the model in one call to limit the damage. Measured on six public OIC Thai PDFs (PyMuPDF blocks, 2026-11-09): 15–39% of blocks have a segment under 12 characters, against about 1.6% for two English acts. Document translation counts these per document ({{2}} in the report).",
+      "machine_output": "Việc tách câu tiếng Thái (PyThaiNLP {{1}}) có thể tách quá mức các điều khoản pháp lý dài. Tất cả các đoạn được gửi đến mô hình trong một lần gọi duy nhất nhằm hạn chế tác hại. Kết quả đo trên sáu tệp PDF tiếng Thái công khai của OIC (khối PyMuPDF, 2026-11-09): 15–39% số khối có một đoạn dưới 12 ký tự, so với khoảng 1.6% đối với hai đạo luật tiếng Anh. Chức năng dịch tài liệu thống kê các trường hợp này theo từng tài liệu ({{2}} trong báo cáo).",
+      "translation": "Việc tách câu tiếng Thái (PyThaiNLP {{1}}) có thể tách quá mức các điều khoản pháp lý dài. Tất cả các đoạn được gửi đến mô hình trong một lần gọi duy nhất nhằm hạn chế tác hại. Kết quả đo trên sáu tệp PDF tiếng Thái công khai của OIC (khối PyMuPDF, 2026-11-09): 15–39% số khối có một đoạn dưới 12 ký tự, so với khoảng 1.6% đối với hai đạo luật tiếng Anh. Chức năng dịch tài liệu thống kê các trường hợp này theo từng tài liệu ({{2}} trong báo cáo).",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "PDF input is tested on synthetic fixtures ({{1}}, English and Thai, headings, numbered clauses, a table). The PyMuPDF fallback runs in the offline suite; the Docling path runs with {{2}} after {{3}} (not in CI). Without Docling, a PDF has no headings or table structure, only text blocks and numbered clauses.",
+      "machine_output": "Đầu vào PDF được kiểm thử trên các fixture tổng hợp ({{1}}, tiếng Anh và tiếng Thái, có tiêu đề, các điều khoản được đánh số và một bảng). Phương án dự phòng PyMuPDF chạy trong bộ kiểm thử ngoại tuyến; luồng Docling chạy với {{2}} sau {{3}} (không chạy trong CI). Nếu không có Docling, tệp PDF sẽ không có tiêu đề hoặc cấu trúc bảng, chỉ có các khối văn bản và các điều khoản được đánh số.",
+      "translation": "Đầu vào PDF được kiểm thử trên các fixture tổng hợp ({{1}}, tiếng Anh và tiếng Thái, có tiêu đề, các điều khoản được đánh số và một bảng). Phương án dự phòng PyMuPDF chạy trong bộ kiểm thử ngoại tuyến; luồng Docling chạy với {{2}} sau {{3}} (không chạy trong CI). Nếu không có Docling, tệp PDF sẽ không có tiêu đề hoặc cấu trúc bảng, chỉ có các khối văn bản và các điều khoản được đánh số.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Scanned PDFs and page images need the {{1}} extra and are read in Thai or English only. Without it, a PDF with no text layer is refused, and scanned pages inside a text PDF are listed as unread. OCR layout is a geometry heuristic (see {{2}}Translate a document{{3}}). Docling's layout model can join neighbouring Thai clauses into one block; their text and numbers are kept, in order.",
+      "machine_output": "Các tệp PDF được quét và ảnh trang cần có extra {{1}}, và chỉ được đọc bằng tiếng Thái hoặc tiếng Anh. Nếu không có extra này, tệp PDF không có lớp văn bản sẽ bị từ chối, và các trang được quét nằm trong một tệp PDF văn bản sẽ được liệt kê là chưa đọc. Bố cục OCR là một phương pháp heuristic dựa trên hình học (xem {{2}}Translate a document{{3}}). Mô hình bố cục của Docling có thể gộp các điều khoản tiếng Thái liền kề thành một khối; nội dung văn bản và số của các điều khoản đó vẫn được giữ nguyên, theo đúng thứ tự.",
+      "translation": "Các tệp PDF được quét và ảnh trang cần có extra {{1}}, và chỉ được đọc bằng tiếng Thái hoặc tiếng Anh. Nếu không có extra này, tệp PDF không có lớp văn bản sẽ bị từ chối, và các trang được quét nằm trong một tệp PDF văn bản sẽ được liệt kê là chưa đọc. Bố cục OCR là một phương pháp heuristic dựa trên hình học (xem {{2}}Translate a document{{3}}). Mô hình bố cục của Docling có thể gộp các điều khoản tiếng Thái liền kề thành một khối; nội dung văn bản và số của các điều khoản đó vẫn được giữ nguyên, theo đúng thứ tự.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Changing {{1}} needs a re-import of translation memory (vectors are stored per embedder), and reviewed entries must be written again too.",
+      "machine_output": "Việc thay đổi {{1}} đòi hỏi phải nhập lại bộ nhớ dịch (các vector được lưu theo từng embedder), đồng thời các mục đã được rà soát cũng phải được ghi lại.",
+      "translation": "Việc thay đổi {{1}} đòi hỏi phải nhập lại bộ nhớ dịch (các vector được lưu theo từng embedder), đồng thời các mục đã được rà soát cũng phải được ghi lại.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Japanese and Vietnamese work in the CLI, API and eval, but the desktop UI's language pairs, the CLI's {{1}} default and the speech sample are still Thai/English, and {{2}} output numbering is parsed in ASCII only (not full-width {{3}}). See {{4}}ADR 0004{{5}}.",
+      "machine_output": "Tiếng Nhật và tiếng Việt hoạt động trong CLI, API và eval, nhưng các cặp ngôn ngữ của giao diện người dùng trên máy tính để bàn, giá trị mặc định {{1}} của CLI và mẫu giọng nói vẫn là tiếng Thái/tiếng Anh, và việc đánh số đầu ra {{2}} chỉ được phân tích cú pháp ở dạng ASCII (không áp dụng cho {{3}} toàn chiều rộng). Xem {{4}}ADR 0004{{5}}.",
+      "translation": "Tiếng Nhật và tiếng Việt hoạt động trong CLI, API và eval, nhưng các cặp ngôn ngữ của giao diện người dùng trên máy tính để bàn, giá trị mặc định {{1}} của CLI và mẫu giọng nói vẫn là tiếng Thái/tiếng Anh, và việc đánh số đầu ra {{2}} chỉ được phân tích cú pháp ở dạng ASCII (không áp dụng cho {{3}} toàn chiều rộng). Xem {{4}}ADR 0004{{5}}.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "The desktop UI runs locally only; it is not deployed anywhere.",
+      "machine_output": "Giao diện máy tính để bàn (desktop UI) chỉ chạy cục bộ; không được triển khai ở bất kỳ nơi nào.",
+      "translation": "Giao diện máy tính để bàn (desktop UI) chỉ chạy cục bộ; không được triển khai ở bất kỳ nơi nào.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "banner:unreviewed",
+      "source": "⚠️ **This is a machine translation of the English {{1}}, made by Parlance. No one has reviewed it.** It may contain errors. The {{2}}English original{{3}} is the authoritative version and wins wherever the two differ. Translated with model {{4}} on {{5}} from English {{6}} commit {{7}}.",
+      "machine_output": "⚠️ **Đây là bản dịch máy của {{1}} tiếng Anh, được thực hiện bởi Parlance. Chưa có ai rà soát bản dịch này.** Bản dịch có thể chứa lỗi. {{2}}Bản gốc tiếng Anh{{3}} là phiên bản có giá trị chính thức và sẽ được ưu tiên áp dụng ở bất kỳ điểm nào có sự khác biệt giữa hai phiên bản. Được dịch bằng mô hình {{4}} vào {{5}} từ {{6}} tiếng Anh, commit {{7}}.",
+      "translation": "⚠️ **Đây là bản dịch máy của {{1}} tiếng Anh, được thực hiện bởi Parlance. Chưa có ai rà soát bản dịch này.** Bản dịch có thể chứa lỗi. {{2}}Bản gốc tiếng Anh{{3}} là phiên bản có giá trị chính thức và sẽ được ưu tiên áp dụng ở bất kỳ điểm nào có sự khác biệt giữa hai phiên bản. Được dịch bằng mô hình {{4}} vào {{5}} từ {{6}} tiếng Anh, commit {{7}}.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "banner:partly reviewed",
+      "source": "⚠️ **This is a machine translation of the English {{1}}, made by Parlance, and only partly reviewed: {{2}} has reviewed {{3}} of {{4}} segments.** The rest has not been reviewed and may contain errors. The {{5}}English original{{6}} is the authoritative version and wins wherever the two differ. Translated with model {{7}} on {{8}} from English {{9}} commit {{10}}.",
+      "machine_output": "⚠️ **Đây là bản dịch máy của {{1}} tiếng Anh, được thực hiện bởi Parlance và mới chỉ được rà soát một phần: {{2}} đã rà soát {{3}} trên tổng số {{4}} đoạn.** Phần còn lại chưa được rà soát và có thể chứa lỗi. {{5}}Bản gốc tiếng Anh{{6}} là phiên bản có giá trị chính thức và được ưu tiên áp dụng khi có sự khác biệt giữa hai bản. Được dịch bằng mô hình {{7}} vào {{8}} từ commit {{10}} của {{9}} tiếng Anh.",
+      "translation": "⚠️ **Đây là bản dịch máy của {{1}} tiếng Anh, được thực hiện bởi Parlance và mới chỉ được rà soát một phần: {{2}} đã rà soát {{3}} trên tổng số {{4}} đoạn.** Phần còn lại chưa được rà soát và có thể chứa lỗi. {{5}}Bản gốc tiếng Anh{{6}} là phiên bản có giá trị chính thức và được ưu tiên áp dụng khi có sự khác biệt giữa hai bản. Được dịch bằng mô hình {{7}} vào {{8}} từ commit {{10}} của {{9}} tiếng Anh.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "banner:reviewed",
+      "source": "**Translated by Parlance from the English original; reviewed by {{1}} on {{2}}.** This is a machine translation of the English {{3}}, made by Parlance and reviewed by a person. The {{4}}English original{{5}} is the authoritative version and wins wherever the two differ. Translated with model {{6}} on {{7}} from English {{8}} commit {{9}}.",
+      "machine_output": "**Được Parlance dịch từ bản gốc tiếng Anh; đã được {{1}} rà soát vào {{2}}.** Đây là bản dịch máy của {{3}} tiếng Anh, do Parlance thực hiện và đã được con người rà soát. {{4}}Bản gốc tiếng Anh{{5}} là phiên bản có giá trị pháp lý và được ưu tiên áp dụng ở bất kỳ điểm nào có sự khác biệt giữa hai bản. Được dịch bằng mô hình {{6}} vào {{7}} từ commit {{9}} của {{8}} tiếng Anh.",
+      "translation": "**Được Parlance dịch từ bản gốc tiếng Anh; đã được {{1}} rà soát vào {{2}}.** Đây là bản dịch máy của {{3}} tiếng Anh, do Parlance thực hiện và đã được con người rà soát. {{4}}Bản gốc tiếng Anh{{5}} là phiên bản có giá trị pháp lý và được ưu tiên áp dụng ở bất kỳ điểm nào có sự khác biệt giữa hai bản. Được dịch bằng mô hình {{6}} vào {{7}} từ commit {{9}} của {{8}} tiếng Anh.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    }
+  ],
+  "runs": [
+    {
+      "on": "2026-11-14",
+      "model": "claude-sonnet-5-5",
+      "mode": "full",
+      "prompt_version": "translate.v1@8efe4b52",
+      "translated": 70,
+      "reused": 0,
+      "failed": 0,
+      "input_tokens": 29941,
+      "output_tokens": 7283,
+      "cost_usd": 0.132712
+    }
+  ]
+}
