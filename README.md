@@ -1,5 +1,5 @@
 <!-- parlance:languages:start -->
-**Languages:** **English** (original) · [ไทย](README.th.md) (translated by Parlance, unreviewed) · [日本語](README.ja.md) (translated by Parlance, unreviewed) · [Tiếng Việt](README.vi.md) (translated by Parlance, unreviewed)
+**Languages:** **English** (original) · [ไทย](README.th.md) (translated by Parlance, reviewed) · [日本語](README.ja.md) (translated by Parlance, unreviewed) · [Tiếng Việt](README.vi.md) (translated by Parlance, unreviewed)
 <!-- parlance:languages:end -->
 
 # Parlance

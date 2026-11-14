@@ -14,9 +14,9 @@
       "source": "Parlance",
       "machine_output": "Parlance",
       "translation": "Parlance",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -24,9 +24,9 @@
       "source": "**Context-aware translation for regulated industries, with an eval harness that measures whether the context helps.**",
       "machine_output": "**การแปลที่คำนึงถึงบริบทสำหรับอุตสาหกรรมที่มีการกำกับดูแล พร้อม eval harness ที่วัดว่าบริบทช่วยให้ผลลัพธ์ดีขึ้นหรือไม่**",
       "translation": "**การแปลที่คำนึงถึงบริบทสำหรับอุตสาหกรรมที่มีการกำกับดูแล พร้อม eval harness ที่วัดว่าบริบทช่วยให้ผลลัพธ์ดีขึ้นหรือไม่**",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -34,9 +34,9 @@
       "source": "Machine translation without context goes wrong in ways that matter in regulated work. \"Policy\" becomes นโยบาย (government policy) instead of กรมธรรม์ (insurance policy), one term is translated three ways in one document, and a claims letter comes out in the register of a contract. Parlance gives an LLM what a professional translator would use (an approved glossary, translation memory, the surrounding document and the target register) and then **measures** each piece of that context: chrF against reference translations, terminology accuracy, cost and latency per mode, with paired significance tests. It translates Thai↔English from any domain; insurance is the best-supported one.",
       "machine_output": "การแปลด้วยเครื่องที่ไม่มีบริบทประกอบมักผิดพลาดในแบบที่ส่งผลสำคัญต่องานในอุตสาหกรรมที่มีการกำกับดูแล คำว่า \"policy\" ถูกแปลเป็น นโยบาย (นโยบายของรัฐบาล) แทนที่จะเป็น กรมธรรม์ (กรมธรรม์ประกันภัย) คำศัพท์เดียวถูกแปลสามแบบในเอกสารฉบับเดียว และจดหมายเรื่องการเรียกร้องสินไหมทดแทนออกมาในระดับภาษาแบบสัญญา Parlance มอบสิ่งที่นักแปลมืออาชีพใช้ให้แก่ LLM (อภิธานศัพท์ที่ได้รับอนุมัติ หน่วยความจำการแปล เอกสารส่วนที่อยู่รอบข้าง และระดับภาษาของภาษาปลายทาง) จากนั้น**วัดผล**บริบททุกส่วนดังกล่าว ได้แก่ chrF เทียบกับคำแปลอ้างอิง ความถูกต้องของคำศัพท์เฉพาะ ต้นทุนและเวลาแฝงในแต่ละโหมด พร้อมการทดสอบนัยสำคัญแบบจับคู่ แปลได้ทั้งไทย↔อังกฤษจากทุกสาขา โดยสาขาประกันภัยได้รับการรองรับดีที่สุด",
       "translation": "การแปลด้วยเครื่องที่ไม่มีบริบทประกอบมักผิดพลาดในแบบที่ส่งผลสำคัญต่องานในอุตสาหกรรมที่มีการกำกับดูแล คำว่า \"policy\" ถูกแปลเป็น นโยบาย (นโยบายของรัฐบาล) แทนที่จะเป็น กรมธรรม์ (กรมธรรม์ประกันภัย) คำศัพท์เดียวถูกแปลสามแบบในเอกสารฉบับเดียว และจดหมายเรื่องการเรียกร้องสินไหมทดแทนออกมาในระดับภาษาแบบสัญญา Parlance มอบสิ่งที่นักแปลมืออาชีพใช้ให้แก่ LLM (อภิธานศัพท์ที่ได้รับอนุมัติ หน่วยความจำการแปล เอกสารส่วนที่อยู่รอบข้าง และระดับภาษาของภาษาปลายทาง) จากนั้น**วัดผล**บริบททุกส่วนดังกล่าว ได้แก่ chrF เทียบกับคำแปลอ้างอิง ความถูกต้องของคำศัพท์เฉพาะ ต้นทุนและเวลาแฝงในแต่ละโหมด พร้อมการทดสอบนัยสำคัญแบบจับคู่ แปลได้ทั้งไทย↔อังกฤษจากทุกสาขา โดยสาขาประกันภัยได้รับการรองรับดีที่สุด",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -44,9 +44,9 @@
       "source": "**Headline result.** On Thai insurance law (en→th, Claude Sonnet 5.5), the insurance domain (glossary, translation memory and domain wording) raises chrF by **+3.3 [+2.6, +4.0]** and term accuracy by **+7 pp [+5, +10]** over the same model with no domain (paired bootstrap 95% intervals over 311 items, 187 of them with labelled terms; both significant after Holm correction). Test set: oic v0.2, **LLM-reviewed, not native-reviewed (PAR-42)**. {{1}}Details{{2}}.",
       "machine_output": "**ผลลัพธ์หลัก** บนกฎหมายประกันภัยของไทย (en→th, Claude Sonnet 5.5) โดเมนประกันภัย (อภิธานศัพท์ หน่วยความจำการแปล และถ้อยคำเฉพาะโดเมน) ช่วยเพิ่มค่า chrF **+3.3 [+2.6, +4.0]** และความถูกต้องของคำศัพท์ **+7 pp [+5, +10]** เมื่อเทียบกับโมเดลเดียวกันที่ไม่ใช้โดเมน (ช่วงความเชื่อมั่น 95% จาก paired bootstrap บน 311 รายการ โดย 187 รายการมีการระบุคำศัพท์ ทั้งสองค่ามีนัยสำคัญหลังการปรับแก้ด้วยวิธีของ Holm) ชุดทดสอบ: oic v0.2, **ตรวจทานโดย LLM ไม่ใช่โดยเจ้าของภาษา (PAR-42)** {{1}}รายละเอียด{{2}}",
       "translation": "**ผลลัพธ์หลัก** บนกฎหมายประกันภัยของไทย (en→th, Claude Sonnet 5.5) โดเมนประกันภัย (อภิธานศัพท์ หน่วยความจำการแปล และถ้อยคำเฉพาะโดเมน) ช่วยเพิ่มค่า chrF **+3.3 [+2.6, +4.0]** และความถูกต้องของคำศัพท์ **+7 pp [+5, +10]** เมื่อเทียบกับโมเดลเดียวกันที่ไม่ใช้โดเมน (ช่วงความเชื่อมั่น 95% จาก paired bootstrap บน 311 รายการ โดย 187 รายการมีการระบุคำศัพท์ ทั้งสองค่ามีนัยสำคัญหลังการปรับแก้ด้วยวิธีของ Holm) ชุดทดสอบ: oic v0.2, **ตรวจทานโดย LLM ไม่ใช่โดยเจ้าของภาษา (PAR-42)** {{1}}รายละเอียด{{2}}",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -54,9 +54,9 @@
       "source": "**{{1}}Case study{{2}}**: the customer problem, what was built and what wasn't, the measured outcome and the tradeoffs, in two pages.",
       "machine_output": "**{{1}}กรณีศึกษา{{2}}**: ปัญหาของลูกค้า สิ่งที่พัฒนาและสิ่งที่ไม่ได้พัฒนา ผลลัพธ์ที่วัดได้ และข้อแลกเปลี่ยน (tradeoff) ในสองหน้า",
       "translation": "**{{1}}กรณีศึกษา{{2}}**: ปัญหาของลูกค้า สิ่งที่พัฒนาและสิ่งที่ไม่ได้พัฒนา ผลลัพธ์ที่วัดได้ และข้อแลกเปลี่ยน (tradeoff) ในสองหน้า",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -64,9 +64,9 @@
       "source": "{{1}}Translate page: an English sentence translated to Thai, with the glossary terms it used{{2}}",
       "machine_output": "{{1}}หน้าแปลภาษา: ประโยคภาษาอังกฤษที่แปลเป็นภาษาไทย พร้อมคำศัพท์จากอภิธานศัพท์ที่ใช้{{2}}",
       "translation": "{{1}}หน้าแปลภาษา: ประโยคภาษาอังกฤษที่แปลเป็นภาษาไทย พร้อมคำศัพท์จากอภิธานศัพท์ที่ใช้{{2}}",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -74,9 +74,9 @@
       "source": "{{1}}Eval results page: an ablation run, with the test set's LLM-reviewed note{{2}}",
       "machine_output": "{{1}}หน้าผลการประเมิน (Eval results): การรัน ablation พร้อมหมายเหตุของ test set ที่ผ่านการตรวจสอบโดย LLM{{2}}",
       "translation": "{{1}}หน้าผลการประเมิน (Eval results): การรัน ablation พร้อมหมายเหตุของ test set ที่ผ่านการตรวจสอบโดย LLM{{2}}",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -84,9 +84,9 @@
       "source": "Quickstart",
       "machine_output": "เริ่มต้นใช้งานอย่างรวดเร็ว",
       "translation": "เริ่มต้นใช้งานอย่างรวดเร็ว",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -94,9 +94,9 @@
       "source": "Requires {{1}}uv{{2}}. No database needed for a first run.",
       "machine_output": "ต้องใช้ {{1}}uv{{2}} ไม่จำเป็นต้องมีฐานข้อมูลสำหรับการรันครั้งแรก",
       "translation": "ต้องใช้ {{1}}uv{{2}} ไม่จำเป็นต้องมีฐานข้อมูลสำหรับการรันครั้งแรก",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -104,9 +104,9 @@
       "source": "Add {{1}} to see the prompt without calling a model (no key needed). The full setup with Postgres, the HTTP API and the desktop UI is in {{2}}Using Parlance{{3}}.",
       "machine_output": "เพิ่ม {{1}} เพื่อดูพรอมต์โดยไม่ต้องเรียกใช้โมเดล (ไม่ต้องใช้คีย์) ขั้นตอนการตั้งค่าแบบครบถ้วนที่ใช้ Postgres, HTTP API และ desktop UI อยู่ใน {{2}}Using Parlance{{3}}",
       "translation": "เพิ่ม {{1}} เพื่อดูพรอมต์โดยไม่ต้องเรียกใช้โมเดล (ไม่ต้องใช้คีย์) ขั้นตอนการตั้งค่าแบบครบถ้วนที่ใช้ Postgres, HTTP API และ desktop UI อยู่ใน {{2}}Using Parlance{{3}}",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -114,9 +114,9 @@
       "source": "What this demonstrates",
       "machine_output": "สิ่งที่ตัวอย่างนี้แสดงให้เห็น",
       "translation": "สิ่งที่ตัวอย่างนี้แสดงให้เห็น",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -124,9 +124,9 @@
       "source": "Each claim links to its evidence: a committed run with manifest, summary and comparisons under {{1}}{{2}}{{3}}.",
       "machine_output": "แต่ละข้อกล่าวอ้างเชื่อมโยงไปยังหลักฐานของข้อกล่าวอ้างนั้น ซึ่งเป็นการรันที่ถูก commit แล้ว พร้อม manifest, summary และ comparisons ภายใต้ {{1}}{{2}}{{3}}",
       "translation": "แต่ละข้อกล่าวอ้างเชื่อมโยงไปยังหลักฐานของข้อกล่าวอ้างนั้น ซึ่งเป็นการรันที่ถูก commit แล้ว พร้อม manifest, summary และ comparisons ภายใต้ {{1}}{{2}}{{3}}",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -134,9 +134,9 @@
       "source": "**An eval harness that says whether a difference is real.** Every Δ comes with a paired bootstrap interval and a paired randomization test, Holm-corrected ({{1}}ADR 0006{{2}}, {{3}}how it works{{4}}).",
       "machine_output": "**eval harness ที่บอกได้ว่าความแตกต่างนั้นเป็นของจริงหรือไม่** ทุกค่า Δ จะมาพร้อมช่วงความเชื่อมั่นแบบ paired bootstrap และการทดสอบแบบ paired randomization ซึ่งปรับค่าด้วยวิธี Holm ({{1}}ADR 0006{{2}}, {{3}}how it works{{4}})",
       "translation": "**eval harness ที่บอกได้ว่าความแตกต่างนั้นเป็นของจริงหรือไม่** ทุกค่า Δ จะมาพร้อมช่วงความเชื่อมั่นแบบ paired bootstrap และการทดสอบแบบ paired randomization ซึ่งปรับค่าด้วยวิธี Holm ({{1}}ADR 0006{{2}}, {{3}}how it works{{4}})",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -144,9 +144,9 @@
       "source": "**An ablation that finds which context feature pays.** Translation memory brings the en→th chrF gain (+3.6 [+3.0, +4.4]); the glossary brings terminology (+7 pp en→th, +13 pp th→en); domain, register and document context show no measurable effect ({{1}}ablation{{2}}).",
       "machine_output": "**การทดลองถอดองค์ประกอบ (ablation) ที่ช่วยหาว่าคุณลักษณะบริบทใดให้ผลคุ้มค่า** หน่วยความจำการแปลช่วยเพิ่มคะแนน chrF ของคู่ en→th (+3.6 [+3.0, +4.4]) ส่วนอภิธานศัพท์ช่วยด้านคำศัพท์เฉพาะ (+7 pp สำหรับ en→th, +13 pp สำหรับ th→en) ส่วนโดเมน ระดับภาษา และบริบทระดับเอกสารไม่แสดงผลที่วัดได้ ({{1}}ablation{{2}})",
       "translation": "**การทดลองถอดองค์ประกอบ (ablation) ที่ช่วยหาว่าคุณลักษณะบริบทใดให้ผลคุ้มค่า** หน่วยความจำการแปลช่วยเพิ่มคะแนน chrF ของคู่ en→th (+3.6 [+3.0, +4.4]) ส่วนอภิธานศัพท์ช่วยด้านคำศัพท์เฉพาะ (+7 pp สำหรับ en→th, +13 pp สำหรับ th→en) ส่วนโดเมน ระดับภาษา และบริบทระดับเอกสารไม่แสดงผลที่วัดได้ ({{1}}ablation{{2}})",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -154,31 +154,29 @@
       "source": "**Local vs cloud model.** {{1}} on one desktop GPU is 17–23 chrF behind Sonnet 5.5 into Thai; the glossary closes the terminology gap (47% → 97–98%) but not the rest ({{2}}local vs cloud{{3}}, {{4}}local model guide{{5}}).",
       "machine_output": "**โมเดลในเครื่องเทียบกับโมเดลบนคลาวด์** {{1}} บน GPU เดสก์ท็อปเครื่องเดียวมีคะแนน chrF ตามหลัง Sonnet 5.5 ในการแปลเป็นภาษาไทย 17–23 คะแนน อภิธานศัพท์ช่วยลดช่องว่างด้านคำศัพท์เฉพาะได้ (47% → 97–98%) แต่ไม่ช่วยลดช่องว่างในด้านอื่น ({{2}}local vs cloud{{3}}, {{4}}local model guide{{5}})",
       "translation": "**โมเดลในเครื่องเทียบกับโมเดลบนคลาวด์** {{1}} บน GPU เดสก์ท็อปเครื่องเดียวมีคะแนน chrF ตามหลัง Sonnet 5.5 ในการแปลเป็นภาษาไทย 17–23 คะแนน อภิธานศัพท์ช่วยลดช่องว่างด้านคำศัพท์เฉพาะได้ (47% → 97–98%) แต่ไม่ช่วยลดช่องว่างในด้านอื่น ({{2}}local vs cloud{{3}}, {{4}}local model guide{{5}})",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
       "part": "body",
       "source": "**Cost per mode.** Every run reports USD per 1,000 segments; Haiku 5.5 with full context costs 15–20× less than Sonnet 5.5 for −0.8 to −3.3 chrF ({{1}}Haiku vs Sonnet{{2}}, {{3}}baseline cost{{4}}).",
       "machine_output": "**ต้นทุนต่อโหมด** ทุกการรันจะรายงานต้นทุนเป็น USD ต่อ 1,000 เซกเมนต์ โดย Haiku 5.5 ที่ใช้บริบทเต็มรูปแบบมีต้นทุนต่ำกว่า Sonnet 5.5 ถึง 15–20 เท่า แลกกับคะแนน chrF ที่ลดลง 0.8 ถึง 3.3 ({{1}}Haiku vs Sonnet{{2}}, {{3}}baseline cost{{4}})",
-      "translation": "**ต้นทุนต่อโหมด** ทุกการรันจะรายงานต้นทุนเป็น USD ต่อ 1,000 เซกเมนต์ โดย Haiku 5.5 ที่ใช้บริบทเต็มรูปแบบมีต้นทุนต่ำกว่า Sonnet 5.5 ถึง 15–20 เท่า แลกกับคะแนน chrF ที่ลดลง 0.8 ถึง 3.3 ({{1}}Haiku vs Sonnet{{2}}, {{3}}baseline cost{{4}})",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
-      "warnings": [
-        "numbers or intervals differ from the source"
-      ]
+      "translation": "**ต้นทุนต่อโหมด** ทุกการรันจะรายงานต้นทุนเป็น USD ต่อ 1,000 เซกเมนต์ โดย Haiku 5.5 ที่ใช้บริบทเต็มรูปแบบมีต้นทุนต่ำกว่า Sonnet 5.5 ถึง 15–20 เท่า แลกกับคะแนน chrF ที่เปลี่ยนไป −0.8 ถึง −3.3 ({{1}}Haiku vs Sonnet{{2}}, {{3}}baseline cost{{4}})",
+      "status": "corrected",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
+      "warnings": []
     },
     {
       "part": "body",
       "source": "**Needs-review flagging, measured honestly.** Each segment is flagged with reasons; the target of reviewing ~20% of items at a useful recall is **not** reached yet ({{1}}flagging results{{2}}).",
       "machine_output": "**การทำเครื่องหมาย needs-review ที่วัดผลอย่างตรงไปตรงมา** แต่ละ segment จะถูกทำเครื่องหมายพร้อมเหตุผล โดยเป้าหมายในการตรวจสอบรายการประมาณ 20% ที่ค่า recall ซึ่งใช้งานได้จริง **ยังไม่บรรลุ** ({{1}}ผลการทำเครื่องหมาย{{2}})",
       "translation": "**การทำเครื่องหมาย needs-review ที่วัดผลอย่างตรงไปตรงมา** แต่ละ segment จะถูกทำเครื่องหมายพร้อมเหตุผล โดยเป้าหมายในการตรวจสอบรายการประมาณ 20% ที่ค่า recall ซึ่งใช้งานได้จริง **ยังไม่บรรลุ** ({{1}}ผลการทำเครื่องหมาย{{2}})",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -186,9 +184,9 @@
       "source": "**Language and domain as plug-ins.** Japanese and Vietnamese were added as profiles without changing the core, and general-domain Thai runs with no domain data. These sets (ja v0.1, vi v0.1, th-fleurs v0.1) are **unreviewed** ({{1}}four more directions{{2}}, {{3}}general domain{{4}}).",
       "machine_output": "**ภาษาและโดเมนในรูปแบบปลั๊กอิน** เพิ่มภาษาญี่ปุ่นและภาษาเวียดนามเป็นโปรไฟล์โดยไม่ต้องแก้ไขแกนหลัก และภาษาไทยในโดเมนทั่วไปทำงานได้โดยไม่ต้องใช้ข้อมูลเฉพาะโดเมน ชุดข้อมูลเหล่านี้ (ja v0.1, vi v0.1, th-fleurs v0.1) **ยังไม่ผ่านการตรวจทาน** ({{1}}อีกสี่ทิศทาง{{2}}, {{3}}โดเมนทั่วไป{{4}})",
       "translation": "**ภาษาและโดเมนในรูปแบบปลั๊กอิน** เพิ่มภาษาญี่ปุ่นและภาษาเวียดนามเป็นโปรไฟล์โดยไม่ต้องแก้ไขแกนหลัก และภาษาไทยในโดเมนทั่วไปทำงานได้โดยไม่ต้องใช้ข้อมูลเฉพาะโดเมน ชุดข้อมูลเหล่านี้ (ja v0.1, vi v0.1, th-fleurs v0.1) **ยังไม่ผ่านการตรวจทาน** ({{1}}อีกสี่ทิศทาง{{2}}, {{3}}โดเมนทั่วไป{{4}})",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -196,9 +194,9 @@
       "source": "**A reviewer loop that feeds memory.** Approved and corrected translations go back into translation memory; writing back half a document lifts chrF on the other half by +1.4 to +1.6 ({{1}}write-back{{2}}).",
       "machine_output": "**วงจรผู้ตรวจทานที่ป้อนข้อมูลกลับเข้าสู่หน่วยความจำ** คำแปลที่ได้รับอนุมัติและที่แก้ไขแล้วจะถูกส่งกลับเข้าสู่หน่วยความจำการแปล การเขียนกลับครึ่งหนึ่งของเอกสารช่วยเพิ่มคะแนน chrF ของอีกครึ่งหนึ่งได้ +1.4 ถึง +1.6 ({{1}}write-back{{2}})",
       "translation": "**วงจรผู้ตรวจทานที่ป้อนข้อมูลกลับเข้าสู่หน่วยความจำ** คำแปลที่ได้รับอนุมัติและที่แก้ไขแล้วจะถูกส่งกลับเข้าสู่หน่วยความจำการแปล การเขียนกลับครึ่งหนึ่งของเอกสารช่วยเพิ่มคะแนน chrF ของอีกครึ่งหนึ่งได้ +1.4 ถึง +1.6 ({{1}}write-back{{2}})",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -206,9 +204,9 @@
       "source": "Architecture",
       "machine_output": "สถาปัตยกรรม",
       "translation": "สถาปัตยกรรม",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -216,9 +214,9 @@
       "source": "**Language profiles** ({{1}}) are plug-ins: sentence splitting, tokenizing, normalizing, term matching, registers (e.g. Thai ครับ/ค่ะ) and locale dates (Thai Buddhist-era years). The core never branches on a language code ({{2}}ADR 0004{{3}}).",
       "machine_output": "**โปรไฟล์ภาษา** ({{1}}) เป็นปลั๊กอิน ซึ่งครอบคลุมการแยกประโยค การแบ่งโทเคน การทำให้เป็นรูปแบบมาตรฐาน (normalizing) การจับคู่คำศัพท์ ระดับภาษา (register) (เช่น ครับ/ค่ะ ในภาษาไทย) และรูปแบบวันที่ตามท้องถิ่น (เช่น ปี พ.ศ. ของไทย) แกนหลักไม่แตกสาขาการทำงานตามรหัสภาษา ({{2}}ADR 0004{{3}})",
       "translation": "**โปรไฟล์ภาษา** ({{1}}) เป็นปลั๊กอิน ซึ่งครอบคลุมการแยกประโยค การแบ่งโทเคน การทำให้เป็นรูปแบบมาตรฐาน (normalizing) การจับคู่คำศัพท์ ระดับภาษา (register) (เช่น ครับ/ค่ะ ในภาษาไทย) และรูปแบบวันที่ตามท้องถิ่น (เช่น ปี พ.ศ. ของไทย) แกนหลักไม่แตกสาขาการทำงานตามรหัสภาษา ({{2}}ADR 0004{{3}})",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -226,9 +224,9 @@
       "source": "**Modes** turn context features on one at a time: {{1}} → {{2}} → {{3}}, with {{4}} as an external baseline and leave-one-out modes for ablation. Terms are checked in every mode, so modes compare directly.",
       "machine_output": "**Modes** เปิดใช้ฟีเจอร์บริบทครั้งละหนึ่งฟีเจอร์ ได้แก่ {{1}} → {{2}} → {{3}} โดยมี {{4}} เป็นเกณฑ์เปรียบเทียบภายนอก และมีโหมด leave-one-out สำหรับการทำ ablation ระบบตรวจสอบคำศัพท์ในทุกโหมด จึงทำให้เปรียบเทียบผลระหว่างโหมดได้โดยตรง",
       "translation": "**Modes** เปิดใช้ฟีเจอร์บริบทครั้งละหนึ่งฟีเจอร์ ได้แก่ {{1}} → {{2}} → {{3}} โดยมี {{4}} เป็นเกณฑ์เปรียบเทียบภายนอก และมีโหมด leave-one-out สำหรับการทำ ablation ระบบตรวจสอบคำศัพท์ในทุกโหมด จึงทำให้เปรียบเทียบผลระหว่างโหมดได้โดยตรง",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -236,9 +234,9 @@
       "source": "**Translation memory** retrieves approved translations of similar segments (pgvector cosine + rapidfuzz re-ranking), with a leakage guard so a test item never retrieves itself ({{1}}details{{2}}).",
       "machine_output": "**หน่วยความจำการแปล** จะดึงข้อมูลคำแปลที่ได้รับอนุมัติของเซกเมนต์ที่คล้ายกัน (pgvector cosine และการจัดอันดับใหม่ด้วย rapidfuzz) พร้อมกลไกป้องกันการรั่วไหลเพื่อไม่ให้รายการทดสอบดึงข้อมูลของตัวเองกลับมา ({{1}}รายละเอียด{{2}})",
       "translation": "**หน่วยความจำการแปล** จะดึงข้อมูลคำแปลที่ได้รับอนุมัติของเซกเมนต์ที่คล้ายกัน (pgvector cosine และการจัดอันดับใหม่ด้วย rapidfuzz) พร้อมกลไกป้องกันการรั่วไหลเพื่อไม่ให้รายการทดสอบดึงข้อมูลของตัวเองกลับมา ({{1}}รายละเอียด{{2}})",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -246,9 +244,9 @@
       "source": "**One prompt template** is shared by all LLM modes, so the only difference between two modes is the feature being tested ({{1}}ADR 0005{{2}}).",
       "machine_output": "**เทมเพลตพรอมต์เดียว** ถูกใช้ร่วมกันในทุกโหมดของ LLM ดังนั้นความแตกต่างเพียงอย่างเดียวระหว่างสองโหมดคือฟีเจอร์ที่ใช้ทดสอบ ({{1}}ADR 0005{{2}})",
       "translation": "**เทมเพลตพรอมต์เดียว** ถูกใช้ร่วมกันในทุกโหมดของ LLM ดังนั้นความแตกต่างเพียงอย่างเดียวระหว่างสองโหมดคือฟีเจอร์ที่ใช้ทดสอบ ({{1}}ADR 0005{{2}})",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -256,9 +254,9 @@
       "source": "Documentation",
       "machine_output": "เอกสารประกอบ",
       "translation": "เอกสารประกอบ",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -266,9 +264,9 @@
       "source": "{{1}}Case study{{2}}: problem, approach, measured outcome, tradeoffs.",
       "machine_output": "{{1}}กรณีศึกษา{{2}}: ปัญหา แนวทาง ผลลัพธ์ที่วัดได้ และข้อแลกเปลี่ยน",
       "translation": "{{1}}กรณีศึกษา{{2}}: ปัญหา แนวทาง ผลลัพธ์ที่วัดได้ และข้อแลกเปลี่ยน",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -276,9 +274,9 @@
       "source": "{{1}}Using Parlance{{2}}: full setup, HTTP API, domains, desktop UI, review loop, needs-review flags, terminology QA, document translation (DOCX, PDF, scans), subtitles from audio and video, development commands.",
       "machine_output": "{{1}}การใช้งาน Parlance{{2}}: การตั้งค่าแบบครบถ้วน, HTTP API, โดเมน, UI บนเดสก์ท็อป, ลูปการตรวจทาน, แฟลก needs-review, การตรวจสอบคุณภาพ (QA) ของคำศัพท์เฉพาะ, การแปลเอกสาร (DOCX, PDF, ไฟล์สแกน), คำบรรยายจากเสียงและวิดีโอ, คำสั่งสำหรับการพัฒนา",
       "translation": "{{1}}การใช้งาน Parlance{{2}}: การตั้งค่าแบบครบถ้วน, HTTP API, โดเมน, UI บนเดสก์ท็อป, ลูปการตรวจทาน, แฟลก needs-review, การตรวจสอบคุณภาพ (QA) ของคำศัพท์เฉพาะ, การแปลเอกสาร (DOCX, PDF, ไฟล์สแกน), คำบรรยายจากเสียงและวิดีโอ, คำสั่งสำหรับการพัฒนา",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -286,9 +284,9 @@
       "source": "{{1}}Evaluating translations{{2}}: translation memory hit rates, ablation study, significance, local models, the public test sets, sizes and faster runs.",
       "machine_output": "{{1}}การประเมินคำแปล{{2}}: อัตราการพบในหน่วยความจำการแปล (translation memory hit rates), ablation study, นัยสำคัญทางสถิติ, โมเดลภายในเครื่อง, ชุดทดสอบสาธารณะ, ขนาด และการรันที่เร็วขึ้น",
       "translation": "{{1}}การประเมินคำแปล{{2}}: อัตราการพบในหน่วยความจำการแปล (translation memory hit rates), ablation study, นัยสำคัญทางสถิติ, โมเดลภายในเครื่อง, ชุดทดสอบสาธารณะ, ขนาด และการรันที่เร็วขึ้น",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -296,9 +294,9 @@
       "source": "{{1}}Results{{2}}: every measured run, with settings, intervals and how to read it.",
       "machine_output": "{{1}}ผลลัพธ์{{2}}: ทุกการรันที่วัดผล พร้อมการตั้งค่า ช่วงความเชื่อมั่น และวิธีอ่านผล",
       "translation": "{{1}}ผลลัพธ์{{2}}: ทุกการรันที่วัดผล พร้อมการตั้งค่า ช่วงความเชื่อมั่น และวิธีอ่านผล",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -306,9 +304,9 @@
       "source": "{{1}}Playbook: onboard a new customer domain{{2}}: intake, glossary, translation memory, eval set, baseline and ablation, go/no-go, deploy, each step run on a toy domain.",
       "machine_output": "{{1}}Playbook: onboard a new customer domain{{2}}: intake, อภิธานศัพท์, หน่วยความจำการแปล, eval set, baseline และ ablation, go/no-go, deploy โดยแต่ละขั้นตอนดำเนินการบนโดเมนตัวอย่าง",
       "translation": "{{1}}Playbook: onboard a new customer domain{{2}}: intake, อภิธานศัพท์, หน่วยความจำการแปล, eval set, baseline และ ablation, go/no-go, deploy โดยแต่ละขั้นตอนดำเนินการบนโดเมนตัวอย่าง",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -316,9 +314,9 @@
       "source": "{{1}}Deploying Parlance{{2}}: one {{3}} for Postgres, API and UI in a customer's environment; local-model option for data residency; cost per 1,000 segments.",
       "machine_output": "{{1}}การติดตั้งใช้งาน Parlance{{2}}: {{3}} หนึ่งชุดสำหรับ Postgres, API และ UI ในสภาพแวดล้อมของลูกค้า; ตัวเลือกโมเดลภายในเครื่อง (local model) เพื่อรองรับข้อกำหนดด้านถิ่นที่เก็บข้อมูล (data residency); ต้นทุนต่อ 1,000 เซกเมนต์",
       "translation": "{{1}}การติดตั้งใช้งาน Parlance{{2}}: {{3}} หนึ่งชุดสำหรับ Postgres, API และ UI ในสภาพแวดล้อมของลูกค้า; ตัวเลือกโมเดลภายในเครื่อง (local model) เพื่อรองรับข้อกำหนดด้านถิ่นที่เก็บข้อมูล (data residency); ต้นทุนต่อ 1,000 เซกเมนต์",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": [
         "output much longer than the source"
       ]
@@ -328,9 +326,9 @@
       "source": "{{1}}Integrating a local LLM{{2}}: Ollama, vLLM or LM Studio, end to end.",
       "machine_output": "{{1}}การเชื่อมต่อ LLM บนเครื่อง{{2}}: Ollama, vLLM หรือ LM Studio ครบทุกขั้นตอน",
       "translation": "{{1}}การเชื่อมต่อ LLM บนเครื่อง{{2}}: Ollama, vLLM หรือ LM Studio ครบทุกขั้นตอน",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -338,9 +336,9 @@
       "source": "{{1}}Tracing with Langfuse{{2}}: one trace per translation, metadata only by default.",
       "machine_output": "{{1}}การทำ Tracing ด้วย Langfuse{{2}}: หนึ่ง trace ต่อหนึ่งการแปล โดยค่าเริ่มต้นจะเก็บเฉพาะ metadata เท่านั้น",
       "translation": "{{1}}การทำ Tracing ด้วย Langfuse{{2}}: หนึ่ง trace ต่อหนึ่งการแปล โดยค่าเริ่มต้นจะเก็บเฉพาะ metadata เท่านั้น",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -348,9 +346,9 @@
       "source": "{{1}}Data rules and file formats{{2}}: what data may enter the repo, glossary, memory and test set formats.",
       "machine_output": "{{1}}กฎข้อมูลและรูปแบบไฟล์{{2}}: ข้อมูลที่อนุญาตให้นำเข้าสู่ repo ได้ รวมถึงรูปแบบของอภิธานศัพท์ หน่วยความจำ และชุดทดสอบ",
       "translation": "{{1}}กฎข้อมูลและรูปแบบไฟล์{{2}}: ข้อมูลที่อนุญาตให้นำเข้าสู่ repo ได้ รวมถึงรูปแบบของอภิธานศัพท์ หน่วยความจำ และชุดทดสอบ",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -358,9 +356,9 @@
       "source": "{{1}}Dataset review guideline{{2}} and the dataset cards in {{3}}{{4}}{{5}}.",
       "machine_output": "{{1}}แนวปฏิบัติการตรวจสอบชุดข้อมูล{{2}} และ dataset card ใน {{3}}{{4}}{{5}}",
       "translation": "{{1}}แนวปฏิบัติการตรวจสอบชุดข้อมูล{{2}} และ dataset card ใน {{3}}{{4}}{{5}}",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -368,9 +366,9 @@
       "source": "{{1}}Decisions (ADRs){{2}}.",
       "machine_output": "{{1}}การตัดสินใจ (ADRs){{2}}",
       "translation": "{{1}}การตัดสินใจ (ADRs){{2}}",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -378,9 +376,9 @@
       "source": "Public test sets",
       "machine_output": "ชุดทดสอบสาธารณะ",
       "translation": "ชุดทดสอบสาธารณะ",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -388,9 +386,9 @@
       "source": "Set",
       "machine_output": "ชุดข้อมูล",
       "translation": "ชุดข้อมูล",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -398,9 +396,9 @@
       "source": "Languages",
       "machine_output": "ภาษา",
       "translation": "ภาษา",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -408,9 +406,9 @@
       "source": "Items",
       "machine_output": "รายการ",
       "translation": "รายการ",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -418,9 +416,9 @@
       "source": "Review status",
       "machine_output": "สถานะการตรวจสอบ",
       "translation": "สถานะการตรวจสอบ",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -428,9 +426,9 @@
       "source": "{{1}}{{2}} v0.2{{3}}",
       "machine_output": "{{1}}{{2}} v0.2{{3}}",
       "translation": "{{1}}{{2}} v0.2{{3}}",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -438,9 +436,9 @@
       "source": "en↔th, insurance law",
       "machine_output": "en↔th, กฎหมายประกันภัย",
       "translation": "en↔th, กฎหมายประกันภัย",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -448,9 +446,9 @@
       "source": "**LLM-reviewed, not native-reviewed** (native spot-check: PAR-42)",
       "machine_output": "**ตรวจทานโดย LLM ไม่ใช่โดยเจ้าของภาษา** (การสุ่มตรวจโดยเจ้าของภาษา: PAR-42)",
       "translation": "**ตรวจทานโดย LLM ไม่ใช่โดยเจ้าของภาษา** (การสุ่มตรวจโดยเจ้าของภาษา: PAR-42)",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -458,9 +456,9 @@
       "source": "{{1}}{{2}} v0.1{{3}}",
       "machine_output": "{{1}}{{2}} v0.1{{3}}",
       "translation": "{{1}}{{2}} v0.1{{3}}",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -468,9 +466,9 @@
       "source": "en↔ja, insurance law",
       "machine_output": "en↔ja, กฎหมายประกันภัย",
       "translation": "en↔ja, กฎหมายประกันภัย",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -478,9 +476,9 @@
       "source": "unreviewed",
       "machine_output": "ยังไม่ผ่านการตรวจทาน",
       "translation": "ยังไม่ผ่านการตรวจทาน",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -488,9 +486,9 @@
       "source": "{{1}}{{2}} v0.1{{3}}",
       "machine_output": "{{1}}{{2}} v0.1{{3}}",
       "translation": "{{1}}{{2}} v0.1{{3}}",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -498,9 +496,9 @@
       "source": "en↔vi, general domain",
       "machine_output": "en↔vi, โดเมนทั่วไป",
       "translation": "en↔vi, โดเมนทั่วไป",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -508,9 +506,9 @@
       "source": "unreviewed",
       "machine_output": "ยังไม่ผ่านการตรวจทาน",
       "translation": "ยังไม่ผ่านการตรวจทาน",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -518,9 +516,9 @@
       "source": "{{1}}{{2}} v0.1{{3}} (th-fleurs)",
       "machine_output": "{{1}}{{2}} v0.1{{3}} (th-fleurs)",
       "translation": "{{1}}{{2}} v0.1{{3}} (th-fleurs)",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -528,9 +526,9 @@
       "source": "en↔th, general domain",
       "machine_output": "en↔th, โดเมนทั่วไป",
       "translation": "en↔th, โดเมนทั่วไป",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -538,9 +536,9 @@
       "source": "unreviewed",
       "machine_output": "ยังไม่ผ่านการตรวจทาน",
       "translation": "ยังไม่ผ่านการตรวจทาน",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -548,9 +546,9 @@
       "source": "Sources, licences and checksums are in each set's {{1}}; see {{2}}Public test set{{3}} for sizes and run costs.",
       "machine_output": "แหล่งที่มา ใบอนุญาต และ checksum อยู่ใน {{1}} ของแต่ละชุด ดูขนาดและค่าใช้จ่ายในการรันได้ที่ {{2}}Public test set{{3}}",
       "translation": "แหล่งที่มา ใบอนุญาต และ checksum อยู่ใน {{1}} ของแต่ละชุด ดูขนาดและค่าใช้จ่ายในการรันได้ที่ {{2}}Public test set{{3}}",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -558,9 +556,9 @@
       "source": "Results",
       "machine_output": "ผลลัพธ์",
       "translation": "ผลลัพธ์",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -568,9 +566,9 @@
       "source": "Every measured run, with its settings, 95% intervals and how to read it, is in {{1}}Results{{2}}: the Sonnet 5.5 baseline, the ablation, local vs cloud, Haiku vs Sonnet, general domain vs insurance, Japanese and Vietnamese, review write-back, terminology QA, speech, and needs-review flagging. Each run's manifest, summary and comparisons are committed in {{3}}{{4}}{{5}}.",
       "machine_output": "การรันที่วัดผลทุกครั้ง พร้อมการตั้งค่า ช่วงความเชื่อมั่น 95% และวิธีอ่านผล อยู่ใน {{1}}Results{{2}}: baseline ของ Sonnet 5.5, ablation, local เทียบกับ cloud, Haiku เทียบกับ Sonnet, โดเมนทั่วไปเทียบกับประกันภัย, ภาษาญี่ปุ่นและภาษาเวียดนาม, review write-back, การตรวจสอบคุณภาพ คำศัพท์เฉพาะ, เสียงพูด และการแจ้งเตือนรายการที่ต้องตรวจทาน manifest, summary และ comparisons ของการรันแต่ละครั้งถูก commit ไว้ใน {{3}}{{4}}{{5}}",
       "translation": "การรันที่วัดผลทุกครั้ง พร้อมการตั้งค่า ช่วงความเชื่อมั่น 95% และวิธีอ่านผล อยู่ใน {{1}}Results{{2}}: baseline ของ Sonnet 5.5, ablation, local เทียบกับ cloud, Haiku เทียบกับ Sonnet, โดเมนทั่วไปเทียบกับประกันภัย, ภาษาญี่ปุ่นและภาษาเวียดนาม, review write-back, การตรวจสอบคุณภาพ คำศัพท์เฉพาะ, เสียงพูด และการแจ้งเตือนรายการที่ต้องตรวจทาน manifest, summary และ comparisons ของการรันแต่ละครั้งถูก commit ไว้ใน {{3}}{{4}}{{5}}",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -578,9 +576,9 @@
       "source": "Known limitations",
       "machine_output": "ข้อจำกัดที่ทราบ",
       "translation": "ข้อจำกัดที่ทราบ",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -588,9 +586,9 @@
       "source": "**No test set is native-reviewed.** oic v0.2 was reviewed by two LLM reviewers (Cohen's κ 0.76); the other sets are unreviewed. Read every score as \"against these references\", not as human-judged quality.",
       "machine_output": "**ไม่มีชุดทดสอบใดที่ผ่านการตรวจทานโดยเจ้าของภาษา** oic v0.2 ได้รับการตรวจทานโดยผู้ตรวจทาน LLM สองราย (Cohen's κ 0.76) ส่วนชุดอื่นยังไม่ผ่านการตรวจทาน ให้อ่านคะแนนทุกค่าในความหมายว่า \"เมื่อเทียบกับข้อมูลอ้างอิงเหล่านี้\" ไม่ใช่คุณภาพที่มนุษย์เป็นผู้ประเมิน",
       "translation": "**ไม่มีชุดทดสอบใดที่ผ่านการตรวจทานโดยเจ้าของภาษา** oic v0.2 ได้รับการตรวจทานโดยผู้ตรวจทาน LLM สองราย (Cohen's κ 0.76) ส่วนชุดอื่นยังไม่ผ่านการตรวจทาน ให้อ่านคะแนนทุกค่าในความหมายว่า \"เมื่อเทียบกับข้อมูลอ้างอิงเหล่านี้\" ไม่ใช่คุณภาพที่มนุษย์เป็นผู้ประเมิน",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -598,9 +596,9 @@
       "source": "**Needs-review flagging does not yet let a reviewer skip most segments.** Without the LLM judge almost every segment is flagged; with it, the flags catch only a little more than chance ({{1}}results{{2}}).",
       "machine_output": "**การติดธงว่าต้องตรวจสอบ (needs-review) ยังไม่ช่วยให้ผู้ตรวจสอบข้ามเซกเมนต์ส่วนใหญ่ได้** หากไม่ใช้ LLM judge เกือบทุกเซกเมนต์จะถูกติดธง แต่เมื่อใช้ LLM judge ธงที่ติดจะจับข้อผิดพลาดได้มากกว่าการสุ่มเพียงเล็กน้อย ({{1}}results{{2}})",
       "translation": "**การติดธงว่าต้องตรวจสอบ (needs-review) ยังไม่ช่วยให้ผู้ตรวจสอบข้ามเซกเมนต์ส่วนใหญ่ได้** หากไม่ใช้ LLM judge เกือบทุกเซกเมนต์จะถูกติดธง แต่เมื่อใช้ LLM judge ธงที่ติดจะจับข้อผิดพลาดได้มากกว่าการสุ่มเพียงเล็กน้อย ({{1}}results{{2}})",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -608,9 +606,9 @@
       "source": "**Insurance is the only domain with data.** Other text translates with no glossary or memory; adding a domain needs a glossary and approved translations ({{1}}ADR 0010{{2}}, {{3}}playbook{{4}}).",
       "machine_output": "**Insurance เป็นโดเมนเดียวที่มีข้อมูล** ข้อความอื่นจะถูกแปลโดยไม่มีอภิธานศัพท์หรือหน่วยความจำการแปล การเพิ่มโดเมนต้องมีอภิธานศัพท์และคำแปลที่ได้รับอนุมัติ ({{1}}ADR 0010{{2}}, {{3}}playbook{{4}})",
       "translation": "**Insurance เป็นโดเมนเดียวที่มีข้อมูล** ข้อความอื่นจะถูกแปลโดยไม่มีอภิธานศัพท์หรือหน่วยความจำการแปล การเพิ่มโดเมนต้องมีอภิธานศัพท์และคำแปลที่ได้รับอนุมัติ ({{1}}ADR 0010{{2}}, {{3}}playbook{{4}})",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -618,9 +616,9 @@
       "source": "Some models accept only {{1}}. LiteLLM drops the unsupported parameter, so those runs are not deterministic, and even at temperature 0 the cloud model's outputs vary between runs (differences under about 1 chrF are noise). The requested temperature is recorded in each run manifest.",
       "machine_output": "บางโมเดลรองรับเฉพาะ {{1}} LiteLLM จะละพารามิเตอร์ที่ไม่รองรับ ทำให้การรันเหล่านั้นไม่มีความแน่นอน (non-deterministic) และแม้ตั้งค่า temperature เป็น 0 ผลลัพธ์ของโมเดลบนคลาวด์ก็ยังแตกต่างกันในแต่ละการรัน (ความแตกต่างที่ต่ำกว่าประมาณ 1 chrF ถือเป็นสัญญาณรบกวน) ค่า temperature ที่ร้องขอจะถูกบันทึกไว้ใน run manifest ของแต่ละการรัน",
       "translation": "บางโมเดลรองรับเฉพาะ {{1}} LiteLLM จะละพารามิเตอร์ที่ไม่รองรับ ทำให้การรันเหล่านั้นไม่มีความแน่นอน (non-deterministic) และแม้ตั้งค่า temperature เป็น 0 ผลลัพธ์ของโมเดลบนคลาวด์ก็ยังแตกต่างกันในแต่ละการรัน (ความแตกต่างที่ต่ำกว่าประมาณ 1 chrF ถือเป็นสัญญาณรบกวน) ค่า temperature ที่ร้องขอจะถูกบันทึกไว้ใน run manifest ของแต่ละการรัน",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -628,9 +626,9 @@
       "source": "Thai sentence splitting (PyThaiNLP {{1}}) can over-split long legal clauses. All segments go to the model in one call to limit the damage. Measured on six public OIC Thai PDFs (PyMuPDF blocks, 2026-11-09): 15–39% of blocks have a segment under 12 characters, against about 1.6% for two English acts. Document translation counts these per document ({{2}} in the report).",
       "machine_output": "การแบ่งประโยคภาษาไทย (PyThaiNLP {{1}}) อาจแบ่งข้อความในมาตราทางกฎหมายที่ยาวเป็นประโยคย่อยมากเกินไป ระบบส่งทุกเซกเมนต์ไปยังโมเดลในการเรียกครั้งเดียวเพื่อจำกัดความเสียหาย จากการวัดผลบนไฟล์ PDF ภาษาไทยสาธารณะของ OIC จำนวนหกไฟล์ (บล็อกจาก PyMuPDF, 2026-11-09) พบว่ามี 15–39% ของบล็อกที่มีเซกเมนต์สั้นกว่า 12 อักขระ เทียบกับประมาณ 1.6% สำหรับพระราชบัญญัติภาษาอังกฤษสองฉบับ การแปลเอกสารจะนับค่าเหล่านี้ต่อเอกสาร ({{2}} ในรายงาน)",
       "translation": "การแบ่งประโยคภาษาไทย (PyThaiNLP {{1}}) อาจแบ่งข้อความในมาตราทางกฎหมายที่ยาวเป็นประโยคย่อยมากเกินไป ระบบส่งทุกเซกเมนต์ไปยังโมเดลในการเรียกครั้งเดียวเพื่อจำกัดความเสียหาย จากการวัดผลบนไฟล์ PDF ภาษาไทยสาธารณะของ OIC จำนวนหกไฟล์ (บล็อกจาก PyMuPDF, 2026-11-09) พบว่ามี 15–39% ของบล็อกที่มีเซกเมนต์สั้นกว่า 12 อักขระ เทียบกับประมาณ 1.6% สำหรับพระราชบัญญัติภาษาอังกฤษสองฉบับ การแปลเอกสารจะนับค่าเหล่านี้ต่อเอกสาร ({{2}} ในรายงาน)",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -638,9 +636,9 @@
       "source": "PDF input is tested on synthetic fixtures ({{1}}, English and Thai, headings, numbered clauses, a table). The PyMuPDF fallback runs in the offline suite; the Docling path runs with {{2}} after {{3}} (not in CI). Without Docling, a PDF has no headings or table structure, only text blocks and numbered clauses.",
       "machine_output": "อินพุต PDF ได้รับการทดสอบกับ synthetic fixtures ({{1}}, ภาษาอังกฤษและภาษาไทย, หัวข้อ, ข้อกำหนดที่มีหมายเลขกำกับ, ตาราง 1 ตาราง) PyMuPDF fallback ทำงานใน offline suite ส่วนเส้นทางของ Docling ทำงานด้วย {{2}} หลังจาก {{3}} (ไม่อยู่ใน CI) หากไม่มี Docling PDF จะไม่มีหัวข้อหรือโครงสร้างตาราง มีเพียงบล็อกข้อความและข้อกำหนดที่มีหมายเลขกำกับเท่านั้น",
       "translation": "อินพุต PDF ได้รับการทดสอบกับ synthetic fixtures ({{1}}, ภาษาอังกฤษและภาษาไทย, หัวข้อ, ข้อกำหนดที่มีหมายเลขกำกับ, ตาราง 1 ตาราง) PyMuPDF fallback ทำงานใน offline suite ส่วนเส้นทางของ Docling ทำงานด้วย {{2}} หลังจาก {{3}} (ไม่อยู่ใน CI) หากไม่มี Docling PDF จะไม่มีหัวข้อหรือโครงสร้างตาราง มีเพียงบล็อกข้อความและข้อกำหนดที่มีหมายเลขกำกับเท่านั้น",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -648,9 +646,9 @@
       "source": "Scanned PDFs and page images need the {{1}} extra and are read in Thai or English only. Without it, a PDF with no text layer is refused, and scanned pages inside a text PDF are listed as unread. OCR layout is a geometry heuristic (see {{2}}Translate a document{{3}}). Docling's layout model can join neighbouring Thai clauses into one block; their text and numbers are kept, in order.",
       "machine_output": "PDF ที่สแกนและภาพหน้าเอกสารต้องใช้ extra {{1}} และอ่านได้เฉพาะภาษาไทยหรือภาษาอังกฤษเท่านั้น หากไม่มี extra ดังกล่าว ระบบจะปฏิเสธ PDF ที่ไม่มีชั้นข้อความ และจะแสดงรายการหน้าที่สแกนซึ่งอยู่ใน PDF แบบข้อความว่าเป็นหน้าที่ยังไม่ได้อ่าน เลย์เอาต์ของ OCR เป็นฮิวริสติกที่อิงรูปทรงเรขาคณิต (ดู {{2}}Translate a document{{3}}) โมเดลเลย์เอาต์ของ Docling อาจรวมข้อกำหนดภาษาไทยที่อยู่ติดกันเป็นบล็อกเดียว โดยข้อความและตัวเลขของข้อกำหนดเหล่านั้นจะยังคงอยู่ตามลำดับเดิม",
       "translation": "PDF ที่สแกนและภาพหน้าเอกสารต้องใช้ extra {{1}} และอ่านได้เฉพาะภาษาไทยหรือภาษาอังกฤษเท่านั้น หากไม่มี extra ดังกล่าว ระบบจะปฏิเสธ PDF ที่ไม่มีชั้นข้อความ และจะแสดงรายการหน้าที่สแกนซึ่งอยู่ใน PDF แบบข้อความว่าเป็นหน้าที่ยังไม่ได้อ่าน เลย์เอาต์ของ OCR เป็นฮิวริสติกที่อิงรูปทรงเรขาคณิต (ดู {{2}}Translate a document{{3}}) โมเดลเลย์เอาต์ของ Docling อาจรวมข้อกำหนดภาษาไทยที่อยู่ติดกันเป็นบล็อกเดียว โดยข้อความและตัวเลขของข้อกำหนดเหล่านั้นจะยังคงอยู่ตามลำดับเดิม",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -658,9 +656,9 @@
       "source": "Changing {{1}} needs a re-import of translation memory (vectors are stored per embedder), and reviewed entries must be written again too.",
       "machine_output": "การเปลี่ยน {{1}} ต้องนำเข้าหน่วยความจำการแปลใหม่ (เวกเตอร์ถูกจัดเก็บแยกตาม embedder) และต้องเขียนรายการที่ผ่านการตรวจทานแล้วใหม่ด้วยเช่นกัน",
       "translation": "การเปลี่ยน {{1}} ต้องนำเข้าหน่วยความจำการแปลใหม่ (เวกเตอร์ถูกจัดเก็บแยกตาม embedder) และต้องเขียนรายการที่ผ่านการตรวจทานแล้วใหม่ด้วยเช่นกัน",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -668,9 +666,9 @@
       "source": "Japanese and Vietnamese work in the CLI, API and eval, but the desktop UI's language pairs, the CLI's {{1}} default and the speech sample are still Thai/English, and {{2}} output numbering is parsed in ASCII only (not full-width {{3}}). See {{4}}ADR 0004{{5}}.",
       "machine_output": "ภาษาญี่ปุ่นและภาษาเวียดนามใช้งานได้ใน CLI, API และ eval แต่คู่ภาษาของ desktop UI, ค่าเริ่มต้น {{1}} ของ CLI และตัวอย่างเสียงพูดยังคงเป็นภาษาไทย/อังกฤษ และการกำหนดหมายเลขในเอาต์พุตของ {{2}} จะถูกแยกวิเคราะห์เฉพาะ ASCII เท่านั้น (ไม่รองรับ {{3}} แบบ full-width) ดู {{4}}ADR 0004{{5}}",
       "translation": "ภาษาญี่ปุ่นและภาษาเวียดนามใช้งานได้ใน CLI, API และ eval แต่คู่ภาษาของ desktop UI, ค่าเริ่มต้น {{1}} ของ CLI และตัวอย่างเสียงพูดยังคงเป็นภาษาไทย/อังกฤษ และการกำหนดหมายเลขในเอาต์พุตของ {{2}} จะถูกแยกวิเคราะห์เฉพาะ ASCII เท่านั้น (ไม่รองรับ {{3}} แบบ full-width) ดู {{4}}ADR 0004{{5}}",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -678,9 +676,9 @@
       "source": "The desktop UI runs locally only; it is not deployed anywhere.",
       "machine_output": "UI บนเดสก์ท็อปทำงานในเครื่องเท่านั้น และไม่ได้ถูกนำไปติดตั้งใช้งานที่ใด",
       "translation": "UI บนเดสก์ท็อปทำงานในเครื่องเท่านั้น และไม่ได้ถูกนำไปติดตั้งใช้งานที่ใด",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -688,9 +686,9 @@
       "source": "⚠️ **This is a machine translation of the English {{1}}, made by Parlance. No one has reviewed it.** It may contain errors. The {{2}}English original{{3}} is the authoritative version and wins wherever the two differ. Translated with model {{4}} on {{5}} from English {{6}} commit {{7}}.",
       "machine_output": "⚠️ **นี่คือการแปลด้วยเครื่องของ {{1}} ฉบับภาษาอังกฤษ จัดทำโดย Parlance ยังไม่มีผู้ใดตรวจทาน** อาจมีข้อผิดพลาด {{2}}ต้นฉบับภาษาอังกฤษ{{3}}เป็นฉบับที่มีผลอย่างเป็นทางการ และให้ถือตามฉบับนั้นในจุดที่ทั้งสองฉบับแตกต่างกัน แปลด้วยโมเดล {{4}} เมื่อ {{5}} จาก {{6}} ฉบับภาษาอังกฤษ คอมมิต {{7}}",
       "translation": "⚠️ **นี่คือการแปลด้วยเครื่องของ {{1}} ฉบับภาษาอังกฤษ จัดทำโดย Parlance ยังไม่มีผู้ใดตรวจทาน** อาจมีข้อผิดพลาด {{2}}ต้นฉบับภาษาอังกฤษ{{3}}เป็นฉบับที่มีผลอย่างเป็นทางการ และให้ถือตามฉบับนั้นในจุดที่ทั้งสองฉบับแตกต่างกัน แปลด้วยโมเดล {{4}} เมื่อ {{5}} จาก {{6}} ฉบับภาษาอังกฤษ คอมมิต {{7}}",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -698,9 +696,9 @@
       "source": "⚠️ **This is a machine translation of the English {{1}}, made by Parlance, and only partly reviewed: {{2}} has reviewed {{3}} of {{4}} segments.** The rest has not been reviewed and may contain errors. The {{5}}English original{{6}} is the authoritative version and wins wherever the two differ. Translated with model {{7}} on {{8}} from English {{9}} commit {{10}}.",
       "machine_output": "⚠️ **นี่คือการแปลด้วยเครื่องของ {{1}} ฉบับภาษาอังกฤษ จัดทำโดย Parlance และผ่านการตรวจทานเพียงบางส่วน: {{2}} ตรวจทานแล้ว {{3}} จากทั้งหมด {{4}} ส่วน** ส่วนที่เหลือยังไม่ได้รับการตรวจทานและอาจมีข้อผิดพลาด {{5}}ต้นฉบับภาษาอังกฤษ{{6}}เป็นฉบับที่ถือเป็นหลัก และให้ยึดถือฉบับดังกล่าวในกรณีที่ทั้งสองฉบับแตกต่างกัน แปลด้วยโมเดล {{7}} เมื่อ {{8}} จากคอมมิต {{10}} ของ {{9}} ฉบับภาษาอังกฤษ",
       "translation": "⚠️ **นี่คือการแปลด้วยเครื่องของ {{1}} ฉบับภาษาอังกฤษ จัดทำโดย Parlance และผ่านการตรวจทานเพียงบางส่วน: {{2}} ตรวจทานแล้ว {{3}} จากทั้งหมด {{4}} ส่วน** ส่วนที่เหลือยังไม่ได้รับการตรวจทานและอาจมีข้อผิดพลาด {{5}}ต้นฉบับภาษาอังกฤษ{{6}}เป็นฉบับที่ถือเป็นหลัก และให้ยึดถือฉบับดังกล่าวในกรณีที่ทั้งสองฉบับแตกต่างกัน แปลด้วยโมเดล {{7}} เมื่อ {{8}} จากคอมมิต {{10}} ของ {{9}} ฉบับภาษาอังกฤษ",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     },
     {
@@ -708,9 +706,9 @@
       "source": "**Translated by Parlance from the English original; reviewed by {{1}} on {{2}}.** This is a machine translation of the English {{3}}, made by Parlance and reviewed by a person. The {{4}}English original{{5}} is the authoritative version and wins wherever the two differ. Translated with model {{6}} on {{7}} from English {{8}} commit {{9}}.",
       "machine_output": "**แปลโดย Parlance จากต้นฉบับภาษาอังกฤษ และตรวจทานโดย {{1}} เมื่อ {{2}}** เอกสารนี้เป็นการแปลด้วยเครื่องจาก {{3}} ภาษาอังกฤษ ซึ่งแปลโดย Parlance และได้รับการตรวจทานโดยบุคคล {{4}}ต้นฉบับภาษาอังกฤษ{{5}}เป็นฉบับที่มีผลบังคับใช้ และให้ถือฉบับนั้นเป็นหลักในทุกกรณีที่สองฉบับไม่ตรงกัน แปลด้วยโมเดล {{6}} เมื่อ {{7}} จาก {{8}} ภาษาอังกฤษ คอมมิต {{9}}",
       "translation": "**แปลโดย Parlance จากต้นฉบับภาษาอังกฤษ และตรวจทานโดย {{1}} เมื่อ {{2}}** เอกสารนี้เป็นการแปลด้วยเครื่องจาก {{3}} ภาษาอังกฤษ ซึ่งแปลโดย Parlance และได้รับการตรวจทานโดยบุคคล {{4}}ต้นฉบับภาษาอังกฤษ{{5}}เป็นฉบับที่มีผลบังคับใช้ และให้ถือฉบับนั้นเป็นหลักในทุกกรณีที่สองฉบับไม่ตรงกัน แปลด้วยโมเดล {{6}} เมื่อ {{7}} จาก {{8}} ภาษาอังกฤษ คอมมิต {{9}}",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-11-14",
       "warnings": []
     }
   ],

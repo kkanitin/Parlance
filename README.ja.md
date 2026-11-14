@@ -5,7 +5,7 @@
 > ⚠️ **本書は、Parlance によって作成された英語版READMEの機械翻訳である。誰もレビューしていない。** 誤りが含まれている可能性がある。[英語の原文](README.md)が正式な版であり、両者に相違がある場合は英語の原文が優先される。モデル `claude-sonnet-5-5` を使用して 2026-11-14 に、英語版 README のコミット `f03d26c` から翻訳した。
 
 <!-- parlance:languages:start -->
-**Languages:** [English](README.md) (original) · [ไทย](README.th.md) (translated by Parlance, unreviewed) · **日本語** (translated by Parlance, unreviewed) · [Tiếng Việt](README.vi.md) (translated by Parlance, unreviewed)
+**Languages:** [English](README.md) (original) · [ไทย](README.th.md) (translated by Parlance, reviewed) · **日本語** (translated by Parlance, unreviewed) · [Tiếng Việt](README.vi.md) (translated by Parlance, unreviewed)
 <!-- parlance:languages:end -->
 
 # Parlance
