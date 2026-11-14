@@ -1,0 +1,31 @@
+term_id,source_lang,target_lang,source_locale,target_locale,domain,source_term,target_term,forbidden_variants,notes
+sd-001,en,th,,th-TH,software-docs,chrF,chrF,,Metric name: stays in English.
+sd-002,en,th,,th-TH,software-docs,COMET,COMET,,Metric name: stays in English.
+sd-003,en,th,,th-TH,software-docs,Parlance,Parlance,,Product name: stays in English.
+sd-004,en,th,,th-TH,software-docs,translation memory,หน่วยความจำการแปล,ความจำการแปล,Parlance feature.
+sd-005,en,th,,th-TH,software-docs,glossary,อภิธานศัพท์,พจนานุกรม,"The approved term list (the mode name `glossary` is code and stays in English)."
+sd-006,en,th,,th-TH,software-docs,terminology,คำศัพท์เฉพาะ,,
+sd-007,en,th,,th-TH,software-docs,machine translation,การแปลด้วยเครื่อง,,
+sd-008,en,th,,th-TH,software-docs,"LLM-reviewed, not native-reviewed","ตรวจทานโดย LLM ไม่ใช่โดยเจ้าของภาษา",,Test-set review status: must not be softened.
+sd-009,en,th,,th-TH,software-docs,unreviewed,ยังไม่ผ่านการตรวจทาน,ตรวจทานแล้ว,Review status: must not be softened.
+sd-010,en,th,,th-TH,software-docs,No one has reviewed it,ยังไม่มีผู้ใดตรวจทาน,,Banner disclaimer: must not be softened.
+sd-011,en,ja,,ja-JP,software-docs,chrF,chrF,,Metric name: stays in English.
+sd-012,en,ja,,ja-JP,software-docs,COMET,COMET,,Metric name: stays in English.
+sd-013,en,ja,,ja-JP,software-docs,Parlance,Parlance,パーランス,Product name: stays in English.
+sd-014,en,ja,,ja-JP,software-docs,translation memory,翻訳メモリ,,Parlance feature.
+sd-015,en,ja,,ja-JP,software-docs,glossary,用語集,,"The approved term list (the mode name `glossary` is code and stays in English)."
+sd-016,en,ja,,ja-JP,software-docs,terminology,用語,,
+sd-017,en,ja,,ja-JP,software-docs,machine translation,機械翻訳,,
+sd-018,en,ja,,ja-JP,software-docs,"LLM-reviewed, not native-reviewed",LLMによるレビュー済み、ネイティブスピーカーによるレビューではない,,Test-set review status: must not be softened.
+sd-019,en,ja,,ja-JP,software-docs,unreviewed,未レビュー,レビュー済み,Review status: must not be softened.
+sd-020,en,ja,,ja-JP,software-docs,No one has reviewed it,誰もレビューしていない,,Banner disclaimer: must not be softened.
+sd-021,en,vi,,vi-VN,software-docs,chrF,chrF,,Metric name: stays in English.
+sd-022,en,vi,,vi-VN,software-docs,COMET,COMET,,Metric name: stays in English.
+sd-023,en,vi,,vi-VN,software-docs,Parlance,Parlance,,Product name: stays in English.
+sd-024,en,vi,,vi-VN,software-docs,translation memory,bộ nhớ dịch,,Parlance feature.
+sd-025,en,vi,,vi-VN,software-docs,glossary,bảng thuật ngữ,,"The approved term list (the mode name `glossary` is code and stays in English)."
+sd-026,en,vi,,vi-VN,software-docs,terminology,thuật ngữ,,
+sd-027,en,vi,,vi-VN,software-docs,machine translation,bản dịch máy,,
+sd-028,en,vi,,vi-VN,software-docs,"LLM-reviewed, not native-reviewed","được LLM rà soát, không phải người bản ngữ rà soát",,Test-set review status: must not be softened.
+sd-029,en,vi,,vi-VN,software-docs,unreviewed,chưa được rà soát,đã được rà soát,Review status: must not be softened.
+sd-030,en,vi,,vi-VN,software-docs,No one has reviewed it,chưa có ai rà soát,,Banner disclaimer: must not be softened.
