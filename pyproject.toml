@@ -55,6 +55,7 @@ dev = [
     "mypy>=1.11",
     "pre-commit>=3.8",
     "pytest-xdist>=3.8.0",
+    "pytest-cov>=6.0",  # coverage in the CI unit-tests job (PAR-146)
     "markdown-it-py>=3.0",  # structure checks of generated Markdown translations (PAR-121)
     "hatchling>=1.27",  # builds the wheel offline in tests/unit/test_packaging.py (PAR-145)
 ]
@@ -109,6 +110,13 @@ filterwarnings = [
     "ignore:.*is using the `ReadOnly` qualifier:UserWarning",
     "ignore:.*are using the `ReadOnly` qualifier:UserWarning",
 ]
+
+[tool.coverage.run]
+source = ["parlance"]
+
+[tool.coverage.report]
+skip_covered = true
+show_missing = true
 
 [tool.uv]
 # COMET pins protobuf<5; Langfuse's OpenTelemetry exporter needs protobuf>=5.

@@ -1,0 +1,53 @@
+name: Dependency audit
+
+# Audits the versions pinned in uv.lock against the PyPI and OSV advisory data
+# (pip-audit). Scheduled, because new advisories appear without any change here;
+# also after a uv.lock change on main, and by hand. Not a pull-request check, so a
+# new advisory never blocks unrelated work: a failed run is the signal to upgrade.
+on:
+  schedule:
+    - cron: "0 3 * * 1"  # Mondays 03:00 UTC
+  push:
+    branches: [main]
+    paths: [uv.lock]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  UV_FROZEN: "1"
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # core = the Docker image (no extras, no dev). The comet and langfuse extras
+        # conflict (protobuf), so the full set is audited once with each.
+        include:
+          - set: core
+            export: --no-dev
+          - set: all-with-comet
+            export: --all-groups --all-extras --no-extra langfuse
+          - set: all-with-langfuse
+            export: --all-groups --all-extras --no-extra comet
+    name: audit (${{ matrix.set }})
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: astral-sh/setup-uv@18d369b23da25a81e9458561248e1aafff6a70fa # v10.3.1
+      - name: Export the locked versions
+        env:
+          EXPORT: ${{ matrix.export }}  # passed via env, not interpolated into the script
+        run: |
+          # shellcheck disable=SC2086  # EXPORT is a list of flags
+          uv export --no-emit-project --format requirements-txt $EXPORT -o requirements-audit.txt
+      - name: Audit
+        # Hashed requirements: pip-audit checks the exact pins, no resolution or install.
+        run: |
+          uvx pip-audit@2.10.1 --disable-pip --progress-spinner off \
+            -r requirements-audit.txt --format markdown --output audit.md \
+            || status=$?
+          { echo "## Dependency audit: ${{ matrix.set }}"; cat audit.md; } >> "$GITHUB_STEP_SUMMARY"
+          exit "${status:-0}"

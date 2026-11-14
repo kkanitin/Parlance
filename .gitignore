@@ -36,3 +36,8 @@ runs/*
 
 # Local scratch (e.g. HTTP Client request files)
 temp/
+
+# Coverage (pytest --cov)
+.coverage
+.coverage.*
+coverage.xml
