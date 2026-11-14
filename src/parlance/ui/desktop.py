@@ -81,7 +81,10 @@ class BackgroundServer:
         deadline = time.monotonic() + timeout
         while not self.server.started:
             if not self._thread.is_alive() or time.monotonic() > deadline:
-                raise DesktopUnavailableError(f"The Parlance server did not start on {self.url}")
+                raise DesktopUnavailableError(
+                    f"The Parlance server did not start on {self.url}; "
+                    "the reason is in the log above (a configuration error stops it at start)"
+                )
             time.sleep(0.05)
 
     def stop(self) -> None:

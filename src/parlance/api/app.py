@@ -4,9 +4,12 @@ Run: ``uv run uvicorn parlance.api.app:app --reload``
 """
 
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import FastAPI, File, Form, Query, Response, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from parlance import __version__
@@ -30,6 +33,7 @@ from parlance.api.dependencies import (
     run_or_http_error,
     translate_or_http_error,
 )
+from parlance.db import get_engine
 from parlance.documents.service import DOCX_MEDIA_TYPE
 from parlance.eval.runs import ItemDetail, ItemPage, RunDetail, RunInfo
 from parlance.models import (
@@ -40,6 +44,7 @@ from parlance.models import (
     TranslationRequest,
     TranslationResult,
 )
+from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles import available_languages, get_profile
 from parlance.terminology_qa import PairReport, TerminologyQaRequest
 from parlance.terminology_qa.summary import BatchSummary, summarize
@@ -59,10 +64,36 @@ __all__ = [
 
 logger = logging.getLogger(__name__)
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Build the pipeline at start-up and release its resources at shutdown (PAR-142).
+
+    A configuration error (one Langfuse key, a missing extra or prompt file) then stops
+    the server at start instead of failing the first request. Nothing here connects to
+    the database or an LLM: connections stay lazy. `app.dependency_overrides` is
+    honoured, so a test can run the lifespan with a fake pipeline.
+    """
+    build = app.dependency_overrides.get(get_pipeline, get_pipeline)
+    try:
+        pipeline: TranslationPipeline = await run_in_threadpool(build)
+    except Exception as exc:
+        # Configuration errors carry no request text, so the message is safe to log.
+        logger.error("Parlance could not start: %s: %s", type(exc).__name__, exc)
+        raise
+    try:
+        yield
+    finally:
+        pipeline.flush_traces()
+        if get_engine.cache_info().currsize:  # never build an engine just to dispose it
+            get_engine().dispose()
+
+
 app = FastAPI(
     title="Parlance",
     version=__version__,
     description="Context-aware translation for regulated industries.",
+    lifespan=lifespan,
 )
 app.mount(ui_routes.STATIC_URL, ui_routes.static_files, name="ui_static")
 app.include_router(ui_routes.router)
