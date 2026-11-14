@@ -9,6 +9,7 @@ from typer.testing import CliRunner
 
 from parlance import cli
 from parlance.config import PROJECT_ROOT, Settings
+from parlance.eval import cli as eval_cli
 from tests.fakes import FakeChatModel
 from tests.playbook import (
     RUN_PLACEHOLDER,
@@ -57,7 +58,8 @@ def test_every_offline_command_in_the_playbook_runs(
 ) -> None:
     runs_directory = tmp_path / "runs"
     settings = Settings.model_validate({"embedder": "hashing", "runs_dir": runs_directory})
-    monkeypatch.setattr(cli, "get_settings", lambda: settings)
+    monkeypatch.setattr(cli, "get_settings", lambda: settings)  # translate
+    monkeypatch.setattr(eval_cli, "get_settings", lambda: settings)  # eval
     monkeypatch.setattr("parlance.pipeline.factory.LiteLLMChatModel", lambda **_: FakeChatModel())
     monkeypatch.chdir(PROJECT_ROOT)  # the playbook's paths are relative to the repository
 

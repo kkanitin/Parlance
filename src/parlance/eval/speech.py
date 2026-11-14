@@ -276,12 +276,12 @@ def summary_table(summaries: Sequence[PairSummary]) -> str:
         "| Lost to transcription | Repeated-text segments | Untranslated cues | Cost |",
         "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
-    for s in summaries:
-        lines.append(
-            f"| {s.pair} | {s.items} | {100 * s.errors.cer:.1f}% | {100 * s.errors.wer:.1f}% "
-            f"| {s.chrf_from_transcript:.1f} | {s.chrf_from_model:.1f} | {s.chrf_gap:.1f} "
-            f"| {s.repeated_text_segments} | {s.untranslated_cues} | ${s.cost_usd:.4f} |"
-        )
+    lines.extend(
+        f"| {s.pair} | {s.items} | {100 * s.errors.cer:.1f}% | {100 * s.errors.wer:.1f}% "
+        f"| {s.chrf_from_transcript:.1f} | {s.chrf_from_model:.1f} | {s.chrf_gap:.1f} "
+        f"| {s.repeated_text_segments} | {s.untranslated_cues} | ${s.cost_usd:.4f} |"
+        for s in summaries
+    )
     return "\n".join(lines)
 
 

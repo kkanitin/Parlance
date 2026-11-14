@@ -70,7 +70,7 @@ def choose_sample(
     needed = per_direction * len(DIRECTIONS)
     if len(common) < needed:
         raise ValueError(f"Only {len(common)} sentences in every language; need {needed}")
-    chosen = random.Random(seed).sample(common, needed)
+    chosen = random.Random(seed).sample(common, needed)  # noqa: S311 - seeded sampling
     items = []
     for index, (source, target) in enumerate(DIRECTIONS):
         for sentence in sorted(

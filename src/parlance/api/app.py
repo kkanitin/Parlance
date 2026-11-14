@@ -4,15 +4,21 @@ Run: ``uv run uvicorn parlance.api.app:app --reload``
 """
 
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import FastAPI, File, Form, Query, Response, UploadFile
+from fastapi import FastAPI, File, Form, Query, Request, Response, UploadFile
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+from starlette.types import Scope
 
 from parlance import __version__
 from parlance.api.dependencies import (
     MAX_QA_PAIRS,
     MAX_REVIEW_SEGMENTS,
+    DocumentDomainDep,
     DocumentOptionsDep,
     GlossaryDep,
     PipelineDep,
@@ -29,19 +35,24 @@ from parlance.api.dependencies import (
     run_or_http_error,
     translate_or_http_error,
 )
+from parlance.api.upload_limit import UploadLimitMiddleware
+from parlance.db import get_engine
 from parlance.documents.service import DOCX_MEDIA_TYPE
 from parlance.eval.runs import ItemDetail, ItemPage, RunDetail, RunInfo
 from parlance.models import (
+    LanguageTag,
     Mode,
     ReviewDecision,
     ReviewOutcome,
     TranslationRequest,
     TranslationResult,
 )
-from parlance.profiles import available_languages
+from parlance.pipeline.runner import TranslationPipeline
+from parlance.profiles import available_languages, get_profile
 from parlance.terminology_qa import PairReport, TerminologyQaRequest
 from parlance.terminology_qa.summary import BatchSummary, summarize
 from parlance.ui import routes as ui_routes
+from parlance.ui.common import error as ui_error
 
 # Re-exported: tests override these dependencies through this module.
 __all__ = [
@@ -57,13 +68,62 @@ __all__ = [
 
 logger = logging.getLogger(__name__)
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Build the pipeline at start-up and release its resources at shutdown (PAR-142).
+
+    A configuration error (one Langfuse key, a missing extra or prompt file) then stops
+    the server at start instead of failing the first request. Nothing here connects to
+    the database or an LLM: connections stay lazy. `app.dependency_overrides` is
+    honoured, so a test can run the lifespan with a fake pipeline.
+    """
+    build = app.dependency_overrides.get(get_pipeline, get_pipeline)
+    try:
+        pipeline: TranslationPipeline = await run_in_threadpool(build)
+    except Exception as exc:
+        # Configuration errors carry no request text, so the message is safe to log.
+        logger.error("Parlance could not start: %s: %s", type(exc).__name__, exc)
+        raise
+    try:
+        yield
+    finally:
+        pipeline.flush_traces()
+        if get_engine.cache_info().currsize:  # never build an engine just to dispose it
+            get_engine().dispose()
+
+
 app = FastAPI(
     title="Parlance",
     version=__version__,
     description="Context-aware translation for regulated industries.",
+    lifespan=lifespan,
 )
 app.mount(ui_routes.STATIC_URL, ui_routes.static_files, name="ui_static")
 app.include_router(ui_routes.router)
+
+# Routes that take a file upload; all share `PARLANCE_DOCUMENT_MAX_MB` (PAR-143).
+UPLOAD_PATHS = ("/translate/document", "/ui/qa/batch", "/ui/review/load")
+
+
+def _upload_max_bytes() -> int:
+    options = app.dependency_overrides.get(get_document_options, get_document_options)()
+    return int(options.limits.max_bytes)
+
+
+def _refuse_upload(scope: Scope, status_code: int, message: str) -> Response:
+    """The UI gets its error panel (htmx swaps it in); the JSON API gets a `detail`."""
+    if scope["path"].startswith("/ui/"):
+        return ui_error(Request(scope), status_code, "The file was not accepted", message)
+    return JSONResponse({"detail": message}, status_code=status_code)
+
+
+app.add_middleware(
+    UploadLimitMiddleware,
+    paths=UPLOAD_PATHS,
+    max_bytes=_upload_max_bytes,
+    refuse=_refuse_upload,
+)
 
 
 class ReviewRequest(BaseModel):
@@ -120,10 +180,10 @@ def translate_document_file(
     pipeline: PipelineDep,
     options: DocumentOptionsDep,
     file: Annotated[UploadFile, File(description="DOCX, PDF, PNG or JPEG to translate")],
-    source_lang: Annotated[str, Form()],
-    target_lang: Annotated[str, Form()],
+    source_lang: Annotated[LanguageTag, Form()],
+    target_lang: Annotated[LanguageTag, Form()],
     mode: Annotated[Mode, Form()] = Mode.FULL,
-    domain: Annotated[str, Form()] = "insurance",
+    domain: DocumentDomainDep,
     register_id: Annotated[str | None, Form(alias="register")] = None,
     model: Annotated[str | None, Form()] = None,
 ) -> Response:
@@ -133,7 +193,8 @@ def translate_document_file(
     from its structure; scanned pages and PNG/JPEG images are read by OCR (when the
     `ocr` extra is installed). A block whose model call fails stays in the source language
     and is listed in the report. Mode defaults to `full` (uses headings and the
-    previous block as context).
+    previous block as context). Leave `domain` out for `insurance`; send it empty
+    for no domain (no glossary or memory lookup, neutral register wording).
     """
     data = file.file.read(options.limits.max_bytes + 1)  # one byte over: "too large"
     request = TranslationRequest(
@@ -149,11 +210,14 @@ def translate_document_file(
     report = result.report.model_copy(
         update={"failed_blocks": result.report.failed_blocks[:MAX_HEADER_FAILED_BLOCKS]}
     )
+    # The profile's own code (`th`), never the form value: nothing from the request
+    # goes into a header.
+    code = get_profile(target_lang).code
     return Response(
         content=result.docx,
         media_type=DOCX_MEDIA_TYPE,
         headers={
-            "Content-Disposition": f'attachment; filename="translated.{target_lang}.docx"',
+            "Content-Disposition": f'attachment; filename="translated.{code}.docx"',
             "X-Parlance-Report": report.model_dump_json(),
         },
     )

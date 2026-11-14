@@ -14,7 +14,14 @@ from pydantic import BaseModel, Field, computed_field
 from parlance.domains import DEFAULT_DOMAIN, describe_domain
 from parlance.glossary.matcher import GlossaryMatcher
 from parlance.glossary.repository import GlossaryRepository
-from parlance.models import DOMAIN_DESCRIPTION, GlossaryTerm, LangPair, RequestDomain, TermReport
+from parlance.models import (
+    DOMAIN_DESCRIPTION,
+    GlossaryTerm,
+    LangPair,
+    LanguageTag,
+    RequestDomain,
+    TermReport,
+)
 from parlance.pipeline import stages
 from parlance.pipeline.term_checker import check_terms_detailed
 from parlance.profiles import LanguageProfile, get_profile
@@ -29,10 +36,10 @@ class TerminologyQaRequest(BaseModel):
     id: str | None = None  # caller's id, echoed in the report (batch rows)
     source_text: str = Field(min_length=1)
     target_text: str = Field(min_length=1)
-    source_lang: str
-    target_lang: str
-    source_locale: str | None = None  # defaults to the language profile's locale
-    target_locale: str | None = None
+    source_lang: LanguageTag
+    target_lang: LanguageTag
+    source_locale: LanguageTag | None = None  # defaults to the language profile's locale
+    target_locale: LanguageTag | None = None
     domain: RequestDomain = Field(
         default=DEFAULT_DOMAIN,
         description=DOMAIN_DESCRIPTION.split(" Any other")[0]

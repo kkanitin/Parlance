@@ -38,7 +38,7 @@ from parlance.pipeline.runner import TranslationPipeline
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from tests.fakes import FakeChatModel
 
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 TODAY = date(2026, 11, 14)
 SOURCE = """# Parlance
 
@@ -152,10 +152,12 @@ def test_unchanged_prose_is_reused_and_only_changed_prose_is_translated(
         encoding="utf-8",
     )
     record = read_record(record_path(records, source, "th"))
-    assert record is not None and is_stale(source, record)
+    assert record is not None
+    assert is_stale(source, record)
     assert _translate(source, records, "th", chat) == 1
     record = read_record(record_path(records, source, "th"))
-    assert record is not None and not is_stale(source, record)
+    assert record is not None
+    assert not is_stale(source, record)
     assert record.runs[-1].translated == 1
     assert record.runs[-1].reused == len(record.segments) - 1
     assert "ไทย Run `uv sync` now." in page_path(source, "th").read_text(encoding="utf-8")
@@ -227,7 +229,8 @@ def test_the_thai_review_loop_moves_from_unreviewed_to_partly_to_reviewed(
     )
     assert _translate(source, records, "th", chat) == 1
     record = read_record(path)
-    assert record is not None and record.review_state == "partly reviewed"
+    assert record is not None
+    assert record.review_state == "partly reviewed"
 
 
 def test_review_rows_that_do_not_fit_the_record_are_rejected(

@@ -25,7 +25,8 @@ def test_dry_run_with_custom_features_shows_only_their_sections() -> None:
 def test_dry_run_leave_one_out_mode_omits_its_section() -> None:
     output = _dry_run("--mode", "full-minus-register")
     assert "Register:" not in output
-    assert "Required terminology" in output and "Domain: insurance" in output
+    assert "Required terminology" in output
+    assert "Domain: insurance" in output
 
 
 def test_unknown_feature_is_a_clean_cli_error() -> None:

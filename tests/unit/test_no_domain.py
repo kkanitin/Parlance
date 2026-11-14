@@ -10,13 +10,16 @@ from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
 from parlance import cli
-from parlance.api.app import app, get_pipeline
+from parlance.api.app import app, get_document_options, get_pipeline
+from parlance.api.dependencies import DocumentOptions
 from parlance.config import Settings
+from parlance.documents.service import DocumentLimits
 from parlance.domains import DEFAULT_DOMAIN, describe_domain, normalize_domain
+from parlance.eval import cli as eval_cli
 from parlance.eval.runs import RunStore
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
-from parlance.models import GlossaryTerm, Mode, ReviewDecision, TranslationRequest
+from parlance.models import GlossaryTerm, LangPair, Mode, ReviewDecision, TranslationRequest
 from parlance.pipeline.modes import mode_variant, with_domain_label, with_model, without_domain
 from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
@@ -31,10 +34,11 @@ from parlance.translation_memory.review import write_reviews
 from tests.fakes import FakeChatModel
 
 ROOT = Path(__file__).resolve().parents[2]
-PROMPTS_DIR = ROOT / "prompts"
+PROMPTS_DIR = ROOT / "src" / "parlance" / "prompts"
 GLOSSARY_CSV = ROOT / "data" / "glossary.csv"
 MEMORY_CSV = ROOT / "data" / "translation_memory.csv"
 SMOKE = ROOT / "tests" / "fixtures" / "smoke.jsonl"
+DOCX = ROOT / "tests" / "fixtures" / "documents" / "policy_en.docx"
 SOURCE = "If the premium is not paid by the due date, the policy will lapse."
 SECTIONS = ("Domain:", "Required terminology", "Approved translations")
 
@@ -85,10 +89,12 @@ def test_full_mode_without_domain_data_translates_with_no_context_sections(
 
     assert result.text == SOURCE.upper()
     assert result.domain == (domain or None)
-    assert result.matched_terms == [] and result.memory == []
+    assert result.matched_terms == []
+    assert result.memory == []
     assert result.terms.accuracy is None
     _, user = chat.prompts[0]
-    assert "Required terminology" not in user and "Approved translations" not in user
+    assert "Required terminology" not in user
+    assert "Approved translations" not in user
     # A named domain without data still names itself; no domain has no domain section.
     assert ("Domain: cooking." in user) is (domain == "cooking")
     assert "Register: Use formal written Thai (ภาษาเขียนทางการ). Do not" in user
@@ -98,7 +104,9 @@ def test_insurance_still_gets_glossary_and_memory(glossary_terms: list[GlossaryT
     chat = FakeChatModel()
     request = TranslationRequest(text=SOURCE, source_lang="en", target_lang="th", mode=Mode.FULL)
     result = _pipeline(glossary_terms, chat).translate(request)
-    assert result.domain == "insurance" and result.matched_terms and result.memory
+    assert result.domain == "insurance"
+    assert result.matched_terms
+    assert result.memory
     _, user = chat.prompts[0]
     for marker in SECTIONS:
         assert marker in user
@@ -113,7 +121,8 @@ def test_cli_translate_with_empty_domain() -> None:
     assert result.exit_code == 0, result.output
     for marker in SECTIONS:
         assert marker not in result.output
-    assert "Register:" in result.output and "insurance" not in result.output
+    assert "Register:" in result.output
+    assert "insurance" not in result.output
 
 
 @pytest.fixture
@@ -137,6 +146,58 @@ def test_api_translate_domain(client: TestClient, payload: dict[str, Any], domai
     assert bool(result["matched_terms"]) is (domain is not None)
 
 
+class _RecordingGlossary(InMemoryGlossaryRepository):
+    """Records the domain of every glossary lookup."""
+
+    def __init__(self, terms: list[GlossaryTerm]) -> None:
+        super().__init__(terms + reverse_terms(terms))
+        self.domains_asked: list[str | None] = []
+
+    def terms_for(self, pair: LangPair, domain: str | None) -> list[GlossaryTerm]:
+        self.domains_asked.append(domain)
+        return super().terms_for(pair, domain)
+
+
+@pytest.mark.parametrize(
+    ("form", "domain"),
+    [({}, "insurance"), ({"domain": ""}, None), ({"domain": "travel"}, "travel")],
+    ids=["omitted", "empty", "named"],
+)
+def test_api_document_domain(
+    glossary_terms: list[GlossaryTerm], form: dict[str, str], domain: str | None
+) -> None:
+    glossary = _RecordingGlossary(glossary_terms)
+    chat = FakeChatModel()
+    pipeline = TranslationPipeline(
+        glossary=glossary,
+        memory=EmptyTranslationMemoryRepository(),
+        prompt_builder=PromptBuilder(PROMPTS_DIR),
+        chat_model=chat,
+    )
+    app.dependency_overrides[get_pipeline] = lambda: pipeline
+    app.dependency_overrides[get_document_options] = lambda: DocumentOptions(
+        limits=DocumentLimits(max_bytes=5 * 1024 * 1024, max_pages=50, max_blocks=500),
+        concurrency=1,
+        prefer_docling=False,
+    )
+    try:
+        response = TestClient(app).post(
+            "/translate/document",
+            files={"file": ("policy.docx", DOCX.read_bytes())},
+            data={"source_lang": "en", "target_lang": "th", **form},
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200, response.text
+    # Every lookup is for the request's domain; no domain asks with None (no terms).
+    assert set(glossary.domains_asked) == ({domain} if domain else {None})
+    _, user = chat.prompts[0]
+    assert ("Domain:" in user) is (domain is not None)
+    assert ("insurance" in user) is (domain == "insurance")
+    assert "Register: Use formal written Thai" in user
+
+
 # --- terminology QA and review -------------------------------------------------------
 
 
@@ -146,10 +207,12 @@ def test_qa_with_no_domain_says_there_is_nothing_to_check(
     glossary = InMemoryGlossaryRepository(glossary_terms)
     report = check_pair(SOURCE, "x", "en", "th", glossary, domain=None)
     assert report.note == "No domain given: there is no glossary to check against."
-    assert report.terms == [] and report.accuracy is None
+    assert report.terms == []
+    assert report.accuracy is None
 
     unknown = check_pair(SOURCE, "x", "en", "th", glossary, domain="cooking")
-    assert unknown.note is not None and "domain 'cooking'" in unknown.note
+    assert unknown.note is not None
+    assert "domain 'cooking'" in unknown.note
 
     insurance = check_pair(SOURCE, "x", "en", "th", glossary)
     assert insurance.note is None
@@ -204,10 +267,10 @@ def test_eval_no_domain_variant_is_compared_with_its_mode(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     settings = Settings.model_validate({"llm_model": "fake/default", "embedder": "hashing"})
-    monkeypatch.setattr(cli, "get_settings", lambda: settings)
+    monkeypatch.setattr(eval_cli, "get_settings", lambda: settings)
     chat = FakeChatModel()
     monkeypatch.setattr("parlance.pipeline.factory.LiteLLMChatModel", lambda **_: chat)
-    monkeypatch.setattr(cli, "describe_local_model", lambda *_: None)
+    monkeypatch.setattr(eval_cli, "describe_local_model", lambda *_: None)
     args = ["eval", "--set", str(SMOKE), "--modes", "full", "--no-domain", "full"]
     args += ["--glossary-csv", str(GLOSSARY_CSV), "--memory-file", str(MEMORY_CSV)]
     result = CliRunner().invoke(
@@ -226,11 +289,13 @@ def test_eval_no_domain_variant_is_compared_with_its_mode(
 
     comparisons = json.loads((run_dir / "comparisons.json").read_text(encoding="utf-8"))
     domain_rows = [c for c in comparisons["comparisons"] if c["table"] == "domain"]
-    assert domain_rows and all(c["baseline"] == "full-no-domain" for c in domain_rows)
+    assert domain_rows
+    assert all(c["baseline"] == "full-no-domain" for c in domain_rows)
 
     lines = [json.loads(line) for line in (run_dir / "results.jsonl").open(encoding="utf-8")]
     no_domain = [r for r in lines if r["mode"] == "full-no-domain"]
-    assert no_domain and all(r["result"]["domain"] is None for r in no_domain)
+    assert no_domain
+    assert all(r["result"]["domain"] is None for r in no_domain)
     assert all(r["result"]["matched_terms"] == [] for r in no_domain)
     # Scored against the item's own glossary: expected terms are still checked.
     assert any(r["expected_terms"]["hit"] or r["expected_terms"]["missed"] for r in no_domain)

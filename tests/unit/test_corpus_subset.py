@@ -18,6 +18,7 @@ from parlance.corpus.subset import (
     subset_info,
     write_subsets,
 )
+from parlance.eval import cli as eval_cli
 from parlance.eval.dataset import EvalItem, load_dataset
 from parlance.pipeline.factory import build_pipeline
 from tests.fakes import FakeChatModel
@@ -118,7 +119,8 @@ def test_written_subsets_copy_lines_and_are_recognised(tmp_path: Path) -> None:
 
     small.write_text(small.read_text(encoding="utf-8") + "\n", encoding="utf-8")  # edited
     edited = subset_info(small)
-    assert edited is not None and edited["matches_record"] is False
+    assert edited is not None
+    assert edited["matches_record"] is False
 
 
 @pytest.mark.parametrize("folder", ["v0.2", "ja-v0.1", "vi-v0.1", "th-fleurs-v0.1"])
@@ -146,7 +148,8 @@ def test_published_subsets_match_their_record(folder: str) -> None:
         published = load_dataset(dataset / record["subsets"][name]["file"])
         assert [i.id for i in published] == [i.id for i in expected[name]]
         info = subset_info(dataset / record["subsets"][name]["file"])
-        assert info is not None and info["matches_record"] is True
+        assert info is not None
+        assert info["matches_record"] is True
         directions = Counter(i.pair_label for i in published)
         # Directions are strata, so each gets its share up to rounding (v0.2: exactly half).
         assert len(directions) == 2, directions
@@ -163,7 +166,7 @@ def test_eval_names_the_subset_in_manifest_and_summary(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     settings = Settings.model_validate({"embedder": "hashing"})
-    monkeypatch.setattr(cli, "get_settings", lambda: settings)
+    monkeypatch.setattr(eval_cli, "get_settings", lambda: settings)
     monkeypatch.setattr("parlance.pipeline.factory.LiteLLMChatModel", lambda **_: FakeChatModel())
     args = ["eval", "--set", str(V02 / "test_set.s.jsonl"), "--modes", "plain", "--quiet"]
     args += ["--glossary-csv", str(GLOSSARY_CSV), "--out", str(tmp_path), "--limit", "2"]

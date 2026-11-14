@@ -104,6 +104,19 @@ app behind the customer's reverse proxy, VPN or SSO gateway. Set `PARLANCE_BIND=
 only when such a layer controls who can reach the port. Postgres does not need to be
 published at all once the data is loaded through the container (next section).
 
+**Request size.** The upload routes (`POST /translate/document`, and the UI's terminology
+QA pairs file and review sheet) refuse a request whose `Content-Length` is over
+`PARLANCE_DOCUMENT_MAX_MB` plus 1 MB for the form around the file, with 413, before
+reading the body, and refuse an upload with no `Content-Length` (411). Set the same limit
+on the reverse proxy so oversized bodies stop there, e.g. for nginx with the default
+20 MB:
+
+```nginx
+client_max_body_size 21m;   # PARLANCE_DOCUMENT_MAX_MB + 1
+```
+
+If you change `PARLANCE_DOCUMENT_MAX_MB`, change the proxy limit with it.
+
 ## Load the customer's glossary and translation memory
 
 Run the CLI in a one-off `app` container with the customer's files mounted read-only.

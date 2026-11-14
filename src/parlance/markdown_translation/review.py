@@ -122,7 +122,7 @@ def _apply(
     matches = [s for s in record.segments if " ".join(s.source.split()) == entry.source_text]
     if problem := _problem(record, matches, decision, entry.target_text, entry.target_lang):
         return ImportedRow(line, "rejected", problem)
-    assert entry.review is not None
+    assert entry.review is not None  # noqa: S101 - narrows the type for mypy; an invariant, not input validation
     for segment in matches:
         segment.warnings = [w for w in segment.warnings if w != NUMBERS_WARNING]
         segment.translation = entry.target_text

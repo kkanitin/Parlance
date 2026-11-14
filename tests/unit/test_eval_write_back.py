@@ -74,7 +74,7 @@ def _pipeline(memory: InMemoryTranslationMemoryRepository) -> TranslationPipelin
     return TranslationPipeline(
         glossary=InMemoryGlossaryRepository([]),
         memory=memory,
-        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
         chat_model=FakeChatModel(),
     )
 
@@ -161,7 +161,8 @@ def test_experiment_writes_back_the_reviewed_part_and_compares_paired() -> None:
     )
 
     assert [o.status for o in run.review_outcomes] == ["written"] * 4
-    assert len(write_back) == 4 and len(baseline) == 0
+    assert len(write_back) == 4
+    assert len(baseline) == 0
     assert [r.mode for r in run.results] == [BASELINE_LABEL] * 4 + [WRITE_BACK_LABEL] * 4
     assert {r.item_id for r in run.results} == {i.id for i in run.split.evaluated}
 

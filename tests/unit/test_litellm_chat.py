@@ -46,7 +46,8 @@ def test_unpriced_model_uses_configured_rates() -> None:
     assert usage.pricing == "configured"
     expected = (usage.input_tokens * 0.5 + usage.output_tokens * 2.0) / 1000
     assert usage.cost_usd == pytest.approx(expected)
-    assert usage.cost_usd is not None and usage.cost_usd > 0
+    assert usage.cost_usd is not None
+    assert usage.cost_usd > 0
 
 
 # --- cached input tokens (PAR-50) -----------------------------------------------------

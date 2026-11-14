@@ -96,4 +96,5 @@ def test_a_text_pdf_is_rebuilt_as_a_docx_with_headings_clauses_and_tables(
             # Docling's layout model joins the two Thai clauses into one item; both
             # survive, in order, with their numbers.
             assert len(clauses) == 1
-            assert clauses[0].startswith("๑.๑ ") and " ๑.๒ " in clauses[0]
+            assert clauses[0].startswith("๑.๑ ")
+            assert " ๑.๒ " in clauses[0]

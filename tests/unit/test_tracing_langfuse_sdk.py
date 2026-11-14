@@ -32,7 +32,7 @@ from parlance.translation_memory.repository import EmptyTranslationMemoryReposit
 from parlance.translators.base import ChatCompletion
 from tests.fakes import FakeChatModel
 
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 SOURCE = "Mr Somchai Jaidee was admitted to hospital for dengue fever."
 
 

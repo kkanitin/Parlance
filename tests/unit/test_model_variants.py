@@ -11,6 +11,7 @@ from typer.testing import CliRunner
 from parlance import cli
 from parlance.api import app as api
 from parlance.config import Settings
+from parlance.eval import cli as eval_cli
 from parlance.eval.dataset import load_dataset
 from parlance.eval.report import comparison_requests, render_summary, summarize
 from parlance.eval.runner import ItemResult, run_eval
@@ -113,7 +114,7 @@ def _pipeline(glossary_terms: list[GlossaryTerm]) -> TranslationPipeline:
     return TranslationPipeline(
         glossary=InMemoryGlossaryRepository(glossary_terms),
         memory=EmptyTranslationMemoryRepository(),
-        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
         chat_model=_named_fake("cloud/default"),
         chat_models={LOCAL: _named_fake(LOCAL, str.lower)},
     )
@@ -141,16 +142,14 @@ def test_unknown_model_is_refused_before_any_call(glossary_terms: list[GlossaryT
 def test_api_rejects_an_unconfigured_model(
     glossary_terms: list[GlossaryTerm], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # Cleared after the test by the autouse `_no_dependency_overrides` (conftest.py).
     api.app.dependency_overrides[api.get_pipeline] = lambda: _pipeline(glossary_terms)
-    try:
-        client = TestClient(api.app)
-        body = {"text": "Premium", "source_lang": "en", "target_lang": "th", "mode": "plain"}
-        assert client.post("/translate", json=body | {"model": LOCAL}).status_code == 200
-        refused = client.post("/translate", json=body | {"model": "openai/gpt-5"})
-        assert refused.status_code == 422
-        assert "not configured" in refused.json()["detail"]
-    finally:
-        api.app.dependency_overrides.clear()
+    client = TestClient(api.app)
+    body = {"text": "Premium", "source_lang": "en", "target_lang": "th", "mode": "plain"}
+    assert client.post("/translate", json=body | {"model": LOCAL}).status_code == 200
+    refused = client.post("/translate", json=body | {"model": "openai/gpt-5"})
+    assert refused.status_code == 422
+    assert "not configured" in refused.json()["detail"]
 
 
 def test_each_model_gets_its_own_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -210,9 +209,9 @@ def test_eval_cli_compares_two_models_in_one_run(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     settings = Settings.model_validate({"llm_model": "fake/default", "embedder": "hashing"})
-    monkeypatch.setattr(cli, "get_settings", lambda: settings)
+    monkeypatch.setattr(eval_cli, "get_settings", lambda: settings)
     monkeypatch.setattr("parlance.pipeline.factory.LiteLLMChatModel", _fake_by_model)
-    monkeypatch.setattr(cli, "describe_local_model", lambda *_: None)
+    monkeypatch.setattr(eval_cli, "describe_local_model", lambda *_: None)
     args = ["eval", "--set", str(SMOKE), "--modes", f"full,full@{LOCAL}"]
     args += ["--glossary-csv", str(GLOSSARY_CSV), "--out", str(tmp_path)]
     result = CliRunner().invoke(cli.app, [*args, "--bootstrap-resamples", "50"])
@@ -243,7 +242,7 @@ def test_eval_cli_compares_two_models_in_one_run(
 
 
 def test_models_option_runs_every_llm_mode_on_each_model() -> None:
-    variants = cli._variants("plain,google", ["glossary"], False, [LOCAL])
+    variants = eval_cli._variants("plain,google", ["glossary"], False, [LOCAL])
     assert [v.label for v in variants] == [
         "plain",
         "google",
@@ -270,7 +269,7 @@ def test_summary_counts_numbering_failures_per_variant(
     pipeline = TranslationPipeline(
         glossary=InMemoryGlossaryRepository(glossary_terms),
         memory=EmptyTranslationMemoryRepository(),
-        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
         chat_model=_named_fake("cloud/default"),
         chat_models={LOCAL: broken},
     )
@@ -329,7 +328,8 @@ def test_machine_translation_has_no_numbering_rate() -> None:
         result=result,
     )
     [row] = summarize([item])
-    assert row.numbering_failures is None and row.numbering_failure_rate is None
+    assert row.numbering_failures is None
+    assert row.numbering_failure_rate is None
 
 
 # --- cost for local models (PAR-35) ---------------------------------------------------
@@ -352,7 +352,7 @@ def test_summary_labels_unpriced_and_configured_costs(glossary_terms: list[Gloss
     pipeline = TranslationPipeline(
         glossary=InMemoryGlossaryRepository(glossary_terms),
         memory=EmptyTranslationMemoryRepository(),
-        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
         chat_model=_PricedFake(0.002, "provider"),
         chat_models={
             "local/unpriced": _PricedFake(None, "not priced"),

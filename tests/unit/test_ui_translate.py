@@ -22,7 +22,7 @@ from parlance.translation_memory.embedder import HashingEmbedder
 from parlance.translation_memory.repository import InMemoryTranslationMemoryRepository
 from tests.fakes import FakeChatModel
 
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 
 EN_PARAGRAPH = "The insured must pay the premium. The insurer pays the claim."
 TH_PARAGRAPH = "ผู้เอาประกันภัยต้องชำระเบี้ยประกันภัย ผู้รับประกันภัยต้องจ่ายค่าสินไหมทดแทน"
@@ -283,4 +283,5 @@ def test_a_blank_domain_translates_with_no_domain(client: TestClient, chat: Fake
     status, _ = _translate(client, text="The insured must pay.", domain="")
     assert status == 200
     _, user = chat.prompts[-1]
-    assert "Domain:" not in user and "Required terminology" not in user
+    assert "Domain:" not in user
+    assert "Required terminology" not in user

@@ -7,7 +7,7 @@
 > factory, modes and variants, prompt template, language profiles, glossary, translation
 > memory, terminology QA, translators, sources (including OCR and audio), documents
 > (whole-document translation and DOCX output), Markdown translations (the README's), subtitles,
-> eval, corpus, config, tracing, UI.
+> eval, corpus, config, CLI modules, tracing, API (which errors are a 422), UI.
 
 ## Pipeline
 
@@ -74,12 +74,15 @@ neutral wording is used.
   unchanged. The report compares `X@m` with `glossary@m` (difference),
   `full@m` with `full-minus-*@m` (contribution) and with `X` on the default
   model (model table).
-- `prompts/translate.v1.md` — one template for all LLM modes; optional sections
+- `src/parlance/prompts/translate.v1.md` — one template for all LLM modes; optional sections
   are rendered per feature flags (ADR 0005). Segments go in one call as
   `[n] text` lines and `parse_numbered_output` refuses to guess if numbering
   breaks (it returns a warning instead). Changing the template wording means
   bumping the version; the template id includes a content hash recorded in run
-  manifests.
+  manifests (`tests/unit/test_packaging.py` pins the v1 ids). The templates are
+  package data, read with `importlib.resources` (`config.PACKAGED_PROMPTS`), so a
+  built wheel has them; `PARLANCE_PROMPTS_DIR` overrides the location
+  (`Settings.prompt_templates`, PAR-145).
 - `pipeline/term_checker.py` — the post-check (`check_terms`/`check_terms_detailed`)
   used by the pipeline, segment signals, eval and terminology QA. A target span
   counts only for the longest glossary term it matches, mirroring the source
@@ -111,7 +114,7 @@ neutral wording is used.
 - `quality/` (PAR-45) — `estimator.py`: the `QualityEstimator` protocol
   (reference-free score 0..1 + reason per (source, translation) pair).
   `llm_judge.py`: `LLMJudgeEstimator`, one `ChatModel` call per translation with
-  `prompts/judge.v1.md` (numbered pairs, "[n] score | reason"; a missing or
+  `src/parlance/prompts/judge.v1.md` (numbered pairs, "[n] score | reason"; a missing or
   out-of-range line gives None, never a guess). The pipeline runs it only when
   built with one (`Settings.quality_estimate` or `--quality-estimate`; the
   factory uses `judge_model`, default `llm_model`); off means no call and an
@@ -350,13 +353,15 @@ neutral wording is used.
   target profile's `line_breaks` within `subtitle_line_length` visible
   characters (`visible_width` skips Thai vowel and tone marks); a cue needing
   more than two lines is flagged in the transcript, not split. CLI:
-  `parlance translate-media`.
+  `parlance translate-media` and `download-speech-models` (`subtitles/cli.py`).
 - `eval/` — dataset loading, metrics (chrF, terminology accuracy, optional
   COMET), runner and report writing to `runs/<timestamp>/`. `significance.py`
   pairs items both modes translated and computes bootstrap intervals and
   approximate-randomization p-values (Holm-corrected) from per-item
   sufficient statistics, so corpus chrF is recomputed per resample (ADR 0006).
-  `report.py` renders them and writes `comparisons.json`. Resampling is
+  `tables.py` builds the summary rows (`summarize`) and every results table as
+  `Table` cells; `report.py` renders them as summary.md and writes the run's files
+  (`write_run`, `comparisons.json`) and re-exports the table names. Resampling is
   seeded, so keep any new randomness on the configured seed. `run_eval`'s
   `concurrency` runs `translate` on a thread pool but returns results in
   variant-then-item order and calls `on_progress` on the calling thread, so
@@ -413,7 +418,25 @@ neutral wording is used.
   (`eval/runner.py: eval_request`), so they are what a run retrieves. CLI:
   `parlance dataset ...` in `corpus/cli.py`.
 - `config.py` — `Settings` from env/`.env`, prefix `PARLANCE_` (see
-  `.env.example`). Default model is a LiteLLM model string.
+  `.env.example`). Default model is a LiteLLM model string. Secrets (`database_url`,
+  which carries the password, `database_password`, `google_translate_api_key`,
+  `langfuse_secret_key`) are `SecretStr`, so `repr`/`model_dump` show `**********`;
+  call `.get_secret_value()` only at the point of use (PAR-141). A blank key is None.
+  The Google key goes in the `X-goog-api-key` header, never a URL (URLs get logged).
+  `runs_dir` (`runs`) and `results_dir` (`docs/results`) are working directories,
+  relative to the current directory unless absolute: a checkout's root in development,
+  `/app` in the Docker image, wherever the command runs for an installed wheel (PAR-145).
+  `PROJECT_ROOT` is the repository root in a checkout and is used only by checkout
+  tooling (tests, `dataset`, `markdown`, `speech-eval` paths under `data/`).
+- `cli.py` — the `parlance` Typer app: defines `translate`, `ui` and `serve` and registers
+  every other command, in the order `parlance --help` lists them (commands, then groups).
+  Each command group lives next to its feature: `glossary/cli.py`, `translation_memory/cli.py`
+  (`memory import`, `review`), `documents/cli.py` (`translate-document`,
+  `download-ocr-models`), `eval/cli.py` (`eval`, `eval-write-back`, `eval-flagging`),
+  `eval/speech_cli.py`, `subtitles/cli.py`, `corpus/cli.py`, `terminology_qa/cli.py`,
+  `markdown_translation/cli.py`. `cli_common.py` holds the shared options and helpers
+  (`build_or_exit`, `new_run_dir`, `flushing_traces`...) and imports no command module.
+  Tests patch a name where the command looks it up (e.g. `parlance.eval.cli.get_settings`).
 - `tracing.py` — `Tracer` protocol: `span(name, **attrs)` yields a `Span`
   whose `update(**attrs)` adds attributes once a stage knows them, and
   `flush()` sends buffered spans (the CLI calls `pipeline.flush_traces()` in a
@@ -437,6 +460,23 @@ neutral wording is used.
   Langfuse records it, sending only the type (provider errors echo requests),
   and exports only its own spans (`should_export_span=is_langfuse_span`).
   `tests/unit/test_tracing_content.py` guards this.
+- `api/` — FastAPI app (`app.py`) and the back-ends and error mapping it shares with
+  the UI (`dependencies.py`). **Only `errors.RequestError` is a 422 with its message**
+  (PAR-138): `UnknownLanguageError`, `UnknownRegisterError` (`profiles/registry.py`),
+  `UnknownModeError` (`pipeline/modes.py`: mode, feature set, `@model` label),
+  `UnknownModelError` and `EmptyInputError` (`pipeline/runner.py`). Its message is shown
+  to the caller, so it may name a bad short field (language, register, model) but never
+  request text. Any other exception in `translate_or_http_error`,
+  `document_or_http_error` or `qa_or_http_error` is a 500 with the fixed
+  `INTERNAL_ERROR_DETAIL`, and only its type is logged (`internal_error`): an internal
+  `ValueError` or pydantic `ValidationError` can carry request text. A new request
+  error subclasses `RequestError`; never catch bare `ValueError` for a 422.
+  `app.py`'s lifespan builds the pipeline at start-up (a config error stops the server)
+  and flushes traces and disposes the engine at shutdown (PAR-142).
+  `upload_limit.py: UploadLimitMiddleware` refuses an upload route's request by its
+  `Content-Length` (413 over `PARLANCE_DOCUMENT_MAX_MB` + `ENVELOPE_BYTES`, 411 with
+  none) before the body is read (PAR-143); a new route taking an `UploadFile` goes in
+  `app.UPLOAD_PATHS` (`tests/unit/test_upload_limit.py` checks it).
 - `ui/` — server-rendered UI (ADR 0009): Jinja2 `templates/`, `static/`
   (`app.css`, `app.js`, vendored `vendor/htmx.min.js`; no CDN, no JS build).
   `routes.py` mounts one module per page (`translate.py`, `review.py`, `qa.py`, `results.py`) and
@@ -492,7 +532,7 @@ neutral wording is used.
     `eval/runs.py: RunStore` finds every `manifest.json` under
     `Settings.results_dir` (`docs/results`, ids `results/...`) and `runs_dir`
     (ids `runs/...`); ids resolve only through that listing, never as paths.
-    Tables are `report.py`'s own cells (`summary_table`, `difference_table`,
+    Tables are `tables.py`'s cells (`summary_table`, `difference_table`,
     `contribution_table`, `model_table`, the same strings summary.md joins), so
     the page cannot disagree with summary.md. Per-item views need
     `results.jsonl`; a committed write-up borrows it from the local run with the

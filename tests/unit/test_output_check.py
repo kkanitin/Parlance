@@ -133,7 +133,7 @@ def test_pipeline_adds_the_warning_and_summary_counts_it(
     pipeline = TranslationPipeline(
         glossary=InMemoryGlossaryRepository(glossary_terms),
         memory=EmptyTranslationMemoryRepository(),
-        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
         chat_model=FakeChatModel(reply=ramble),
     )
     item = load_dataset(SMOKE)[0]

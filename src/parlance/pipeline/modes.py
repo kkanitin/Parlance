@@ -3,7 +3,12 @@
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass, fields
 
+from parlance.errors import RequestError
 from parlance.models import Mode, TranslationRequest
+
+
+class UnknownModeError(RequestError):
+    """A mode, feature set or `<mode>@<model>` label that cannot be resolved."""
 
 
 @dataclass(frozen=True)
@@ -116,15 +121,15 @@ def join_label(base: str, model: str | None) -> str:
 def with_model(variant: Variant, model: str | None) -> Variant:
     """``variant`` run on ``model`` (None keeps the default model).
 
-    Raises ValueError for an empty model name or one that would make the label ambiguous.
+    Raises UnknownModeError for an empty model name or one that would make the label ambiguous.
     """
     if model is None:
         return variant
     model = model.strip()
     if not model:
-        raise ValueError("empty model name after '@'")
+        raise UnknownModeError("empty model name after '@'")
     if variant.features.engine != "llm":
-        raise ValueError(f"`{variant.label}` does not use an LLM, so it cannot take a model")
+        raise UnknownModeError(f"`{variant.label}` does not use an LLM, so it cannot take a model")
     return Variant(
         label=join_label(variant.base_label, model),
         features=variant.features,
@@ -137,10 +142,10 @@ def with_model(variant: Variant, model: str | None) -> Variant:
 def without_domain(variant: Variant) -> Variant:
     """``variant`` translated with no domain: ``full@m`` → ``full-no-domain@m``.
 
-    Raises ValueError for a machine-translation mode, which uses no domain anyway.
+    Raises UnknownModeError for a machine-translation mode, which uses no domain anyway.
     """
     if variant.features.engine != "llm":
-        raise ValueError(f"`{variant.label}` does not use a domain")
+        raise UnknownModeError(f"`{variant.label}` does not use a domain")
     if variant.no_domain:
         return variant
     base, model = split_label(variant.label)
@@ -164,18 +169,18 @@ def with_domain_label(label: str) -> str | None:
 def parse_features(names: Iterable[str]) -> ModeFeatures:
     """An LLM feature set from names such as ``["glossary", "memory"]``.
 
-    Raises ValueError naming any unknown feature, or when no feature is given (an
+    Raises UnknownModeError naming any unknown feature, or when no feature is given (an
     empty set would silently mean `plain`; ask for that mode by name instead).
     """
     wanted = {name.strip() for name in names if name.strip()}
     if not wanted:
-        raise ValueError(
+        raise UnknownModeError(
             f"no features given; choose from {list(FEATURE_NAMES)} (or use mode `plain`)"
         )
     unknown = sorted(wanted - set(FEATURE_NAMES))
     if unknown:
-        raise ValueError(f"unknown feature(s) {unknown}; choose from {list(FEATURE_NAMES)}")
-    return ModeFeatures(engine="llm", **{name: True for name in wanted})
+        raise UnknownModeError(f"unknown feature(s) {unknown}; choose from {list(FEATURE_NAMES)}")
+    return ModeFeatures(engine="llm", **dict.fromkeys(wanted, True))
 
 
 def custom_label(features: ModeFeatures) -> str:
@@ -199,13 +204,13 @@ def as_variant(value: Mode | Variant) -> Variant:
 def parse_mode_variant(text: str) -> Variant:
     """A named mode, optionally on a model: ``full`` or ``full@ollama_chat/qwen3:8b``.
 
-    Raises ValueError for an unknown mode or an empty model.
+    Raises UnknownModeError for an unknown mode or an empty model.
     """
     base, model = split_label(text.strip())
     try:
         mode = Mode(base.strip())
     except ValueError as exc:
-        raise ValueError(
+        raise UnknownModeError(
             f"unknown mode {base.strip()!r}; choose from {[m.value for m in Mode]}"
         ) from exc
     return with_model(mode_variant(mode), model)

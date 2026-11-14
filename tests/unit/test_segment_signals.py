@@ -23,7 +23,7 @@ from parlance.sources.base import Block, Document
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from tests.fakes import FakeChatModel, FakeSegmentTranslator
 
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 
 # "Read your policy." -> correct; "Pay the premium." -> a forbidden variant;
 # "The insured signs." -> the term is missing.
@@ -92,11 +92,15 @@ def test_each_segment_gets_its_own_term_check(glossary_terms: list[GlossaryTerm]
         "Thank you.",
     ]
     assert policy.translation == "อ่านกรมธรรม์ของคุณ"
-    assert policy.terms is not None and policy.terms.hit == ["ins-004"]
+    assert policy.terms is not None
+    assert policy.terms.hit == ["ins-004"]
     assert premium.terms is not None
-    assert premium.terms.missed == ["ins-005"] and premium.terms.forbidden_used == ["ins-005"]
-    assert insured.terms is not None and insured.terms.missed == ["ins-001"]
-    assert thanks.terms is not None and thanks.terms.hit == thanks.terms.missed == []
+    assert premium.terms.missed == ["ins-005"]
+    assert premium.terms.forbidden_used == ["ins-005"]
+    assert insured.terms is not None
+    assert insured.terms.missed == ["ins-001"]
+    assert thanks.terms is not None
+    assert thanks.terms.hit == thanks.terms.missed == []
     assert all(s.warnings == [] for s in result.segment_signals)
 
 
@@ -138,7 +142,8 @@ def test_broken_numbering_flags_every_segment_without_a_term_check(
     assert NUMBERING_WARNING in result.warnings
     assert len(result.segment_signals) == 4
     for signal in result.segment_signals:
-        assert signal.translation is None and signal.terms is None
+        assert signal.translation is None
+        assert signal.terms is None
         assert signal.warnings == [NUMBERING_WARNING]
 
 
@@ -198,4 +203,5 @@ def test_results_without_signals_still_load() -> None:
     for field in ("segment_signals", "quality_usage", "quality_estimator", "review"):
         old.pop(field)
     loaded = TranslationResult.model_validate(old)
-    assert loaded.segment_signals == [] and loaded.review is None
+    assert loaded.segment_signals == []
+    assert loaded.review is None

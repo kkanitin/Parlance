@@ -16,7 +16,7 @@ from parlance.translation_memory.repository import EmptyTranslationMemoryReposit
 from parlance.translators.base import ChatCompletion
 from tests.fakes import FakeChatModel, FakeLangfuseClient, FakeSegmentTranslator
 
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 # A claims-letter sentence: personal and health data that must not leave by default.
 SOURCE = "Mr Somchai Jaidee was admitted to hospital for dengue fever on 3 May."
 
@@ -67,7 +67,8 @@ def test_no_text_is_sent_by_default(glossary_terms: list[GlossaryTerm], mode: Mo
         assert fragment not in sent
     for observation in client.observations:
         for fields in [observation.kwargs, *observation.updates]:
-            assert fields.get("input") is None and fields.get("output") is None
+            assert fields.get("input") is None
+            assert fields.get("output") is None
 
 
 def test_failed_call_sends_only_the_error_type_by_default(

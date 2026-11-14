@@ -23,10 +23,10 @@ WORKDIR /app
 COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --frozen --no-dev --no-install-project
 
-# The project is installed editable at /app, so PROJECT_ROOT (src/parlance/config.py) is
-# /app and prompts/, runs/ and docs/results/ resolve as they do in a checkout.
+# The prompt templates ship inside the package (src/parlance/prompts/). runs/ and
+# docs/results/ are relative to the working directory, /app. The editable install keeps
+# PROJECT_ROOT (src/parlance/config.py) at /app for the CLI's checkout paths under data/.
 COPY src ./src
-COPY prompts ./prompts
 COPY migrations ./migrations
 COPY alembic.ini ./
 COPY docs/results ./docs/results

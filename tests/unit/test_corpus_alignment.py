@@ -57,8 +57,10 @@ def test_parse_drops_furniture_headings_and_signature() -> None:
     parsed = parse("en", EN_LINES)
     assert [c.label for c in parsed.clauses] == ["c01", "c02", "c03", "c04"]
     text = " ".join(" ".join(c.lines()) for c in parsed.clauses)
-    assert "Translation" not in text and "Page" not in text
-    assert "General Provisions" not in text and "Notified" not in text
+    assert "Translation" not in text
+    assert "Page" not in text
+    assert "General Provisions" not in text
+    assert "Notified" not in text
     assert [n for n, _ in parsed.clauses[3].items] == [1, 2]
 
 
@@ -126,7 +128,8 @@ def test_build_makes_both_directions_and_labels_terms(tmp_path: Path) -> None:
     assert result.summary()["items_per_direction"] == {"en->th": 7, "th->en": 7}
     by_id = {i.id: i for i in result.items}
     en_th = by_id["doc-a-c03-en-th"]
-    assert en_th.register_id == "formal_written" and en_th.origin == "public"
+    assert en_th.register_id == "formal_written"
+    assert en_th.origin == "public"
     assert en_th.review_status == "pending"
     assert en_th.context_before.endswith("following its publication.")
     # "documents" is in the source but its glossary target is not in the reference.
@@ -182,7 +185,8 @@ def test_build_drops_garbled_pairs_and_reports_them(tmp_path: Path) -> None:
     )
     report = result.documents[0]
     assert report.dropped == {"c02": ["detached_thai_vowel_or_mark:th"]}
-    assert report.aligned == 7 and report.kept == 6
+    assert report.aligned == 7
+    assert report.kept == 6
     assert not any("c02" in i.id for i in result.items)
 
 
@@ -234,7 +238,8 @@ def test_act_format_skips_repealed_and_stops_at_fee_schedule() -> None:
     by_unit = {s.unit: s for s in alignment.segments}
     # "(๑) (ก) และ (ข)" wrapped onto a new line is a cross-reference, not a new item (1).
     assert by_unit["s04-i02"].texts["th"] == "(๒) เป็นไปตามมาตรา ๓ (๑) (ก) และ (ข)"
-    assert "Baht" not in by_unit["s05"].texts["en"] and "บาท" not in by_unit["s05"].texts["th"]
+    assert "Baht" not in by_unit["s05"].texts["en"]
+    assert "บาท" not in by_unit["s05"].texts["th"]
 
 
 def test_act_numbering_tolerates_a_lost_section_but_not_back_references() -> None:
@@ -310,6 +315,7 @@ def test_pdf_lines_filters_small_and_coloured_spans(tmp_path: Path) -> None:
     pdf.close()  # type: ignore[no-untyped-call]
 
     everything = " ".join(pdf_lines(path))
-    assert "Linked regulation" in everything and "was amended" in everything
+    assert "Linked regulation" in everything
+    assert "was amended" in everything
     body = pdf_lines(path, min_font_size=10, text_colors=[0])
     assert [line.strip() for line in body] == ["Section 9 Body text"]

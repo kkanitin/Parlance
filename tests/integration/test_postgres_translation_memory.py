@@ -84,7 +84,8 @@ def test_search_excludes_leaked_entries_and_snapshot_counts_rows(en_th: LangPair
     assert by_reference == []
     snapshot = repository.snapshot()
     assert snapshot["embedder"] == "hashing-trigram"
-    assert isinstance(snapshot["rows"], int) and snapshot["rows"] >= 5
+    assert isinstance(snapshot["rows"], int)
+    assert snapshot["rows"] >= 5
 
 
 @pytest.mark.usefixtures("seeded")

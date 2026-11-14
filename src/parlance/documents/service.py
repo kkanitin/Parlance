@@ -124,7 +124,7 @@ def translate_file(
 
     ``request.text`` and ``request.context_before`` are ignored. Raises the errors
     listed in the module docstring, and the pipeline's request errors (unknown
-    language or model: ValueError; no back-end: PipelineConfigError).
+    language, register, mode or model: `RequestError`; no back-end: PipelineConfigError).
     """
     suffix = check_upload(filename, data, limits)
     validate_request(pipeline, request)

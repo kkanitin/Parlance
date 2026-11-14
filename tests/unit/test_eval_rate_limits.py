@@ -57,7 +57,7 @@ def _pipeline(chat: FlakyChatModel, terms: list[GlossaryTerm]) -> TranslationPip
     return TranslationPipeline(
         glossary=InMemoryGlossaryRepository(terms + reverse_terms(terms)),
         memory=EmptyTranslationMemoryRepository(),
-        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
         chat_model=chat,
     )
 
@@ -133,10 +133,9 @@ def test_backoff_grows_exponentially_with_full_jitter_up_to_the_cap() -> None:
 
 def test_rate_limits_are_recognised_through_wrapping() -> None:
     limited = RateLimitError(message="slow down", llm_provider="anthropic", model="m")
-    try:
+    with pytest.raises(ModelCallError) as wrapped:
         raise ModelCallError("RateLimitError: slow down") from limited
-    except ModelCallError as wrapped:
-        assert is_rate_limit(wrapped)
+    assert is_rate_limit(wrapped.value)
     assert not is_rate_limit(ModelCallError("timeout"))
     assert not is_rate_limit(
         AuthenticationError(message="bad key", llm_provider="anthropic", model="m")

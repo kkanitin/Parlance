@@ -10,6 +10,7 @@ from typer.testing import CliRunner
 
 from parlance import cli
 from parlance.config import Settings
+from parlance.eval import cli as eval_cli
 from parlance.eval.dataset import load_dataset
 from parlance.eval.runner import ItemResult, run_eval
 from parlance.glossary.importer import reverse_terms
@@ -147,7 +148,7 @@ def test_concurrency_below_one_is_rejected(both_directions: list[GlossaryTerm]) 
 
 def _invoke(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *extra: str) -> tuple[int, str]:
     settings = Settings.model_validate({"embedder": "hashing"})
-    monkeypatch.setattr(cli, "get_settings", lambda: settings)
+    monkeypatch.setattr(eval_cli, "get_settings", lambda: settings)
     monkeypatch.setattr("parlance.pipeline.factory.LiteLLMChatModel", lambda **_: FakeChatModel())
     args = ["eval", "--set", str(SMOKE), "--modes", "plain,glossary", "--quiet"]
     args += ["--glossary-csv", str(GLOSSARY_CSV), "--out", str(tmp_path), *extra]

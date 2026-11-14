@@ -37,7 +37,7 @@ def _pipeline() -> TranslationPipeline:
     return TranslationPipeline(
         glossary=InMemoryGlossaryRepository([]),
         memory=EmptyTranslationMemoryRepository(),
-        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
         chat_model=FakeChatModel(),
     )
 
@@ -76,12 +76,14 @@ def test_thai_cer_ignores_spaces_and_wer_uses_the_thai_tokenizer() -> None:
     assert transcription_errors(reference, "ผู้เอาประกันภัย ต้องจ่าย เบี้ยประกันภัย", TH).cer == 0
     counts = transcription_errors(reference, "ผู้เอาประกันภัยต้องจ่ายเบี้ยประกัน", TH)
     assert counts.char_errors == 3  # ภัย dropped: ภ, the vowel mark and ย
-    assert counts.word_errors >= 1 and counts.words == len(TH.tokenize(reference))
+    assert counts.word_errors >= 1
+    assert counts.words == len(TH.tokenize(reference))
 
 
 def test_error_counts_add_up_micro_averaged() -> None:
     total = ErrorCounts(1, 10, 1, 2) + ErrorCounts(3, 30, 0, 8)
-    assert total.cer == pytest.approx(4 / 40) and total.wer == pytest.approx(1 / 10)
+    assert total.cer == pytest.approx(4 / 40)
+    assert total.wer == pytest.approx(1 / 10)
 
 
 # --- one item end to end ---
@@ -99,11 +101,13 @@ def test_evaluate_item_measures_transcription_and_both_translations() -> None:
     result = evaluate_item(_item(), FIXTURE.parent, transcriber, _pipeline(), request)
 
     assert result.model_transcript == "The bat sat on the mat."
-    assert result.errors.char_errors == 1 and result.errors.word_errors == 1
+    assert result.errors.char_errors == 1
+    assert result.errors.word_errors == 1
     assert result.translation_from_transcript == "THE CAT SAT ON THE MAT."
     assert result.translation_from_model == "THE BAT SAT ON THE MAT."
     assert (result.source_lang, result.target_lang) == ("en", "th")  # from the item
-    assert result.segments == 2 and result.repeated_text_segments == 1
+    assert result.segments == 2
+    assert result.repeated_text_segments == 1
 
     [summary] = summarize([result])
     assert summary.chrf_from_transcript == pytest.approx(100.0)
@@ -114,7 +118,8 @@ def test_evaluate_item_measures_transcription_and_both_translations() -> None:
 def test_no_speech_is_scored_not_crashed() -> None:
     request = TranslationRequest(text="", source_lang="en", target_lang="th")
     result = evaluate_item(_item(), FIXTURE.parent, FakeTranscriber([]), _pipeline(), request)
-    assert result.model_transcript == "" and result.translation_from_model == ""
+    assert result.model_transcript == ""
+    assert result.translation_from_model == ""
     assert result.errors.cer == 1.0
     assert "model transcript: no speech found: nothing to translate" in result.warnings
 
@@ -166,7 +171,8 @@ def test_choose_sample_is_seeded_parallel_and_disjoint_per_direction() -> None:
     assert len(set(sentences)) == 6  # different sentences in each direction
     first = items[0]
     number = first.id.split("-")[2]
-    assert first.transcript == f"ไทย {number}" and first.reference == f"English {number}"
+    assert first.transcript == f"ไทย {number}"
+    assert first.reference == f"English {number}"
     assert first.audio == f"th/{number}0.wav"
     with pytest.raises(ValueError, match="need 22"):
         choose_sample(rows, per_direction=11)

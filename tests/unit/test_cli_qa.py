@@ -179,4 +179,5 @@ def test_bad_or_conflicting_direction_is_a_clear_error(tmp_path: Path) -> None:
         pairs.write_text(json.dumps(row) + "\n", encoding="utf-8")
         code, output = _qa("--file", str(pairs))
         assert code == 1, row
-        assert f"{pairs}:1: direction" in output and message in output, output
+        assert f"{pairs}:1: direction" in output, output
+        assert message in output, output

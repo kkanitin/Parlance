@@ -1,4 +1,4 @@
-"""Build translation prompts from versioned templates in ``prompts/``.
+"""Build translation prompts from versioned templates in ``parlance/prompts/``.
 
 Templates are markdown files named ``<name>.<version>.md`` and split into
 sections by ``<!-- section: x -->`` markers. Text before the first marker is a
@@ -9,7 +9,7 @@ still distinguishable in eval runs.
 
 import hashlib
 import re
-from pathlib import Path
+from importlib.resources.abc import Traversable
 from string import Template
 
 from pydantic import BaseModel
@@ -38,7 +38,7 @@ class BuiltPrompt(BaseModel):
 class PromptTemplate:
     """Parsed template file."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Traversable) -> None:
         if not path.is_file():
             raise PromptTemplateError(f"Prompt template not found: {path}")
         raw = path.read_text(encoding="utf-8")
@@ -50,7 +50,8 @@ class PromptTemplate:
         missing = [s for s in REQUIRED_SECTIONS if s not in self.sections]
         if missing:
             raise PromptTemplateError(f"{path.name}: missing sections {missing}")
-        self.template_id = f"{path.stem}@{hashlib.sha256(raw.encode()).hexdigest()[:8]}"
+        stem = path.name.removesuffix(".md")
+        self.template_id = f"{stem}@{hashlib.sha256(raw.encode()).hexdigest()[:8]}"
 
     def render(self, section: str, **values: str) -> str:
         """Substitute placeholders; a missing placeholder value is an error."""
@@ -63,7 +64,9 @@ class PromptTemplate:
 class PromptBuilder:
     """Assembles system/user messages. Optional parts are included only when given."""
 
-    def __init__(self, prompts_dir: Path, name: str = "translate", version: str = "v1") -> None:
+    def __init__(
+        self, prompts_dir: Traversable, name: str = "translate", version: str = "v1"
+    ) -> None:
         self.template = PromptTemplate(prompts_dir / f"{name}.{version}.md")
 
     def build(

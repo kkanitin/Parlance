@@ -100,7 +100,8 @@ class DocumentSource:
     def _ocr_pages(self, pages: list[int], first_table: int) -> list[Block]:
         import pymupdf  # noqa: PLC0415
 
-        assert self._ocr is not None and self._language is not None
+        assert self._ocr is not None  # noqa: S101 - narrows the type for mypy; an invariant, not input validation
+        assert self._language is not None  # noqa: S101
         blocks: list[Block] = []
         table = first_table
         with pymupdf.open(self._path) as pdf:  # type: ignore[no-untyped-call]

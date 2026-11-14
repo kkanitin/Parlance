@@ -28,7 +28,7 @@ def clean_database_env(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_url_is_used_as_given_without_a_host() -> None:
     url = "postgresql+psycopg://db.internal:6543/translations"
-    assert Settings(_env_file=None, database_url=url).database_url == url
+    assert Settings(_env_file=None, database_url=url).database_url.get_secret_value() == url
 
 
 def test_parts_replace_the_url_when_a_host_is_set(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -39,14 +39,49 @@ def test_parts_replace_the_url_when_a_host_is_set(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setenv("PARLANCE_DATABASE_PASSWORD", generated)
     monkeypatch.setenv("PARLANCE_DATABASE_NAME", "parlance")
 
-    url = make_url(Settings(_env_file=None).database_url)
+    url = make_url(Settings(_env_file=None).database_url.get_secret_value())
 
     assert url.drivername == "postgresql+psycopg"
     assert (url.host, url.port, url.username, url.database) == ("postgres", 5432, "app", "parlance")
     assert url.password == generated
 
 
+def test_secrets_are_not_in_repr_or_model_dump() -> None:
+    """PAR-141: no secret value is shown when Settings is printed, logged or dumped."""
+    password, google, langfuse = (secrets.token_hex(8) for _ in range(3))
+    settings = Settings(
+        _env_file=None,
+        database_host="db",
+        database_password=password,
+        google_translate_api_key=google,
+        langfuse_public_key="pk-lf-public",
+        langfuse_secret_key=langfuse,
+    )
+    shown = [repr(settings), str(settings), str(settings.model_dump())]
+    shown.append(settings.model_dump_json())
+    for text in shown:
+        for secret in (password, google, langfuse):
+            assert secret not in text
+    # Still usable where they are needed.
+    assert password in settings.database_url.get_secret_value()
+    assert settings.google_translate_api_key is not None
+    assert settings.google_translate_api_key.get_secret_value() == google
+
+
+def test_a_url_given_whole_hides_its_password() -> None:
+    password = secrets.token_hex(8)
+    url = f"postgresql+psycopg://app:{password}@db.internal:5432/parlance"
+    settings = Settings(_env_file=None, database_url=url)
+    assert password not in repr(settings)
+    assert password not in str(settings.model_dump())
+
+
+@pytest.mark.parametrize("value", ["", "  "])
+def test_a_blank_google_key_is_unset(value: str) -> None:
+    assert Settings(_env_file=None, google_translate_api_key=value).google_translate_api_key is None
+
+
 def test_password_with_url_characters_survives_the_round_trip() -> None:
     generated = secrets.token_hex(4) + URL_SPECIAL
     settings = Settings(_env_file=None, database_host="db", database_password=generated)
-    assert make_url(settings.database_url).password == generated
+    assert make_url(settings.database_url.get_secret_value()).password == generated

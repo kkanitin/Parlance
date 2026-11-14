@@ -69,9 +69,11 @@ def test_structure_comes_back_in_reading_order_with_styles(tmp_path: Path) -> No
     assert len(word.tables) == 2
     first = word.tables[0]
     assert (len(first.rows), len(first.columns)) == (3, 2)
-    assert first.style is not None and first.style.name == "Table Grid"
+    assert first.style is not None
+    assert first.style.name == "Table Grid"
     merged = first.rows[2]._tr.tc_lst
-    assert len(merged) == 1 and merged[0].grid_span == 2
+    assert len(merged) == 1
+    assert merged[0].grid_span == 2
 
 
 def test_thai_source_text_gets_a_thai_font(tmp_path: Path) -> None:

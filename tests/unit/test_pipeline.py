@@ -12,7 +12,7 @@ from parlance.tracing import RecordingTracer
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from tests.fakes import FakeChatModel, FakeSegmentTranslator
 
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 
 
 class OneMatchMemory:
@@ -81,7 +81,8 @@ def test_glossary_mode_injects_terms_and_checks_them(glossary_terms: list[Glossa
     assert result.terms.hit == ["ins-001"]
     assert result.terms.missed == ["ins-005"]
     assert result.lang_pair == "en-GB->th-TH"
-    assert result.prompt_version is not None and result.prompt_version.startswith("translate.v1@")
+    assert result.prompt_version is not None
+    assert result.prompt_version.startswith("translate.v1@")
     assert result.usage.cost_usd == 0.001
 
 

@@ -65,7 +65,8 @@ class RateLimitBackoff:
 
     def delay(self, retry: int) -> float:
         """Seconds to wait before retry number ``retry`` (0-based)."""
-        return random.uniform(0.0, min(self.max_seconds, self.base_seconds * 2**retry))
+        ceiling = min(self.max_seconds, self.base_seconds * 2**retry)
+        return random.uniform(0.0, ceiling)  # noqa: S311 - backoff jitter; not security
 
 
 DEFAULT_BACKOFF = RateLimitBackoff()

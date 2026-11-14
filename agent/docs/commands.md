@@ -3,8 +3,9 @@
 > **Summary:** How to install, test, lint, type-check and run Parlance, and what CI
 > expects.
 >
-> **Contents:** dev tooling (`uv`, pytest and parallel runs, ruff, mypy), running the CLI/API/eval and
-> dataset build, running without Postgres, Alembic migrations, CI and `uv.lock`.
+> **Contents:** dev tooling (`uv`, pytest, parallel runs, coverage, ruff, mypy), running the
+> CLI/API/eval and dataset build, running without Postgres, Alembic migrations, CI, the
+> dependency audit and `uv.lock`.
 
 ## Development
 
@@ -17,6 +18,7 @@ uv run pytest                             # unit tests (integration excluded by 
 uv run pytest -n auto --dist worksteal    # same, in parallel (pytest-xdist): faster for the whole
                                           # suite, slower for one test (workers take ~10 s to start)
 uv run pytest tests/unit/test_pipeline.py::test_name   # single test
+uv run pytest -n auto --dist worksteal --cov   # with coverage (pytest-cov), as CI runs it
 uv run pytest -m integration              # needs Postgres: docker compose up -d --build postgres migrate
 uv run pytest -m local_llm                # needs a local LLM server, see docs/local-llm.md
 uv run pytest -m docling                  # needs --extra docs; Docling fetches its models on
@@ -70,12 +72,29 @@ uv run parlance dataset subset data/public/v0.2/test_set.jsonl   # S/M subsets +
 
 Pass `--glossary-csv data/glossary.csv` (and `--memory-file
 data/translation_memory.csv` for translation memory) to `translate`/`eval`/`qa` to
-run without Postgres. Schema changes go through Alembic (`migrations/versions/`).
+run without Postgres. Schema changes go through Alembic (`migrations/versions/`):
+change `src/parlance/db.py` and add a hand-written migration that matches it.
+
+```bash
+uv run alembic upgrade head               # apply migrations (needs Postgres, see above)
+uv run alembic check                      # after upgrade head: fails if db.py and the migrations differ
+```
 
 ## CI
 
 CI (`.github/workflows/ci.yml`) runs lint, mypy, unit and integration tests
 with `UV_FROZEN=1`, so `uv.lock` must be committed in sync with
-`pyproject.toml`. It also builds the `Dockerfile` image and validates both compose files
-(`docker-image` job); `tests/unit/test_deploy_files.py` checks the image stays pinned,
-torch-free and non-root. `smoke-eval.yml` is manual-only because it calls paid APIs.
+`pyproject.toml`.
+
+- The unit-tests job reports coverage (`--cov`, no threshold) in the job summary.
+- The integration job runs `alembic check` after `alembic upgrade head`, so a column or
+  index added to `db.py` without a migration (or the reverse) fails CI.
+- The `docker-image` job builds the `Dockerfile` image and validates both compose files;
+  `tests/unit/test_deploy_files.py` checks the image stays pinned, torch-free and non-root.
+- Every action in `.github/workflows/` is pinned by commit SHA with a `# vX.Y.Z` comment
+  (`tests/unit/test_ci_workflows.py`); update both together.
+
+`dependency-audit.yml` runs `pip-audit` on the versions in `uv.lock` (the core install, and
+every extra with comet or with langfuse) weekly, after a `uv.lock` change on main, and by
+hand. It is not a pull-request check: a failed run means "upgrade", not "this PR broke
+something". `smoke-eval.yml` is manual-only because it calls paid APIs.

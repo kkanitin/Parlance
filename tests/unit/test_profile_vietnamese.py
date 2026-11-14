@@ -21,7 +21,7 @@ from parlance.translation_memory.repository import EmptyTranslationMemoryReposit
 from tests.fakes import FakeChatModel
 
 VI = get_profile("vi")
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 
 
 def _term(term_id: str, source_term: str, target_term: str = "x") -> GlossaryTerm:

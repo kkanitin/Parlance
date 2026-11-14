@@ -8,9 +8,22 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 from parlance.domains import DEFAULT_DOMAIN, normalize_domain
+
+# A language code or locale in a request (`th`, `th-TH`, `ja-JP-u-ca-japanese`): letters,
+# digits and hyphens only, so no request value can carry a quote, separator or line
+# break into a header or file name (PAR-139). Empty passes, so the profile lookup still
+# gives its clearer "No profile for ''" message. The API checks it before any work.
+LanguageTag = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9-]*$", max_length=64)]
 
 # A request's domain: blank or null means no domain (`parlance.domains`).
 RequestDomain = Annotated[str | None, BeforeValidator(normalize_domain)]
@@ -198,10 +211,10 @@ class TranslationRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
 
     text: str
-    source_lang: str
-    target_lang: str
-    source_locale: str | None = None  # defaults to the language profile's locale
-    target_locale: str | None = None
+    source_lang: LanguageTag
+    target_lang: LanguageTag
+    source_locale: LanguageTag | None = None  # defaults to the language profile's locale
+    target_locale: LanguageTag | None = None
     domain: RequestDomain = Field(default=DEFAULT_DOMAIN, description=DOMAIN_DESCRIPTION)
     register_id: str | None = Field(default=None, alias="register")  # target profile register
     context_before: str | None = None  # preceding document text, used in `full` mode
@@ -307,10 +320,10 @@ class ReviewDecision(BaseModel):
     source_text: str
     target_text: str | None = None
     machine_output: str | None = None
-    source_lang: str
-    target_lang: str
-    source_locale: str | None = None  # defaults to the language profile's locale
-    target_locale: str | None = None
+    source_lang: LanguageTag
+    target_lang: LanguageTag
+    source_locale: LanguageTag | None = None  # defaults to the language profile's locale
+    target_locale: LanguageTag | None = None
     domain: RequestDomain = Field(
         default=DEFAULT_DOMAIN,
         description="Domain the approved pair is saved under in translation memory; "

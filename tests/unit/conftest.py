@@ -2,9 +2,13 @@
 
 Loopback is allowed because the asyncio event loop (used by FastAPI's
 TestClient) connects an internal socket pair on 127.0.0.1 on Windows.
+
+Every test also starts and ends with no FastAPI dependency override, so a test that
+sets `app.dependency_overrides` cannot leak it into the next one (PAR-147).
 """
 
 import socket
+import sys
 from collections.abc import Iterator
 from typing import Any
 
@@ -14,7 +18,7 @@ _LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 
 
 @pytest.fixture(autouse=True)
-def _no_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+def _no_network(monkeypatch: pytest.MonkeyPatch) -> None:
     real_connect = socket.socket.connect
 
     def guard(self: socket.socket, address: Any) -> None:
@@ -24,7 +28,6 @@ def _no_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
         real_connect(self, address)
 
     monkeypatch.setattr(socket.socket, "connect", guard)
-    yield
 
 
 @pytest.fixture(autouse=True)
@@ -37,3 +40,15 @@ def _no_langfuse_keys(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in keys:
         monkeypatch.setenv(name, "")
     monkeypatch.setenv("PARLANCE_TRACE_CONTENT", "false")
+
+
+@pytest.fixture(autouse=True)
+def _no_dependency_overrides() -> Iterator[None]:
+    """Clear `app.dependency_overrides` after each test, whether it passed or failed.
+
+    Looked up in `sys.modules`, so tests that never import the API do not load it.
+    """
+    yield
+    api = sys.modules.get("parlance.api.app")
+    if api is not None:
+        api.app.dependency_overrides.clear()

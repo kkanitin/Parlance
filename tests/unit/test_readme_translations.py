@@ -73,8 +73,10 @@ def test_page_opens_with_the_machine_translation_banner(record: TranslationRecor
     assert "wins wherever the two differ" in english
     assert f"from English README commit `{record.source_commit}`" in english
     assert f"Translated with model `{record.model}` on {record.translated_on}" in english
-    assert lines[3] == ">" and lines[4].startswith("> ")  # the same banner, own language
-    assert "(README.md)" in lines[4] and record.source_commit in lines[4]
+    assert lines[3] == ">"
+    assert lines[4].startswith("> ")
+    assert "(README.md)" in lines[4]
+    assert record.source_commit in lines[4]
     title = next(i for i, line in enumerate(lines) if line.startswith("# "))
     assert all(not line.startswith("#") for line in lines[:title])  # banner above the title
 
@@ -86,7 +88,8 @@ def test_review_claims_match_the_review_record(record: TranslationRecord) -> Non
     every_segment_reviewed = all(s.status in ("approved", "corrected") for s in record.segments)
     assert (record.review_state == "reviewed") == every_segment_reviewed
     if every_segment_reviewed:
-        assert "reviewed by" in banner and "No one has reviewed it" not in banner
+        assert "reviewed by" in banner
+        assert "No one has reviewed it" not in banner
     else:
         assert "reviewed by" not in banner
         assert "No one has reviewed it" in banner or "only partly reviewed" in banner

@@ -258,8 +258,10 @@ def align_versions(versions: dict[str, ParsedDocument]) -> Alignment:
 
     second_by_number = {c.number: c for c in second.clauses}
     first_numbers = {c.number for c in first.clauses}
-    for missing in sorted(set(second_by_number) - first_numbers):
-        warnings.append(f"clause {missing} only in {second_lang}")
+    warnings.extend(
+        f"clause {missing} only in {second_lang}"
+        for missing in sorted(set(second_by_number) - first_numbers)
+    )
     for clause in first.clauses:
         other = second_by_number.get(clause.number)
         if other is None:

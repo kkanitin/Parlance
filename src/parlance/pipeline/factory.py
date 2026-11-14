@@ -3,6 +3,8 @@
 from collections.abc import Iterable
 from pathlib import Path
 
+from pydantic import SecretStr
+
 from parlance.config import Settings
 from parlance.db import get_engine
 from parlance.glossary.importer import read_glossary_csv, reverse_terms
@@ -120,10 +122,10 @@ def build_pipeline(
     return TranslationPipeline(
         glossary=build_glossary(glossary_csv),
         memory=memory or build_memory(settings, memory_file, glossary_csv),
-        prompt_builder=PromptBuilder(settings.prompts_dir),
+        prompt_builder=PromptBuilder(settings.prompt_templates),
         chat_model=build_chat_model(settings, settings.llm_model),
         chat_models={model: build_chat_model(settings, model) for model in extra},
-        machine_translator=GoogleTranslator(settings.google_translate_api_key)
+        machine_translator=GoogleTranslator(_secret(settings.google_translate_api_key))
         if with_google
         else None,
         tracer=tracer or build_tracer(settings),
@@ -135,9 +137,13 @@ def build_pipeline(
     )
 
 
+def _secret(value: SecretStr | None) -> str | None:
+    return None if value is None else value.get_secret_value()
+
+
 def build_quality_estimator(settings: Settings) -> QualityEstimator:
     """The LLM judge on `Settings.judge_model` (default: the translation model)."""
     return LLMJudgeEstimator(
         build_chat_model(settings, settings.judge_model or settings.llm_model),
-        settings.prompts_dir,
+        settings.prompt_templates,
     )

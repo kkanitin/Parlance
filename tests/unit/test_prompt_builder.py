@@ -11,7 +11,7 @@ from parlance.pipeline.prompt_builder import (
 )
 from parlance.profiles import get_profile, resolve_register
 
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 EN, TH = get_profile("en"), get_profile("th")
 
 
@@ -62,7 +62,8 @@ def test_full_prompt_includes_every_context_feature(
     )
     user = prompt.user
     assert "Domain: insurance" in user
-    assert "Register:" in user and "ค่ะ" in user
+    assert "Register:" in user
+    assert "ค่ะ" in user
     assert "<<<\nDear Ms Smith,\n>>>" in user
     assert "- Thank you.\n  → ขอบคุณค่ะ" in user
     assert "[1] We have received your claim.\n[2] We will reply soon." in user

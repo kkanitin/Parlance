@@ -26,7 +26,7 @@ from parlance.translation_memory.repository import EmptyTranslationMemoryReposit
 from parlance.translators.base import ChatCompletion
 from tests.fakes import FakeChatModel, FakeJudgeChatModel
 
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 EN, TH = get_profile("en"), get_profile("th")
 TEXT = "Read your policy. Pay the premium."
 EMPTY_GLOSSARY = (
@@ -55,17 +55,22 @@ def _request() -> TranslationRequest:
 
 def test_parse_judgements_reads_scores_and_reasons() -> None:
     first, second, third = parse_judgements("[1] 92 | ok\n[2] 45|wrong number\n[3] 70", 3)
-    assert first is not None and (first.score, first.reason) == (0.92, "ok")
-    assert second is not None and (second.score, second.reason) == (0.45, "wrong number")
-    assert third is not None and (third.score, third.reason) == (0.70, "")
+    assert first is not None
+    assert (first.score, first.reason) == (0.92, "ok")
+    assert second is not None
+    assert (second.score, second.reason) == (0.45, "wrong number")
+    assert third is not None
+    assert (third.score, third.reason) == (0.70, "")
 
 
 def test_parse_judgements_never_guesses() -> None:
     output = "Here you go:\n[1] 150 | too high\n[3] 80 | out of range\n[2] eighty"
     assert parse_judgements(output, 2) == [None, None]
     first, second = parse_judgements("[1] 80 | a\n[1] 10 | repeated\n[2] 0 | b", 2)
-    assert first is not None and first.score == 0.8  # the first answer for a number wins
-    assert second is not None and second.score == 0.0
+    assert first is not None
+    assert first.score == 0.8
+    assert second is not None
+    assert second.score == 0.0
 
 
 def test_format_pairs_numbers_and_flattens() -> None:
@@ -84,7 +89,8 @@ def test_judge_scores_each_pair_in_one_call() -> None:
     system, user = judge.prompts[0]
     assert "from English to Thai" in system
     assert "English (en-GB) to Thai (th-TH)" in user
-    assert estimate.template_id is not None and estimate.template_id.startswith("judge.v1@")
+    assert estimate.template_id is not None
+    assert estimate.template_id.startswith("judge.v1@")
     assert estimate.usage.cost_usd == 0.0002
     assert estimate.warnings == []
 
@@ -105,7 +111,8 @@ def test_missing_judgements_are_counted() -> None:
 def test_no_pairs_no_call() -> None:
     judge = FakeJudgeChatModel()
     estimate = LLMJudgeEstimator(judge, PROMPTS_DIR).estimate([], EN, TH, "en-GB", "th-TH")
-    assert estimate.scores == [] and estimate.usage.cost_usd is None
+    assert estimate.scores == []
+    assert estimate.usage.cost_usd is None
     assert judge.prompts == []
 
 
@@ -113,7 +120,8 @@ def test_off_by_default_makes_no_call_and_changes_nothing(
     glossary_terms: list[GlossaryTerm],
 ) -> None:
     result = _pipeline(glossary_terms).translate(_request())
-    assert result.quality_usage is None and result.quality_estimator is None
+    assert result.quality_usage is None
+    assert result.quality_estimator is None
     assert result.usage.cost_usd == 0.001  # the translation call only
     assert all(s.quality_score is None for s in result.segment_signals)
 
@@ -124,7 +132,8 @@ def test_on_scores_every_segment_and_adds_its_cost(glossary_terms: list[Glossary
     first, second = result.segment_signals
     assert (first.quality_score, first.quality_reason) == (0.9, "fake reason 1")
     assert (second.quality_score, second.quality_reason) == (0.3, "fake reason 2")
-    assert result.quality_usage is not None and result.quality_usage.cost_usd == 0.0002
+    assert result.quality_usage is not None
+    assert result.quality_usage.cost_usd == 0.0002
     assert result.usage.cost_usd == pytest.approx(0.0012)  # translation + judge
     assert result.quality_estimator is not None
     assert result.quality_estimator.startswith("llm-judge:fake/judge judge.v1@")
@@ -159,7 +168,8 @@ def test_factory_builds_the_judge_only_when_asked(tmp_path: Path) -> None:
     settings = Settings(_env_file=None, llm_model="a/b")
     assert build_pipeline(settings, glossary)._quality is None
     on = build_pipeline(settings, glossary, quality_estimate=True)._quality
-    assert on is not None and on.name == "llm-judge:a/b"
+    assert on is not None
+    assert on.name == "llm-judge:a/b"
     judged = Settings(
         _env_file=None,
         llm_model="a/b",
@@ -167,5 +177,6 @@ def test_factory_builds_the_judge_only_when_asked(tmp_path: Path) -> None:
         judge_model="c/d",
     )
     estimator = build_pipeline(judged, glossary)._quality
-    assert estimator is not None and estimator.name == "llm-judge:c/d"
+    assert estimator is not None
+    assert estimator.name == "llm-judge:c/d"
     assert build_pipeline(judged, glossary, quality_estimate=False)._quality is None

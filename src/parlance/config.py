@@ -1,14 +1,20 @@
 """Application settings loaded from environment / `.env` (see `.env.example`)."""
 
 from functools import lru_cache
+from importlib.resources import files
+from importlib.resources.abc import Traversable
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import AliasChoices, Field, field_validator, model_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
+# The repository root in a checkout (editable install). Only checkout tooling uses it
+# (tests, dataset and docs commands); an installed wheel has no repository around it.
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+# Prompt templates shipped inside the package (PAR-145).
+PACKAGED_PROMPTS: Traversable = files("parlance") / "prompts"
 
 # `litellm.completion` arguments `LiteLLMChatModel` sets itself; `llm_completion_params`
 # may not override them (the call would fail with a duplicate keyword argument).
@@ -22,26 +28,32 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_prefix="PARLANCE_", env_file=".env", extra="ignore")
 
-    database_url: str = "postgresql+psycopg://parlance:parlance@localhost:5432/parlance"
+    # Secrets are `SecretStr` (PAR-141): they show as '**********' in repr(), str() and
+    # model_dump(). Read one with `.get_secret_value()` only where it is used.
+    # The URL is secret too: it carries the database password.
+    database_url: SecretStr = SecretStr(
+        "postgresql+psycopg://parlance:parlance@localhost:5432/parlance"
+    )
     # Or give the parts (docker-compose.yml does): when `database_host` is set, they build
     # `database_url` and replace it, with the password URL-escaped.
     database_host: str | None = None
     database_port: int = 5432
     database_user: str = "parlance"
-    database_password: str = Field(default="parlance", repr=False)
+    database_password: SecretStr = SecretStr("parlance")
     database_name: str = "parlance"
 
     @model_validator(mode="after")
     def _database_url_from_parts(self) -> "Settings":
         if self.database_host:
-            self.database_url = URL.create(
+            url = URL.create(
                 "postgresql+psycopg",
                 username=self.database_user,
-                password=self.database_password,
+                password=self.database_password.get_secret_value(),
                 host=self.database_host,
                 port=self.database_port,
                 database=self.database_name,
-            ).render_as_string(hide_password=False)
+            )
+            self.database_url = SecretStr(url.render_as_string(hide_password=False))
         return self
 
     llm_model: str = "anthropic/claude-sonnet-5-5"
@@ -96,7 +108,7 @@ class Settings(BaseSettings):
         names = [self.llm_model, *self.llm_models, *self.llm_api_bases]
         return list(dict.fromkeys(names))
 
-    google_translate_api_key: str | None = None
+    google_translate_api_key: SecretStr | None = None  # blank = unset
 
     # Translation memory. "hashing" is a torch-free character-trigram embedder (a
     # fuzzy-match stand-in); "bge-m3" gives semantic vectors and needs the `embed` extra.
@@ -130,8 +142,8 @@ class Settings(BaseSettings):
     langfuse_public_key: str | None = Field(
         default=None, validation_alias="LANGFUSE_PUBLIC_KEY", repr=False
     )
-    langfuse_secret_key: str | None = Field(
-        default=None, validation_alias="LANGFUSE_SECRET_KEY", repr=False
+    langfuse_secret_key: SecretStr | None = Field(
+        default=None, validation_alias="LANGFUSE_SECRET_KEY"
     )
     # Langfuse server, e.g. a self-hosted one; None = Langfuse Cloud (EU).
     langfuse_host: str | None = Field(
@@ -142,10 +154,18 @@ class Settings(BaseSettings):
     # source text, prompts, outputs and provider error messages (personal and health data).
     trace_content: bool = False
 
-    @field_validator("langfuse_public_key", "langfuse_secret_key", "langfuse_host")
+    # Before validation, so a blank secret becomes None rather than an empty SecretStr
+    # (`.env.example` ships PARLANCE_GOOGLE_TRANSLATE_API_KEY= empty).
+    @field_validator(
+        "google_translate_api_key",
+        "langfuse_public_key",
+        "langfuse_secret_key",
+        "langfuse_host",
+        mode="before",
+    )
     @classmethod
-    def _blank_is_unset(cls, value: str | None) -> str | None:
-        return value.strip() or None if value is not None else None
+    def _blank_is_unset(cls, value: object) -> object:
+        return value.strip() or None if isinstance(value, str) else value
 
     # Speech-to-text for audio/video (`uv sync --extra audio`, PAR-90). Model per source
     # language, overriding the profile's default, e.g.
@@ -159,10 +179,19 @@ class Settings(BaseSettings):
     # at transcription time; unset = Hugging Face cache, fetched on first use.
     speech_to_text_models_dir: Path | None = None
 
-    prompts_dir: Path = PROJECT_ROOT / "prompts"
-    runs_dir: Path = PROJECT_ROOT / "runs"
+    # Prompt templates. None = the ones packaged with Parlance (`parlance/prompts/`, read
+    # with importlib.resources, so an installed wheel has them; PAR-145).
+    prompts_dir: Path | None = None
+    # Working directories, not package data: relative paths resolve against the current
+    # directory (a checkout's root in development, /app in the Docker image).
+    runs_dir: Path = Path("runs")
     # Committed eval runs (results write-ups); the eval results page lists these and runs_dir.
-    results_dir: Path = PROJECT_ROOT / "docs" / "results"
+    results_dir: Path = Path("docs") / "results"
+
+    @property
+    def prompt_templates(self) -> Traversable:
+        """Where the prompt templates are: `prompts_dir` if set, else the packaged ones."""
+        return self.prompts_dir if self.prompts_dir is not None else PACKAGED_PROMPTS
 
 
 @lru_cache

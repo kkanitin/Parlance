@@ -45,7 +45,8 @@ def test_join_needs_two_languages() -> None:
 
 
 def test_only_running_text_formats_have_document_context() -> None:
-    assert has_document_context("act") and has_document_context("jlt")
+    assert has_document_context("act")
+    assert has_document_context("jlt")
     assert not has_document_context("fleurs")
 
 

@@ -205,7 +205,9 @@ def test_invalid_decisions_are_rejected_without_writing(
         repository, [_decision(**overrides), _decision(source_text=FLOOD_EN)], clock=_now
     )
     rejected, written = outcomes
-    assert rejected.status == "rejected" and rejected.reason and reason in rejected.reason
+    assert rejected.status == "rejected"
+    assert rejected.reason
+    assert reason in rejected.reason
     assert (written.index, written.status) == (1, "written")
     assert [e.source_text for e in repository.entries] == [FLOOD_EN]
 

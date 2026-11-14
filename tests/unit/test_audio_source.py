@@ -26,6 +26,7 @@ from parlance.sources.audio import (
     build_transcriber,
     ffmpeg_extract_audio,
 )
+from parlance.subtitles import cli as subtitles_cli
 from tests.fakes import FakeTranscriber
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "audio" / "two_utterances.wav"
@@ -182,7 +183,7 @@ class _RecordingDownloader(FasterWhisperTranscriber):
 
 def test_download_speech_models_command(monkeypatch: pytest.MonkeyPatch) -> None:
     downloader = _RecordingDownloader()
-    monkeypatch.setattr(cli, "build_transcriber", lambda _settings: downloader)
+    monkeypatch.setattr(subtitles_cli, "build_transcriber", lambda _settings: downloader)
 
     result = CliRunner().invoke(cli.app, ["download-speech-models", "--languages", "th, en"])
 

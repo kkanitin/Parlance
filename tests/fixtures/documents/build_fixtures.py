@@ -20,7 +20,7 @@ from docx.document import Document as WordDocument
 
 HERE = Path(__file__).resolve().parent
 THAI_FONT = HERE / "fonts" / "NotoSansThai-Regular.ttf"
-FIXED_DATE = datetime(2026, 1, 1)
+FIXED_DATE = datetime(2026, 1, 1)  # noqa: DTZ001 - a document-metadata date, not a moment in time
 
 LEFT = 72.0
 TITLE_SIZE = 18

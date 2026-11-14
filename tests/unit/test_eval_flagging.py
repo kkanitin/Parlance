@@ -162,8 +162,10 @@ def test_held_out_picks_the_cheapest_threshold_that_reaches_the_target() -> None
     rows = held_out_rows(RESULTS, tune, [0.5, 0.7, 0.95], target_recall=1.0)
     quality = next(r for r in rows if r.config == SIGNALS_AND_QUALITY)
     assert quality.threshold == 0.5  # catches both tuning bad items, flags the fewest
-    assert quality.tune is not None and quality.tune.flagged == 2
-    assert quality.test is not None and quality.test.items == 2  # good-memory, fooled
+    assert quality.tune is not None
+    assert quality.tune.flagged == 2
+    assert quality.test is not None
+    assert quality.test.items == 2
     assert (quality.test.bad, quality.test.caught) == (1, 0)
     unreachable = held_out_rows(RESULTS, {"good-judged"}, [0.5], target_recall=1.0)
     assert all(r.threshold is None for r in unreachable)  # no bad item to catch
@@ -229,7 +231,8 @@ def test_cli_recomputes_from_results_and_writes_files(tmp_path: Path) -> None:
     assert out.exit_code == 0, out.output
     assert "Threshold chosen on tuning items" in (run / "flagging.md").read_text(encoding="utf-8")
     saved = json.loads((run / "flagging.json").read_text(encoding="utf-8"))
-    assert saved["thresholds"] == [0.5, 0.7] and len(saved["held_out"]) == 2
+    assert saved["thresholds"] == [0.5, 0.7]
+    assert len(saved["held_out"]) == 2
 
 
 def test_cli_refuses_a_run_without_signals(tmp_path: Path) -> None:

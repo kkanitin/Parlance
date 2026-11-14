@@ -95,7 +95,7 @@ def test_dry_run_is_not_traced(monkeypatch: pytest.MonkeyPatch) -> None:
         built.append(tracer)
         return build_pipeline(settings, *args, tracer=tracer, **kwargs)  # type: ignore[arg-type]
 
-    monkeypatch.setattr("parlance.cli.build_pipeline", fake_build)
+    monkeypatch.setattr("parlance.cli_common.build_pipeline", fake_build)
     args = ["translate", "--dry-run", "--glossary-csv", str(GLOSSARY_CSV), "Hello."]
     assert CliRunner().invoke(app, args).exit_code == 0
     [tracer] = built

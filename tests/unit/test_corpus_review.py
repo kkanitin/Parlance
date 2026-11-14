@@ -71,7 +71,8 @@ def test_review_export_import_round_trip(tmp_path: Path) -> None:
     )
     imported = apply_review(result.items, read_sheet(tmp_path / "filled.csv"))
     by_id = {i.id: i for i in imported.items}
-    assert imported.rejected == ["doc-a-c02-en-th"] and "doc-a-c02-en-th" not in by_id
+    assert imported.rejected == ["doc-a-c02-en-th"]
+    assert "doc-a-c02-en-th" not in by_id
     assert by_id["doc-a-c01-en-th"].review_status == "approved"
     fixed = by_id["doc-a-c03-en-th"]
     assert (fixed.review_status, fixed.reference, fixed.expected_terms) == (
@@ -202,7 +203,8 @@ def test_review_export_sample_option(tmp_path: Path) -> None:
     ]
     first = CliRunner().invoke(app, [*args, "--out", str(tmp_path / "b1.csv")])
     assert first.exit_code == 0, first.output
-    assert "6 rows" in first.output and "seed 3" in first.output
+    assert "6 rows" in first.output
+    assert "seed 3" in first.output
     second = CliRunner().invoke(app, [*args, "--out", str(tmp_path / "b2.csv")])
     assert second.exit_code == 0, second.output
     rows = read_sheet(tmp_path / "b1.csv")

@@ -3,7 +3,8 @@
 > **Summary:** Code and test rules every change must follow.
 >
 > **Contents:** typing and dependency injection, ruff settings, naming, offline unit
-> tests and fakes, integration tests, torch-free core and lazy imports.
+> tests and fakes, API tests and the app lifespan, integration tests, torch-free core
+> and lazy imports.
 
 ## Rules
 
@@ -16,6 +17,11 @@
   socket connect fail. Use the fakes in `tests/fakes.py` (`FakeChatModel`,
   `FakeSegmentTranslator`) instead of real back-ends. Tests needing Postgres
   go in `tests/integration/` with `@pytest.mark.integration`.
+- API tests use `TestClient(app)` **without** `with`, which skips the app's lifespan
+  (it builds the real pipeline at start-up, PAR-142). A test that needs the lifespan
+  sets `app.dependency_overrides[get_pipeline]` first and uses `with TestClient(app)`;
+  the lifespan builds the pipeline through the overrides
+  (`tests/unit/test_api_lifespan.py`).
 - Core install, CI and unit tests must stay torch-free; heavy libraries
   (Docling, FlagEmbedding, COMET) belong in optional extras and must be
   imported lazily.

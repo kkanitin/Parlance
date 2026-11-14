@@ -74,7 +74,7 @@ def sample_items(items: list[EvalItem], size: int, seed: int) -> list[EvalItem]:
     by_remainder = sorted(strata, key=lambda key: -(quotas[key] - int(quotas[key])))
     for key in by_remainder[: size - sum(counts.values())]:
         counts[key] += 1
-    rng = random.Random(seed)
+    rng = random.Random(seed)  # noqa: S311 - seeded, reproducible sampling; not security
     chosen = {
         item.id for key, members in strata.items() for item in rng.sample(members, counts[key])
     }

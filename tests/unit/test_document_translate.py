@@ -13,7 +13,7 @@ from parlance.sources.docx_source import DocxSource
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from tests.fakes import FakeChatModel
 
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "documents"
 
 
@@ -96,7 +96,8 @@ def test_each_block_gets_its_heading_path_and_previous_block_as_context(
     translate_document(_pipeline(glossary_terms, chat), document, _request("en", "th"))
 
     last_prompt = chat.prompts[-1][1]
-    assert "Exclusions" in last_prompt and "4.1 Wear and tear." in last_prompt
+    assert "Exclusions" in last_prompt
+    assert "4.1 Wear and tear." in last_prompt
     # The heading's own block is not repeated as "previous block" context.
     second_prompt = chat.prompts[1][1]
     assert second_prompt.count("Exclusions") == 1

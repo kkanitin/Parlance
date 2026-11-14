@@ -13,6 +13,7 @@ from parlance import cli
 from parlance.api.app import app, get_document_options, get_pipeline
 from parlance.api.dependencies import DocumentOptions
 from parlance.config import Settings
+from parlance.documents import cli as documents_cli
 from parlance.documents.service import (
     DOCX_MEDIA_TYPE,
     DocumentLimits,
@@ -33,7 +34,7 @@ from parlance.translation_memory.repository import EmptyTranslationMemoryReposit
 from tests.fakes import FakeChatModel, FakeOcrEngine
 from tests.ocr_samples import ENGLISH_PAGE
 
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "documents"
 SECRET = "Excess"  # in the DOCX fixture; the fake model fails on it in some tests
 
@@ -118,9 +119,9 @@ def run_cli(
         *args: str, reply: Callable[[str], str] = _thai, settings: Settings | None = None
     ) -> Result:
         pipeline = _pipeline(glossary_terms, reply)
-        monkeypatch.setattr(cli, "_build_or_exit", lambda *a, **k: pipeline)
+        monkeypatch.setattr(documents_cli, "build_or_exit", lambda *a, **k: pipeline)
         if settings is not None:
-            monkeypatch.setattr(cli, "get_settings", lambda: settings)
+            monkeypatch.setattr(documents_cli, "get_settings", lambda: settings)
         return CliRunner().invoke(cli.app, ["translate-document", *args])
 
     return run
@@ -229,7 +230,8 @@ def test_api_returns_a_translated_docx_with_the_report_in_a_header(
     assert response.headers["content-type"] == DOCX_MEDIA_TYPE
     assert response.headers["content-disposition"] == ('attachment; filename="translated.th.docx"')
     report = json.loads(response.headers["x-parlance-report"])
-    assert report["failed"] == 0 and report["mode"] == "full"
+    assert report["failed"] == 0
+    assert report["mode"] == "full"
     blocks = DocxSource(BytesIO(response.content)).load().blocks
     assert blocks[0].text == "แปล Sample Motor Insurance Policy"
 
@@ -259,6 +261,30 @@ def test_api_errors_are_4xx_with_a_clear_detail(
     assert detail in response.json()["detail"]
 
 
+@pytest.mark.parametrize(
+    "target_lang", ['th-x"; filename="evil.exe', "th-x\r\nX-Evil: 1", "th;x", "th x"]
+)
+def test_a_target_lang_outside_letters_digits_and_hyphens_is_422(
+    client: Callable[..., TestClient], target_lang: str
+) -> None:
+    response = _post(client(), "policy_en.docx", target_lang=target_lang)
+
+    assert response.status_code == 422, response.headers
+    for name, value in response.headers.items():
+        if name != "content-type":  # "application/json" has no request text
+            assert not any(c in value for c in '";\r\n'), (name, value)
+        assert "evil" not in value.lower()
+
+
+def test_the_download_name_uses_the_resolved_language_code(
+    client: Callable[..., TestClient],
+) -> None:
+    response = _post(client(), "policy_en.docx", target_lang="TH-th")
+
+    assert response.status_code == 200, response.text
+    assert response.headers["content-disposition"] == 'attachment; filename="translated.th.docx"'
+
+
 def test_api_refuses_an_oversized_upload(client: Callable[..., TestClient]) -> None:
     small = DocumentLimits(max_bytes=1024, max_pages=50, max_blocks=500)
     response = _post(client(limits=small), "policy_en.docx")
@@ -276,7 +302,8 @@ def test_api_logs_no_customer_text_and_reports_failed_blocks(
     report = json.loads(response.headers["x-parlance-report"])
     assert report["failed_blocks"] == [{"index": 4, "kind": "clause", "error": "TimeoutError"}]
     assert SECRET not in response.headers["x-parlance-report"]
-    assert SECRET not in caplog.text and "policy_en" not in caplog.text
+    assert SECRET not in caplog.text
+    assert "policy_en" not in caplog.text
 
 
 # --- OCR: page images and scanned pages (PAR-104) --------------------------------------
@@ -285,7 +312,7 @@ def test_api_logs_no_customer_text_and_reports_failed_blocks(
 @pytest.fixture(autouse=True)
 def _no_real_ocr(monkeypatch: pytest.MonkeyPatch) -> None:
     """A developer's installed `ocr` extra must not change what these tests see."""
-    monkeypatch.setattr(cli, "build_ocr_engine", lambda settings: None)
+    monkeypatch.setattr(documents_cli, "build_ocr_engine", lambda settings: None)
 
 
 def _ocr(lines: list[OcrLine] = ENGLISH_PAGE) -> OcrOptions:
@@ -335,14 +362,16 @@ def test_a_scanned_page_without_ocr_is_reported(glossary_terms: list[GlossaryTer
 def test_cli_reads_an_image_with_ocr_and_warns_about_unread_pages(
     run_cli: Callable[..., Result], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(cli, "build_ocr_engine", lambda settings: FakeOcrEngine(ENGLISH_PAGE))
+    monkeypatch.setattr(
+        documents_cli, "build_ocr_engine", lambda settings: FakeOcrEngine(ENGLISH_PAGE)
+    )
     out = tmp_path / "scan.docx"
     result = run_cli(str(FIXTURES / "ocr_en.jpg"), "--out", str(out))
     assert result.exit_code == 0, result.output
     assert "note: 12 blocks were read by OCR" in result.output
     assert DocxSource(out).load().blocks[0].text == "แปล Sample Motor Insurance Policy"
 
-    monkeypatch.setattr(cli, "build_ocr_engine", lambda settings: None)
+    monkeypatch.setattr(documents_cli, "build_ocr_engine", lambda settings: None)
     result = run_cli(str(FIXTURES / "mixed_en.pdf"), "--out", str(out), "--no-docling")
     assert result.exit_code == 0, result.output
     assert "pages with no text were not read (no OCR installed): 2" in result.output
@@ -403,7 +432,7 @@ def test_download_ocr_models_needs_the_extra_then_loads_both_scripts(
         return object()
 
     monkeypatch.setattr(engine, "_build", build)
-    monkeypatch.setattr(cli, "build_ocr_engine", lambda settings: engine)
+    monkeypatch.setattr(documents_cli, "build_ocr_engine", lambda settings: engine)
 
     result = CliRunner().invoke(cli.app, ["download-ocr-models"])
 

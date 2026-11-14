@@ -23,6 +23,7 @@ from parlance.sources.audio import (
     TranscriptSegment,
 )
 from parlance.sources.base import Block, Document
+from parlance.subtitles import cli as subtitles_cli
 from parlance.subtitles.formats import (
     TOO_MANY_LINES_WARNING,
     SubtitleCue,
@@ -48,7 +49,7 @@ def _pipeline(chat: object = None, terms: list[GlossaryTerm] | None = None) -> T
     return TranslationPipeline(
         glossary=InMemoryGlossaryRepository((terms or []) + reverse_terms(terms or [])),
         memory=EmptyTranslationMemoryRepository(),
-        prompt_builder=PromptBuilder(ROOT / "prompts"),
+        prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
         chat_model=chat or FakeChatModel(),  # type: ignore[arg-type]
     )
 
@@ -157,7 +158,8 @@ def test_full_mode_passes_previous_cues_as_context() -> None:
     _, second_user = chat.prompts[1]
     system, _ = chat.prompts[1]
     prompt = system + second_user
-    assert "Alpha cue." in prompt and "Bravo cue." in prompt  # context
+    assert "Alpha cue." in prompt
+    assert "Bravo cue." in prompt
     assert "[1] Charlie cue." in second_user
 
 
@@ -185,7 +187,8 @@ def test_transcription_warning_reaches_cue_and_transcript() -> None:
     assert translated.cues[0].warnings == (REPEATED_TEXT_WARNING,)
     transcript = to_transcript(translated.cues, EN, TH)
     assert f"!  {REPEATED_TEXT_WARNING}" in transcript
-    assert "en: Again again again." in transcript and "th: AGAIN AGAIN AGAIN." in transcript
+    assert "en: Again again again." in transcript
+    assert "th: AGAIN AGAIN AGAIN." in transcript
 
 
 def test_block_without_times_is_refused() -> None:
@@ -275,8 +278,10 @@ def test_translate_media_writes_subtitles_and_transcript(
         TranscriptSegment(0.25, 1.25, "Hello there."),
         TranscriptSegment(1.75, 2.75, "Bye."),
     ]
-    monkeypatch.setattr(cli, "build_transcriber", lambda _settings: FakeTranscriber(segments))
-    monkeypatch.setattr(cli, "_build_or_exit", lambda *_args, **_kwargs: _pipeline())
+    monkeypatch.setattr(
+        subtitles_cli, "build_transcriber", lambda _settings: FakeTranscriber(segments)
+    )
+    monkeypatch.setattr(subtitles_cli, "build_or_exit", lambda *_args, **_kwargs: _pipeline())
 
     args = ["translate-media", str(FIXTURE), "--from", "en", "--to", "th", "--format", "both"]
     result = CliRunner().invoke(cli.app, [*args, "--output-dir", str(tmp_path)])

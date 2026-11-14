@@ -1,13 +1,13 @@
 """LLM judge: a chat model rates each translation 0-100 with a short reason (PAR-65).
 
 All pairs of one translation go in one call, numbered like the translation prompt
-(`prompts/judge.v<n>.md`). A line the judge leaves out or garbles gives that pair no
+(`parlance/prompts/judge.v<n>.md`). A line the judge leaves out or garbles gives that pair no
 score rather than a guessed one.
 """
 
 import re
 from collections.abc import Sequence
-from pathlib import Path
+from importlib.resources.abc import Traversable
 
 from parlance.models import Usage
 from parlance.pipeline.prompt_builder import PromptTemplate
@@ -43,7 +43,7 @@ def parse_judgements(output: str, expected: int) -> list[SegmentQuality | None]:
 class LLMJudgeEstimator:
     """`QualityEstimator` backed by a chat model and a versioned judge prompt."""
 
-    def __init__(self, chat: ChatModel, prompts_dir: Path, version: str = "v1") -> None:
+    def __init__(self, chat: ChatModel, prompts_dir: Traversable, version: str = "v1") -> None:
         self._chat = chat
         self._template = PromptTemplate(prompts_dir / f"judge.{version}.md")
         self.name = f"llm-judge:{chat.name}"

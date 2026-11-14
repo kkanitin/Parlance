@@ -25,7 +25,7 @@ from parlance.translation_memory.repository import EmptyTranslationMemoryReposit
 from parlance.ui.highlight import mark_pair
 from tests.fakes import FakeChatModel
 
-PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 SOURCE = "Read your policy."
 POLICYHOLDER_ONLY = "อ่านผู้ถือกรมธรรม์ของท่าน"  # "policyholder", not "policy"
 
