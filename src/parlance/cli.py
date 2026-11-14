@@ -56,6 +56,7 @@ from parlance.eval.speech_sample import prepare_sample
 from parlance.eval.writeback import render_write_back_report, run_write_back_experiment
 from parlance.glossary.importer import GlossaryImportError, read_glossary_csv, reverse_terms
 from parlance.glossary.repository import PostgresGlossaryRepository
+from parlance.markdown_translation.cli import markdown_app
 from parlance.models import GlossaryTerm, LangPair, Mode, TranslationRequest, TranslationResult
 from parlance.pipeline.factory import build_glossary, build_memory, build_pipeline, memory_source
 from parlance.pipeline.modes import (
@@ -106,6 +107,7 @@ memory_app = typer.Typer(help="Manage the translation memory.", no_args_is_help=
 app.add_typer(memory_app, name="memory")
 app.add_typer(dataset_app, name="dataset")
 app.add_typer(review_app, name="review")
+app.add_typer(markdown_app, name="markdown")
 app.command("qa")(qa)
 
 GlossaryCsvOption = Annotated[
