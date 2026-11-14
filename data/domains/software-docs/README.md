@@ -12,7 +12,7 @@ names the model, date and source commit, and gives its review status.
 | File | What it is | Review status | Reviewer |
 | --- | --- | --- | --- |
 | `README.md` | **Original** (English) | n/a | n/a |
-| `README.th.md` | Translation by Parlance | Reviewed by a human once every segment is approved or corrected; until then "unreviewed" or "partly reviewed" | Kanitin Krikriengsri |
+| `README.th.md` | Translation by Parlance | **Reviewed by a human** (2026-11-14: 69 segments approved, 1 corrected). It falls back to "partly reviewed" when a re-translation changes segments | Kanitin Krikriengsri |
 | `README.ja.md` | Translation by Parlance | **Not reviewed by anyone** | none |
 | `README.vi.md` | Translation by Parlance | **Not reviewed by anyone** | none |
 
@@ -24,7 +24,7 @@ text, and `tests/unit/test_readme_translations.py` checks that they agree.
 | File | Contents |
 | --- | --- |
 | `glossary.csv` | 30 terms (`sd-001`…`sd-030`), 10 each for en→th, en→ja and en→vi |
-| `translation_memory.csv` | Approved and corrected Thai README segments, written by `parlance markdown review-import`; origin `public` (the README is the project's own public text). Empty until the Thai review is imported |
+| `translation_memory.csv` | The 64 distinct approved and corrected Thai README segments (en→th), written by `parlance markdown review-import`; origin `public` (the README is the project's own public text) |
 | `translations/README.<lang>.json` | The record per language: source content hash and commit, model, date, every segment's source, machine output, translation and review status (reviewer and date), and each run's tokens and cost |
 
 The `{{n}}` tokens in segments stand for inline markup the model never sees (code,
@@ -45,23 +45,34 @@ Reviewer: Kanitin Krikriengsri for Thai; nobody for Japanese and Vietnamese.
 **2. Glossary.** `glossary.csv`, one direction per row. Terms that stay English have
 themselves as the target. The review wording ("LLM-reviewed, not native-reviewed",
 "unreviewed", "No one has reviewed it") is a term in each language, with the softer
-variant forbidden where there is one. **The glossary itself is unreviewed:** the Thai
-entries were drafted for this ticket and are checked during the Thai review (a
-glossary term that reviewers keep correcting is a wrong glossary entry); the Japanese
-and Vietnamese entries have no reviewer.
+variant forbidden where there is one. The Thai entries were checked against the
+reviewed Thai pairs with terminology QA (no model call):
 
-**3. Translation memory.** Starts empty. Every approved or corrected Thai segment is
-written to `translation_memory.csv` on import, and later runs pass it as
-`--memory-file`, so changed paragraphs are translated next to approved wording.
+```bash
+uv run parlance qa --file data/domains/software-docs/translation_memory.csv --domain software-docs --glossary-csv data/domains/software-docs/glossary.csv
+```
+
+64 pairs, 23 with glossary terms, 39 terms found: **100% term accuracy**, no forbidden
+variant, so no Thai entry needed fixing. That only says the reviewer accepted the
+glossary's wording, which the prompt had asked for; it is not an independent check of
+the terms. **The Japanese and Vietnamese entries are unreviewed**: nobody has checked
+them.
+
+**3. Translation memory.** Started empty. The Thai review (2026-11-14, Kanitin
+Krikriengsri: 69 approved, 1 corrected) wrote the 64 distinct reviewed pairs to
+`translation_memory.csv`. Later runs pass it as `--memory-file`, so changed paragraphs
+are translated next to approved wording. The one correction is the numbers check at
+work: the model wrote "−0.8 to −3.3 chrF" as "chrF lower by 0.8 to 3.3", and the
+corrected wording keeps the signed numbers.
 
 **4–6. Eval set, baseline, go/no-go.** Not run, on purpose. A README has no reference
 translations until a person writes or approves them, so there is nothing to score
 chrF or term accuracy against, and an eval on machine output would measure the model
 against itself. The decision here is not "does the domain beat no domain" but "may this
 page be published", and the answer is the banner: published as a labelled machine
-translation, with Thai marked reviewed only when every segment is. Once the Thai review
-is in, its approved and corrected segments are a small en→th reference set (about 70
-segments) for a later baseline.
+translation, with Thai marked reviewed only when every segment is. The reviewed Thai
+segments are now a small en→th reference set (64 pairs) for a later baseline, though a
+set whose references are approved machine output favours the model that wrote them.
 
 ## The run
 
@@ -79,7 +90,7 @@ variants); number-only table cells are not sent.
 
 Every later run is appended to the record's `runs`, with what it translated, reused
 and paid. The checks flagged five segments: Thai wrote "−0.8 to −3.3 chrF" as
-"chrF lower by 0.8 to 3.3" (numbers changed form: a review fix), and four outputs
+"chrF lower by 0.8 to 3.3" (numbers changed form: corrected in review), and four outputs
 (one Thai, three Japanese) are longer than the source usually needs (advisory only).
 
 ## Regenerating after the English README changes
