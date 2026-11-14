@@ -70,12 +70,19 @@ uv run parlance dataset subset data/public/v0.2/test_set.jsonl   # S/M subsets +
 
 Pass `--glossary-csv data/glossary.csv` (and `--memory-file
 data/translation_memory.csv` for translation memory) to `translate`/`eval`/`qa` to
-run without Postgres. Schema changes go through Alembic (`migrations/versions/`).
+run without Postgres. Schema changes go through Alembic (`migrations/versions/`):
+change `src/parlance/db.py` and add a hand-written migration that matches it.
+
+```bash
+uv run alembic upgrade head               # apply migrations (needs Postgres, see above)
+uv run alembic check                      # after upgrade head: fails if db.py and the migrations differ
+```
 
 ## CI
 
 CI (`.github/workflows/ci.yml`) runs lint, mypy, unit and integration tests
 with `UV_FROZEN=1`, so `uv.lock` must be committed in sync with
-`pyproject.toml`. It also builds the `Dockerfile` image and validates both compose files
+`pyproject.toml`. The integration job runs `alembic check` after `alembic upgrade head`,
+so a column or index added to `db.py` without a migration (or the reverse) fails CI. It also builds the `Dockerfile` image and validates both compose files
 (`docker-image` job); `tests/unit/test_deploy_files.py` checks the image stays pinned,
 torch-free and non-root. `smoke-eval.yml` is manual-only because it calls paid APIs.

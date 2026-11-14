@@ -2,7 +2,7 @@
 
 Core tables rather than ORM classes: the repositories issue a handful of simple
 queries and plain tables keep them readable. Alembic migrations are written by
-hand to match this module.
+hand to match this module; ``alembic check`` in CI fails if the two drift apart.
 """
 
 from functools import lru_cache
@@ -79,6 +79,14 @@ translation_memory_segment = Table(
         "source_locale",
         "target_locale",
         "domain",
+    ),
+    # Approximate nearest-neighbour index for cosine similarity (migration 0001).
+    # alembic check compares its name and column, not the method or opclass.
+    Index(
+        "ix_translation_memory_segment_embedding",
+        "embedding",
+        postgresql_using="hnsw",
+        postgresql_ops={"embedding": "vector_cosine_ops"},
     ),
     Index("ux_translation_memory_segment_content_hash", "content_hash", unique=True),
     Index(
