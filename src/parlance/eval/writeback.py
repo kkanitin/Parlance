@@ -20,7 +20,6 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from parlance.eval.dataset import EvalItem
-from parlance.eval.report import SummaryRow, summarize
 from parlance.eval.runner import ItemResult, Translate, run_eval
 from parlance.eval.significance import (
     Comparison,
@@ -28,6 +27,7 @@ from parlance.eval.significance import (
     SignificanceConfig,
     compare_all,
 )
+from parlance.eval.tables import SummaryRow, summarize
 from parlance.models import GlossaryTerm, Mode, ReviewDecision, ReviewOutcome
 from parlance.pipeline.modes import mode_variant
 from parlance.translation_memory.repository import WritableTranslationMemoryRepository

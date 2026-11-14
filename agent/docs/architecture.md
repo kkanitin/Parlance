@@ -359,7 +359,9 @@ neutral wording is used.
   pairs items both modes translated and computes bootstrap intervals and
   approximate-randomization p-values (Holm-corrected) from per-item
   sufficient statistics, so corpus chrF is recomputed per resample (ADR 0006).
-  `report.py` renders them and writes `comparisons.json`. Resampling is
+  `tables.py` builds the summary rows (`summarize`) and every results table as
+  `Table` cells; `report.py` renders them as summary.md and writes the run's files
+  (`write_run`, `comparisons.json`) and re-exports the table names. Resampling is
   seeded, so keep any new randomness on the configured seed. `run_eval`'s
   `concurrency` runs `translate` on a thread pool but returns results in
   variant-then-item order and calls `on_progress` on the calling thread, so
@@ -530,7 +532,7 @@ neutral wording is used.
     `eval/runs.py: RunStore` finds every `manifest.json` under
     `Settings.results_dir` (`docs/results`, ids `results/...`) and `runs_dir`
     (ids `runs/...`); ids resolve only through that listing, never as paths.
-    Tables are `report.py`'s own cells (`summary_table`, `difference_table`,
+    Tables are `tables.py`'s cells (`summary_table`, `difference_table`,
     `contribution_table`, `model_table`, the same strings summary.md joins), so
     the page cannot disagree with summary.md. Per-item views need
     `results.jsonl`; a committed write-up borrows it from the local run with the

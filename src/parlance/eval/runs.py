@@ -26,7 +26,9 @@ from pydantic import BaseModel, ValidationError
 
 from parlance.eval.dataset_reviews import DATASET_REVIEWS, ReviewLevel
 from parlance.eval.metrics import chrf
-from parlance.eval.report import (
+from parlance.eval.runner import ItemResult
+from parlance.eval.significance import Comparison, ScoreInterval
+from parlance.eval.tables import (
     CONTRIBUTION_TABLE,
     DIFFERENCE_TABLE,
     DOMAIN_TABLE,
@@ -40,8 +42,6 @@ from parlance.eval.report import (
     score_table,
     summary_table,
 )
-from parlance.eval.runner import ItemResult
-from parlance.eval.significance import Comparison, ScoreInterval
 from parlance.models import Mode
 
 logger = logging.getLogger(__name__)
