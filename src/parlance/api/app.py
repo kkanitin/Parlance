@@ -32,13 +32,14 @@ from parlance.api.dependencies import (
 from parlance.documents.service import DOCX_MEDIA_TYPE
 from parlance.eval.runs import ItemDetail, ItemPage, RunDetail, RunInfo
 from parlance.models import (
+    LanguageTag,
     Mode,
     ReviewDecision,
     ReviewOutcome,
     TranslationRequest,
     TranslationResult,
 )
-from parlance.profiles import available_languages
+from parlance.profiles import available_languages, get_profile
 from parlance.terminology_qa import PairReport, TerminologyQaRequest
 from parlance.terminology_qa.summary import BatchSummary, summarize
 from parlance.ui import routes as ui_routes
@@ -120,8 +121,8 @@ def translate_document_file(
     pipeline: PipelineDep,
     options: DocumentOptionsDep,
     file: Annotated[UploadFile, File(description="DOCX, PDF, PNG or JPEG to translate")],
-    source_lang: Annotated[str, Form()],
-    target_lang: Annotated[str, Form()],
+    source_lang: Annotated[LanguageTag, Form()],
+    target_lang: Annotated[LanguageTag, Form()],
     mode: Annotated[Mode, Form()] = Mode.FULL,
     domain: Annotated[str, Form()] = "insurance",
     register_id: Annotated[str | None, Form(alias="register")] = None,
@@ -149,11 +150,14 @@ def translate_document_file(
     report = result.report.model_copy(
         update={"failed_blocks": result.report.failed_blocks[:MAX_HEADER_FAILED_BLOCKS]}
     )
+    # The profile's own code (`th`), never the form value: nothing from the request
+    # goes into a header.
+    code = get_profile(target_lang).code
     return Response(
         content=result.docx,
         media_type=DOCX_MEDIA_TYPE,
         headers={
-            "Content-Disposition": f'attachment; filename="translated.{target_lang}.docx"',
+            "Content-Disposition": f'attachment; filename="translated.{code}.docx"',
             "X-Parlance-Report": report.model_dump_json(),
         },
     )

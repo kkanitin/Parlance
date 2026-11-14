@@ -89,6 +89,30 @@ def test_unknown_language_is_422(client: TestClient) -> None:
     assert "No profile" in response.json()["detail"]
 
 
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"target_locale": 'th-TH"; x=1'},
+        {"source_locale": "en\r\nX-Evil: 1"},
+        {"target_lang": "th th"},
+        {"source_lang": "e" * 65},
+    ],
+)
+def test_a_language_tag_outside_letters_digits_and_hyphens_is_422(
+    client: TestClient, change: dict[str, str]
+) -> None:
+    body = {"text": "x", "source_lang": "en", "target_lang": "th"} | change
+    response = client.post("/translate", json=body)
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] in ("string_pattern_mismatch", "string_too_long")
+
+
+def test_long_locales_with_extensions_are_accepted(client: TestClient) -> None:
+    body = {"text": "x.", "source_lang": "en", "target_lang": "ja"}
+    response = client.post("/translate", json=body | {"target_locale": "ja-JP-u-ca-japanese"})
+    assert response.status_code == 200, response.text
+
+
 def test_unconfigured_google_is_503(client: TestClient) -> None:
     response = client.post(
         "/translate",

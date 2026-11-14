@@ -259,6 +259,30 @@ def test_api_errors_are_4xx_with_a_clear_detail(
     assert detail in response.json()["detail"]
 
 
+@pytest.mark.parametrize(
+    "target_lang", ['th-x"; filename="evil.exe', "th-x\r\nX-Evil: 1", "th;x", "th x"]
+)
+def test_a_target_lang_outside_letters_digits_and_hyphens_is_422(
+    client: Callable[..., TestClient], target_lang: str
+) -> None:
+    response = _post(client(), "policy_en.docx", target_lang=target_lang)
+
+    assert response.status_code == 422, response.headers
+    for name, value in response.headers.items():
+        if name != "content-type":  # "application/json" has no request text
+            assert not any(c in value for c in '";\r\n'), (name, value)
+        assert "evil" not in value.lower()
+
+
+def test_the_download_name_uses_the_resolved_language_code(
+    client: Callable[..., TestClient],
+) -> None:
+    response = _post(client(), "policy_en.docx", target_lang="TH-th")
+
+    assert response.status_code == 200, response.text
+    assert response.headers["content-disposition"] == 'attachment; filename="translated.th.docx"'
+
+
 def test_api_refuses_an_oversized_upload(client: Callable[..., TestClient]) -> None:
     small = DocumentLimits(max_bytes=1024, max_pages=50, max_blocks=500)
     response = _post(client(limits=small), "policy_en.docx")
