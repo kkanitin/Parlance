@@ -1,8 +1,14 @@
 <!-- parlance:languages:start -->
-**Languages:** **English** (original) · [ไทย](README.th.md) (translated by Parlance, reviewed) · [日本語](README.ja.md) (translated by Parlance, unreviewed) · [Tiếng Việt](README.vi.md) (translated by Parlance, unreviewed)
+**Languages:** **English** (original) · [ไทย](README.th.md) (translated by Parlance, partly reviewed) · [日本語](README.ja.md) (translated by Parlance, unreviewed) · [Tiếng Việt](README.vi.md) (translated by Parlance, unreviewed)
 <!-- parlance:languages:end -->
 
 # Parlance
+
+<p>
+  <a href="https://github.com/kkanitin/Parlance/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/kkanitin/Parlance/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/kkanitin/Parlance/actions/workflows/smoke-eval.yml"><img alt="Smoke eval" src="https://github.com/kkanitin/Parlance/actions/workflows/smoke-eval.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-blue.svg"></a>
+</p>
 
 **Context-aware translation for regulated industries, with an eval harness that
 measures whether the context helps.**
@@ -212,3 +218,14 @@ summary and comparisons are committed in [`docs/results/`](docs/results/).
   Thai/English, and `[n]` output numbering is parsed in ASCII only (not full-width
   `［１］`). See [ADR 0004](docs/adr/0004-language-profiles.md).
 - The desktop UI runs locally only; it is not deployed anywhere.
+
+## Licence
+
+The code is released under the [MIT License](LICENSE). That licence covers the code
+only. The data under [`data/public/`](data/public/) keeps the terms of its source
+(Thai insurance law from OIC, Japanese Law Translation, FLEURS and FLoRes), as recorded
+in each set's `sources.json`, or in its `README.md` for the speech sample.
+
+Bundled third-party files keep their own licences: the IBM Plex and Noto Sans Thai fonts
+are under the SIL Open Font License (`OFL.txt` next to each), and htmx is under the
+Zero-Clause BSD licence.

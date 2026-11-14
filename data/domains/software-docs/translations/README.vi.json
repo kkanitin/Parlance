@@ -4,8 +4,8 @@
   "target_lang": "vi",
   "domain": "software-docs",
   "order": 2,
-  "source_sha256": "a5f843a178df9b9c297b95ca33fed5c190728f6be8bd896d2573edd2faf40725",
-  "source_commit": "f03d26c",
+  "source_sha256": "e263530be1b06bc57afd11db63814a62fadb337c3f2906cd7b60d73e03aa0437",
+  "source_commit": "6f98468",
   "model": "claude-sonnet-5-5",
   "translated_on": "2026-11-14",
   "segments": [
@@ -680,6 +680,36 @@
       "warnings": []
     },
     {
+      "part": "body",
+      "source": "Licence",
+      "machine_output": "Giấy phép",
+      "translation": "Giấy phép",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "The code is released under the {{1}}MIT License{{2}}. That licence covers the code only. The data under {{3}}{{4}}{{5}} keeps the terms of its source (Thai insurance law from OIC, Japanese Law Translation, FLEURS and FLoRes), as recorded in each set's {{6}}, or in its {{7}} for the speech sample.",
+      "machine_output": "Mã nguồn được phát hành theo {{1}}Giấy phép MIT{{2}}. Giấy phép đó chỉ áp dụng cho mã nguồn. Dữ liệu trong {{3}}{{4}}{{5}} giữ nguyên các điều khoản của nguồn gốc dữ liệu (luật bảo hiểm của Thái Lan từ OIC, Japanese Law Translation, FLEURS và FLoRes), như được ghi trong {{6}} của từng bộ dữ liệu, hoặc trong {{7}} đối với mẫu giọng nói.",
+      "translation": "Mã nguồn được phát hành theo {{1}}Giấy phép MIT{{2}}. Giấy phép đó chỉ áp dụng cho mã nguồn. Dữ liệu trong {{3}}{{4}}{{5}} giữ nguyên các điều khoản của nguồn gốc dữ liệu (luật bảo hiểm của Thái Lan từ OIC, Japanese Law Translation, FLEURS và FLoRes), như được ghi trong {{6}} của từng bộ dữ liệu, hoặc trong {{7}} đối với mẫu giọng nói.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Bundled third-party files keep their own licences: the IBM Plex and Noto Sans Thai fonts are under the SIL Open Font License ({{1}} next to each), and htmx is under the Zero-Clause BSD licence.",
+      "machine_output": "Các tệp của bên thứ ba được đi kèm vẫn giữ giấy phép riêng của chúng: phông chữ IBM Plex và Noto Sans Thai được cấp phép theo SIL Open Font License ({{1}} đặt cạnh từng phông chữ), còn htmx được cấp phép theo giấy phép Zero-Clause BSD.",
+      "translation": "Các tệp của bên thứ ba được đi kèm vẫn giữ giấy phép riêng của chúng: phông chữ IBM Plex và Noto Sans Thai được cấp phép theo SIL Open Font License ({{1}} đặt cạnh từng phông chữ), còn htmx được cấp phép theo giấy phép Zero-Clause BSD.",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
       "part": "banner:unreviewed",
       "source": "⚠️ **This is a machine translation of the English {{1}}, made by Parlance. No one has reviewed it.** It may contain errors. The {{2}}English original{{3}} is the authoritative version and wins wherever the two differ. Translated with model {{4}} on {{5}} from English {{6}} commit {{7}}.",
       "machine_output": "⚠️ **Đây là bản dịch máy của {{1}} tiếng Anh, được thực hiện bởi Parlance. Chưa có ai rà soát bản dịch này.** Bản dịch có thể chứa lỗi. {{2}}Bản gốc tiếng Anh{{3}} là phiên bản có giá trị chính thức và sẽ được ưu tiên áp dụng ở bất kỳ điểm nào có sự khác biệt giữa hai phiên bản. Được dịch bằng mô hình {{4}} vào {{5}} từ {{6}} tiếng Anh, commit {{7}}.",
@@ -722,6 +752,18 @@
       "input_tokens": 29941,
       "output_tokens": 7283,
       "cost_usd": 0.132712
+    },
+    {
+      "on": "2026-11-14",
+      "model": "claude-sonnet-5-5",
+      "mode": "full",
+      "prompt_version": "translate.v1@8efe4b52",
+      "translated": 3,
+      "reused": 70,
+      "failed": 0,
+      "input_tokens": 1238,
+      "output_tokens": 360,
+      "cost_usd": 0.006076
     }
   ]
 }
