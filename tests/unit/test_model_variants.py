@@ -142,16 +142,14 @@ def test_unknown_model_is_refused_before_any_call(glossary_terms: list[GlossaryT
 def test_api_rejects_an_unconfigured_model(
     glossary_terms: list[GlossaryTerm], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # Cleared after the test by the autouse `_no_dependency_overrides` (conftest.py).
     api.app.dependency_overrides[api.get_pipeline] = lambda: _pipeline(glossary_terms)
-    try:
-        client = TestClient(api.app)
-        body = {"text": "Premium", "source_lang": "en", "target_lang": "th", "mode": "plain"}
-        assert client.post("/translate", json=body | {"model": LOCAL}).status_code == 200
-        refused = client.post("/translate", json=body | {"model": "openai/gpt-5"})
-        assert refused.status_code == 422
-        assert "not configured" in refused.json()["detail"]
-    finally:
-        api.app.dependency_overrides.clear()
+    client = TestClient(api.app)
+    body = {"text": "Premium", "source_lang": "en", "target_lang": "th", "mode": "plain"}
+    assert client.post("/translate", json=body | {"model": LOCAL}).status_code == 200
+    refused = client.post("/translate", json=body | {"model": "openai/gpt-5"})
+    assert refused.status_code == 422
+    assert "not configured" in refused.json()["detail"]
 
 
 def test_each_model_gets_its_own_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:

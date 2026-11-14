@@ -171,6 +171,8 @@ def test_model_failure_is_502(client: TestClient, glossary_terms: list[GlossaryT
         prompt_builder=PromptBuilder(PROMPTS_DIR),
         chat_model=_FailingChat(),  # type: ignore[arg-type]
     )
+    # Replaces the `client` fixture's pipeline; the autouse `_no_dependency_overrides`
+    # (conftest.py) clears it after the test even if an assertion fails.
     app.dependency_overrides[get_pipeline] = lambda: pipeline
     response = client.post(
         "/translate", json={"text": "x.", "source_lang": "en", "target_lang": "th"}
