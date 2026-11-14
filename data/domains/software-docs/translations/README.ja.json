@@ -1,0 +1,733 @@
+{
+  "source_path": "README.md",
+  "source_lang": "en",
+  "target_lang": "ja",
+  "domain": "software-docs",
+  "order": 1,
+  "source_sha256": "a5f843a178df9b9c297b95ca33fed5c190728f6be8bd896d2573edd2faf40725",
+  "source_commit": "f03d26c",
+  "model": "claude-sonnet-5-5",
+  "translated_on": "2026-11-14",
+  "segments": [
+    {
+      "part": "body",
+      "source": "Parlance",
+      "machine_output": "Parlance",
+      "translation": "Parlance",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Context-aware translation for regulated industries, with an eval harness that measures whether the context helps.**",
+      "machine_output": "**規制対象業界向けのコンテキスト対応翻訳。コンテキストが有効かどうかを測定する評価ハーネスを備える。**",
+      "translation": "**規制対象業界向けのコンテキスト対応翻訳。コンテキストが有効かどうかを測定する評価ハーネスを備える。**",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Machine translation without context goes wrong in ways that matter in regulated work. \"Policy\" becomes นโยบาย (government policy) instead of กรมธรรม์ (insurance policy), one term is translated three ways in one document, and a claims letter comes out in the register of a contract. Parlance gives an LLM what a professional translator would use (an approved glossary, translation memory, the surrounding document and the target register) and then **measures** each piece of that context: chrF against reference translations, terminology accuracy, cost and latency per mode, with paired significance tests. It translates Thai↔English from any domain; insurance is the best-supported one.",
+      "machine_output": "文脈なしの機械翻訳は、規制対象の業務において重大な問題となる形で誤りを生じる。「Policy」が、保険証券を意味する กรมธรรม์ ではなく政府の政策を意味する นโยบาย と訳されたり、1つの用語が1つの文書内で3通りに訳されたり、保険金請求に関する書簡が契約書の文体で出力されたりする。Parlance は、プロの翻訳者が用いるもの(承認済みの用語集、翻訳メモリ、前後の文書内容、および目標とする文体)を LLM に与え、さらにその文脈の各要素を**測定**する。測定対象は、参照訳に対する chrF、用語の正確性、モードごとのコストとレイテンシであり、対応のある有意差検定も行う。あらゆる分野のタイ語↔英語の翻訳に対応しており、保険分野が最も手厚くサポートされている。",
+      "translation": "文脈なしの機械翻訳は、規制対象の業務において重大な問題となる形で誤りを生じる。「Policy」が、保険証券を意味する กรมธรรม์ ではなく政府の政策を意味する นโยบาย と訳されたり、1つの用語が1つの文書内で3通りに訳されたり、保険金請求に関する書簡が契約書の文体で出力されたりする。Parlance は、プロの翻訳者が用いるもの(承認済みの用語集、翻訳メモリ、前後の文書内容、および目標とする文体)を LLM に与え、さらにその文脈の各要素を**測定**する。測定対象は、参照訳に対する chrF、用語の正確性、モードごとのコストとレイテンシであり、対応のある有意差検定も行う。あらゆる分野のタイ語↔英語の翻訳に対応しており、保険分野が最も手厚くサポートされている。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Headline result.** On Thai insurance law (en→th, Claude Sonnet 5.5), the insurance domain (glossary, translation memory and domain wording) raises chrF by **+3.3 [+2.6, +4.0]** and term accuracy by **+7 pp [+5, +10]** over the same model with no domain (paired bootstrap 95% intervals over 311 items, 187 of them with labelled terms; both significant after Holm correction). Test set: oic v0.2, **LLM-reviewed, not native-reviewed (PAR-42)**. {{1}}Details{{2}}.",
+      "machine_output": "**主な結果。** タイの保険法(en→th、Claude Sonnet 5.5)において、保険ドメイン(用語集、翻訳メモリ、およびドメイン固有の表現)を用いると、ドメインを用いない同一モデルと比較して、chrF は **+3.3 [+2.6, +4.0]**、用語正解率は **+7 pp [+5, +10]** 向上した(311項目に対するペアドブートストラップ法による95%区間。うち187項目には用語ラベルが付与されている。いずれもHolm補正後も有意である)。テストセット: oic v0.2、**LLMによるレビュー済み、ネイティブスピーカーによるレビューではない (PAR-42)**。{{1}}詳細{{2}}。",
+      "translation": "**主な結果。** タイの保険法(en→th、Claude Sonnet 5.5)において、保険ドメイン(用語集、翻訳メモリ、およびドメイン固有の表現)を用いると、ドメインを用いない同一モデルと比較して、chrF は **+3.3 [+2.6, +4.0]**、用語正解率は **+7 pp [+5, +10]** 向上した(311項目に対するペアドブートストラップ法による95%区間。うち187項目には用語ラベルが付与されている。いずれもHolm補正後も有意である)。テストセット: oic v0.2、**LLMによるレビュー済み、ネイティブスピーカーによるレビューではない (PAR-42)**。{{1}}詳細{{2}}。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**{{1}}Case study{{2}}**: the customer problem, what was built and what wasn't, the measured outcome and the tradeoffs, in two pages.",
+      "machine_output": "**{{1}}ケーススタディ{{2}}**: 顧客の課題、構築したものと構築しなかったもの、測定された成果、およびトレードオフを2ページにまとめている。",
+      "translation": "**{{1}}ケーススタディ{{2}}**: 顧客の課題、構築したものと構築しなかったもの、測定された成果、およびトレードオフを2ページにまとめている。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Translate page: an English sentence translated to Thai, with the glossary terms it used{{2}}",
+      "machine_output": "{{1}}Translate page: 英語の文をタイ語に翻訳した結果と、その翻訳に使用された用語集の用語{{2}}",
+      "translation": "{{1}}Translate page: 英語の文をタイ語に翻訳した結果と、その翻訳に使用された用語集の用語{{2}}",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Eval results page: an ablation run, with the test set's LLM-reviewed note{{2}}",
+      "machine_output": "{{1}}評価結果ページ: アブレーション実行の結果と、テストセットに対する LLM レビュー済みのメモ{{2}}",
+      "translation": "{{1}}評価結果ページ: アブレーション実行の結果と、テストセットに対する LLM レビュー済みのメモ{{2}}",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Quickstart",
+      "machine_output": "クイックスタート",
+      "translation": "クイックスタート",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Requires {{1}}uv{{2}}. No database needed for a first run.",
+      "machine_output": "{{1}}uv{{2}}が必要である。初回の実行にはデータベースは不要である。",
+      "translation": "{{1}}uv{{2}}が必要である。初回の実行にはデータベースは不要である。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Add {{1}} to see the prompt without calling a model (no key needed). The full setup with Postgres, the HTTP API and the desktop UI is in {{2}}Using Parlance{{3}}.",
+      "machine_output": "{{1}} を追加すると、モデルを呼び出さずにプロンプトを確認できる(キーは不要である)。Postgres、HTTP API、およびデスクトップ UI を含む完全なセットアップについては、{{2}}Using Parlance{{3}} を参照のこと。",
+      "translation": "{{1}} を追加すると、モデルを呼び出さずにプロンプトを確認できる(キーは不要である)。Postgres、HTTP API、およびデスクトップ UI を含む完全なセットアップについては、{{2}}Using Parlance{{3}} を参照のこと。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "What this demonstrates",
+      "machine_output": "このデモで示される内容",
+      "translation": "このデモで示される内容",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Each claim links to its evidence: a committed run with manifest, summary and comparisons under {{1}}{{2}}{{3}}.",
+      "machine_output": "各主張は、その根拠となるデータにリンクされている。根拠とは、{{1}}{{2}}{{3}} 配下にある、マニフェスト、サマリー、および比較結果を含むコミット済みの実行結果である。",
+      "translation": "各主張は、その根拠となるデータにリンクされている。根拠とは、{{1}}{{2}}{{3}} 配下にある、マニフェスト、サマリー、および比較結果を含むコミット済みの実行結果である。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**An eval harness that says whether a difference is real.** Every Δ comes with a paired bootstrap interval and a paired randomization test, Holm-corrected ({{1}}ADR 0006{{2}}, {{3}}how it works{{4}}).",
+      "machine_output": "**差が実在するかどうかを示す評価ハーネス。** すべての Δ には、対応のあるブートストラップ区間と、Holm 補正を施した対応のあるランダム化検定が付属する({{1}}ADR 0006{{2}}、{{3}}仕組み{{4}})。",
+      "translation": "**差が実在するかどうかを示す評価ハーネス。** すべての Δ には、対応のあるブートストラップ区間と、Holm 補正を施した対応のあるランダム化検定が付属する({{1}}ADR 0006{{2}}、{{3}}仕組み{{4}})。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**An ablation that finds which context feature pays.** Translation memory brings the en→th chrF gain (+3.6 [+3.0, +4.4]); the glossary brings terminology (+7 pp en→th, +13 pp th→en); domain, register and document context show no measurable effect ({{1}}ablation{{2}}).",
+      "machine_output": "**どのコンテキスト特徴量が効果を持つかを突き止めるアブレーション。** 翻訳メモリは en→th の chrF の向上(+3.6 [+3.0, +4.4])をもたらし、用語集は用語の正確性(en→th で +7 pp、th→en で +13 pp)を向上させる。一方、ドメイン、文体、文書コンテキストには、測定可能な効果は認められない({{1}}アブレーション{{2}})。",
+      "translation": "**どのコンテキスト特徴量が効果を持つかを突き止めるアブレーション。** 翻訳メモリは en→th の chrF の向上(+3.6 [+3.0, +4.4])をもたらし、用語集は用語の正確性(en→th で +7 pp、th→en で +13 pp)を向上させる。一方、ドメイン、文体、文書コンテキストには、測定可能な効果は認められない({{1}}アブレーション{{2}})。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Local vs cloud model.** {{1}} on one desktop GPU is 17–23 chrF behind Sonnet 5.5 into Thai; the glossary closes the terminology gap (47% → 97–98%) but not the rest ({{2}}local vs cloud{{3}}, {{4}}local model guide{{5}}).",
+      "machine_output": "**ローカルモデルとクラウドモデルの比較。** 1 台のデスクトップ GPU 上の {{1}} は、タイ語への翻訳において Sonnet 5.5 に chrF で 17〜23 ポイント及ばない。用語集により用語の差（47% → 97〜98%）は解消されるが、それ以外の差は解消されない（{{2}}local vs cloud{{3}}、{{4}}local model guide{{5}}）。",
+      "translation": "**ローカルモデルとクラウドモデルの比較。** 1 台のデスクトップ GPU 上の {{1}} は、タイ語への翻訳において Sonnet 5.5 に chrF で 17〜23 ポイント及ばない。用語集により用語の差（47% → 97〜98%）は解消されるが、それ以外の差は解消されない（{{2}}local vs cloud{{3}}、{{4}}local model guide{{5}}）。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": [
+        "output much longer than the source"
+      ]
+    },
+    {
+      "part": "body",
+      "source": "**Cost per mode.** Every run reports USD per 1,000 segments; Haiku 5.5 with full context costs 15–20× less than Sonnet 5.5 for −0.8 to −3.3 chrF ({{1}}Haiku vs Sonnet{{2}}, {{3}}baseline cost{{4}}).",
+      "machine_output": "**モードごとのコスト。** すべての実行で 1,000 セグメントあたりの USD が報告される。フルコンテキストを用いた Haiku 5.5 は、Sonnet 5.5 と比べてコストが 15〜20 分の 1 であり、その代償は chrF で −0.8〜−3.3 にとどまる（{{1}}Haiku vs Sonnet{{2}}、{{3}}baseline cost{{4}}）。",
+      "translation": "**モードごとのコスト。** すべての実行で 1,000 セグメントあたりの USD が報告される。フルコンテキストを用いた Haiku 5.5 は、Sonnet 5.5 と比べてコストが 15〜20 分の 1 であり、その代償は chrF で −0.8〜−3.3 にとどまる（{{1}}Haiku vs Sonnet{{2}}、{{3}}baseline cost{{4}}）。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": [
+        "output much longer than the source"
+      ]
+    },
+    {
+      "part": "body",
+      "source": "**Needs-review flagging, measured honestly.** Each segment is flagged with reasons; the target of reviewing ~20% of items at a useful recall is **not** reached yet ({{1}}flagging results{{2}}).",
+      "machine_output": "**要レビューのフラグ付けを正直に測定した結果。** 各セグメントには理由付きでフラグが付与されるが、項目の約20%をレビューして実用的な再現率を得るという目標は、まだ達成されて**いない**（{{1}}フラグ付けの結果{{2}}）。",
+      "translation": "**要レビューのフラグ付けを正直に測定した結果。** 各セグメントには理由付きでフラグが付与されるが、項目の約20%をレビューして実用的な再現率を得るという目標は、まだ達成されて**いない**（{{1}}フラグ付けの結果{{2}}）。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Language and domain as plug-ins.** Japanese and Vietnamese were added as profiles without changing the core, and general-domain Thai runs with no domain data. These sets (ja v0.1, vi v0.1, th-fleurs v0.1) are **unreviewed** ({{1}}four more directions{{2}}, {{3}}general domain{{4}}).",
+      "machine_output": "**言語とドメインのプラグイン化。** コアを変更することなく、日本語とベトナム語がプロファイルとして追加され、一般ドメインのタイ語はドメインデータなしで動作する。これらのセット(ja v0.1、vi v0.1、th-fleurs v0.1)は**未レビュー**である({{1}}さらに4方向{{2}}、{{3}}一般ドメイン{{4}})。",
+      "translation": "**言語とドメインのプラグイン化。** コアを変更することなく、日本語とベトナム語がプロファイルとして追加され、一般ドメインのタイ語はドメインデータなしで動作する。これらのセット(ja v0.1、vi v0.1、th-fleurs v0.1)は**未レビュー**である({{1}}さらに4方向{{2}}、{{3}}一般ドメイン{{4}})。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**A reviewer loop that feeds memory.** Approved and corrected translations go back into translation memory; writing back half a document lifts chrF on the other half by +1.4 to +1.6 ({{1}}write-back{{2}}).",
+      "machine_output": "**メモリに反映されるレビュアーループ。** 承認された訳文および修正された訳文は翻訳メモリに書き戻される。文書の半分を書き戻すと、残りの半分の chrF が +1.4〜+1.6 向上する({{1}}write-back{{2}})。",
+      "translation": "**メモリに反映されるレビュアーループ。** 承認された訳文および修正された訳文は翻訳メモリに書き戻される。文書の半分を書き戻すと、残りの半分の chrF が +1.4〜+1.6 向上する({{1}}write-back{{2}})。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Architecture",
+      "machine_output": "アーキテクチャ",
+      "translation": "アーキテクチャ",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Language profiles** ({{1}}) are plug-ins: sentence splitting, tokenizing, normalizing, term matching, registers (e.g. Thai ครับ/ค่ะ) and locale dates (Thai Buddhist-era years). The core never branches on a language code ({{2}}ADR 0004{{3}}).",
+      "machine_output": "**言語プロファイル**（{{1}}）はプラグインであり、文分割、トークン化、正規化、用語照合、レジスター（例：タイ語の ครับ/ค่ะ）、およびロケール別の日付（タイの仏暦の年）を扱う。コアは言語コードによって処理を分岐しない（{{2}}ADR 0004{{3}}）。",
+      "translation": "**言語プロファイル**（{{1}}）はプラグインであり、文分割、トークン化、正規化、用語照合、レジスター（例：タイ語の ครับ/ค่ะ）、およびロケール別の日付（タイの仏暦の年）を扱う。コアは言語コードによって処理を分岐しない（{{2}}ADR 0004{{3}}）。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Modes** turn context features on one at a time: {{1}} → {{2}} → {{3}}, with {{4}} as an external baseline and leave-one-out modes for ablation. Terms are checked in every mode, so modes compare directly.",
+      "machine_output": "**モード**は、コンテキスト機能を一つずつ有効にしていくものであり、{{1}} → {{2}} → {{3}} の順に進み、{{4}} を外部ベースラインとし、アブレーション用に leave-one-out モードを備えている。用語はすべてのモードで検査されるため、モード間を直接比較できる。",
+      "translation": "**モード**は、コンテキスト機能を一つずつ有効にしていくものであり、{{1}} → {{2}} → {{3}} の順に進み、{{4}} を外部ベースラインとし、アブレーション用に leave-one-out モードを備えている。用語はすべてのモードで検査されるため、モード間を直接比較できる。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Translation memory** retrieves approved translations of similar segments (pgvector cosine + rapidfuzz re-ranking), with a leakage guard so a test item never retrieves itself ({{1}}details{{2}}).",
+      "machine_output": "**翻訳メモリ**は、類似セグメントの承認済み翻訳を検索する(pgvector cosine + rapidfuzz re-ranking)。リーク防止ガードにより、テスト項目が自分自身を検索することはない({{1}}詳細{{2}})。",
+      "translation": "**翻訳メモリ**は、類似セグメントの承認済み翻訳を検索する(pgvector cosine + rapidfuzz re-ranking)。リーク防止ガードにより、テスト項目が自分自身を検索することはない({{1}}詳細{{2}})。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**One prompt template** is shared by all LLM modes, so the only difference between two modes is the feature being tested ({{1}}ADR 0005{{2}}).",
+      "machine_output": "**1 つのプロンプトテンプレート**がすべての LLM モードで共有されるため、2 つのモードの違いはテスト対象の機能のみである({{1}}ADR 0005{{2}})。",
+      "translation": "**1 つのプロンプトテンプレート**がすべての LLM モードで共有されるため、2 つのモードの違いはテスト対象の機能のみである({{1}}ADR 0005{{2}})。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Documentation",
+      "machine_output": "ドキュメント",
+      "translation": "ドキュメント",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Case study{{2}}: problem, approach, measured outcome, tradeoffs.",
+      "machine_output": "{{1}}ケーススタディ{{2}}：課題、アプローチ、測定された成果、トレードオフ。",
+      "translation": "{{1}}ケーススタディ{{2}}：課題、アプローチ、測定された成果、トレードオフ。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Using Parlance{{2}}: full setup, HTTP API, domains, desktop UI, review loop, needs-review flags, terminology QA, document translation (DOCX, PDF, scans), subtitles from audio and video, development commands.",
+      "machine_output": "{{1}}Parlanceの使い方{{2}}:セットアップ全般、HTTP API、ドメイン、デスクトップUI、レビューループ、要レビューフラグ、用語QA、文書翻訳(DOCX、PDF、スキャン文書)、音声・動画からの字幕生成、開発用コマンド。",
+      "translation": "{{1}}Parlanceの使い方{{2}}:セットアップ全般、HTTP API、ドメイン、デスクトップUI、レビューループ、要レビューフラグ、用語QA、文書翻訳(DOCX、PDF、スキャン文書)、音声・動画からの字幕生成、開発用コマンド。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Evaluating translations{{2}}: translation memory hit rates, ablation study, significance, local models, the public test sets, sizes and faster runs.",
+      "machine_output": "{{1}}Evaluating translations{{2}}: 翻訳メモリのヒット率、アブレーション研究、有意性、ローカルモデル、公開テストセット、サイズ、および高速な実行。",
+      "translation": "{{1}}Evaluating translations{{2}}: 翻訳メモリのヒット率、アブレーション研究、有意性、ローカルモデル、公開テストセット、サイズ、および高速な実行。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Results{{2}}: every measured run, with settings, intervals and how to read it.",
+      "machine_output": "{{1}}Results{{2}}:測定したすべての実行について、設定、区間、および読み方を示す。",
+      "translation": "{{1}}Results{{2}}:測定したすべての実行について、設定、区間、および読み方を示す。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Playbook: onboard a new customer domain{{2}}: intake, glossary, translation memory, eval set, baseline and ablation, go/no-go, deploy, each step run on a toy domain.",
+      "machine_output": "{{1}}Playbook: onboard a new customer domain{{2}}:インテーク、用語集、翻訳メモリ、評価セット、ベースラインとアブレーション、go/no-go、デプロイの各ステップを、トイドメインで実行する。",
+      "translation": "{{1}}Playbook: onboard a new customer domain{{2}}:インテーク、用語集、翻訳メモリ、評価セット、ベースラインとアブレーション、go/no-go、デプロイの各ステップを、トイドメインで実行する。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Deploying Parlance{{2}}: one {{3}} for Postgres, API and UI in a customer's environment; local-model option for data residency; cost per 1,000 segments.",
+      "machine_output": "{{1}}Parlance のデプロイ{{2}}:顧客環境における Postgres、API、UI 用の {{3}} 1 つ、データレジデンシー対応のローカルモデルオプション、1,000 セグメントあたりのコストについて説明する。",
+      "translation": "{{1}}Parlance のデプロイ{{2}}:顧客環境における Postgres、API、UI 用の {{3}} 1 つ、データレジデンシー対応のローカルモデルオプション、1,000 セグメントあたりのコストについて説明する。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Integrating a local LLM{{2}}: Ollama, vLLM or LM Studio, end to end.",
+      "machine_output": "{{1}}ローカル LLM の統合{{2}}: Ollama、vLLM、LM Studio を用いたエンドツーエンドの手順。",
+      "translation": "{{1}}ローカル LLM の統合{{2}}: Ollama、vLLM、LM Studio を用いたエンドツーエンドの手順。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Tracing with Langfuse{{2}}: one trace per translation, metadata only by default.",
+      "machine_output": "{{1}}Tracing with Langfuse{{2}}: 翻訳ごとに 1 つのトレースを記録し、デフォルトではメタデータのみを対象とする。",
+      "translation": "{{1}}Tracing with Langfuse{{2}}: 翻訳ごとに 1 つのトレースを記録し、デフォルトではメタデータのみを対象とする。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Data rules and file formats{{2}}: what data may enter the repo, glossary, memory and test set formats.",
+      "machine_output": "{{1}}データ規則とファイル形式{{2}}:リポジトリに格納してよいデータ、用語集、メモリ、およびテストセットの形式。",
+      "translation": "{{1}}データ規則とファイル形式{{2}}:リポジトリに格納してよいデータ、用語集、メモリ、およびテストセットの形式。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Dataset review guideline{{2}} and the dataset cards in {{3}}{{4}}{{5}}.",
+      "machine_output": "{{1}}Dataset review guideline{{2}}、および {{3}}{{4}}{{5}} 内の dataset card を参照のこと。",
+      "translation": "{{1}}Dataset review guideline{{2}}、および {{3}}{{4}}{{5}} 内の dataset card を参照のこと。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": [
+        "output much longer than the source"
+      ]
+    },
+    {
+      "part": "body",
+      "source": "{{1}}Decisions (ADRs){{2}}.",
+      "machine_output": "{{1}}Decisions (ADRs){{2}}。",
+      "translation": "{{1}}Decisions (ADRs){{2}}。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Public test sets",
+      "machine_output": "公開テストセット",
+      "translation": "公開テストセット",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Set",
+      "machine_output": "セット",
+      "translation": "セット",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Languages",
+      "machine_output": "言語",
+      "translation": "言語",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Items",
+      "machine_output": "項目",
+      "translation": "項目",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Review status",
+      "machine_output": "レビューステータス",
+      "translation": "レビューステータス",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}{{2}} v0.2{{3}}",
+      "machine_output": "{{1}}{{2}} v0.2{{3}}",
+      "translation": "{{1}}{{2}} v0.2{{3}}",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "en↔th, insurance law",
+      "machine_output": "英語↔タイ語、保険法",
+      "translation": "英語↔タイ語、保険法",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**LLM-reviewed, not native-reviewed** (native spot-check: PAR-42)",
+      "machine_output": "**LLMによるレビュー済み、ネイティブスピーカーによるレビューではない**(ネイティブによる抜き取り確認: PAR-42)",
+      "translation": "**LLMによるレビュー済み、ネイティブスピーカーによるレビューではない**(ネイティブによる抜き取り確認: PAR-42)",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}{{2}} v0.1{{3}}",
+      "machine_output": "{{1}}{{2}} v0.1{{3}}",
+      "translation": "{{1}}{{2}} v0.1{{3}}",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "en↔ja, insurance law",
+      "machine_output": "英日翻訳、保険法",
+      "translation": "英日翻訳、保険法",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "unreviewed",
+      "machine_output": "未レビュー",
+      "translation": "未レビュー",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}{{2}} v0.1{{3}}",
+      "machine_output": "{{1}}{{2}} v0.1{{3}}",
+      "translation": "{{1}}{{2}} v0.1{{3}}",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "en↔vi, general domain",
+      "machine_output": "en↔vi、一般ドメイン",
+      "translation": "en↔vi、一般ドメイン",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "unreviewed",
+      "machine_output": "未レビュー",
+      "translation": "未レビュー",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "{{1}}{{2}} v0.1{{3}} (th-fleurs)",
+      "machine_output": "{{1}}{{2}} v0.1{{3}} (th-fleurs)",
+      "translation": "{{1}}{{2}} v0.1{{3}} (th-fleurs)",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "en↔th, general domain",
+      "machine_output": "en↔th、一般ドメイン",
+      "translation": "en↔th、一般ドメイン",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "unreviewed",
+      "machine_output": "未レビュー",
+      "translation": "未レビュー",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Sources, licences and checksums are in each set's {{1}}; see {{2}}Public test set{{3}} for sizes and run costs.",
+      "machine_output": "各セットの {{1}} にソース、ライセンス、チェックサムが記載されている。サイズと実行コストについては {{2}}Public test set{{3}} を参照のこと。",
+      "translation": "各セットの {{1}} にソース、ライセンス、チェックサムが記載されている。サイズと実行コストについては {{2}}Public test set{{3}} を参照のこと。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Results",
+      "machine_output": "結果",
+      "translation": "結果",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Every measured run, with its settings, 95% intervals and how to read it, is in {{1}}Results{{2}}: the Sonnet 5.5 baseline, the ablation, local vs cloud, Haiku vs Sonnet, general domain vs insurance, Japanese and Vietnamese, review write-back, terminology QA, speech, and needs-review flagging. Each run's manifest, summary and comparisons are committed in {{3}}{{4}}{{5}}.",
+      "machine_output": "測定したすべての実行について、その設定、95%区間、および読み方を {{1}}Results{{2}} に示す。内容は、Sonnet 5.5 のベースライン、アブレーション、ローカルとクラウドの比較、Haiku と Sonnet の比較、一般ドメインと保険ドメインの比較、日本語とベトナム語、レビューの書き戻し、用語 QA、音声、および needs-review フラグ付けである。各実行の manifest、summary、および comparisons は {{3}}{{4}}{{5}} にコミットされている。",
+      "translation": "測定したすべての実行について、その設定、95%区間、および読み方を {{1}}Results{{2}} に示す。内容は、Sonnet 5.5 のベースライン、アブレーション、ローカルとクラウドの比較、Haiku と Sonnet の比較、一般ドメインと保険ドメインの比較、日本語とベトナム語、レビューの書き戻し、用語 QA、音声、および needs-review フラグ付けである。各実行の manifest、summary、および comparisons は {{3}}{{4}}{{5}} にコミットされている。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Known limitations",
+      "machine_output": "既知の制限事項",
+      "translation": "既知の制限事項",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**No test set is native-reviewed.** oic v0.2 was reviewed by two LLM reviewers (Cohen's κ 0.76); the other sets are unreviewed. Read every score as \"against these references\", not as human-judged quality.",
+      "machine_output": "**ネイティブによるレビューを受けたテストセットは存在しない。** oic v0.2 は 2 名の LLM レビュアーによるレビューを受けた（Cohen's κ 0.76）が、その他のセットは未レビューである。すべてのスコアは、人手で判定された品質ではなく、「これらのリファレンスに照らした結果」として読む必要がある。",
+      "translation": "**ネイティブによるレビューを受けたテストセットは存在しない。** oic v0.2 は 2 名の LLM レビュアーによるレビューを受けた（Cohen's κ 0.76）が、その他のセットは未レビューである。すべてのスコアは、人手で判定された品質ではなく、「これらのリファレンスに照らした結果」として読む必要がある。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Needs-review flagging does not yet let a reviewer skip most segments.** Without the LLM judge almost every segment is flagged; with it, the flags catch only a little more than chance ({{1}}results{{2}}).",
+      "machine_output": "**要レビューのフラグ付け機能では、レビュー担当者がほとんどのセグメントを確認せずに済ませることは、まだできない。** LLM judge を使用しない場合は、ほぼすべてのセグメントにフラグが付く。LLM judge を使用した場合でも、フラグが捉える割合は偶然をわずかに上回る程度にとどまる({{1}}results{{2}})。",
+      "translation": "**要レビューのフラグ付け機能では、レビュー担当者がほとんどのセグメントを確認せずに済ませることは、まだできない。** LLM judge を使用しない場合は、ほぼすべてのセグメントにフラグが付く。LLM judge を使用した場合でも、フラグが捉える割合は偶然をわずかに上回る程度にとどまる({{1}}results{{2}})。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Insurance is the only domain with data.** Other text translates with no glossary or memory; adding a domain needs a glossary and approved translations ({{1}}ADR 0010{{2}}, {{3}}playbook{{4}}).",
+      "machine_output": "**データが存在するドメインは保険のみである。** それ以外のテキストは、用語集もメモリも使用せずに翻訳される。ドメインを追加するには、用語集と承認済みの翻訳が必要である（{{1}}ADR 0010{{2}}、{{3}}playbook{{4}}）。",
+      "translation": "**データが存在するドメインは保険のみである。** それ以外のテキストは、用語集もメモリも使用せずに翻訳される。ドメインを追加するには、用語集と承認済みの翻訳が必要である（{{1}}ADR 0010{{2}}、{{3}}playbook{{4}}）。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Some models accept only {{1}}. LiteLLM drops the unsupported parameter, so those runs are not deterministic, and even at temperature 0 the cloud model's outputs vary between runs (differences under about 1 chrF are noise). The requested temperature is recorded in each run manifest.",
+      "machine_output": "一部のモデルは {{1}} のみを受け付ける。LiteLLM はサポートされていないパラメーターを除外するため、これらの実行は決定的ではなく、temperature 0 であってもクラウドモデルの出力は実行ごとに異なる（約 1 chrF 未満の差はノイズである）。要求された temperature は、各実行のマニフェストに記録される。",
+      "translation": "一部のモデルは {{1}} のみを受け付ける。LiteLLM はサポートされていないパラメーターを除外するため、これらの実行は決定的ではなく、temperature 0 であってもクラウドモデルの出力は実行ごとに異なる（約 1 chrF 未満の差はノイズである）。要求された temperature は、各実行のマニフェストに記録される。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Thai sentence splitting (PyThaiNLP {{1}}) can over-split long legal clauses. All segments go to the model in one call to limit the damage. Measured on six public OIC Thai PDFs (PyMuPDF blocks, 2026-11-09): 15–39% of blocks have a segment under 12 characters, against about 1.6% for two English acts. Document translation counts these per document ({{2}} in the report).",
+      "machine_output": "タイ語の文分割(PyThaiNLP {{1}})では、長い法的条項が過剰に分割されることがある。被害を抑えるため、すべてのセグメントを 1 回の呼び出しでモデルに送信する。公開されている 6 件の OIC タイ語 PDF(PyMuPDF のブロック、2026-11-09)で測定したところ、12 文字未満のセグメントを含むブロックの割合は 15〜39% であり、英語の 2 件の法律文書では約 1.6% であった。文書翻訳では、これらを文書ごとに集計する(レポートでは {{2}})。",
+      "translation": "タイ語の文分割(PyThaiNLP {{1}})では、長い法的条項が過剰に分割されることがある。被害を抑えるため、すべてのセグメントを 1 回の呼び出しでモデルに送信する。公開されている 6 件の OIC タイ語 PDF(PyMuPDF のブロック、2026-11-09)で測定したところ、12 文字未満のセグメントを含むブロックの割合は 15〜39% であり、英語の 2 件の法律文書では約 1.6% であった。文書翻訳では、これらを文書ごとに集計する(レポートでは {{2}})。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "PDF input is tested on synthetic fixtures ({{1}}, English and Thai, headings, numbered clauses, a table). The PyMuPDF fallback runs in the offline suite; the Docling path runs with {{2}} after {{3}} (not in CI). Without Docling, a PDF has no headings or table structure, only text blocks and numbered clauses.",
+      "machine_output": "PDF 入力は、合成フィクスチャ（{{1}}、英語およびタイ語、見出し、番号付き条項、表 1 点）でテストされている。PyMuPDF フォールバックはオフラインスイートで実行されるが、Docling パスは {{3}} の後に {{2}} を指定して実行される（CI では実行されない）。Docling を使用しない場合、PDF には見出しや表構造が含まれず、テキストブロックと番号付き条項のみとなる。",
+      "translation": "PDF 入力は、合成フィクスチャ（{{1}}、英語およびタイ語、見出し、番号付き条項、表 1 点）でテストされている。PyMuPDF フォールバックはオフラインスイートで実行されるが、Docling パスは {{3}} の後に {{2}} を指定して実行される（CI では実行されない）。Docling を使用しない場合、PDF には見出しや表構造が含まれず、テキストブロックと番号付き条項のみとなる。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Scanned PDFs and page images need the {{1}} extra and are read in Thai or English only. Without it, a PDF with no text layer is refused, and scanned pages inside a text PDF are listed as unread. OCR layout is a geometry heuristic (see {{2}}Translate a document{{3}}). Docling's layout model can join neighbouring Thai clauses into one block; their text and numbers are kept, in order.",
+      "machine_output": "スキャンされた PDF とページ画像には {{1}} extra が必要であり、読み取り対象の言語はタイ語または英語のみである。これがない場合、テキストレイヤーを持たない PDF は受け付けられず、テキスト PDF 内のスキャンされたページは未読として一覧表示される。OCR のレイアウトは幾何学的ヒューリスティックによるものである（{{2}}Translate a document{{3}}を参照）。Docling のレイアウトモデルは、隣接するタイ語の条項を 1 つのブロックに結合することがあるが、それらのテキストと番号は順序どおりに保持される。",
+      "translation": "スキャンされた PDF とページ画像には {{1}} extra が必要であり、読み取り対象の言語はタイ語または英語のみである。これがない場合、テキストレイヤーを持たない PDF は受け付けられず、テキスト PDF 内のスキャンされたページは未読として一覧表示される。OCR のレイアウトは幾何学的ヒューリスティックによるものである（{{2}}Translate a document{{3}}を参照）。Docling のレイアウトモデルは、隣接するタイ語の条項を 1 つのブロックに結合することがあるが、それらのテキストと番号は順序どおりに保持される。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Changing {{1}} needs a re-import of translation memory (vectors are stored per embedder), and reviewed entries must be written again too.",
+      "machine_output": "{{1}} を変更する場合は、翻訳メモリを再インポートする必要がある(ベクトルは embedder ごとに保存されるため)。また、レビュー済みのエントリも再度書き込まなければならない。",
+      "translation": "{{1}} を変更する場合は、翻訳メモリを再インポートする必要がある(ベクトルは embedder ごとに保存されるため)。また、レビュー済みのエントリも再度書き込まなければならない。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Japanese and Vietnamese work in the CLI, API and eval, but the desktop UI's language pairs, the CLI's {{1}} default and the speech sample are still Thai/English, and {{2}} output numbering is parsed in ASCII only (not full-width {{3}}). See {{4}}ADR 0004{{5}}.",
+      "machine_output": "日本語とベトナム語は CLI、API、および eval で動作するが、デスクトップ UI の言語ペア、CLI の {{1}} のデフォルト値、および音声サンプルは依然としてタイ語/英語のままであり、{{2}} の出力番号は ASCII のみで解析される(全角の {{3}} は対象外である)。{{4}}ADR 0004{{5}}を参照のこと。",
+      "translation": "日本語とベトナム語は CLI、API、および eval で動作するが、デスクトップ UI の言語ペア、CLI の {{1}} のデフォルト値、および音声サンプルは依然としてタイ語/英語のままであり、{{2}} の出力番号は ASCII のみで解析される(全角の {{3}} は対象外である)。{{4}}ADR 0004{{5}}を参照のこと。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "The desktop UI runs locally only; it is not deployed anywhere.",
+      "machine_output": "デスクトップ UI はローカルでのみ実行される。いかなる環境にもデプロイされない。",
+      "translation": "デスクトップ UI はローカルでのみ実行される。いかなる環境にもデプロイされない。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "banner:unreviewed",
+      "source": "⚠️ **This is a machine translation of the English {{1}}, made by Parlance. No one has reviewed it.** It may contain errors. The {{2}}English original{{3}} is the authoritative version and wins wherever the two differ. Translated with model {{4}} on {{5}} from English {{6}} commit {{7}}.",
+      "machine_output": "⚠️ **本書は、Parlance によって作成された英語版{{1}}の機械翻訳である。誰もレビューしていない。** 誤りが含まれている可能性がある。{{2}}英語の原文{{3}}が正式な版であり、両者に相違がある場合は英語の原文が優先される。モデル {{4}} を使用して {{5}} に、英語版 {{6}} のコミット {{7}} から翻訳した。",
+      "translation": "⚠️ **本書は、Parlance によって作成された英語版{{1}}の機械翻訳である。誰もレビューしていない。** 誤りが含まれている可能性がある。{{2}}英語の原文{{3}}が正式な版であり、両者に相違がある場合は英語の原文が優先される。モデル {{4}} を使用して {{5}} に、英語版 {{6}} のコミット {{7}} から翻訳した。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "banner:partly reviewed",
+      "source": "⚠️ **This is a machine translation of the English {{1}}, made by Parlance, and only partly reviewed: {{2}} has reviewed {{3}} of {{4}} segments.** The rest has not been reviewed and may contain errors. The {{5}}English original{{6}} is the authoritative version and wins wherever the two differ. Translated with model {{7}} on {{8}} from English {{9}} commit {{10}}.",
+      "machine_output": "⚠️ **本書は、Parlance により作成された英語版{{1}}の機械翻訳であり、一部のみがレビュー済みである。{{4}}個のセグメントのうち{{3}}個を{{2}}がレビューした。** 残りはレビューされておらず、誤りを含む可能性がある。{{5}}英語の原文{{6}}が正式な版であり、両者に相違がある場合は英語の原文が優先する。モデル{{7}}を使用し、{{8}}に、英語版{{9}}のコミット{{10}}から翻訳した。",
+      "translation": "⚠️ **本書は、Parlance により作成された英語版{{1}}の機械翻訳であり、一部のみがレビュー済みである。{{4}}個のセグメントのうち{{3}}個を{{2}}がレビューした。** 残りはレビューされておらず、誤りを含む可能性がある。{{5}}英語の原文{{6}}が正式な版であり、両者に相違がある場合は英語の原文が優先する。モデル{{7}}を使用し、{{8}}に、英語版{{9}}のコミット{{10}}から翻訳した。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "banner:reviewed",
+      "source": "**Translated by Parlance from the English original; reviewed by {{1}} on {{2}}.** This is a machine translation of the English {{3}}, made by Parlance and reviewed by a person. The {{4}}English original{{5}} is the authoritative version and wins wherever the two differ. Translated with model {{6}} on {{7}} from English {{8}} commit {{9}}.",
+      "machine_output": "**Parlance により英語の原文から翻訳され、{{2}} に {{1}} がレビューした。** 本書は、英語版 {{3}} を Parlance が機械翻訳し、人間がレビューしたものである。{{4}}英語の原文{{5}}が正本であり、両者に相違がある場合は原文が優先される。モデル {{6}} により {{7}} に、英語版 {{8}} のコミット {{9}} から翻訳した。",
+      "translation": "**Parlance により英語の原文から翻訳され、{{2}} に {{1}} がレビューした。** 本書は、英語版 {{3}} を Parlance が機械翻訳し、人間がレビューしたものである。{{4}}英語の原文{{5}}が正本であり、両者に相違がある場合は原文が優先される。モデル {{6}} により {{7}} に、英語版 {{8}} のコミット {{9}} から翻訳した。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    }
+  ],
+  "runs": [
+    {
+      "on": "2026-11-14",
+      "model": "claude-sonnet-5-5",
+      "mode": "full",
+      "prompt_version": "translate.v1@8efe4b52",
+      "translated": 70,
+      "reused": 0,
+      "failed": 0,
+      "input_tokens": 29600,
+      "output_tokens": 5849,
+      "cost_usd": 0.11768999999999999
+    }
+  ]
+}

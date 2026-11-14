@@ -2029,6 +2029,7 @@ ui = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "markdown-it-py" },
     { name = "mypy" },
     { name = "pre-commit" },
     { name = "pytest" },
@@ -2073,6 +2074,7 @@ provides-extras = ["audio", "comet", "docs", "embed", "ocr", "langfuse", "ui"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "markdown-it-py", specifier = ">=3.0" },
     { name = "mypy", specifier = ">=1.11" },
     { name = "pre-commit", specifier = ">=3.8" },
     { name = "pytest", specifier = ">=8.3" },

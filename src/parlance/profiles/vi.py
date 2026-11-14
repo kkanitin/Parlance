@@ -58,6 +58,13 @@ _REGISTERS = [
                 "Use formal written Vietnamese as in Vietnamese laws and insurance policy "
                 "wording (văn phong pháp lý): precise, impersonal, no conversational particles."
             ),
+            "software-docs": (
+                "Use formal written Vietnamese as in Vietnamese technical documentation: "
+                "precise, impersonal, no conversational particles. "
+                "Keep product names, commands and metric names in English. Keep every {{n}} "
+                "placeholder exactly as written, and write numbers as in the source (ASCII "
+                "digits, '.' as the decimal mark)."
+            ),
         },
     ),
     RegisterOption(
@@ -90,6 +97,7 @@ class VietnameseProfile:
 
     code = "vi"
     name = "Vietnamese"
+    native_name = "Tiếng Việt"
     default_locale = "vi-VN"
     default_register = "formal_written"
     sentence_separator = " "

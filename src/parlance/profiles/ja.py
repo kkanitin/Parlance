@@ -76,6 +76,13 @@ _REGISTERS = [
                 "Use formal written Japanese in the plain style (である調), as in Japanese "
                 "statutes and insurance policy wording. Do not use です・ます."
             ),
+            "software-docs": (
+                "Use formal written Japanese in the plain style (である調), as in Japanese "
+                "technical documentation. Do not use です・ます. "
+                "Keep product names, commands and metric names in English. Keep every {{n}} "
+                "placeholder exactly as written, and write numbers as in the source (ASCII "
+                "digits, '.' as the decimal mark)."
+            ),
         },
     ),
     RegisterOption(
@@ -166,6 +173,7 @@ class JapaneseProfile:
 
     code = "ja"
     name = "Japanese"
+    native_name = "日本語"
     default_locale = "ja-JP"
     default_register = "formal_written"
     sentence_separator = ""  # Japanese sentences follow each other without a space

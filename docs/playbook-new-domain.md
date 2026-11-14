@@ -17,6 +17,11 @@ they give mean nothing. They are there so every command here is known to work:
 customer, replace `tests/fixtures/logistics_domain/` with the customer's files and
 `logistics` with their domain name.
 
+A second worked example runs on real text: the `software-docs` domain, which translates
+Parlance's own README into Thai, Japanese and Vietnamese. Its
+[domain card](../data/domains/software-docs/README.md) records each step, including why
+steps 4–6 are not run on a page with no reference translations.
+
 Steps: [1. Intake](#1-intake) · [2. Glossary](#2-glossary) ·
 [3. Translation memory](#3-translation-memory) · [4. Eval set](#4-eval-set) ·
 [5. Baseline and ablation](#5-baseline-and-ablation) · [6. Go/no-go](#6-gono-go) ·

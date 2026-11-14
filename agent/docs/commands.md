@@ -50,6 +50,9 @@ uv run parlance eval-write-back --set data/public/v0.2/test_set.jsonl --memory-f
 uv run parlance qa --from en --to th "..." "..." --glossary-csv data/glossary.csv   # terminology QA, no model call
 uv run parlance qa --file pairs.jsonl --glossary-csv data/glossary.csv   # batch → runs/<timestamp>-qa/
 uv run parlance translate-document policy.docx --from en --to th --glossary-csv data/glossary.csv   # DOCX/PDF/PNG/JPG -> DOCX + report
+uv run parlance markdown translate README.md --to th,ja,vi   # regenerate README.<lang>.md (paid; changed prose only)
+uv run parlance markdown status README.md                     # offline: stale? review state per language
+uv run parlance markdown review-sheet README.md --to th --out review.csv   # then review-import it
 uv run parlance download-ocr-models       # with --extra ocr: fetch OCR models (into PARLANCE_OCR_MODELS_DIR)
 uv run --extra audio parlance translate-media call.mp4 --from th --to en --format both   # SRT/VTT + transcript
 uv run --extra audio parlance download-speech-models   # th,en models (into PARLANCE_SPEECH_TO_TEXT_MODELS_DIR)

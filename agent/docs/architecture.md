@@ -6,7 +6,8 @@
 > **Contents:** pipeline flow, domains (no domain, the default, adding one), runner and
 > factory, modes and variants, prompt template, language profiles, glossary, translation
 > memory, terminology QA, translators, sources (including OCR and audio), documents
-> (whole-document translation and DOCX output), subtitles, eval, corpus, config, tracing, UI.
+> (whole-document translation and DOCX output), Markdown translations (the README's), subtitles,
+> eval, corpus, config, tracing, UI.
 
 ## Pipeline
 
@@ -248,6 +249,18 @@ neutral wording is used.
   `tests/unit/test_sources.py` (offline, PyMuPDF and fake Docling items) and
   `tests/integration/test_docling_documents.py` (`-m docling`), both on the
   synthetic fixtures from `tests/fixtures/documents/build_fixtures.py`.
+  `markdown.py` (PAR-121): `MarkdownSource` / `parse_markdown` split Markdown into
+  prose slots (heading text, paragraphs, list item and blockquote text, table cells)
+  and a skeleton kept byte for byte (fences incl. mermaid, HTML blocks and comments,
+  link definitions, markers, pipes, the separator row). Inline structure (code spans,
+  `[`/`](url)` of links and images, autolinks, bare URLs, inline HTML) becomes
+  `{{n}}` tokens, so only prose reaches the model; emphasis stays in the text, so
+  `check_output` sees the same markdown on both sides. `restore` refuses a translation
+  that loses, repeats or invents a token (`MarkdownTokenError`); the caller keeps the
+  source. A slot rendered with its own text gives its raw source back, so rendering an
+  untranslated document returns the file unchanged
+  (`tests/unit/test_markdown_source.py` checks README and `docs/*.md`). Tokens never use
+  `[` (the prompt's `[n]` numbering). Line based GFM subset, not full CommonMark.
   `audio.py` (PAR-90): `AudioSource` turns audio, or video via ffmpeg
   (`ffmpeg_extract_audio`, injectable), into one `caption` block per
   `TranscriptSegment`, times in `metadata["start"]`/`["end"]` (seconds, 3
@@ -264,7 +277,9 @@ neutral wording is used.
   `build_fixtures.py`); real ffmpeg/Whisper checks are
   `tests/integration/test_audio_smoke.py` (`-m audio`).
 - `documents/` — whole-document translation (PAR-75). `translate.py:
-  translate_document` runs one `TranslationPipeline.translate` per block
+  translate_document` runs one `TranslationPipeline.translate` per block (with
+  `only`, just those block indices; the others come back `skipped` but still give
+  context)
   (a one-block `Source`, so segments keep kind and heading path), with the
   heading path and the previous block's source text as `context_before`
   (used only with the `context` feature, so documents default to `full`).
@@ -302,6 +317,24 @@ neutral wording is used.
   503 back-end or database. The report goes in `X-Parlance-Report` (failed
   blocks capped at `MAX_HEADER_FAILED_BLOCKS`); the download name is generic,
   so the uploaded file name is never echoed or logged.
+- `markdown_translation/` (PAR-121) — generated, reviewable translations of a
+  Markdown file (`parlance markdown ...`; the README's th/ja/vi). `record.py`: one
+  `TranslationRecord` JSON per language (source content hash with the switcher region
+  excluded, source commit, model, date, every segment's source / machine output /
+  translation / review status, each run's tokens and cost). `publish.py:
+  translate_markdown` sends the slots plus the banner's sentences (one per review state,
+  fields as tokens) through `translate_document(..., only=...)`: a segment already in
+  the record with the same source is reused with no call and keeps its status, so only
+  changed prose is paid for and needs review; a token mismatch or changed numbers
+  (`missing_facts`) is kept out or flagged. `render_all` writes every page **from the
+  records** (header, banner, switcher, body) and the switcher into the source between
+  its markers; the banner's state comes from `TranslationRecord.review_state`
+  (reviewed only when every segment is approved or corrected), never from hand-written
+  text. `git_commit` refuses a source whose content differs from HEAD's. `review.py`:
+  sheet in the `review import` format, read by `review_file.read_review_file` and
+  validated by `review.review_entry`; a row whose machine output no longer matches the
+  record is rejected; `memory_rows` writes reviewed body segments as origin `public`
+  memory. `tests/unit/test_readme_translations.py` checks the committed pages.
 - `subtitles/` (PAR-91) — `translate.py: translate_captions` sends caption
   blocks in windows of `WINDOW_CUES` per `TranslationPipeline.translate` call
   (neighbouring cues are context in every mode; `full` also gets the previous

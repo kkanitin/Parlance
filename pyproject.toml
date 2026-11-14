@@ -54,6 +54,7 @@ dev = [
     "mypy>=1.11",
     "pre-commit>=3.8",
     "pytest-xdist>=3.8.0",
+    "markdown-it-py>=3.0",  # structure checks of generated Markdown translations (PAR-121)
 ]
 
 [build-system]
@@ -78,6 +79,7 @@ ignore = ["PLR0913", "PLR2004", "RUF001", "RUF002", "RUF003"]  # Thai text trigg
 "src/parlance/corpus/cli.py" = ["PLR0917"]
 "src/parlance/translation_memory/cli.py" = ["PLR0917"]
 "src/parlance/terminology_qa/cli.py" = ["PLR0917"]
+"src/parlance/markdown_translation/cli.py" = ["PLR0917"]
 
 [tool.mypy]
 python_version = "3.12"
