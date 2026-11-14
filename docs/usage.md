@@ -1,7 +1,8 @@
 # Using Parlance
 
 How to run Parlance day to day: the full setup with Postgres, the HTTP API, domains,
-the desktop UI, the review loop, needs-review flags, terminology QA, document translation and subtitles.
+the desktop UI, the review loop, needs-review flags, terminology QA, document translation, the
+README's translations and subtitles.
 The short version is the [quickstart](../README.md#quickstart) in the README.
 
 - [Full setup](#full-setup)
@@ -11,6 +12,7 @@ The short version is the [quickstart](../README.md#quickstart) in the README.
 - [Confidence and needs-review flags](#confidence-and-needs-review-flags)
 - [Check existing translations](#check-existing-translations)
 - [Translate a document](#translate-a-document)
+- [Translations of the README](#translations-of-the-readme)
 - [Audio and video (subtitles)](#audio-and-video-subtitles)
 - [Development](#development)
 
@@ -352,6 +354,51 @@ translated, and the CLI warns.
 before decoding. Over a limit, the API returns 413 and the CLI exits with an
 error. Unreadable files, scans and images without OCR, and a bad language,
 register or model return 422.
+
+## Translations of the README
+
+`README.th.md`, `README.ja.md` and `README.vi.md` are translated by Parlance from the
+English `README.md`, which is the only original (PAR-121). They are generated, never
+edited by hand: a content change goes into `README.md`, a wording fix goes in through
+the review loop, and then the files are regenerated. The domain is `software-docs`
+([domain card](../data/domains/software-docs/README.md)).
+
+`parlance markdown translate` reads the Markdown, sends only its prose to the model
+(code, URLs, HTML and table layout stay as they are) and writes each page with its
+banner and the language switcher, from a record per language in
+`data/domains/software-docs/translations/`. Commit `README.md` first: the banner names
+the commit the translation was made from.
+
+```bash
+uv run parlance markdown translate README.md --to th,ja,vi   # after README.md changes
+uv run parlance markdown status README.md                    # offline: stale? reviewed?
+uv run parlance markdown review-sheet README.md --to th --out review.csv
+uv run parlance markdown review-import README.md review.csv --to th --reviewer "Kanitin Krikriengsri"
+uv run parlance markdown render README.md                    # rewrite pages from the records, no model call
+```
+
+**Re-translation is cheap.** A paragraph whose English text is unchanged is reused from
+the record with no model call, and keeps its review status. Only new or changed
+paragraphs are translated (with the reviewed Thai pairs as translation memory), are
+marked unreviewed, and are what the next review sheet lists, so a reviewed Thai page
+turns "partly reviewed" until they are reviewed. `--retranslate` translates every
+unreviewed segment again; reviewed ones are always kept. The whole first run (three
+languages, 70 segments each) cost $0.40 on Sonnet 5.5; each run's tokens and cost are
+appended to the record.
+
+**Review.** The sheet has one row per unreviewed segment, with the `{{n}}` tokens the
+model saw (they stand for code, link targets and HTML; keep each one exactly once). Set
+`action` to `approve`, or to `correct` with the corrected `target_text`. Import applies
+the same checks as `parlance review import`, rejects a row whose `machine_output` no
+longer matches (the segment was translated again since), writes every approved or
+corrected pair to `data/domains/software-docs/translation_memory.csv` and re-renders all
+pages. A language counts as reviewed only when every segment is approved or corrected.
+
+**Checks.** `tests/unit/test_readme_translations.py` fails when `README.md` changed since
+a translation was made (regenerate it), when a page differs from what its record
+renders (it was edited by hand), when a banner or the switcher claims a review the
+record does not show, or when a number or interval of the English README is missing
+from a translation. `tests/unit/test_markdown_links.py` checks the translations' links.
 
 ## Audio and video (subtitles)
 
