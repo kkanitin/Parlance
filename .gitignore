@@ -2,6 +2,9 @@
 __pycache__/
 *.py[cod]
 .venv/
+# Separate local virtual environments for the docs and ocr extras
+.venv-docs/
+.venv-ocr/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
@@ -27,6 +30,9 @@ runs/*
 .idea/
 .run/
 .vscode/
+
+# Local Claude Code skills and runtime state (locks, worktrees, settings.local.json)
+.claude/
 
 # Local scratch (e.g. HTTP Client request files)
 temp/
