@@ -62,7 +62,8 @@ def test_full_prompt_includes_every_context_feature(
     )
     user = prompt.user
     assert "Domain: insurance" in user
-    assert "Register:" in user and "ค่ะ" in user
+    assert "Register:" in user
+    assert "ค่ะ" in user
     assert "<<<\nDear Ms Smith,\n>>>" in user
     assert "- Thank you.\n  → ขอบคุณค่ะ" in user
     assert "[1] We have received your claim.\n[2] We will reply soon." in user

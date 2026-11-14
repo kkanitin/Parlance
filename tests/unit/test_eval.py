@@ -135,7 +135,9 @@ def test_summary_handles_all_errors() -> None:
         error="boom",
     )
     [row] = summarize([failed])
-    assert row.chrf is None and row.errors == 1 and row.term_accuracy is None
+    assert row.chrf is None
+    assert row.errors == 1
+    assert row.term_accuracy is None
 
 
 def test_summary_flags_pending_native_review_and_dataset_version() -> None:

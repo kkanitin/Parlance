@@ -94,7 +94,8 @@ def test_css_never_breaks_inside_words_or_crowds_thai_marks() -> None:
     assert "overflow-wrap: anywhere" not in CSS
     assert "word-break: normal" in CSS
     line_height = re.search(r"body\s*{[^}]*line-height:\s*([\d.]+)", CSS)
-    assert line_height is not None and float(line_height.group(1)) >= 1.5  # stacked vowels
+    assert line_height is not None
+    assert float(line_height.group(1)) >= 1.5
 
 
 def test_translation_result_marks_both_languages(client: TestClient) -> None:

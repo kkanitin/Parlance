@@ -100,9 +100,9 @@ def translate_fragment(
 
 def _term_rows(result: TranslationResult) -> dict[str, object]:
     """Each matched glossary term with its post-check status."""
-    status = {term_id: "hit" for term_id in result.terms.hit}
-    status |= {term_id: "missed" for term_id in result.terms.missed}
-    status |= {term_id: "forbidden" for term_id in result.terms.forbidden_used}
+    status = dict.fromkeys(result.terms.hit, "hit")
+    status |= dict.fromkeys(result.terms.missed, "missed")
+    status |= dict.fromkeys(result.terms.forbidden_used, "forbidden")
     rows = [(term, status.get(term.term_id, "")) for term in result.matched_terms]
     return {"term_rows": rows}
 

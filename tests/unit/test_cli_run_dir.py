@@ -16,5 +16,6 @@ def test_runs_started_in_the_same_second_get_their_own_directory(tmp_path: Path)
         "20261110T054237Z-2",
         "20261110T054237Z-3",
     ]
-    assert second.is_dir() and not any(second.iterdir())
+    assert second.is_dir()
+    assert not any(second.iterdir())
     assert (first / "results.jsonl").read_text(encoding="utf-8") == "first\n"

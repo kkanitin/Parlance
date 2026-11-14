@@ -408,7 +408,8 @@ def test_highlights_match_the_qa_result_for_every_par41_demo_pair() -> None:
         marked = mark_pair(
             report, pair.source_text, pair.target_text, source_profile, target_profile
         )
-        assert marked.source.marked and marked.target.marked, pair.id
+        assert marked.source.marked, pair.id
+        assert marked.target.marked, pair.id
 
         target_marks = _marks(marked.target)
         found_texts = {

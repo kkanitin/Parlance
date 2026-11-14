@@ -102,7 +102,7 @@ def nested_subsets(
     # subset always contains the smaller ones. Each subset aims at counts proportional
     # to the full set; a stratum the smaller subset already over-filled keeps its items,
     # and the others share what is left in proportion to their shortfall.
-    rng = random.Random(seed)
+    rng = random.Random(seed)  # noqa: S311 - seeded, reproducible sampling; not security
     order = {key: rng.sample(members, len(members)) for key, members in strata.items()}
     available = {key: len(members) for key, members in strata.items()}
     taken = dict.fromkeys(strata, 0)

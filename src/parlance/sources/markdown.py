@@ -32,7 +32,7 @@ from dataclasses import dataclass, field
 
 from parlance.sources.base import Block, BlockKind, Document, DocumentSourceError
 
-TOKEN_TEMPLATE = "{{{{{number}}}}}"  # -> {{1}}
+TOKEN_TEMPLATE = "{{{{{number}}}}}"  # noqa: S105 - a markup placeholder, not a password; -> {{1}}
 TOKEN = re.compile(r"\{\{(\d+)\}\}")
 # Raw text that already looks like a token cannot be told apart from one.
 _TOKEN_LIKE = re.compile(r"\{\{\s*\d+\s*\}\}")
@@ -262,7 +262,7 @@ class _Parser:
 
     def _fence(self) -> None:
         opening = _FENCE.match(self.lines[self.index].rstrip("\r\n"))
-        assert opening is not None
+        assert opening is not None  # noqa: S101 - narrows the type for mypy; an invariant, not input validation
         marker = opening.group(2)
         start = self.index
         self.index += 1

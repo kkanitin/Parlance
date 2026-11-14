@@ -118,7 +118,8 @@ def test_written_subsets_copy_lines_and_are_recognised(tmp_path: Path) -> None:
 
     small.write_text(small.read_text(encoding="utf-8") + "\n", encoding="utf-8")  # edited
     edited = subset_info(small)
-    assert edited is not None and edited["matches_record"] is False
+    assert edited is not None
+    assert edited["matches_record"] is False
 
 
 @pytest.mark.parametrize("folder", ["v0.2", "ja-v0.1", "vi-v0.1", "th-fleurs-v0.1"])
@@ -146,7 +147,8 @@ def test_published_subsets_match_their_record(folder: str) -> None:
         published = load_dataset(dataset / record["subsets"][name]["file"])
         assert [i.id for i in published] == [i.id for i in expected[name]]
         info = subset_info(dataset / record["subsets"][name]["file"])
-        assert info is not None and info["matches_record"] is True
+        assert info is not None
+        assert info["matches_record"] is True
         directions = Counter(i.pair_label for i in published)
         # Directions are strata, so each gets its share up to rounding (v0.2: exactly half).
         assert len(directions) == 2, directions

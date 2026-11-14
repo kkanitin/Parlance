@@ -180,7 +180,7 @@ def parse_features(names: Iterable[str]) -> ModeFeatures:
     unknown = sorted(wanted - set(FEATURE_NAMES))
     if unknown:
         raise UnknownModeError(f"unknown feature(s) {unknown}; choose from {list(FEATURE_NAMES)}")
-    return ModeFeatures(engine="llm", **{name: True for name in wanted})
+    return ModeFeatures(engine="llm", **dict.fromkeys(wanted, True))
 
 
 def custom_label(features: ModeFeatures) -> str:

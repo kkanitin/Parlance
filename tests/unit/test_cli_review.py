@@ -37,7 +37,8 @@ def test_approve_stores_the_segment(
     assert result.exit_code == 0, result.output
     assert "Stored the approved translation" in result.output
     [entry] = memory.entries
-    assert entry.review is not None and entry.review.action == "approved"
+    assert entry.review is not None
+    assert entry.review.action == "approved"
     assert [m.target_text for m in memory.search(en_th, "insurance", GRACE_EN, 3)] == [GRACE_TH]
 
 
@@ -52,7 +53,8 @@ def test_correct_th_en_then_correct_again_replaces_it(
     assert "Replaced the earlier review with the corrected translation" in second.output
     [entry] = memory.entries
     assert entry.target_text == FLOOD_EN
-    assert entry.review is not None and entry.review.machine_output == "Flood paid."
+    assert entry.review is not None
+    assert entry.review.machine_output == "Flood paid."
     assert [m.target_text for m in memory.search(th_en, "insurance", FLOOD_TH, 3)] == [FLOOD_EN]
 
 
@@ -103,7 +105,8 @@ def test_batch_writes_decided_rows_and_reports_the_rest_by_line(
     stored = {e.source_text: e for e in memory.entries}
     assert set(stored) == {GRACE_EN, FLOOD_EN, "Claims are paid."}
     grace, flood = stored[GRACE_EN], stored[FLOOD_EN]
-    assert grace.review is not None and flood.review is not None
+    assert grace.review is not None
+    assert flood.review is not None
     assert (grace.target_text, grace.review.action) == (GRACE_TH, "corrected")
     assert (flood.review.action, flood.review.reviewer) == ("approved", "b")
     assert stored["Claims are paid."].target_text == "จ่าย"

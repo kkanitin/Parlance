@@ -184,9 +184,11 @@ def test_custom_feature_set_with_memory_uses_leakage_guard(
         "The insurer shall indemnify the insured for loss caused by flood."
     ]
     _, user = chat.prompts[0]
-    assert "Required terminology" in user and "Domain:" not in user
+    assert "Required terminology" in user
+    assert "Domain:" not in user
     [row] = summarize([result])
-    assert row.mode == "llm[glossary+memory]" and row.memory_hit_rate == 1.0
+    assert row.mode == "llm[glossary+memory]"
+    assert row.memory_hit_rate == 1.0
 
 
 def test_eval_cli_custom_feature_sets_recorded_in_manifest(

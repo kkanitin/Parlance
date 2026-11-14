@@ -283,4 +283,5 @@ def test_a_blank_domain_translates_with_no_domain(client: TestClient, chat: Fake
     status, _ = _translate(client, text="The insured must pay.", domain="")
     assert status == 200
     _, user = chat.prompts[-1]
-    assert "Domain:" not in user and "Required terminology" not in user
+    assert "Domain:" not in user
+    assert "Required terminology" not in user

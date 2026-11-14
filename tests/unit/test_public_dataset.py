@@ -124,7 +124,8 @@ def test_memory_comes_from_memory_documents_only_and_does_not_leak(
     files: dict[str, Path],
 ) -> None:
     entries = read_memory_file(files["memory"])
-    assert entries and {e.origin for e in entries} == {"public"}
+    assert entries
+    assert {e.origin for e in entries} == {"public"}
     items = load_dataset(files["test_set"])
     # LEAKAGE_RULE: no memory text (either side, either direction) inside a test text.
     for entry in entries + reverse_entries(entries):

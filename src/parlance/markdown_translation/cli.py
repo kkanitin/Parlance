@@ -108,7 +108,7 @@ def translate(
         )
     except (EmbedderUnavailableError, TranslationMemoryImportError, PipelineConfigError) as exc:
         raise _fail(str(exc)) from exc
-    today = date.today()
+    today = date.today()  # noqa: DTZ011 - the translator's local calendar date
     failed = False
     for target in [t.strip() for t in targets.split(",") if t.strip()]:
         request = TranslationRequest(
@@ -220,7 +220,8 @@ def review(
     record = read_record(path)
     if record is None:
         raise _fail(f"no {target} translation of {source.name} yet")
-    updated, rows = import_review(record, sheet_path, reviewer=reviewer, today=date.today())
+    today = date.today()  # noqa: DTZ011 - the reviewer's local calendar date
+    updated, rows = import_review(record, sheet_path, reviewer=reviewer, today=today)
     write_record(path, updated)
     write_memory(memory_file, memory_rows(records_for(record_dir, source)))
     counts = {state: sum(r.status == state for r in rows) for state in ("approved", "corrected")}

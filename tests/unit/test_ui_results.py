@@ -179,11 +179,13 @@ def test_committed_run_borrows_items_from_its_local_twin(client: TestClient) -> 
 
 def test_items_page_paginates_and_filters_by_pair(client: TestClient) -> None:
     page = client.get("/runs/runs/20261101T100000Z/items", params={"limit": 3}).json()
-    assert page["total"] == 10 and len(page["rows"]) == 3
+    assert page["total"] == 10
+    assert len(page["rows"]) == 3
     rest = client.get("/runs/runs/20261101T100000Z/items", params={"offset": 9}).json()
     assert len(rest["rows"]) == 1
     th_en = client.get("/runs/runs/20261101T100000Z/items", params={"pair": "th->en"}).json()
-    assert th_en["total"] and all(r["pair"] == "th->en" for r in th_en["rows"])
+    assert th_en["total"]
+    assert all(r["pair"] == "th->en" for r in th_en["rows"])
 
     html = client.get("/ui/results/runs/20261101T100000Z/items").text
     assert "sentence-level chrF" in html
@@ -197,7 +199,8 @@ def test_item_page_shows_source_reference_and_every_mode(
     expected = [r for r in results if r.item_id == "syn-001"]
     assert [o["mode"] for o in item["outputs"]] == [r.mode for r in expected]
     failed = next(o for o in item["outputs"] if o["mode"] == "full-minus-glossary")
-    assert failed["error"] and failed["sentence_chrf"] is None
+    assert failed["error"]
+    assert failed["sentence_chrf"] is None
 
     html = client.get("/ui/results/runs/20261101T100000Z/items/syn-001").text
     assert f'<div class="segment-text" lang="th">{expected[0].reference}</div>' in html
@@ -239,7 +242,8 @@ def test_a_broken_manifest_is_skipped_not_fatal(
     (broken / "manifest.json").write_text("{not json", encoding="utf-8")
     with caplog.at_level(logging.WARNING):
         ids = [r["id"] for r in client.get("/runs").json()]
-    assert "runs/broken" not in ids and len(ids) == 4
+    assert "runs/broken" not in ids
+    assert len(ids) == 4
     assert "runs/broken" in caplog.text
 
 
@@ -297,7 +301,8 @@ def test_a_set_published_unreviewed_is_not_called_native_review_pending() -> Non
 
 def test_summary_of_an_unreviewed_set_does_not_claim_a_native_review_pending() -> None:
     lines = _summary_review_lines("jlt-insurance-acts@0.1")
-    assert lines and "Review: unreviewed." in lines[0]
+    assert lines
+    assert "Review: unreviewed." in lines[0]
     assert not any("native review pending" in line.lower() for line in lines)
     assert any("Native review pending" in line for line in _summary_review_lines(None))
 

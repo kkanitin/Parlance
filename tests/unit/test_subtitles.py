@@ -157,7 +157,8 @@ def test_full_mode_passes_previous_cues_as_context() -> None:
     _, second_user = chat.prompts[1]
     system, _ = chat.prompts[1]
     prompt = system + second_user
-    assert "Alpha cue." in prompt and "Bravo cue." in prompt  # context
+    assert "Alpha cue." in prompt
+    assert "Bravo cue." in prompt
     assert "[1] Charlie cue." in second_user
 
 
@@ -185,7 +186,8 @@ def test_transcription_warning_reaches_cue_and_transcript() -> None:
     assert translated.cues[0].warnings == (REPEATED_TEXT_WARNING,)
     transcript = to_transcript(translated.cues, EN, TH)
     assert f"!  {REPEATED_TEXT_WARNING}" in transcript
-    assert "en: Again again again." in transcript and "th: AGAIN AGAIN AGAIN." in transcript
+    assert "en: Again again again." in transcript
+    assert "th: AGAIN AGAIN AGAIN." in transcript
 
 
 def test_block_without_times_is_refused() -> None:

@@ -250,16 +250,16 @@ def test_score_intervals_bracket_each_modes_corpus_score() -> None:
 
     full, glossary = scores[("full", "chrf")], scores[("glossary", "chrf")]
     assert full.n == glossary.n == len(REFERENCES)
-    assert full.score == pytest.approx(100.0) and full.ci_low == full.ci_high == pytest.approx(
-        100.0
-    )
+    assert full.score == pytest.approx(100.0)
+    assert full.ci_low == full.ci_high == pytest.approx(100.0)
     hypotheses = [r.rsplit(" ", 1)[0] for r in REFERENCES]
     assert glossary.score == pytest.approx(CHRF().corpus_score(hypotheses, [REFERENCES]).score)
     assert glossary.ci_low <= glossary.score <= glossary.ci_high
     assert glossary.ci_low < glossary.ci_high
 
     term = scores[("glossary", "term_accuracy")]
-    assert term.score == pytest.approx(50.0) and term.ci_low == term.ci_high == pytest.approx(50.0)
+    assert term.score == pytest.approx(50.0)
+    assert term.ci_low == term.ci_high == pytest.approx(50.0)
     assert score_intervals(results, config) == score_intervals(results, config)  # seeded
 
 

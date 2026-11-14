@@ -93,7 +93,8 @@ def test_term_in_a_neighbouring_segment_is_not_flagged(
     )
     result = _pipeline(glossary_terms, judge, chat).translate(request)
     first = result.segment_signals[0]
-    assert first.terms is not None and first.terms.missed == ["ins-004"]  # the signal stays
+    assert first.terms is not None
+    assert first.terms.missed == ["ins-004"]
     assert result.terms.hit == ["ins-004"]
     assert (first.needs_review, first.reasons) == (False, [])
 
@@ -187,7 +188,8 @@ def test_request_threshold_overrides_the_default(glossary_terms: list[GlossaryTe
     assert pipeline.translate(_request()).segment_signals[0].needs_review is True
     result = pipeline.translate(_request(review_threshold=0.5))
     assert result.segment_signals[0].needs_review is False
-    assert result.review is not None and result.review.threshold == 0.5
+    assert result.review is not None
+    assert result.review.threshold == 0.5
 
 
 def test_cli_prints_the_count_and_each_flagged_segment(

@@ -229,7 +229,8 @@ def test_api_returns_a_translated_docx_with_the_report_in_a_header(
     assert response.headers["content-type"] == DOCX_MEDIA_TYPE
     assert response.headers["content-disposition"] == ('attachment; filename="translated.th.docx"')
     report = json.loads(response.headers["x-parlance-report"])
-    assert report["failed"] == 0 and report["mode"] == "full"
+    assert report["failed"] == 0
+    assert report["mode"] == "full"
     blocks = DocxSource(BytesIO(response.content)).load().blocks
     assert blocks[0].text == "แปล Sample Motor Insurance Policy"
 
@@ -300,7 +301,8 @@ def test_api_logs_no_customer_text_and_reports_failed_blocks(
     report = json.loads(response.headers["x-parlance-report"])
     assert report["failed_blocks"] == [{"index": 4, "kind": "clause", "error": "TimeoutError"}]
     assert SECRET not in response.headers["x-parlance-report"]
-    assert SECRET not in caplog.text and "policy_en" not in caplog.text
+    assert SECRET not in caplog.text
+    assert "policy_en" not in caplog.text
 
 
 # --- OCR: page images and scanned pages (PAR-104) --------------------------------------

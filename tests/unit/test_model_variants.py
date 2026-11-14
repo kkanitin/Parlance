@@ -329,7 +329,8 @@ def test_machine_translation_has_no_numbering_rate() -> None:
         result=result,
     )
     [row] = summarize([item])
-    assert row.numbering_failures is None and row.numbering_failure_rate is None
+    assert row.numbering_failures is None
+    assert row.numbering_failure_rate is None
 
 
 # --- cost for local models (PAR-35) ---------------------------------------------------

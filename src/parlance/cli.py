@@ -679,14 +679,14 @@ def _eval_glossary(items: list[EvalItem], glossary_csv: Path | None) -> list[Glo
 def _git_sha() -> str | None:
     try:
         sha = subprocess.run(
-            ["git", "rev-parse", "--short", "HEAD"],
+            ["git", "rev-parse", "--short", "HEAD"],  # noqa: S607 - git from PATH
             capture_output=True,
             text=True,
             check=True,
             cwd=PROJECT_ROOT,
         ).stdout.strip()
         dirty = subprocess.run(
-            ["git", "status", "--porcelain", "--untracked-files=no"],
+            ["git", "status", "--porcelain", "--untracked-files=no"],  # noqa: S607 - git from PATH
             capture_output=True,
             text=True,
             check=True,

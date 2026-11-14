@@ -80,7 +80,8 @@ def test_app_is_published_on_loopback_by_default() -> None:
     services = compose("docker-compose.yml")["services"]
     for name in ("app", "postgres"):
         for port in services[name]["ports"]:
-            assert port.startswith("${") and ":-127.0.0.1}" in port, (name, port)
+            assert port.startswith("${"), (name, port)
+            assert ":-127.0.0.1}" in port, (name, port)
 
 
 def test_local_model_override_keeps_text_in_the_network() -> None:

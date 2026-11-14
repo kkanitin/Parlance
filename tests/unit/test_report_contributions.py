@@ -86,7 +86,8 @@ def test_note_names_missing_modes_and_partial_table_is_kept() -> None:
 def test_note_only_when_full_is_missing() -> None:
     text = "\n".join(render_contributions([_row("full-minus-memory")]))
     assert "| Pair | Feature |" not in text
-    assert "`full`" in text and "`full-minus-domain`" in text
+    assert "`full`" in text
+    assert "`full-minus-domain`" in text
 
 
 def test_tables_are_per_pair() -> None:
@@ -121,8 +122,10 @@ def test_errored_items_excluded_consistently_with_summarize(
     rows = summarize(results)
     by_key = {(r.pair, r.mode): r for r in rows}
     full, without = by_key[("en->th", "full")], by_key[("en->th", "full-minus-glossary")]
-    assert without.errors == 1 and full.errors == 0
-    assert without.chrf is not None and full.chrf is not None
+    assert without.errors == 1
+    assert full.errors == 0
+    assert without.chrf is not None
+    assert full.chrf is not None
     expected = f"| en->th | glossary | {full.chrf - without.chrf:+.1f} |"
     lines = render_contributions(rows)
     assert any(line.startswith(expected) for line in lines), lines

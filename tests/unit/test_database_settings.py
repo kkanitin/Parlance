@@ -72,7 +72,8 @@ def test_a_url_given_whole_hides_its_password() -> None:
     password = secrets.token_hex(8)
     url = f"postgresql+psycopg://app:{password}@db.internal:5432/parlance"
     settings = Settings(_env_file=None, database_url=url)
-    assert password not in repr(settings) and password not in str(settings.model_dump())
+    assert password not in repr(settings)
+    assert password not in str(settings.model_dump())
 
 
 @pytest.mark.parametrize("value", ["", "  "])

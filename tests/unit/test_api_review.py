@@ -114,7 +114,8 @@ def test_second_review_of_the_same_segment_is_an_update(
     assert (body["written"], body["updated"]) == (0, 1)
     [entry] = memory.entries
     assert entry.target_text == GRACE_TH
-    assert entry.review is not None and entry.review.reviewer == "reviewer-b"
+    assert entry.review is not None
+    assert entry.review.reviewer == "reviewer-b"
 
 
 def test_rejected_segments_are_reported_and_the_rest_written(

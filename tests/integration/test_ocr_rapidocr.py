@@ -80,7 +80,9 @@ def test_english_image_is_read_exactly() -> None:
 
     assert [b.text for b in document.blocks] == _reference(build_fixtures.EN_POLICY)
     kinds = [b.kind for b in document.blocks]
-    assert kinds[0] == "heading" and kinds.count("clause") == 2 and kinds.count("table_cell") == 6
+    assert kinds[0] == "heading"
+    assert kinds.count("clause") == 2
+    assert kinds.count("table_cell") == 6
 
 
 def test_scanned_thai_pdf_and_a_scanned_page_in_a_text_pdf() -> None:

@@ -88,7 +88,8 @@ def ffmpeg_extract_audio(video: Path, wav: Path) -> None:
         raise FfmpegMissingError(f"{video.name} is a video: {FFMPEG_HINT}")
     command = [ffmpeg, "-nostdin", "-loglevel", "error", "-y", "-i", str(video)]
     command += ["-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(wav)]
-    completed = subprocess.run(command, capture_output=True, text=True, check=False)
+    # ffmpeg resolved by shutil.which and no shell, so file names stay plain arguments.
+    completed = subprocess.run(command, capture_output=True, text=True, check=False)  # noqa: S603
     if completed.returncode != 0:
         # ffmpeg's message names the file and the codec problem, never its content.
         detail = completed.stderr.strip().splitlines()[-1:] or ["no message"]

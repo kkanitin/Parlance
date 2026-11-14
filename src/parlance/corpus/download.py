@@ -51,11 +51,11 @@ def sync_files(
     caller saves the manifest). A recorded checksum that does not match is
     reported and never overwritten.
     """
-    statuses: list[FileStatus] = []
-    for document in manifest.documents:
-        for source_file in document.files:
-            statuses.append(_sync_one(document.doc_id, source_file, raw_dir, fetch, pin))
-    return statuses
+    return [
+        _sync_one(document.doc_id, source_file, raw_dir, fetch, pin)
+        for document in manifest.documents
+        for source_file in document.files
+    ]
 
 
 def _sync_one(

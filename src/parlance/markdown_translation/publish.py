@@ -58,7 +58,8 @@ GENERATED_NOTE = (
     "into {source}, wording fixes through review; then regenerate it (docs/usage.md, "
     '"Translations of the README"). -->'
 )
-TOKEN_ERROR_WARNING = "inline markup lost in translation: the source text is kept"
+# A markup-token warning, not a password (S105 matches the name).
+TOKEN_ERROR_WARNING = "inline markup lost in translation: the source text is kept"  # noqa: S105
 NUMBERS_WARNING = "numbers or intervals differ from the source"
 ORIGINAL = "original"
 TRANSLATED = "translated by Parlance, {state}"
@@ -157,8 +158,8 @@ def git_commit(source: Path) -> str:
     """The short HEAD commit, if it holds ``source``'s content (switcher aside)."""
 
     def git(*args: str) -> str:
-        completed = subprocess.run(
-            ["git", *args],
+        completed = subprocess.run(  # noqa: S603 - fixed git arguments, no shell
+            ["git", *args],  # noqa: S607 - git from PATH, like a developer's shell
             cwd=source.parent,
             capture_output=True,
             check=False,

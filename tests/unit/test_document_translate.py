@@ -96,7 +96,8 @@ def test_each_block_gets_its_heading_path_and_previous_block_as_context(
     translate_document(_pipeline(glossary_terms, chat), document, _request("en", "th"))
 
     last_prompt = chat.prompts[-1][1]
-    assert "Exclusions" in last_prompt and "4.1 Wear and tear." in last_prompt
+    assert "Exclusions" in last_prompt
+    assert "4.1 Wear and tear." in last_prompt
     # The heading's own block is not repeated as "previous block" context.
     second_prompt = chat.prompts[1][1]
     assert second_prompt.count("Exclusions") == 1

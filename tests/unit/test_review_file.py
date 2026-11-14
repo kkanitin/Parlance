@@ -32,7 +32,8 @@ def test_jsonl_text_reports_bad_lines() -> None:
     text = '{"source_text": "a", "machine_output": "b"}\n\nnot json\n[1]\n'
     rows = read_sheet_rows("batch.JSONL", text)
     assert rows[0] == (1, {"source_text": "a", "machine_output": "b"})
-    assert rows[1][0] == 3 and str(rows[1][1]).startswith("invalid JSON")
+    assert rows[1][0] == 3
+    assert str(rows[1][1]).startswith("invalid JSON")
     assert rows[2] == (4, "expected a JSON object")
 
 

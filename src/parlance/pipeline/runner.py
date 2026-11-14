@@ -380,7 +380,7 @@ class TranslationPipeline:
 
         Segments without their own translation (numbering lost) are not sent.
         """
-        assert self._quality is not None
+        assert self._quality is not None  # noqa: S101 - narrows the type for mypy; an invariant, not input validation
         scored = [s for s in signals if s.translation is not None]
         label = self._quality.name
         with self._tracer.span("quality_estimate", kind="generation", segments=len(scored)) as span:

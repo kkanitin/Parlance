@@ -181,7 +181,7 @@ def parse_subtitles(text: str) -> list[tuple[int, int, str]]:
                 continue
             raise SubtitleFormatError(f"Cue without a timing line: {block[:40]!r}")
         match = _TIMING.match(lines[timing_index])
-        assert match is not None
+        assert match is not None  # noqa: S101 - narrows the type for mypy; an invariant, not input validation
         numbers = [int(g) for g in match.groups()]
         start = ((numbers[0] * 60 + numbers[1]) * 60 + numbers[2]) * 1000 + numbers[3]
         end = ((numbers[4] * 60 + numbers[5]) * 60 + numbers[6]) * 1000 + numbers[7]

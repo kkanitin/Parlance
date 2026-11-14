@@ -67,11 +67,13 @@ def test_stylesheet_loads_only_vendored_fonts() -> None:
     urls = re.findall(r'url\("([^"]+)"\)', css)
     assert urls, "app.css declares no @font-face"
     for url in urls:
-        assert url.startswith("vendor/fonts/") and (static / url).is_file(), url
+        assert url.startswith("vendor/fonts/"), url
+        assert (static / url).is_file(), url
     assert (static / "vendor" / "fonts" / "OFL.txt").is_file()
     assert "//" not in "".join(urls)
     for text in (css, base):
-        assert "https://" not in text and "http://" not in text
+        assert "https://" not in text
+        assert "http://" not in text
 
 
 def test_ui_routes_stay_out_of_the_openapi_schema(client: TestClient) -> None:

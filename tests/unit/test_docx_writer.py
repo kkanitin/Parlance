@@ -158,7 +158,8 @@ def test_complex_script_bold_and_size_follow_the_run_for_thai(tmp_path: Path) ->
     write_docx(path, _translated(path, "ผู้รับประกันภัยจ่าย"), "th", out)
 
     r_pr = open_word(out).paragraphs[0].runs[0]._r.rPr
-    assert r_pr is not None and r_pr.rFonts is not None
+    assert r_pr is not None
+    assert r_pr.rFonts is not None
     children = [child.tag.split("}")[1] for child in r_pr]
     assert children == ["rFonts", "b", "bCs", "sz", "szCs"]  # schema order
     assert r_pr.find(qn("w:szCs")).get(qn("w:val")) == "28"

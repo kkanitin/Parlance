@@ -73,7 +73,8 @@ def test_register_text_names_insurance_only_for_the_insurance_domain(code: str) 
     for domain in (None, "general", "cooking"):
         text = default.instruction_for(domain)
         assert text == default.prompt_instruction
-        assert "insurance" not in text and "insurer" not in text
+        assert "insurance" not in text
+        assert "insurer" not in text
     for option in profile.register_options():
         for domain in (None, "general"):
             assert "insur" not in option.instruction_for(domain)
