@@ -8,8 +8,9 @@ be cancelled between blocks, and keeps the finished DOCX and report for download
 Finished, cancelled and failed jobs live for `RETENTION_SECONDS` after they end and at
 most `MAX_KEPT` are held (the oldest goes first); at most `MAX_RUNNING` run at once.
 Everything is in this process's memory: a restart loses it, and the app runs one worker.
-A job's id is the only way to reach it: unguessable (`secrets.token_urlsafe`) and never
-logged. Nothing here logs customer text.
+A job's id is the only way to reach it: unguessable (`secrets.token_urlsafe`), and never
+written to Parlance's logs (uvicorn's access log records request paths, which hold it;
+see ADR 0011). Nothing here logs customer text.
 """
 
 import logging

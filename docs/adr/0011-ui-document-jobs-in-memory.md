@@ -53,9 +53,13 @@ progress. Two ways to run it were compared:
 - **In memory only.** Nothing is written to disk and nothing survives a restart. At
   shutdown the app's lifespan cancels running jobs, so no paid call starts after it;
   the threads are daemons, so closing `parlance ui` never waits on one.
-- The job id comes from `secrets.token_urlsafe(16)` and is the only way to a job. It
-  is never logged; neither is the uploaded file's name, which is shown on the page only
-  (escaped). Downloads are named from the target profile's code (`translated.th.docx`).
+- The job id comes from `secrets.token_urlsafe(16)` and is the only way to a job.
+  Parlance's own logs never hold it, nor the uploaded file's name, which is shown on the
+  page only (escaped). Downloads are named from the target profile's code
+  (`translated.th.docx`). The id is in request paths (`/jobs/<id>`, `?job=<id>`), so
+  uvicorn's access log records it where that log is on (`parlance serve`, the Docker
+  image; `parlance ui` logs warnings only). For its hour, an id opens that document:
+  treat access logs as sensitive, or run uvicorn with `--no-access-log`.
 
 ## Why
 - Polling keeps every request short and needs nothing new in the browser; a stream
