@@ -4,10 +4,10 @@
   "target_lang": "ja",
   "domain": "software-docs",
   "order": 1,
-  "source_sha256": "e263530be1b06bc57afd11db63814a62fadb337c3f2906cd7b60d73e03aa0437",
-  "source_commit": "6f98468",
+  "source_sha256": "da114991649820f3c9eafa424665381a1fc3cfb5fbbd3b8280bc7f8afb1e1d6a",
+  "source_commit": "b459004",
   "model": "claude-sonnet-5-5",
-  "translated_on": "2026-11-14",
+  "translated_on": "2026-11-15",
   "segments": [
     {
       "part": "body",
@@ -677,9 +677,9 @@
     },
     {
       "part": "body",
-      "source": "The desktop UI runs locally only; it is not deployed anywhere.",
-      "machine_output": "デスクトップ UI はローカルでのみ実行される。いかなる環境にもデプロイされない。",
-      "translation": "デスクトップ UI はローカルでのみ実行される。いかなる環境にもデプロイされない。",
+      "source": "**No authentication, TLS or per-user access control, by design.** The API and UI bind to loopback by default; a deployment puts them behind the customer's reverse proxy, VPN or SSO gateway ({{1}}Deploying Parlance{{2}}). The desktop UI is not deployed anywhere.",
+      "machine_output": "**認証、TLS、ユーザー単位のアクセス制御は、設計上、提供されない。** API と UI はデフォルトでループバックにバインドされる。デプロイ時には、顧客のリバースプロキシ、VPN、または SSO ゲートウェイの背後に配置する（{{1}}Deploying Parlance{{2}}）。デスクトップ UI は、いずれの環境にもデプロイされない。",
+      "translation": "**認証、TLS、ユーザー単位のアクセス制御は、設計上、提供されない。** API と UI はデフォルトでループバックにバインドされる。デプロイ時には、顧客のリバースプロキシ、VPN、または SSO ゲートウェイの背後に配置する（{{1}}Deploying Parlance{{2}}）。デスクトップ UI は、いずれの環境にもデプロイされない。",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -770,6 +770,18 @@
       "input_tokens": 1223,
       "output_tokens": 299,
       "cost_usd": 0.005436
+    },
+    {
+      "on": "2026-11-15",
+      "model": "claude-sonnet-5-5",
+      "mode": "full",
+      "prompt_version": "translate.v1@8efe4b52",
+      "translated": 1,
+      "reused": 72,
+      "failed": 0,
+      "input_tokens": 556,
+      "output_tokens": 153,
+      "cost_usd": 0.0026420000000000003
     }
   ]
 }

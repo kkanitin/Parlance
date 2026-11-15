@@ -4,10 +4,10 @@
   "target_lang": "vi",
   "domain": "software-docs",
   "order": 2,
-  "source_sha256": "e263530be1b06bc57afd11db63814a62fadb337c3f2906cd7b60d73e03aa0437",
-  "source_commit": "6f98468",
+  "source_sha256": "da114991649820f3c9eafa424665381a1fc3cfb5fbbd3b8280bc7f8afb1e1d6a",
+  "source_commit": "b459004",
   "model": "claude-sonnet-5-5",
-  "translated_on": "2026-11-14",
+  "translated_on": "2026-11-15",
   "segments": [
     {
       "part": "body",
@@ -671,9 +671,9 @@
     },
     {
       "part": "body",
-      "source": "The desktop UI runs locally only; it is not deployed anywhere.",
-      "machine_output": "Giao diện máy tính để bàn (desktop UI) chỉ chạy cục bộ; không được triển khai ở bất kỳ nơi nào.",
-      "translation": "Giao diện máy tính để bàn (desktop UI) chỉ chạy cục bộ; không được triển khai ở bất kỳ nơi nào.",
+      "source": "**No authentication, TLS or per-user access control, by design.** The API and UI bind to loopback by default; a deployment puts them behind the customer's reverse proxy, VPN or SSO gateway ({{1}}Deploying Parlance{{2}}). The desktop UI is not deployed anywhere.",
+      "machine_output": "**Không có xác thực, TLS hay kiểm soát truy cập theo từng người dùng, theo chủ ý thiết kế.** API và UI mặc định chỉ liên kết với loopback; khi triển khai, các thành phần này được đặt phía sau reverse proxy, VPN hoặc cổng SSO của khách hàng ({{1}}Deploying Parlance{{2}}). Desktop UI không được triển khai ở bất kỳ nơi nào.",
+      "translation": "**Không có xác thực, TLS hay kiểm soát truy cập theo từng người dùng, theo chủ ý thiết kế.** API và UI mặc định chỉ liên kết với loopback; khi triển khai, các thành phần này được đặt phía sau reverse proxy, VPN hoặc cổng SSO của khách hàng ({{1}}Deploying Parlance{{2}}). Desktop UI không được triển khai ở bất kỳ nơi nào.",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -764,6 +764,18 @@
       "input_tokens": 1238,
       "output_tokens": 360,
       "cost_usd": 0.006076
+    },
+    {
+      "on": "2026-11-15",
+      "model": "claude-sonnet-5-5",
+      "mode": "full",
+      "prompt_version": "translate.v1@8efe4b52",
+      "translated": 1,
+      "reused": 72,
+      "failed": 0,
+      "input_tokens": 550,
+      "output_tokens": 170,
+      "cost_usd": 0.0028
     }
   ]
 }

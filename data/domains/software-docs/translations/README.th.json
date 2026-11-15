@@ -4,10 +4,10 @@
   "target_lang": "th",
   "domain": "software-docs",
   "order": 0,
-  "source_sha256": "e263530be1b06bc57afd11db63814a62fadb337c3f2906cd7b60d73e03aa0437",
-  "source_commit": "6f98468",
+  "source_sha256": "da114991649820f3c9eafa424665381a1fc3cfb5fbbd3b8280bc7f8afb1e1d6a",
+  "source_commit": "b459004",
   "model": "claude-sonnet-5-5",
-  "translated_on": "2026-11-14",
+  "translated_on": "2026-11-15",
   "segments": [
     {
       "part": "body",
@@ -673,12 +673,12 @@
     },
     {
       "part": "body",
-      "source": "The desktop UI runs locally only; it is not deployed anywhere.",
-      "machine_output": "UI บนเดสก์ท็อปทำงานในเครื่องเท่านั้น และไม่ได้ถูกนำไปติดตั้งใช้งานที่ใด",
-      "translation": "UI บนเดสก์ท็อปทำงานในเครื่องเท่านั้น และไม่ได้ถูกนำไปติดตั้งใช้งานที่ใด",
-      "status": "approved",
-      "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "source": "**No authentication, TLS or per-user access control, by design.** The API and UI bind to loopback by default; a deployment puts them behind the customer's reverse proxy, VPN or SSO gateway ({{1}}Deploying Parlance{{2}}). The desktop UI is not deployed anywhere.",
+      "machine_output": "**ไม่มีการยืนยันตัวตน, TLS หรือการควบคุมการเข้าถึงรายผู้ใช้ โดยเป็นการออกแบบไว้เช่นนั้น** API และ UI ผูกกับ loopback โดยค่าเริ่มต้น การติดตั้งใช้งานต้องวางไว้หลัง reverse proxy, VPN หรือเกตเวย์ SSO ของลูกค้า ({{1}}Deploying Parlance{{2}}) UI บนเดสก์ท็อปไม่ได้ถูกนำไปติดตั้งใช้งานที่ใด",
+      "translation": "**ไม่มีการยืนยันตัวตน, TLS หรือการควบคุมการเข้าถึงรายผู้ใช้ โดยเป็นการออกแบบไว้เช่นนั้น** API และ UI ผูกกับ loopback โดยค่าเริ่มต้น การติดตั้งใช้งานต้องวางไว้หลัง reverse proxy, VPN หรือเกตเวย์ SSO ของลูกค้า ({{1}}Deploying Parlance{{2}}) UI บนเดสก์ท็อปไม่ได้ถูกนำไปติดตั้งใช้งานที่ใด",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
       "warnings": []
     },
     {
@@ -766,6 +766,18 @@
       "input_tokens": 1169,
       "output_tokens": 463,
       "cost_usd": 0.006968
+    },
+    {
+      "on": "2026-11-15",
+      "model": "claude-sonnet-5-5",
+      "mode": "full",
+      "prompt_version": "translate.v1@8efe4b52",
+      "translated": 1,
+      "reused": 72,
+      "failed": 0,
+      "input_tokens": 640,
+      "output_tokens": 231,
+      "cost_usd": 0.00359
     }
   ]
 }
