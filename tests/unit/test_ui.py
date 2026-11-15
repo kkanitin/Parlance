@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from parlance.api.app import app, get_pipeline, get_review_memory
+from parlance.ui.common import UI_REQUEST_TIMEOUT_SECONDS
 
 
 def _not_built() -> None:
@@ -80,3 +81,29 @@ def test_ui_routes_stay_out_of_the_openapi_schema(client: TestClient) -> None:
     paths = client.get("/openapi.json").json()["paths"]
     assert "/ui" not in paths
     assert "/" not in paths
+
+
+def test_translate_page_builds_no_back_end(client: TestClient) -> None:
+    """PAR-149: the page shows at once; only the domain picker it loads needs the pipeline."""
+    assert client.get("/ui/translate").status_code == 200
+
+
+@pytest.mark.parametrize("page", ["/ui", "/ui/translate", "/ui/qa", "/ui/review", "/ui/results"])
+def test_every_page_has_a_request_timeout_and_a_client_error_panel(
+    client: TestClient, page: str
+) -> None:
+    """PAR-149: a request that never answers, or a server that is gone, ends in a readable
+    panel instead of a spinner that just stops."""
+    html = client.get(page).text
+    assert f'"timeout":{UI_REQUEST_TIMEOUT_SECONDS * 1000}' in html
+    assert '<template id="client-error">' in html
+    template = html.split('<template id="client-error">')[1].split("</template>")[0]
+    assert 'class="panel error" role="alert"' in template
+
+
+def test_client_script_handles_timeouts_unreachable_server_and_foreign_errors(
+    client: TestClient,
+) -> None:
+    script = client.get("/ui/static/app.js").text
+    for event in ("htmx:timeout", "htmx:sendError", "htmx:beforeSwap"):
+        assert event in script

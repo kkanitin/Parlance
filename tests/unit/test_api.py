@@ -3,11 +3,12 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import OperationalError
 
 from parlance.api.app import app, get_pipeline
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
-from parlance.models import GlossaryTerm
+from parlance.models import GlossaryTerm, LangPair
 from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
@@ -189,3 +190,27 @@ def test_openapi_explains_the_domain_field(client: TestClient) -> None:
         assert "insurance" in description, name
     assert "means no domain" in schemas["TranslationRequest"]["properties"]["domain"]["description"]
     assert "rejected" in schemas["ReviewDecision"]["properties"]["domain"]["description"]
+
+
+class _DownGlossary(InMemoryGlossaryRepository):
+    """Postgres unreachable: the lookup fails as the driver reports it."""
+
+    def terms_for(self, pair: LangPair, domain: str | None) -> list[GlossaryTerm]:
+        raise OperationalError("SELECT glossary_term", {}, ConnectionError("connection refused"))
+
+
+def test_database_outage_is_503_not_an_unexpected_error(client: TestClient) -> None:
+    """PAR-149: the same 503 as /translate/document and /qa, not a 500."""
+    pipeline = TranslationPipeline(
+        glossary=_DownGlossary(),
+        memory=EmptyTranslationMemoryRepository(),
+        prompt_builder=PromptBuilder(PROMPTS_DIR),
+        chat_model=FakeChatModel(reply=lambda _: "x"),
+    )
+    app.dependency_overrides[get_pipeline] = lambda: pipeline
+    response = client.post(
+        "/translate", json={"text": "x.", "source_lang": "en", "target_lang": "th"}
+    )
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Glossary or memory unavailable"
+    assert "connection refused" not in response.text

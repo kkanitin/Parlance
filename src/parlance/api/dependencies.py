@@ -80,13 +80,17 @@ def translate_or_http_error(
     """Translate, mapping pipeline errors to HTTP errors (503, 502, 422, 500).
 
     Only a `RequestError` (unknown language, register, mode, feature or model; empty
-    text) is a 422 with its message; anything else unexpected is a 500. Error details
-    never contain request text or raw provider messages.
+    text) is a 422 with its message; a database outage is a 503, as for documents and
+    QA; anything else unexpected is a 500. Error details never contain request text or
+    raw provider messages.
     """
     try:
         return pipeline.translate(request)
     except PipelineConfigError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except OperationalError as exc:
+        logger.error("Glossary or memory read failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Glossary or memory unavailable") from exc
     except ModelCallError as exc:
         # Provider error text can echo the request (customer text): log and return only
         # the error type, as the tracer does.

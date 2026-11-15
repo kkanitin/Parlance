@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     database_user: str = "parlance"
     database_password: SecretStr = SecretStr("parlance")
     database_name: str = "parlance"
+    # Seconds libpq waits per address for a connection (PAR-149). Unset, an unreachable
+    # database blocked a request for minutes; libpq treats anything below 2 as 2.
+    database_connect_timeout_seconds: int = Field(default=3, ge=2)
 
     @model_validator(mode="after")
     def _database_url_from_parts(self) -> "Settings":

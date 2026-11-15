@@ -100,5 +100,14 @@ translation_memory_segment = Table(
 
 @lru_cache
 def get_engine() -> Engine:
-    """Process-wide engine built from settings."""
-    return create_engine(get_settings().database_url.get_secret_value(), pool_pre_ping=True)
+    """Process-wide engine built from settings.
+
+    ``connect_timeout`` makes a down database fail in seconds (callers map the error to
+    503) instead of blocking the request until the OS gives up.
+    """
+    settings = get_settings()
+    return create_engine(
+        settings.database_url.get_secret_value(),
+        pool_pre_ping=True,
+        connect_args={"connect_timeout": settings.database_connect_timeout_seconds},
+    )

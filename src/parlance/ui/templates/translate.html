@@ -17,13 +17,7 @@
         {% for pair in pairs %}<option value="{{ pair.value }}">{{ pair.label }}</option>{% endfor %}
       </select>
     </label>
-    <label>Domain
-      <select name="domain">
-        {% for domain in domains %}
-        <option value="{{ domain.value }}" {% if domain.value == default_domain %}selected{% endif %}>{{ domain.label }}</option>
-        {% endfor %}
-      </select>
-    </label>
+    {% include "_domain_select.html" %}
     <label>Mode
       <select name="mode">
         {% for mode in modes %}
@@ -32,9 +26,10 @@
       </select>
     </label>
   </div>
+  <p id="domain-status" class="field-note" role="status"><span class="htmx-indicator">Loading domains…</span></p>
   <div class="actions">
     <button type="submit">Translate</button>
-    <span id="working" class="htmx-indicator">Translating…</span>
+    <span id="working" class="htmx-indicator">Translating… <span data-elapsed></span></span>
   </div>
 </form>
 <div class="result-pane">

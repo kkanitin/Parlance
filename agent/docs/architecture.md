@@ -423,6 +423,8 @@ neutral wording is used.
   `langfuse_secret_key`) are `SecretStr`, so `repr`/`model_dump` show `**********`;
   call `.get_secret_value()` only at the point of use (PAR-141). A blank key is None.
   The Google key goes in the `X-goog-api-key` header, never a URL (URLs get logged).
+  `database_connect_timeout_seconds` (default 3, libpq `connect_timeout` in
+  `db.get_engine`) makes a down database fail in seconds (PAR-149).
   `runs_dir` (`runs`) and `results_dir` (`docs/results`) are working directories,
   relative to the current directory unless absolute: a checkout's root in development,
   `/app` in the Docker image, wherever the command runs for an installed wheel (PAR-145).
@@ -489,7 +491,12 @@ neutral wording is used.
   types) and renders a template. It holds no logic of its own, so a page never
   does what the JSON API cannot. Never log customer text from a UI route.
   Errors are an `_error.html` fragment with the real status code; `base.html`
-  sets htmx `responseHandling` so 4xx/5xx fragments are swapped in.
+  sets htmx `responseHandling` so 4xx/5xx fragments are swapped in. When no
+  server panel can arrive (htmx `timeout` from `UI_REQUEST_TIMEOUT_SECONDS`, an
+  unreachable server, a non-HTML error response) `app.js` fills the target from
+  `<template id="client-error">` (PAR-149); `data-quiet-errors` opts out. A page
+  never waits on the database before rendering: load such parts after it
+  (`hx-trigger="load"`, as the translate page's domain picker does).
   `pywebview` (the native window) is an optional `ui` extra, imported lazily
   by name (`importlib`) in `ui/desktop.py`, so mypy and CI never need it.
   `parlance ui` runs uvicorn in a background thread on a free loopback port,
@@ -500,7 +507,9 @@ neutral wording is used.
   `tests/unit/test_ui_thai_and_logs.py`; keep them passing when adding a page.
   - `/ui/translate` (PAR-99): the result, the glossary terms found
     (`TranslationResult.matched_terms` with their post-check status), memory
-    examples and warnings.
+    examples and warnings. The domain picker renders with `FALLBACK_DOMAINS` and
+    loads `GET /ui/translate/domains` after the page, warning when the database
+    is unreachable (PAR-149).
   - `/ui/review` (PAR-100): loads a sheet in the `review import` format
     (`review_file.read_sheet_rows`), then one segment at a time. No server-side
     state: the batch travels in the form as JSON. Each approve/correct goes

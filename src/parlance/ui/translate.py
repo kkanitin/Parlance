@@ -3,7 +3,7 @@
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi import APIRouter, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ValidationError
 
@@ -11,11 +11,12 @@ from parlance.api.dependencies import PipelineDep, translate_or_http_error
 from parlance.domains import DEFAULT_DOMAIN
 from parlance.models import Mode, TranslationRequest, TranslationResult
 from parlance.ui.common import (
+    FALLBACK_DOMAINS,
     PAIRS,
     UNEXPECTED_ERROR,
     Choice,
-    domain_choices,
     error,
+    load_domains,
     split_pair,
     templates,
 )
@@ -35,12 +36,15 @@ DEFAULT_MODE = Mode.FULL.value
 ERROR_TITLES = {
     422: "The request could not be translated",
     502: "The translation back-end failed",
-    503: "This mode is not available",
+    503: "A service is not available",  # Google not configured, or the database is down
 }
 
 
 @router.get("/ui/translate", response_class=HTMLResponse)
-def translate_page(request: Request, pipeline: PipelineDep) -> HTMLResponse:
+def translate_page(request: Request) -> HTMLResponse:
+    """The form, at once: the domain picker starts with the fallback choices and loads the
+    real list afterwards (``/ui/translate/domains``), so a slow or down database never
+    holds up the page (PAR-149)."""
     return templates.TemplateResponse(
         request,
         "translate.html",
@@ -49,9 +53,33 @@ def translate_page(request: Request, pipeline: PipelineDep) -> HTMLResponse:
             "pairs": PAIRS,
             "modes": MODES,
             "default_mode": DEFAULT_MODE,
-            "domains": domain_choices(pipeline.domains),
-            "default_domain": DEFAULT_DOMAIN,
+            "domains": FALLBACK_DOMAINS,
+            "selected_domain": DEFAULT_DOMAIN,
+            "loading": True,
+            "available": True,
         },
+    )
+
+
+@router.get("/ui/translate/domains", response_class=HTMLResponse)
+def domain_picker(
+    request: Request,
+    pipeline: PipelineDep,
+    domain: Annotated[str | None, Query()] = None,
+) -> HTMLResponse:
+    """The domain picker fragment with every domain that has data.
+
+    ``domain`` is the choice shown while it loaded, kept if still offered. If the domains
+    cannot be read, the fallback choices come back with a warning (still a 200: the form
+    keeps working, and translating says what is wrong).
+    """
+    domains, available = load_domains(pipeline.domains)
+    offered = {choice.value for choice in domains}
+    selected = domain if domain is not None and domain in offered else DEFAULT_DOMAIN
+    return templates.TemplateResponse(
+        request,
+        "_domain_select.html",
+        {"domains": domains, "selected_domain": selected, "loading": False, "available": available},
     )
 
 

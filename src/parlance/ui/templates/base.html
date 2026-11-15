@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  {# Swap error responses too, so the server's readable error message replaces the result. #}
-  <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"...","swap":true}]}'>
+  {# Swap error responses too, so the server's readable error message replaces the result.
+     `timeout`: give up on a request after this long; app.js then shows a readable panel. #}
+  <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"...","swap":true}],"timeout":{{ request_timeout_ms }}}'>
   <title>{% block title %}Parlance{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('ui_static', path='app.css') }}">
   <script src="{{ url_for('ui_static', path='vendor/htmx.min.js') }}" defer></script>
@@ -24,5 +25,8 @@
     {% block content %}{% endblock %}
   </main>
   <footer class="bottom">Parlance {{ version }}</footer>
+  {# The server's error panel, filled in by app.js when no server panel can arrive:
+     timeout, unreachable server, or an error response that is not ours. #}
+  <template id="client-error">{% with title="", message="" %}{% include "_error.html" %}{% endwith %}</template>
 </body>
 </html>
