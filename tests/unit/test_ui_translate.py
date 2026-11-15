@@ -11,11 +11,12 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import OperationalError
 
 from parlance.api.app import app, get_pipeline
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
-from parlance.models import GlossaryTerm, TranslationMemoryEntry
+from parlance.models import GlossaryTerm, LangPair, TranslationMemoryEntry
 from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import NUMBERING_WARNING, TranslationPipeline
 from parlance.translation_memory.embedder import HashingEmbedder
@@ -276,7 +277,7 @@ def test_provider_failure_is_a_readable_message(
 def test_unconfigured_google_is_a_readable_message(client: TestClient) -> None:
     status, html = _translate(client, text=EN_PARAGRAPH, mode="google")
     assert status == 503
-    assert "This mode is not available" in html
+    assert "A service is not available" in html
     assert "No machine translator configured" in html
 
 
@@ -322,3 +323,23 @@ def test_a_blank_domain_translates_with_no_domain(client: TestClient, chat: Fake
     _, user = chat.prompts[-1]
     assert "Domain:" not in user
     assert "Required terminology" not in user
+
+
+def test_database_outage_is_a_readable_503(
+    glossary_terms: list[GlossaryTerm], chat: FakeChatModel
+) -> None:
+    """PAR-149: Postgres down is a "service not available" panel, not an unexpected error."""
+    pipeline = _pipeline(glossary_terms, chat)
+
+    def down(pair: LangPair, domain: str | None) -> list[GlossaryTerm]:
+        raise OperationalError("SELECT glossary_term", {}, ConnectionError("refused"))
+
+    pipeline._glossary.terms_for = down  # type: ignore[method-assign]
+    app.dependency_overrides[get_pipeline] = lambda: pipeline
+    try:
+        status, html = _translate(TestClient(app), text=EN_PARAGRAPH)
+    finally:
+        app.dependency_overrides.clear()
+    assert status == 503
+    assert "A service is not available" in html
+    assert "Glossary or memory unavailable" in html

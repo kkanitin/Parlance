@@ -36,7 +36,7 @@ DEFAULT_MODE = Mode.FULL.value
 ERROR_TITLES = {
     422: "The request could not be translated",
     502: "The translation back-end failed",
-    503: "This mode is not available",
+    503: "A service is not available",  # Google not configured, or the database is down
 }
 
 
