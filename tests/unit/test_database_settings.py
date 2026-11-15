@@ -2,10 +2,13 @@
 host, user, password and name so no password is written into a URL in the compose file."""
 
 import secrets
+from typing import Any
 
 import pytest
+from pydantic import ValidationError
 from sqlalchemy.engine import make_url
 
+from parlance import db
 from parlance.config import Settings
 
 DATABASE_ENV = (
@@ -85,3 +88,34 @@ def test_password_with_url_characters_survives_the_round_trip() -> None:
     generated = secrets.token_hex(4) + URL_SPECIAL
     settings = Settings(_env_file=None, database_host="db", database_password=generated)
     assert make_url(settings.database_url.get_secret_value()).password == generated
+
+
+def test_connect_timeout_defaults_to_a_few_seconds() -> None:
+    """PAR-149: an unreachable database fails in seconds, not minutes (libpq's default waits)."""
+    assert Settings(_env_file=None).database_connect_timeout_seconds == 3
+
+
+def test_connect_timeout_below_libpq_minimum_is_rejected() -> None:
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, database_connect_timeout_seconds=1)
+
+
+def test_engine_passes_the_connect_timeout_to_the_driver(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = Settings(_env_file=None, database_connect_timeout_seconds=7)
+    seen: dict[str, Any] = {}
+
+    def fake_create_engine(url: str, **kwargs: Any) -> object:
+        seen.update(kwargs, url=url)
+        return object()
+
+    monkeypatch.setattr(db, "get_settings", lambda: settings)
+    monkeypatch.setattr(db, "create_engine", fake_create_engine)
+    db.get_engine.cache_clear()
+    try:
+        db.get_engine()
+    finally:
+        db.get_engine.cache_clear()
+
+    assert seen["connect_args"] == {"connect_timeout": 7}
+    assert seen["pool_pre_ping"] is True
+    assert seen["url"] == settings.database_url.get_secret_value()
