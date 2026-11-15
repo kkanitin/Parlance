@@ -103,7 +103,12 @@ app.mount(ui_routes.STATIC_URL, ui_routes.static_files, name="ui_static")
 app.include_router(ui_routes.router)
 
 # Routes that take a file upload; all share `PARLANCE_DOCUMENT_MAX_MB` (PAR-143).
-UPLOAD_PATHS = ("/translate/document", "/ui/qa/batch", "/ui/review/load")
+UPLOAD_PATHS = (
+    "/translate/document",
+    "/ui/translate/document",
+    "/ui/qa/batch",
+    "/ui/review/load",
+)
 
 
 def _upload_max_bytes() -> int:

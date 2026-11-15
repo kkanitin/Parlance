@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
+{% from "_translate_switch.html" import translate_switch %}
 {% block title %}Translate · Parlance{% endblock %}
 {% block main_attrs %} class="wide"{% endblock %}
 {% block content %}
 <h1>Translate</h1>
 <p class="lede">Paste text, pick a direction, and see the translation next to the context that shaped it.</p>
+{{ translate_switch("text") }}
 <div class="split">
 <form class="panel translate-form" hx-post="/ui/translate" hx-target="#result" hx-indicator="#working, #result-loading"
       hx-disabled-elt="find button[type=submit]">

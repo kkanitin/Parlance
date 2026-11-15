@@ -63,6 +63,8 @@ Two stacks were compared:
   first form (PAR-99).
 - Customer text must not be logged by UI routes, the same rule as tracing
   (PAR-27): no source or target text in log messages or error details.
+- The document page (PAR-150) keeps finished translations in memory for an hour so
+  they can be downloaded: the one piece of server state a page holds (ADR 0011).
 - The terminology QA page (PAR-101) calls the same check as `POST /qa` (PAR-40).
   Its batch report is a file download, so `parlance ui` turns on pywebview's
   `ALLOW_DOWNLOADS`.

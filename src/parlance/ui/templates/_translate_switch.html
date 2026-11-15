@@ -1,0 +1,10 @@
+{# What to translate, under the Translate page title (PAR-150): Text | Document. Audio and
+   video come with their own story; until then the tab is shown but not a link, so it is
+   out of the tab order and says why. `current` is "text" or "document". #}
+{% macro translate_switch(current) -%}
+<nav class="switch" aria-label="What to translate">
+  <a href="/ui/translate" {% if current == "text" %}aria-current="page"{% endif %}>Text</a>
+  <a href="/ui/translate/document" {% if current == "document" %}aria-current="page"{% endif %}>Document</a>
+  <span class="switch-off" aria-disabled="true">Audio or video <span class="hint">· not yet</span></span>
+</nav>
+{%- endmacro %}

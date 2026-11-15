@@ -481,7 +481,8 @@ neutral wording is used.
   `app.UPLOAD_PATHS` (`tests/unit/test_upload_limit.py` checks it).
 - `ui/` — server-rendered UI (ADR 0009): Jinja2 `templates/`, `static/`
   (`app.css`, `app.js`, vendored `vendor/htmx.min.js`; no CDN, no JS build).
-  `routes.py` mounts one module per page (`translate.py`, `review.py`, `qa.py`, `results.py`) and
+  `routes.py` mounts one module per page (`translate.py`, `document.py`, `review.py`, `qa.py`,
+  `results.py`) and
   `common.py` holds the templates, form choices and the `error()` panel.
   `GET /` redirects to `/ui`, static files are under `/ui/static`, and UI routes
   stay out of the OpenAPI schema. A UI route parses form input, calls the
@@ -510,6 +511,16 @@ neutral wording is used.
     examples and warnings. The domain picker renders with `FALLBACK_DOMAINS` and
     loads `GET /ui/translate/domains` after the page, warning when the database
     is unreachable (PAR-149).
+  - `/ui/translate/document` (PAR-150, `ui/document.py`): the Document tab of Translate
+    (`_translate_switch.html`; the media tab is a disabled `<span>` until its story). Same
+    `get_pipeline`, `get_document_options`, `document_domain` and `document_or_http_error`
+    as `POST /translate/document`; `error_text` only picks a title from the error's
+    `__cause__` (no text layer, OCR missing, unreadable) and status. The finished
+    `DocumentTranslation` goes in `ui/document_store.py: DocumentStore` (ADR 0011: in
+    memory, `secrets.token_urlsafe` id, `RETENTION_SECONDS`, `MAX_KEPT`, one process) and
+    the result links to `GET .../{id}/docx` and `.../report`; an expired id is a 404 page
+    saying so. Downloads are named from the target profile's code; the uploaded name is
+    shown escaped and never logged or put in a header.
   - `/ui/review` (PAR-100): loads a sheet in the `review import` format
     (`review_file.read_sheet_rows`), then one segment at a time. No server-side
     state: the batch travels in the form as JSON. Each approve/correct goes
