@@ -2,6 +2,8 @@
 
 import importlib.util
 import struct
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -43,6 +45,7 @@ from parlance.subtitles.service import (
     output_name,
     translate_media,
 )
+from parlance.subtitles.translate import CaptionsCancelledError, TranslatedCaptions
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from tests.fakes import FakeChatModel, FakeTranscriber
 
@@ -74,6 +77,33 @@ class _Raising:
 
     def transcribe(self, audio: Path, profile: LanguageProfile) -> list[TranscriptSegment]:
         raise self._error
+
+
+class _Progress:
+    """Records what a `MediaProgress` hears; ``stop_after`` stops after that many calls."""
+
+    def __init__(self, stop_after_windows: int | None = None, stop_at_once: bool = False) -> None:
+        self.events: list[tuple[str, object]] = []
+        self._stop_after = stop_after_windows
+        self._stop_at_once = stop_at_once
+
+    def transcribing(self, seconds: float) -> None:
+        self.events.append(("transcribing", seconds))
+
+    @contextmanager
+    def transcriber_turn(self) -> Iterator[None]:
+        self.events.append(("turn", None))
+        yield
+
+    def transcribed(self, cues: int) -> None:
+        self.events.append(("transcribed", cues))
+
+    def window_done(self, so_far: TranslatedCaptions, total: int) -> None:
+        self.events.append(("window", (len(so_far.cues), total, len(so_far.results))))
+
+    def should_stop(self) -> bool:
+        windows = sum(1 for name, _ in self.events if name == "window")
+        return self._stop_at_once or (self._stop_after is not None and windows >= self._stop_after)
 
 
 # --- upload checks, names ---------------------------------------------------------------
@@ -183,23 +213,30 @@ def test_translate_media_reports_length_cues_cost_and_checks() -> None:
             TranscriptSegment(4.0, 9.0, " ".join(["policy"] * 40)),
         ]
     )
-    heard: list[float] = []
+    progress = _Progress()
 
     translation = translate_media(
         FIXTURE,
         _request(),
         _pipeline(),
-        MediaOptions(LIMITS, transcriber),
+        MediaOptions(LIMITS, transcriber, window=2),
         subtitle_format=SubtitleFormat.BOTH,
-        on_transcribing=heard.append,
+        progress=progress,
     )
 
-    assert heard == [pytest.approx(translation.duration)]
+    # Each step in order, then one report per window of two cues.
+    assert progress.events == [
+        ("transcribing", pytest.approx(translation.duration)),
+        ("turn", None),
+        ("transcribed", 4),
+        ("window", (2, 4, 1)),
+        ("window", (4, 4, 2)),
+    ]
     assert translation.source_code == "en"
     assert translation.target_code == "th"
     assert len(translation.cues) == 4
-    assert translation.calls == 1
-    assert translation.cost == pytest.approx(0.001)
+    assert translation.calls == 2
+    assert translation.cost == pytest.approx(0.002)
     assert translation.models == ["fake/echo"]
     assert translation.transcriber == "fake/transcriber"
     assert translation.speech_model is None
@@ -209,6 +246,44 @@ def test_translate_media_reports_length_cues_cost_and_checks() -> None:
     assert translation.checks[3] == (TOO_MANY_LINES_WARNING,)
     assert translation.to_check == 2
     assert not translation.nothing_translated
+
+
+def test_a_stop_ends_the_run_before_the_next_model_call() -> None:
+    chat = FakeChatModel()
+    pipeline = TranslationPipeline(
+        glossary=InMemoryGlossaryRepository([]),
+        memory=EmptyTranslationMemoryRepository(),
+        prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
+        chat_model=chat,
+    )
+    segments = [TranscriptSegment(i, i + 0.5, f"Line {i}.") for i in range(6)]
+    options = MediaOptions(LIMITS, FakeTranscriber(segments), window=2)
+
+    with pytest.raises(CaptionsCancelledError):
+        translate_media(FIXTURE, _request(), pipeline, options, progress=_Progress(1))
+
+    assert len(chat.prompts) == 1  # the first window only
+
+
+def test_a_stop_during_transcription_ends_before_any_model_call() -> None:
+    chat = FakeChatModel()
+    pipeline = TranslationPipeline(
+        glossary=InMemoryGlossaryRepository([]),
+        memory=EmptyTranslationMemoryRepository(),
+        prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
+        chat_model=chat,
+    )
+    transcriber = FakeTranscriber(SEGMENTS)
+    progress = _Progress(stop_at_once=True)
+
+    with pytest.raises(CaptionsCancelledError):
+        translate_media(
+            FIXTURE, _request(), pipeline, MediaOptions(LIMITS, transcriber), progress=progress
+        )
+
+    assert transcriber.calls  # transcription itself cannot be interrupted
+    assert ("transcribed", 2) in progress.events
+    assert chat.prompts == []
 
 
 def test_no_speech_raises_before_any_model_call() -> None:

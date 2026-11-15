@@ -15,12 +15,19 @@ and this one not downloaded), `FfmpegMissingError` (a video and no ffmpeg),
 `NoSpeechError` (nothing was said) and `MediaSourceError` (unreadable audio). The file
 name in a message is the path's own name, so a caller that must not echo the uploaded
 name saves the upload under a generic one first.
+
+A `MediaProgress` (the UI's background job, PAR-153) hears each step: the recording's
+length, its turn at the transcriber (one recording at a time per process), the cue
+count once transcribed, and every window of translated cues. Its ``should_stop`` is
+the cancel switch: asked after transcription and before every model call, it ends the
+run with `CaptionsCancelledError`.
 """
 
-from collections.abc import Callable
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
+from typing import Protocol
 
 from parlance.config import Settings
 from parlance.documents.translate import validate_request
@@ -47,6 +54,7 @@ from parlance.subtitles.formats import (
 )
 from parlance.subtitles.translate import (
     WINDOW_CUES,
+    CaptionsCancelledError,
     TranslatedCaptions,
     translate_captions,
 )
@@ -65,6 +73,30 @@ class MediaTooLargeError(MediaSourceError):
 
 class NoSpeechError(MediaSourceError):
     """The transcriber found no speech, so there is nothing to translate."""
+
+
+class MediaProgress(Protocol):
+    """What a long-running caller hears while a recording is transcribed and translated."""
+
+    def transcribing(self, seconds: float) -> None:
+        """The recording is measured (``seconds`` long) and waits for its turn."""
+        ...
+
+    def transcriber_turn(self) -> AbstractContextManager[None]:
+        """Held while transcribing: one recording at a time. May raise the cancel error."""
+        ...
+
+    def transcribed(self, cues: int) -> None:
+        """Transcription ended with ``cues`` cues; the recording is no longer needed."""
+        ...
+
+    def window_done(self, so_far: TranslatedCaptions, total: int) -> None:
+        """Another window of cues is translated (``so_far`` holds every cue and result)."""
+        ...
+
+    def should_stop(self) -> bool:
+        """True once the caller wants no further model calls."""
+        ...
 
 
 class SubtitleFormat(StrEnum):
@@ -206,15 +238,16 @@ def translate_media(
     options: MediaOptions,
     *,
     subtitle_format: SubtitleFormat = SubtitleFormat.SRT,
-    on_transcribing: Callable[[float], None] | None = None,
+    progress: MediaProgress | None = None,
 ) -> MediaTranslation:
     """Transcribe ``path`` in ``request.source_lang`` and translate its cues.
 
     ``request.text`` and ``request.context_before`` are replaced per window. Raises the
     errors in the module docstring, and the pipeline's request errors (`RequestError`;
     no back-end: `PipelineConfigError`) before anything is transcribed.
-    ``on_transcribing(seconds)`` hears the recording's length once it has been measured
-    and transcription starts.
+    ``progress`` hears each step and can stop the run (`CaptionsCancelledError`);
+    transcription itself cannot be interrupted, so a stop asked for during it takes
+    effect when it ends, before any model call.
     """
     check_upload(path.name, path.stat().st_size, options.limits)
     validate_request(pipeline, request)
@@ -229,12 +262,25 @@ def translate_media(
         measure=options.measure,
     )
     duration = source.duration()
-    if on_transcribing is not None:
-        on_transcribing(duration)
-    document = source.load()
+    if progress is not None:
+        progress.transcribing(duration)
+    turn = progress.transcriber_turn() if progress is not None else nullcontext()
+    with turn:
+        document = source.load()
+    if progress is not None:
+        progress.transcribed(len(document.blocks))
+        if progress.should_stop():
+            raise CaptionsCancelledError
     if not document.blocks:
         raise NoSpeechError(NO_SPEECH_MESSAGE)
-    translated = translate_captions(pipeline, document, request, window=options.window)
+    translated = translate_captions(
+        pipeline,
+        document,
+        request,
+        window=options.window,
+        on_window=progress.window_done if progress is not None else None,
+        stop=progress.should_stop if progress is not None else None,
+    )
     return MediaTranslation(
         source_code=source_profile.code,
         target_code=target_profile.code,

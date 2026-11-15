@@ -1,12 +1,16 @@
-"""Audio and video page (PAR-152): upload, cue table, downloads and readable errors.
+"""Audio and video page (PAR-152, PAR-153): upload, cue table, downloads, readable errors,
+and progress, cancel and one transcription at a time while a recording runs.
 
 Fake transcriber and stubbed model only; the page goes through the same `get_pipeline`,
-`get_media_options` and `media_or_http_error` as `parlance translate-media`.
+`get_media_options` and `media_or_http_error` as `parlance translate-media`. Slow steps
+are simulated with gated fakes, released by the test, never by sleeping.
 """
 
 import logging
 import re
 import shutil
+import threading
+import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -30,10 +34,10 @@ from parlance.sources.audio import (
     TranscriptSegment,
 )
 from parlance.subtitles.formats import parse_subtitles
-from parlance.subtitles.service import MediaLimits, MediaOptions
+from parlance.subtitles.service import MediaLimits, MediaOptions, SubtitleFormat
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from parlance.ui.media import clock, short_clock
-from parlance.ui.media_store import MediaJobStore, get_media_jobs
+from parlance.ui.media_store import MediaJob, MediaJobStore, get_media_jobs
 from tests.fakes import FakeChatModel, FakeTranscriber
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -521,3 +525,262 @@ def test_clocks() -> None:
     assert clock(252_080) == "00:04:12.080"
     assert short_clock(764_000) == "12:44"
     assert short_clock(3_725_000) == "1:02:05"
+
+
+# --- progress, cancel, one transcription at a time (PAR-153) -------------------------------
+
+GATE_SECONDS = 10  # no fake waits longer than this, so a broken test fails, never hangs
+
+
+class _GatedTranscriber:
+    """Transcribes only once ``go`` is set: a transcription as slow as a test needs."""
+
+    name = "fake/gated"
+
+    def __init__(self, segments: list[TranscriptSegment]) -> None:
+        self._segments = segments
+        self.started = threading.Event()
+        self.go = threading.Event()
+        self.calls = 0
+
+    def transcribe(self, audio: Path, profile: LanguageProfile) -> list[TranscriptSegment]:
+        self.started.set()
+        assert self.go.wait(GATE_SECONDS), "transcription was never released"
+        self.calls += 1
+        return list(self._segments)
+
+
+class _GatedChat(FakeChatModel):
+    """Answers one model call per permit: a model as slow as a test needs."""
+
+    def __init__(self) -> None:
+        super().__init__(reply=_thai)
+        self.permits = threading.Semaphore(0)
+
+    def complete(self, system: str, user: str) -> Any:
+        assert self.permits.acquire(timeout=GATE_SECONDS), "model call never released"
+        return super().complete(system, user)
+
+
+def _cues(count: int) -> list[TranscriptSegment]:
+    return [TranscriptSegment(i * 2.0, i * 2.0 + 1.5, f"Line {i}.") for i in range(count)]
+
+
+def _until(condition: Callable[[], bool]) -> None:
+    deadline = time.monotonic() + GATE_SECONDS
+    while not condition():
+        assert time.monotonic() < deadline, "the job never got there"
+        time.sleep(0.01)
+
+
+def _started_job(setup: _Setup) -> tuple[str, Any]:
+    response = setup.start()
+    assert response.status_code == 200
+    job_id = _job_id(response)
+    assert job_id is not None
+    job = setup.jobs.get(job_id)
+    assert job is not None
+    return job_id, job
+
+
+def _state(setup: _Setup, job_id: str) -> str:
+    response = setup.client.get(f"/ui/translate/media/jobs/{job_id}")
+    assert response.status_code == 200
+    return str(response.text)
+
+
+def test_a_slow_recording_answers_at_once_then_shows_both_steps_and_completes(
+    setup: _Setup,
+) -> None:
+    transcriber = _GatedTranscriber(_cues(20))
+    chat = _GatedChat()
+    setup.transcriber, setup.chat = transcriber, chat
+
+    job_id, job = _started_job(setup)
+    # The upload answered while transcription was still blocked: no request waits on it,
+    # however far past the UI's request timeout the recording takes.
+    assert transcriber.started.wait(GATE_SECONDS)
+    assert job.running
+
+    transcribing = _state(setup, job_id)
+    assert "Transcribing…" in transcribing
+    assert "Step 1 of 2 · Transcribe" in transcribing
+    assert "(3 s long)" in transcribing  # the recording's length explains the wait
+    assert "shows no percentage" in transcribing
+    assert 'hx-trigger="load delay:1s"' in transcribing
+    assert "data-job-running" in transcribing
+    assert '<button type="button" id="job-cancel" hx-preserve' in transcribing
+
+    transcriber.go.set()
+    _until(lambda: job.view().status == "translating")
+    assert not job.folder.exists()  # the recording is deleted once transcribed
+    chat.permits.release()  # one window of 8 cues
+    _until(lambda: job.view().done == 8)
+    translating = _state(setup, job_id)
+    assert "Translating…" in translating
+    assert "✓ done" in translating
+    assert "20 cues of English speech found" in translating
+    assert "<strong>Cue 8 of 20</strong>" in translating
+    assert 'aria-valuenow="8"' in translating
+    assert "<b>8</b>Cues translated" in translating
+    assert "<b>1</b>Model calls so far" in translating
+
+    chat.permits.release(2)
+    job.join(timeout=GATE_SECONDS)
+    finished = _state(setup, job_id)
+    assert "✓ finished" in finished
+    assert "data-job-running" not in finished
+    assert "hx-trigger" not in finished  # polling stopped
+    assert "<b>20</b>Cues." in finished
+    assert "<b>3</b>Model calls" in finished
+    assert "Kept here for 1 hour." in finished
+    srt = setup.client.get(_links(finished)["subtitles.th.srt"][0]).text
+    assert len(parse_subtitles(srt)) == 20
+
+
+def test_the_cue_count_updates_once_per_window_and_matches_the_result(setup: _Setup) -> None:
+    chat = _GatedChat()
+    setup.transcriber, setup.chat = FakeTranscriber(_cues(20)), chat
+
+    _id, job = _started_job(setup)
+    seen = []
+    for expected in (8, 16, 20):
+        chat.permits.release()
+        _until(lambda expected=expected: job.view().done == expected)  # type: ignore[misc]
+        seen.append(job.view().done)
+    job.join(timeout=GATE_SECONDS)
+
+    assert seen == [8, 16, 20]
+    view = job.view()
+    assert view.result is not None
+    assert (view.done, view.calls, view.untranslated) == (20, view.result.calls, 0)
+
+
+def test_cancelling_while_translating_makes_no_further_model_calls(setup: _Setup) -> None:
+    chat = _GatedChat()
+    setup.transcriber, setup.chat = FakeTranscriber(_cues(40)), chat
+
+    job_id, job = _started_job(setup)
+    chat.permits.release()
+    _until(lambda: job.view().done == 8)  # window 2 now waits for its permit
+
+    cancelling = setup.client.post(f"/ui/translate/media/jobs/{job_id}/cancel")
+    assert "Cancelling…" in cancelling.text
+    assert "Stopping before the next model call" in cancelling.text
+    chat.permits.release(10)  # the call in flight finishes; nothing after it starts
+    job.join(timeout=GATE_SECONDS)
+
+    assert len(chat.prompts) == 2
+    cancelled = _state(setup, job_id)
+    assert "cancelled" in cancelled
+    assert "Stopped at cue 16 of 40." in cancelled
+    assert "no subtitles were kept" in cancelled
+    assert "data-job-running" not in cancelled
+    assert "/ui/translate/media/jobs/" not in cancelled  # no download, no polling
+
+
+def test_cancelling_while_transcribing_takes_effect_when_it_ends(setup: _Setup) -> None:
+    transcriber = _GatedTranscriber(_cues(5))
+    setup.transcriber = transcriber
+
+    job_id, job = _started_job(setup)
+    assert transcriber.started.wait(GATE_SECONDS)
+    cancelling = setup.client.post(f"/ui/translate/media/jobs/{job_id}/cancel").text
+    assert "Cancelling…" in cancelling
+    assert "Transcribing cannot be interrupted" in cancelling
+    assert job.running
+
+    transcriber.go.set()
+    job.join(timeout=GATE_SECONDS)
+
+    assert transcriber.calls == 1
+    assert setup.chat.prompts == []
+    assert "Stopped at cue 0 of 5." in _state(setup, job_id)
+
+
+def test_a_second_recording_waits_for_the_transcriber_then_runs(setup: _Setup) -> None:
+    transcriber = _GatedTranscriber(_cues(3))
+    setup.transcriber = transcriber
+
+    first_id, first = _started_job(setup)
+    assert transcriber.started.wait(GATE_SECONDS)
+    second_id, second = _started_job(setup)
+    _until(lambda: second.view().status == "waiting")
+
+    waiting = _state(setup, second_id)
+    assert "Waiting for another recording" in waiting
+    assert "transcribes one recording at a time" in waiting
+    assert "Waiting…" in waiting
+
+    transcriber.go.set()
+    first.join(timeout=GATE_SECONDS)
+    second.join(timeout=GATE_SECONDS)
+    assert "✓ finished" in _state(setup, first_id)
+    assert "✓ finished" in _state(setup, second_id)
+    assert transcriber.calls == 2
+
+
+def test_a_waiting_recording_can_be_cancelled_at_once(setup: _Setup) -> None:
+    transcriber = _GatedTranscriber(_cues(3))
+    setup.transcriber = transcriber
+    _first_id, first = _started_job(setup)
+    assert transcriber.started.wait(GATE_SECONDS)
+    second_id, second = _started_job(setup)
+    _until(lambda: second.view().status == "waiting")
+
+    setup.client.post(f"/ui/translate/media/jobs/{second_id}/cancel")
+    second.join(timeout=GATE_SECONDS)
+
+    assert second.view().status == "cancelled"  # without waiting for the first one
+    assert first.running
+    assert "Stopped before translating started." in _state(setup, second_id)
+    transcriber.go.set()
+    first.join(timeout=GATE_SECONDS)
+    assert transcriber.calls == 1
+
+
+def test_a_failure_shows_its_panel_and_frees_the_transcriber(setup: _Setup) -> None:
+    setup.transcriber = _RaisingTranscriber(TranscriberUnavailableError(AUDIO_SETUP_HINT))
+    assert setup.post().status_code == 503
+
+    setup.transcriber = FakeTranscriber(SEGMENTS)
+    assert "✓ finished" in setup.post().text  # the lock was released
+
+
+def test_too_many_recordings_at_once_is_429(setup: _Setup) -> None:
+    transcriber = _GatedTranscriber(_cues(1))
+    setup.transcriber = transcriber
+    setup.jobs = MediaJobStore(max_running=1)
+    _first_id, first = _started_job(setup)
+
+    refused = setup.start()
+
+    assert refused.status_code == 429
+    assert "Recordings are already in progress" in refused.text
+    transcriber.go.set()
+    first.join(timeout=GATE_SECONDS)
+
+
+def test_a_cancel_for_a_gone_job_is_404(setup: _Setup) -> None:
+    response = setup.client.post("/ui/translate/media/jobs/no-such-job/cancel")
+    assert response.status_code == 404
+    assert "These subtitles are no longer here" in response.text
+
+
+def test_shutdown_cancels_running_recordings() -> None:
+    store = MediaJobStore()
+    job = MediaJob(
+        "a.wav",
+        source_code="en",
+        target_code="th",
+        domain=None,
+        mode="glossary",
+        subtitle_format=SubtitleFormat.SRT,
+    )
+    gate = threading.Event()
+    store.start(job, lambda _job: gate.wait(GATE_SECONDS))
+    store.cancel_all()
+    assert job.should_stop()
+    gate.set()
+    job.join(timeout=GATE_SECONDS)
+    job.delete_recording()

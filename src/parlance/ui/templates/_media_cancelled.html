@@ -1,0 +1,13 @@
+{# A recording the user cancelled (PAR-153): where it stopped; nothing was kept. #}
+<div class="panel">
+  <div class="head">
+    <h2 class="mono-name">{{ job.name }}</h2>
+    <span class="pill pending">cancelled</span>
+  </div>
+  <p class="muted">{% if job.total is none %}Stopped before translating started.{% else %}Stopped at cue {{ job.done }} of {{ job.total }}.{% endif %}
+    No more model calls were made, and no subtitles were kept.</p>
+  <div class="actions">
+    <a class="button secondary" href="/ui/translate/media">Start again</a>
+  </div>
+</div>
+<div id="media-cues-slot" hx-swap-oob="true"></div>

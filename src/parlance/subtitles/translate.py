@@ -12,6 +12,9 @@ split is used only when the model kept the segment numbering and the chunk count
 equals the cue count; otherwise that window is translated again one cue at a time.
 A cue whose call still fails keeps its source text and a warning. Text never moves
 to another cue's times: an untranslated subtitle is better than a misplaced one.
+
+``stop`` (the UI's cancel, PAR-153) is asked before every model call; once it says
+yes, no further call starts and `CaptionsCancelledError` is raised (nothing is kept).
 """
 
 from collections.abc import Callable
@@ -27,6 +30,13 @@ from parlance.subtitles.formats import SubtitleCue, parse_seconds
 WINDOW_CUES = 8
 CONTEXT_CUES = 2
 UNTRANSLATED_WARNING = "not translated ({error}): the source text is kept"
+
+
+class CaptionsCancelledError(Exception):
+    """Translation stopped because ``stop`` asked it to, before the next model call."""
+
+
+Stop = Callable[[], bool]
 
 
 @dataclass
@@ -59,13 +69,16 @@ def translate_captions(
     request: TranslationRequest,
     *,
     window: int = WINDOW_CUES,
-    on_window: Callable[[int, int], None] | None = None,
+    on_window: Callable[[TranslatedCaptions, int], None] | None = None,
+    stop: Stop | None = None,
 ) -> TranslatedCaptions:
     """Translate every caption block of ``document`` with ``request``'s settings.
 
     ``request.text`` and ``request.context_before`` are replaced per window.
-    ``on_window(done, total)`` reports progress in cues. Errors other than a failed
-    model call (unknown language or model, missing back-end) propagate.
+    ``on_window(so_far, total)`` hears the cues (and results) so far after each window,
+    and the total number of cues. ``stop`` is asked before each model call
+    (`CaptionsCancelledError`). Errors other than a failed model call (unknown language
+    or model, missing back-end) propagate.
     """
     if window < 1:
         raise ValueError(f"window must be at least 1, got {window}")
@@ -75,7 +88,7 @@ def translate_captions(
     for first in range(0, len(blocks), window):
         group = blocks[first : first + window]
         texts, cue_warnings = _translate_window(
-            pipeline, request, blocks, first, group, output=output
+            pipeline, request, blocks, first, group, output=output, stop=stop
         )
         for offset, block in enumerate(group):
             start, end = times[first + offset]
@@ -83,7 +96,7 @@ def translate_captions(
             warnings = ((transcription,) if transcription else ()) + cue_warnings[offset]
             output.cues.append(SubtitleCue(start, end, block.text, texts[offset], warnings))
         if on_window is not None:
-            on_window(len(output.cues), len(blocks))
+            on_window(output, len(blocks))
     return output
 
 
@@ -95,7 +108,9 @@ def _translate_window(
     group: list[Block],
     *,
     output: TranslatedCaptions,
+    stop: Stop | None,
 ) -> tuple[list[str], list[tuple[str, ...]]]:
+    _check_stop(stop)
     try:
         result = pipeline.translate(_request(request, blocks, first, group), _Blocks(group))
     except ModelCallError:
@@ -116,7 +131,9 @@ def _translate_window(
     texts: list[str] = []
     warnings: list[tuple[str, ...]] = []
     for offset, block in enumerate(group):
-        text, cue_warnings = _translate_one(pipeline, request, blocks, first + offset, output)
+        text, cue_warnings = _translate_one(
+            pipeline, request, blocks, first + offset, output, stop=stop
+        )
         texts.append(text or block.text)
         warnings.append(cue_warnings)
     return texts, warnings
@@ -128,8 +145,11 @@ def _translate_one(
     blocks: list[Block],
     index: int,
     output: TranslatedCaptions,
+    *,
+    stop: Stop | None,
 ) -> tuple[str, tuple[str, ...]]:
     block = blocks[index]
+    _check_stop(stop)
     try:
         result = pipeline.translate(_request(request, blocks, index, [block]), _Blocks([block]))
     except ModelCallError as error:
@@ -140,6 +160,11 @@ def _translate_one(
     if not text:
         return block.text, (UNTRANSLATED_WARNING.format(error="empty answer"),)
     return text, tuple(result.warnings)
+
+
+def _check_stop(stop: Stop | None) -> None:
+    if stop is not None and stop():
+        raise CaptionsCancelledError
 
 
 def _request(

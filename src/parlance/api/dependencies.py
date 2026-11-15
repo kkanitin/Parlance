@@ -42,6 +42,7 @@ from parlance.sources.base import DocumentSourceError
 from parlance.sources.ocr import OcrEngineError, build_ocr_engine
 from parlance.subtitles.service import (
     MediaOptions,
+    MediaProgress,
     MediaTooLargeError,
     MediaTranslation,
     NoSpeechError,
@@ -49,6 +50,7 @@ from parlance.subtitles.service import (
     UnsupportedMediaError,
     translate_media,
 )
+from parlance.subtitles.translate import CaptionsCancelledError
 from parlance.terminology_qa import PairReport, TerminologyChecker, TerminologyQaRequest
 from parlance.translation_memory.repository import WritableTranslationMemoryRepository
 from parlance.translation_memory.review import write_reviews
@@ -255,7 +257,7 @@ def media_or_http_error(
     request: TranslationRequest,
     *,
     subtitle_format: SubtitleFormat,
-    on_transcribing: Callable[[float], None] | None = None,
+    progress: MediaProgress | None = None,
 ) -> MediaTranslation:
     """Transcribe and translate a recording, mapping errors to HTTP codes.
 
@@ -264,7 +266,8 @@ def media_or_http_error(
     back-end or database, 422 unreadable audio, no speech or a `RequestError`, 500
     anything unexpected. Each `MediaSourceError` subclass is caught before the base
     class, which means unreadable audio. A cue whose model call fails does not fail the
-    request: it keeps its source text with a warning. Only error types are logged.
+    request: it keeps its source text with a warning. Only error types are logged. A run
+    stopped through ``progress`` (the UI's cancel) raises `CaptionsCancelledError` unchanged.
     """
     try:
         return translate_media(
@@ -273,8 +276,10 @@ def media_or_http_error(
             pipeline,
             options,
             subtitle_format=subtitle_format,
-            on_transcribing=on_transcribing,
+            progress=progress,
         )
+    except CaptionsCancelledError:
+        raise  # asked for: not an error, and never a 500
     except UnsupportedMediaError as exc:
         raise HTTPException(status_code=415, detail=str(exc)) from exc
     except (MediaTooLargeError, RecordingTooLongError) as exc:

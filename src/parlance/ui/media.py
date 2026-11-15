@@ -293,7 +293,7 @@ def start_media(
                 path,
                 translation_request,
                 subtitle_format=chosen_format,
-                on_transcribing=job.transcribing,
+                progress=job,
             )
         except HTTPException as exc:
             raise JobFailedError(JobFailure(exc.status_code, *error_text(exc, spoken))) from exc
@@ -401,6 +401,16 @@ def job_state(request: Request, job_id: str, jobs: MediaJobsDep) -> HTMLResponse
     job = jobs.get(job_id)
     if job is None:
         return _gone(request, jobs.retention)
+    return _job_state(request, job.view(), jobs.retention)
+
+
+@router.post(JOBS_URL + "/{job_id}/cancel", response_class=HTMLResponse)
+def cancel_job(request: Request, job_id: str, jobs: MediaJobsDep) -> HTMLResponse:
+    """Stop before the next model call; during transcription, once it ends (PAR-153)."""
+    job = jobs.get(job_id)
+    if job is None:
+        return _gone(request, jobs.retention)
+    job.cancel()
     return _job_state(request, job.view(), jobs.retention)
 
 
@@ -567,9 +577,10 @@ def _job_state(request: Request, job: MediaJobView, retention: str) -> HTMLRespo
             "retention": retention,
         }
         return templates.TemplateResponse(request, "_media_result.html", context)
+    template = "_media_cancelled.html" if job.status == "cancelled" else "_media_job.html"
     return templates.TemplateResponse(
         request,
-        "_media_job.html",
+        template,
         {
             "job": job,
             "retention": retention,

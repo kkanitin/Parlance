@@ -1,16 +1,74 @@
-{# A recording in progress (PAR-152). It replaces itself with the job's next state every
-   second (`load delay:1s` on each new copy), so it stops polling on its own once the
-   result or an error panel comes back instead. `data-job-running` locks the form
-   (app.js); `data-job-poll` gives a lost connection its own panel. #}
+{% from "_icons.html" import icon %}
+{# A recording in progress (PAR-152, PAR-153). It replaces itself with the job's next state
+   every second (`load delay:1s` on each new copy), so it stops polling on its own once the
+   result, the cancelled panel or an error panel comes back instead. `data-job-running`
+   locks the form (app.js); `data-job-poll` gives a lost connection its own panel.
+   Step 1 (transcribe) has no percentage: the speech model reports nothing until it ends. #}
+{% set translating = job.status == "translating" %}
 <div id="media-job" class="job" hx-get="{{ jobs_url }}/{{ job.id }}" hx-trigger="load delay:1s"
      hx-target="this" hx-swap="outerHTML" data-job-poll data-job-running>
+  {% if job.status == "waiting" and not job.cancelling %}
+  <div class="note" role="status">
+    {{ icon("warning") }}
+    <h3>Waiting for another recording</h3>
+    <p>This server transcribes one recording at a time. Yours starts when the current one finishes. Keep this page open, or cancel.</p>
+  </div>
+  {% endif %}
   <div class="panel" aria-busy="true">
     <div class="head">
       <h2 class="mono-name">{{ job.name }}</h2>
       <span class="working"><span class="spinner" aria-hidden="true"></span>
-        {%- if job.status == "translating" %}Translating…{% else %}Transcribing…{% endif %}</span>
+        {%- if job.cancelling %}Cancelling…{% elif translating %}Translating…{% elif job.status == "waiting" %}Waiting…{% else %}Transcribing…{% endif %}</span>
     </div>
-    <p class="muted">Listening to the {{ source_name }} recording on this machine{% if duration %} ({{ duration }}){% endif %}, then translating it a few cues at a time.</p>
+    <ol class="steps">
+      <li class="step{% if not translating %} current{% endif %}">
+        <div class="step-head">
+          <strong>Step 1 of 2 · Transcribe</strong>
+          {% if translating %}<span class="pill found">✓ done</span>
+          {% elif job.status == "waiting" %}<span class="pill pending">waiting</span>
+          {% else %}<span class="pill pending">in progress</span>{% endif %}
+        </div>
+        {% if translating %}
+        <p class="muted">{{ job.total }} {{ "cue" if job.total == 1 else "cues" }} of {{ source_name }} speech found{% if duration %} in {{ duration }} of recording{% endif %}.</p>
+        {% else %}
+        <p class="muted">Listening to the {{ source_name }} recording on this machine{% if duration %} ({{ duration }} long){% endif %}. This step shows no percentage: the speech model reports nothing until it is done.{% if not job.cancelling %} Cancel takes effect when it is.{% endif %}</p>
+        {% endif %}
+      </li>
+      <li class="step{% if translating %} current{% endif %}">
+        <div class="step-head">
+          <strong>Step 2 of 2 · Translate</strong>
+          {% if translating %}<span class="pill pending">in progress</span>{% endif %}
+        </div>
+        {% if translating %}
+        <p class="progress-line"><strong>Cue {{ job.done }} of {{ job.total }}</strong> <span class="muted">· about {{ job.percent }}% done</span></p>
+        <div class="meter" role="progressbar" aria-label="Cues translated" aria-valuemin="0" aria-valuemax="{{ job.total }}" aria-valuenow="{{ job.done }}"><span style="width: {{ job.percent }}%"></span></div>
+        {% else %}
+        <p class="muted">Every 8 cues are one model call. Starts when transcribing ends.</p>
+        {% endif %}
+      </li>
+    </ol>
+    {% if translating %}
+    <div class="stats">
+      <div class="stat"><b>{{ job.translated }}</b>Cues translated</div>
+      <div class="stat"><b>{{ job.untranslated }}</b>Not translated so far. {{ "It keeps its" if job.untranslated == 1 else "They keep their" }} {{ source_name }} text.</div>
+      <div class="stat"><b>{{ job.calls }}</b>Model calls so far</div>
+    </div>
+    {% endif %}
+    <div class="actions">
+      {% if job.cancelling %}
+      {% if translating %}
+      <span class="hint">Stopping before the next model call. Calls already sent finish first.</span>
+      {% else %}
+      <span class="hint">Transcribing cannot be interrupted. It stops when this step ends, and nothing is sent to the translation model.</span>
+      {% endif %}
+      {% else %}
+      {# Kept as it is while the panel polls (hx-preserve), so a click or keyboard focus on it
+         is never lost to the swap every second. #}
+      <button type="button" id="job-cancel" hx-preserve class="secondary" hx-post="{{ jobs_url }}/{{ job.id }}/cancel"
+              hx-target="#media-job" hx-swap="outerHTML" hx-disabled-elt="this">Cancel</button>
+      <span class="hint">Cancelling stops further model calls. Cues already translated are not kept.</span>
+      {% endif %}
+    </div>
   </div>
   <p class="hint">Keep this page open, or come back to this address. When it finishes, the subtitles stay here for {{ retention }}.</p>
 </div>

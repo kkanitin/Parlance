@@ -289,7 +289,15 @@ h2.mono-name { font-family: var(--mono); font-size: 16px; }
 td.cue-time { font-family: var(--mono); font-size: 13px; white-space: nowrap; }
 td.cue-text { min-width: 220px; }
 td.cue-checks { min-width: 200px; }
-.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+/* Audio and video progress (PAR-153): two steps, the current one outlined. */
+.steps { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.step { padding: 14px 16px; background: var(--sunken); border: 1px solid transparent; border-radius: 10px; }
+.step.current { background: transparent; border-color: var(--border-strong); }
+.step-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.step p { margin: 4px 0 0; font-size: 14px; }
+.step .progress-line { margin-top: 8px; font-size: inherit; }
+.step .meter { margin-bottom: 4px; }
+.job > .note { margin-bottom: 16px; }
 
 /* Review: load form with the sheet's needs beside it; one segment with three columns */
 .review-load { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }

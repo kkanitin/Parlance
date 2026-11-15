@@ -8,12 +8,21 @@ does, and the job keeps the subtitles and transcript for download for an hour.
 The uploaded recording is copied to a private temporary folder under a generic name
 (``recording<suffix>``), so no message or path holds the uploaded name, and the folder
 is deleted as soon as transcription ends (or the job ends, whichever comes first).
+
+A job is the `MediaProgress` the service reports to (PAR-153): waiting for the
+transcriber (one recording at a time per process: `TRANSCRIPTION_LOCK`, so a second
+upload waits, and can be cancelled while it does), transcribing (no percentage: the
+speech model reports nothing until it is done), then translating with cues done out of
+the total. Cancel stops before the next model call; during transcription it takes
+effect when transcription ends.
 """
 
 import shutil
 import tempfile
+import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -28,6 +37,7 @@ from parlance.subtitles.service import (
     output_kinds,
     output_name,
 )
+from parlance.subtitles.translate import CaptionsCancelledError, TranslatedCaptions
 from parlance.ui.jobs import (
     MAX_KEPT,
     MAX_RUNNING,
@@ -37,8 +47,11 @@ from parlance.ui.jobs import (
     JobStore,
 )
 
-MediaStatus = Literal["transcribing", "translating", "finished", "cancelled", "failed"]
-RUNNING: frozenset[MediaStatus] = frozenset({"transcribing", "translating"})
+MediaStatus = Literal["waiting", "transcribing", "translating", "finished", "cancelled", "failed"]
+RUNNING: frozenset[MediaStatus] = frozenset({"waiting", "transcribing", "translating"})
+# One transcription at a time per process: the speech model is large and not shared-safe.
+TRANSCRIPTION_LOCK = threading.Lock()
+WAIT_SLICE_SECONDS = 0.2  # how often a waiting job checks whether it was cancelled
 
 # How each file is served: (route name, media type). The route's last segment is a real
 # file name, so a browser that ignores the page's `download` name still saves a usable one.
@@ -92,6 +105,10 @@ class MediaJobView:
     def percent(self) -> int:
         return int(100 * self.done / self.total) if self.total else 0
 
+    @property
+    def translated(self) -> int:
+        return self.done - self.untranslated
+
     def downloads(self) -> list[Download]:
         """What the result offers: the chosen subtitles (unless no cue was translated)
         and always the transcript."""
@@ -123,8 +140,10 @@ class MediaJob(Job[MediaTranslation]):
         domain: str | None,
         mode: str,
         subtitle_format: SubtitleFormat,
+        transcription_lock: threading.Lock = TRANSCRIPTION_LOCK,
     ) -> None:
         super().__init__(name, initial_status="transcribing")
+        self._transcription_lock = transcription_lock
         self._mode = mode
         self._stem = Path(name).stem or "recording"
         self._source_code = source_code
@@ -146,12 +165,40 @@ class MediaJob(Job[MediaTranslation]):
         """Remove the uploaded recording (and anything extracted from it)."""
         shutil.rmtree(self.folder, ignore_errors=True)
 
-    # --- progress -------------------------------------------------------------------
+    # --- MediaProgress --------------------------------------------------------------
 
     def transcribing(self, seconds: float) -> None:
         with self._lock:
             self._duration = seconds
-        self._set_status("transcribing")
+
+    @contextmanager
+    def transcriber_turn(self) -> Iterator[None]:
+        """Wait (cancellably) until no other recording is being transcribed, then hold it."""
+        if not self._transcription_lock.acquire(blocking=False):
+            self._set_status("waiting")
+            while not self._transcription_lock.acquire(timeout=WAIT_SLICE_SECONDS):
+                if self.should_stop():
+                    raise CaptionsCancelledError
+        try:
+            if self.should_stop():
+                raise CaptionsCancelledError
+            self._set_status("transcribing")
+            yield
+        finally:
+            self._transcription_lock.release()
+
+    def transcribed(self, cues: int) -> None:
+        self.delete_recording()  # not needed any more: only its transcript is used
+        with self._lock:
+            self._total = cues
+        self._set_status("translating")
+
+    def window_done(self, so_far: TranslatedCaptions, total: int) -> None:
+        with self._lock:
+            self._done = len(so_far.cues)
+            self._total = total
+            self._untranslated = so_far.untranslated
+            self._calls = len(so_far.results)
 
     # --- state ----------------------------------------------------------------------
 
@@ -180,7 +227,7 @@ class MediaJob(Job[MediaTranslation]):
 
 
 class MediaJobStore(JobStore[MediaJob]):
-    """Media jobs (PAR-152)."""
+    """Media jobs (PAR-152): a cancelled recording ends with `CaptionsCancelledError`."""
 
     def __init__(
         self,
@@ -191,7 +238,7 @@ class MediaJobStore(JobStore[MediaJob]):
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         super().__init__(
-            cancelled=(),
+            cancelled=(CaptionsCancelledError,),
             retention_seconds=retention_seconds,
             max_kept=max_kept,
             max_running=max_running,
