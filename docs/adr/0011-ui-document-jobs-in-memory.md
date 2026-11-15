@@ -86,3 +86,49 @@ progress. Two ways to run it were compared:
   locked (`app.js` disables its fieldset while a running job's panel is on the page).
 - UI pages may now hold server state, but only this: document jobs, by unguessable id,
   for a limited time. Any other page state still travels in the form (ADR 0009).
+
+## Addendum: recordings (PAR-152, 2026-11-15)
+The audio and video page (`/ui/translate/media`) uses the same mechanism. Its subtitles
+and transcript are files too, and a recording takes minutes to transcribe, so the page
+starts a `MediaJob` and polls it exactly as above. `ui/jobs.py` now holds the job and
+store mechanics (`Job`, `JobStore`: ids, retention, `MAX_KEPT`, `MAX_RUNNING`, cancel,
+failure panels); `ui/document_store.py` and `ui/media_store.py` only add what each kind
+of job reports. Each page has its own store, so 4 documents and 4 recordings can run at
+once.
+
+- The uploaded recording is copied into a private temporary folder under a generic name
+  (`recording<suffix>`), so error messages and paths never hold the uploaded name, and
+  the folder is deleted as soon as transcription ends (or the job ends, or the server
+  shuts down: job threads are daemons, so the lifespan's `cancel_all` deletes every
+  recording itself; only a hard kill can leave a `parlance-media-*` folder). The recording is
+  therefore kept a little past the upload request: for as long as it takes to transcribe.
+  Only the subtitles and transcript are kept for the hour.
+- Downloads are served from `.../jobs/{id}/subtitles.<code>.srt` (or `.vtt`,
+  `.transcript.txt`) with `Content-Disposition: attachment` and **no** file name; the
+  page's link carries `download="<name>.<code>.srt"`, so the browser saves it under the
+  recording's own name, as `parlance translate-media` names it, while the name never
+  goes into a header or a log. A browser that ignores `download` falls back to the
+  route's own generic name.
+- "UI pages may hold server state" now covers recording jobs too, on the same terms.
+
+**Progress, cancel and one transcription at a time (PAR-153).** A `MediaJob` is the
+`MediaProgress` that `translate_media` reports to: the recording's length once measured,
+its turn at the transcriber, the cue count once transcribed, and each window of
+translated cues (from `translate_captions`'s `on_window`). The page shows two steps:
+transcribing, with the length but no percentage (faster-whisper reports nothing until it
+ends, and the `Transcriber` protocol stays as it is), then "Cue n of total" with the
+cues translated, not translated and model calls so far.
+
+- **One transcription per process.** The speech model is large and not safe to share,
+  so `media_store.TRANSCRIPTION_LOCK` lets one recording transcribe at a time. A second
+  upload **waits** (status `waiting`, "Waiting for another recording") rather than being
+  refused, because refusing would make the user retry by hand; it checks for cancel every
+  0.2 s while it waits, so cancelling a waiting recording ends it at once. Translation is
+  not serialised. Each page's `MAX_RUNNING` (4, waiting jobs included) still bounds memory.
+- **Cancel.** `should_stop` is asked after transcription and before every model call
+  (`translate_captions(stop=...)`, `CaptionsCancelledError`, passed through
+  `media_or_http_error`). Transcription itself cannot be interrupted, so a cancel during
+  it takes effect when it ends, before any model call, and the page says so.
+- The Cancel button carries `hx-preserve` and an id, so the once-a-second poll keeps the
+  same element: a click or keyboard focus on it is not lost to the swap. The document
+  page's button got the same fix.

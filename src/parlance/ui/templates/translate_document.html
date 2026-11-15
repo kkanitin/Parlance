@@ -11,7 +11,7 @@
 <form id="document-form" class="panel translate-form" hx-post="/ui/translate/document" hx-encoding="multipart/form-data"
       hx-target="#result" hx-indicator="#working, #result-loading" hx-disabled-elt="find button[type=submit]">
   {# Disabled by app.js while a document is translating (PAR-151). #}
-  <fieldset id="document-fields" class="plain">
+  <fieldset id="document-fields" class="plain" data-job-fields>
   <legend class="visually-hidden">Document and translation settings</legend>
   <label for="file">Document to translate</label>
   <input id="file" name="file" type="file" accept="{{ accept }}" required aria-describedby="file-help">

@@ -42,6 +42,11 @@ const CLIENT_ERRORS = {
     "Lost the connection to the server",
     "The translation may still be running. Reload the page to see where it is.",
   ],
+  // The same for a recording (PAR-153): its poller says data-job-poll="recording".
+  lostRecording: [
+    "Lost the connection to the server",
+    "The recording may still be in progress. Reload the page to see where it is.",
+  ],
 };
 
 function showClientError(detail, kind, values = {}) {
@@ -51,13 +56,13 @@ function showClientError(detail, kind, values = {}) {
   const target = detail.target || elt;
   if (!template || !target) return;
   const job = elt.closest("[data-job-poll]");
-  if (job && kind !== "foreign") kind = "lost";
+  if (job && kind !== "foreign") kind = job.dataset.jobPoll === "recording" ? "lostRecording" : "lost";
   const panel = template.content.firstElementChild.cloneNode(true);
   const [title, message] = CLIENT_ERRORS[kind];
   const fill = (text) => text.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ""));
   panel.querySelector("h3").textContent = fill(title);
   panel.querySelector("p").textContent = fill(message);
-  if (kind === "lost") {
+  if (kind === "lost" || kind === "lostRecording") {
     const actions = document.createElement("div");
     actions.className = "actions";
     const reload = document.createElement("button");
@@ -86,15 +91,15 @@ document.addEventListener("htmx:sendError", (event) => {
   showClientError(event.detail, "unreachable");
 });
 
-// Lock the document form while a job runs (PAR-151): the progress panel carries
-// data-job-running; once it is replaced by the result, an error or the cancelled panel,
-// the form opens again.
-function lockDocumentForm() {
-  const fields = document.getElementById("document-fields");
-  if (fields) fields.disabled = Boolean(document.querySelector("#result [data-job-running]"));
+// Lock a job page's form while its job runs (PAR-151, PAR-153): the progress panel
+// carries data-job-running; once it is replaced by the result, an error or the cancelled
+// panel, the form opens again. The form's fieldset is marked data-job-fields.
+function lockJobForm() {
+  const running = Boolean(document.querySelector("#result [data-job-running]"));
+  document.querySelectorAll("[data-job-fields]").forEach((fields) => { fields.disabled = running; });
 }
-document.addEventListener("htmx:afterSettle", lockDocumentForm);
-document.addEventListener("DOMContentLoaded", lockDocumentForm);
+document.addEventListener("htmx:afterSettle", lockJobForm);
+document.addEventListener("DOMContentLoaded", lockJobForm);
 
 document.addEventListener("htmx:beforeSwap", (event) => {
   const xhr = event.detail.xhr;

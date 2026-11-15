@@ -36,8 +36,9 @@ from parlance.sources.ocr import OcrUnavailableError
 from parlance.ui.common import (
     FALLBACK_DOMAINS,
     PAIRS,
-    Choice,
     error,
+    model_choices,
+    register_groups,
     split_pair,
     templates,
 )
@@ -115,29 +116,6 @@ def error_text(exc: HTTPException) -> tuple[str, str]:
     return title, message
 
 
-def _register_groups() -> list[tuple[str, list[Choice]]]:
-    """Each target language's registers, as `<optgroup>`s (one per target in PAIRS)."""
-    groups: list[tuple[str, list[Choice]]] = []
-    seen: set[str] = set()
-    for pair in PAIRS:
-        profile = get_profile(split_pair(pair.value)[1])
-        if profile.code in seen:
-            continue
-        seen.add(profile.code)
-        choices = [
-            Choice(option.id, option.id.replace("_", " ")) for option in profile.register_options()
-        ]
-        groups.append((f"Into {profile.name}", choices))
-    return groups
-
-
-def _model_choices(pipeline: TranslationPipeline) -> list[Choice]:
-    """Blank = the default model (the API's default); then every other configured model."""
-    models = pipeline.models
-    default = f"Default model ({models[0]})" if models else "Default model"
-    return [Choice("", default), *(Choice(m, m) for m in models[1:])]
-
-
 def _megabytes(max_bytes: int) -> str:
     return f"{max_bytes / 1024 / 1024:g}"
 
@@ -165,8 +143,8 @@ def _page(
             "selected_domain": DEFAULT_DOMAIN,
             "loading": True,
             "available": True,
-            "register_groups": _register_groups(),
-            "models": _model_choices(pipeline),
+            "register_groups": register_groups(split_pair(p.value)[1] for p in PAIRS),
+            "models": model_choices(pipeline),
             "accept": ACCEPT,
             "max_mb": _megabytes(options.limits.max_bytes),
             "max_pages": options.limits.max_pages,

@@ -1,6 +1,10 @@
-"""``parlance translate-media`` and ``parlance download-speech-models``: audio and video."""
+"""``parlance translate-media`` and ``parlance download-speech-models``: audio and video.
 
-from enum import StrEnum
+`translate-media` goes through `subtitles/service.py: translate_media`, the same code as
+the UI's audio and video page, so file types, limits and file names cannot differ.
+"""
+
+from dataclasses import replace
 from pathlib import Path
 from typing import Annotated
 
@@ -15,19 +19,23 @@ from parlance.cli_common import (
 )
 from parlance.config import get_settings
 from parlance.domains import DEFAULT_DOMAIN
+from parlance.errors import RequestError
 from parlance.models import Mode, TranslationRequest
 from parlance.pipeline.modes import mode_variant, with_model
-from parlance.pipeline.runner import PipelineConfigError, UnknownModelError
+from parlance.pipeline.runner import PipelineConfigError
 from parlance.profiles import UnknownLanguageError, get_profile
-from parlance.sources.audio import AudioSource, MediaSourceError, build_transcriber
-from parlance.subtitles.formats import to_srt, to_transcript, to_vtt
-from parlance.subtitles.translate import WINDOW_CUES, translate_captions
+from parlance.sources.audio import MediaSourceError, build_transcriber
+from parlance.subtitles.service import (
+    MediaOptions,
+    SubtitleFormat,
+    output_name,
+)
+from parlance.subtitles.service import (
+    translate_media as translate_media_file,
+)
+from parlance.subtitles.translate import WINDOW_CUES
 
-
-class SubtitleFormat(StrEnum):
-    SRT = "srt"
-    VTT = "vtt"
-    BOTH = "both"
+__all__ = ["SubtitleFormat", "download_speech_models", "translate_media"]
 
 
 def translate_media(
@@ -59,7 +67,8 @@ def translate_media(
 
     Needs the `audio` extra (and ffmpeg for video). Writes <name>.<to>.srt/.vtt with the
     source's cue times and <name>.<to>.transcript.txt with source, translation and
-    warnings per cue.
+    warnings per cue. Files over PARLANCE_MEDIA_MAX_MB or PARLANCE_MEDIA_MAX_MINUTES are
+    refused before transcription.
     """
     try:
         source_profile, target_profile = get_profile(source_lang), get_profile(target_lang)
@@ -78,15 +87,6 @@ def translate_media(
         memory_file=memory_file,
         models=[variant.model] if variant.model else [],
     )
-    typer.echo(f"Transcribing {file.name} ({source_profile.name}) ...", err=True)
-    try:
-        document = AudioSource(file, source_profile, build_transcriber(settings)).load()
-    except MediaSourceError as exc:
-        typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
-        raise typer.Exit(1) from exc
-    if not document.blocks:
-        typer.secho("error: no speech found in the file", fg=typer.colors.RED, err=True)
-        raise typer.Exit(1)
     request = TranslationRequest(
         text="",
         source_lang=source_lang,
@@ -97,39 +97,40 @@ def translate_media(
         features=variant.feature_names,
         model=variant.model,
     )
-    typer.echo(f"Translating {len(document.blocks)} cues ...", err=True)
+    defaults = MediaOptions.from_settings(settings, build_transcriber(settings))
+    options = replace(defaults, window=window)
+    typer.echo(f"Transcribing {file.name} ({source_profile.name}) ...", err=True)
     try:
         with flushing_traces(pipeline):
-            translated = translate_captions(pipeline, document, request, window=window)
-    except (PipelineConfigError, UnknownModelError) as exc:
+            translation = translate_media_file(
+                file,
+                request,
+                pipeline,
+                options,
+                subtitle_format=subtitle_format,
+            )
+    except MediaSourceError as exc:
+        typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(1) from exc
+    except (PipelineConfigError, RequestError) as exc:
         typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
         raise typer.Exit(2) from exc
 
     folder = output_dir or file.parent
     folder.mkdir(parents=True, exist_ok=True)
-    stem = f"{file.stem}.{target_profile.code}"
-    outputs: dict[str, str] = {}
-    if subtitle_format in (SubtitleFormat.SRT, SubtitleFormat.BOTH):
-        outputs[f"{stem}.srt"] = to_srt(translated.cues, target_profile)
-    if subtitle_format in (SubtitleFormat.VTT, SubtitleFormat.BOTH):
-        outputs[f"{stem}.vtt"] = to_vtt(translated.cues, target_profile)
-    outputs[f"{stem}.transcript.txt"] = to_transcript(
-        translated.cues, source_profile, target_profile
-    )
-    for name, content in outputs.items():
-        (folder / name).write_text(content, encoding="utf-8")
-        typer.echo(f"Wrote {folder / name}")
+    for kind, content in translation.outputs.items():
+        path = folder / output_name(file.stem, target_profile.code, kind)
+        path.write_text(content, encoding="utf-8")
+        typer.echo(f"Wrote {path}")
 
-    flagged = sum(1 for cue in translated.cues if cue.warnings)
-    cost = sum(r.usage.cost_usd or 0.0 for r in translated.results)
     typer.secho(
-        f"[{len(translated.cues)} cues | {len(translated.results)} model calls | "
-        f"${cost:.5f} | {translated.untranslated} untranslated | {flagged} with warnings "
-        "(see the transcript)]",
+        f"[{len(translation.cues)} cues | {translation.calls} model calls | "
+        f"${translation.cost:.5f} | {translation.untranslated} untranslated | "
+        f"{translation.to_check} to check (see the transcript)]",
         fg=typer.colors.BRIGHT_BLACK,
         err=True,
     )
-    for warning in translated.warnings:
+    for warning in translation.translated.warnings:
         typer.secho(f"warning: {warning}", fg=typer.colors.YELLOW, err=True)
 
 

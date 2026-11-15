@@ -275,7 +275,10 @@ neutral wording is used.
   language is the profile's `speech_to_text_model` unless
   `Settings.speech_to_text_models` overrides it (PAR-89 chose the defaults);
   with `speech_to_text_models_dir` set it loads only local copies
-  (`parlance download-speech-models`). Tests use `FakeTranscriber`
+  (`parlance download-speech-models`), and a missing one is `SpeechModelMissingError`.
+  `media_duration` reads the length from the header (stdlib `wave` for PCM WAV, PyAV
+  otherwise, lazily); `AudioSource(max_seconds=...)` raises `RecordingTooLongError`
+  before extracting or transcribing (PAR-152). Tests use `FakeTranscriber`
   (`tests/fakes.py`) and `tests/fixtures/audio/` (synthetic tones, built by its
   `build_fixtures.py`); real ffmpeg/Whisper checks are
   `tests/integration/test_audio_smoke.py` (`-m audio`).
@@ -344,7 +347,8 @@ neutral wording is used.
 - `subtitles/` (PAR-91) — `translate.py: translate_captions` sends caption
   blocks in windows of `WINDOW_CUES` per `TranslationPipeline.translate` call
   (neighbouring cues are context in every mode; `full` also gets the previous
-  `CONTEXT_CUES` as `context_before`) and splits the window's text back per cue
+  `CONTEXT_CUES` as `context_before`; `on_window(so_far, total)` and `stop` serve the
+  UI's progress and cancel) and splits the window's text back per cue
   on `stages.PARAGRAPH_SEPARATOR`. That relies on `stages.assemble` giving one
   chunk per block (`test_assemble_keeps_one_chunk_per_block`); keep it so. The
   split is used only without `NUMBERING_WARNING` and with one chunk per cue;
@@ -355,8 +359,18 @@ neutral wording is used.
   `to_transcript`, `parse_subtitles` (for tests and checks). Lines wrap at the
   target profile's `line_breaks` within `subtitle_line_length` visible
   characters (`visible_width` skips Thai vowel and tone marks); a cue needing
-  more than two lines is flagged in the transcript, not split. CLI:
-  `parlance translate-media` and `download-speech-models` (`subtitles/cli.py`).
+  more than two lines is flagged in the transcript, not split. `service.py:
+  translate_media` (PAR-152) is the **only** entry point for a recording: `parlance
+  translate-media` and the UI's audio and video page both call it (the UI through
+  `api/dependencies.py: media_or_http_error`). It checks the type and size
+  (`MediaLimits` from `PARLANCE_MEDIA_*`), validates the request, measures the length,
+  transcribes and translates, and returns a `MediaTranslation` whose `checks` (per cue,
+  `cue_warnings`, line count included) define "cues to check" for both. `output_name`
+  names the files (`<stem>.<code>.srt`). Errors are `MediaSourceError` subclasses with no
+  customer text: 415 type, 413 size or length, 503 no `audio` extra / speech model /
+  ffmpeg, 422 no speech or unreadable audio; `media_or_http_error` catches each subclass
+  before the base class. CLI: `parlance translate-media` and `download-speech-models`
+  (`subtitles/cli.py`).
 - `eval/` — dataset loading, metrics (chrF, terminology accuracy, optional
   COMET), runner and report writing to `runs/<timestamp>/`. `significance.py`
   pairs items both modes translated and computes bootstrap intervals and
@@ -479,13 +493,14 @@ neutral wording is used.
   `app.py`'s lifespan builds the pipeline at start-up (a config error stops the server)
   and flushes traces and disposes the engine at shutdown (PAR-142).
   `upload_limit.py: UploadLimitMiddleware` refuses an upload route's request by its
-  `Content-Length` (413 over `PARLANCE_DOCUMENT_MAX_MB` + `ENVELOPE_BYTES`, 411 with
-  none) before the body is read (PAR-143); a new route taking an `UploadFile` goes in
-  `app.UPLOAD_PATHS` (`tests/unit/test_upload_limit.py` checks it).
+  `Content-Length` (413 over the path's limit + `ENVELOPE_BYTES`, 411 with none) before
+  the body is read (PAR-143); a new route taking an `UploadFile` goes in
+  `app.UPLOAD_PATHS` (`tests/unit/test_upload_limit.py` checks it). The limit is
+  `PARLANCE_DOCUMENT_MAX_MB`, except `MEDIA_UPLOAD_PATHS` (`PARLANCE_MEDIA_MAX_MB`).
 - `ui/` — server-rendered UI (ADR 0009): Jinja2 `templates/`, `static/`
   (`app.css`, `app.js`, vendored `vendor/htmx.min.js`; no CDN, no JS build).
-  `routes.py` mounts one module per page (`translate.py`, `document.py`, `review.py`, `qa.py`,
-  `results.py`) and
+  `routes.py` mounts one module per page (`translate.py`, `document.py`, `media.py`,
+  `review.py`, `qa.py`, `results.py`) and
   `common.py` holds the templates, form choices and the `error()` panel.
   `GET /` redirects to `/ui`, static files are under `/ui/static`, and UI routes
   stay out of the OpenAPI schema. A UI route parses form input, calls the
@@ -515,12 +530,12 @@ neutral wording is used.
     loads `GET /ui/translate/domains` after the page, warning when the database
     is unreachable (PAR-149).
   - `/ui/translate/document` (PAR-150, `ui/document.py`): the Document tab of Translate
-    (`_translate_switch.html`; the media tab is a disabled `<span>` until its story). Same
+    (`_translate_switch.html`: Text | Document | Audio or video). Same
     `get_pipeline`, `get_document_options`, `document_domain` and `document_or_http_error`
     as `POST /translate/document`; `error_text` only picks a title from the error's
     `__cause__` (no text layer, OCR missing, unreadable) and status. PAR-151 (ADR 0011):
     the upload starts a `ui/document_store.py: DocumentJob` on a daemon thread through
-    `DocumentJobStore` (in memory, one process, `secrets.token_urlsafe` id,
+    `DocumentJobStore` (a `ui/jobs.py: JobStore`; in memory, one process, `secrets.token_urlsafe` id,
     `RETENTION_SECONDS` after a job ends, `MAX_KEPT`, `MAX_RUNNING` → 429) and returns
     `_document_job.html` at once, with `HX-Push-Url: ?job=<id>` so a reload finds it.
     That panel re-fetches `GET .../jobs/{id}` (`load delay:1s` on each copy) until the
@@ -532,6 +547,26 @@ neutral wording is used.
     Reload. The lifespan cancels running jobs at shutdown. Downloads
     (`.../jobs/{id}/docx`, `/report`) are named from the target profile's code; the
     uploaded name is shown escaped and never logged or put in a header.
+  - `/ui/translate/media` (PAR-152, `ui/media.py`): the Audio or video tab. Same
+    `get_pipeline`, `get_media_options` and `media_or_http_error` as `translate-media`;
+    `error_text` picks the title from the cause (`WORDING`, subclasses first). The type
+    and size are checked before a job starts; the upload is copied into the job's private
+    folder as `recording<suffix>` and deleted once transcription ends. A `MediaJob`
+    (`ui/media_store.py`) runs it on the same mechanism as documents (`ui/jobs.py`: `Job`,
+    `JobStore`; ADR 0011 addendum). The result's cue table is a fragment
+    (`.../jobs/{id}/cues?show=check|all&page=n`, 50 a page). Downloads are
+    `.../jobs/{id}/subtitles.<code>.srt|.vtt|.transcript.txt` with
+    `Content-Disposition: attachment` and no name; the link's `download` attribute names
+    the file `<stem>.<code>.srt`, so the uploaded name never goes in a header. When no
+    cue was translated only the transcript is offered. PAR-153: the job is the
+    service's `MediaProgress` (`transcribing`, `transcriber_turn`, `transcribed`,
+    `window_done`, `should_stop`); statuses waiting → transcribing → translating.
+    `media_store.TRANSCRIPTION_LOCK` lets one recording transcribe per process (others
+    wait, cancellable); `translate_captions(stop=...)` raises `CaptionsCancelledError`
+    before the next model call, which `media_or_http_error` re-raises unchanged. Cancel
+    buttons on job panels carry `id="job-cancel" hx-preserve` so polling never replaces
+    them. `app.js` locks any
+    `[data-job-fields]` fieldset while a `[data-job-running]` panel is on the page.
   - `/ui/review` (PAR-100): loads a sheet in the `review import` format
     (`review_file.read_sheet_rows`), then one segment at a time. No server-side
     state: the batch travels in the form as JSON. Each approve/correct goes

@@ -181,6 +181,11 @@ class Settings(BaseSettings):
     # Set to keep models here (`parlance download-speech-models`) and never fetch them
     # at transcription time; unset = Hugging Face cache, fetched on first use.
     speech_to_text_models_dir: Path | None = None
+    # Audio and video limits (`parlance translate-media`, the UI's audio and video page),
+    # checked before anything is transcribed (PAR-152). 1 GB fits a long training video;
+    # two hours of speech takes a long time to transcribe on a CPU.
+    media_max_mb: float = Field(default=1024.0, gt=0)  # upload size limit
+    media_max_minutes: float = Field(default=120.0, gt=0)  # recording length limit
 
     # Prompt templates. None = the ones packaged with Parlance (`parlance/prompts/`, read
     # with importlib.resources, so an installed wheel has them; PAR-145).
