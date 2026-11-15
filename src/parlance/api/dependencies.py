@@ -8,6 +8,7 @@ import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, Form, HTTPException, Request
@@ -30,8 +31,24 @@ from parlance.glossary.repository import GlossaryRepository
 from parlance.models import ReviewDecision, ReviewOutcome, TranslationRequest, TranslationResult
 from parlance.pipeline.factory import build_glossary, build_pipeline, build_writable_memory
 from parlance.pipeline.runner import ModelCallError, PipelineConfigError, TranslationPipeline
+from parlance.sources.audio import (
+    FfmpegMissingError,
+    MediaSourceError,
+    RecordingTooLongError,
+    TranscriberUnavailableError,
+    build_transcriber,
+)
 from parlance.sources.base import DocumentSourceError
 from parlance.sources.ocr import OcrEngineError, build_ocr_engine
+from parlance.subtitles.service import (
+    MediaOptions,
+    MediaTooLargeError,
+    MediaTranslation,
+    NoSpeechError,
+    SubtitleFormat,
+    UnsupportedMediaError,
+    translate_media,
+)
 from parlance.terminology_qa import PairReport, TerminologyChecker, TerminologyQaRequest
 from parlance.translation_memory.repository import WritableTranslationMemoryRepository
 from parlance.translation_memory.review import write_reviews
@@ -219,6 +236,65 @@ def document_or_http_error(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
         raise internal_error(exc, "Document translation") from exc
+
+
+@lru_cache
+def get_media_options() -> MediaOptions:
+    """Limits and the transcriber for audio and video (loads no model until it is used)."""
+    settings = get_settings()
+    return MediaOptions.from_settings(settings, build_transcriber(settings))
+
+
+MediaOptionsDep = Annotated[MediaOptions, Depends(get_media_options)]
+
+
+def media_or_http_error(
+    pipeline: TranslationPipeline,
+    options: MediaOptions,
+    path: Path,
+    request: TranslationRequest,
+    *,
+    subtitle_format: SubtitleFormat,
+    on_transcribing: Callable[[float], None] | None = None,
+) -> MediaTranslation:
+    """Transcribe and translate a recording, mapping errors to HTTP codes.
+
+    415 unsupported type, 413 over the size or length limit, 503 when this server cannot
+    transcribe (`audio` extra or speech model missing, a video and no ffmpeg) or has no
+    back-end or database, 422 unreadable audio, no speech or a `RequestError`, 500
+    anything unexpected. Each `MediaSourceError` subclass is caught before the base
+    class, which means unreadable audio. A cue whose model call fails does not fail the
+    request: it keeps its source text with a warning. Only error types are logged.
+    """
+    try:
+        return translate_media(
+            path,
+            request,
+            pipeline,
+            options,
+            subtitle_format=subtitle_format,
+            on_transcribing=on_transcribing,
+        )
+    except UnsupportedMediaError as exc:
+        raise HTTPException(status_code=415, detail=str(exc)) from exc
+    except (MediaTooLargeError, RecordingTooLongError) as exc:
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
+    except (TranscriberUnavailableError, FfmpegMissingError) as exc:
+        # Includes SpeechModelMissingError: a server set-up problem, not the file.
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except NoSpeechError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except MediaSourceError as exc:  # unreadable audio, after every subclass above
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except PipelineConfigError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except OperationalError as exc:
+        logger.error("Glossary or memory read failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Glossary or memory unavailable") from exc
+    except RequestError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise internal_error(exc, "Media translation") from exc
 
 
 @lru_cache

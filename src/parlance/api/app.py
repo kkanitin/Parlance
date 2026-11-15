@@ -27,6 +27,7 @@ from parlance.api.dependencies import (
     document_or_http_error,
     get_document_options,
     get_glossary,
+    get_media_options,
     get_pipeline,
     get_review_memory,
     get_run_store,
@@ -51,9 +52,11 @@ from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles import available_languages, get_profile
 from parlance.terminology_qa import PairReport, TerminologyQaRequest
 from parlance.terminology_qa.summary import BatchSummary, summarize
+from parlance.ui import media as ui_media
 from parlance.ui import routes as ui_routes
 from parlance.ui.common import error as ui_error
 from parlance.ui.document_store import get_document_jobs
+from parlance.ui.media_store import get_media_jobs
 
 # Re-exported: tests override these dependencies through this module.
 __all__ = [
@@ -62,6 +65,7 @@ __all__ = [
     "app",
     "get_document_options",
     "get_glossary",
+    "get_media_options",
     "get_pipeline",
     "get_review_memory",
     "get_run_store",
@@ -92,6 +96,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # Documents still translating in the UI stop before their next paid call (PAR-151).
         if get_document_jobs.cache_info().currsize:
             get_document_jobs().cancel_all()
+        if get_media_jobs.cache_info().currsize:  # recordings too (PAR-153)
+            get_media_jobs().cancel_all()
         pipeline.flush_traces()
         if get_engine.cache_info().currsize:  # never build an engine just to dispose it
             get_engine().dispose()
@@ -106,16 +112,22 @@ app = FastAPI(
 app.mount(ui_routes.STATIC_URL, ui_routes.static_files, name="ui_static")
 app.include_router(ui_routes.router)
 
-# Routes that take a file upload; all share `PARLANCE_DOCUMENT_MAX_MB` (PAR-143).
+# Routes that take a file upload (PAR-143). Audio and video have their own limit,
+# `PARLANCE_MEDIA_MAX_MB` (PAR-152); every other upload has `PARLANCE_DOCUMENT_MAX_MB`.
+MEDIA_UPLOAD_PATHS = frozenset({ui_media.PAGE_URL})
 UPLOAD_PATHS = (
     "/translate/document",
     "/ui/translate/document",
     "/ui/qa/batch",
     "/ui/review/load",
+    *sorted(MEDIA_UPLOAD_PATHS),
 )
 
 
-def _upload_max_bytes() -> int:
+def _upload_max_bytes(path: str) -> int:
+    if path in MEDIA_UPLOAD_PATHS:
+        media = app.dependency_overrides.get(get_media_options, get_media_options)()
+        return int(media.limits.max_bytes)
     options = app.dependency_overrides.get(get_document_options, get_document_options)()
     return int(options.limits.max_bytes)
 

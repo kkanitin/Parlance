@@ -1,0 +1,63 @@
+{% from "_icons.html" import icon %}
+{# One translated recording (PAR-152): downloads, the numbers, what to check, and the cue
+   table (swapped out of band into the full-width slot under the form). Only the uploaded
+   file's name is shown (escaped); cue text is shown with its language. When no cue was
+   translated, only the transcript is offered. #}
+{% set cost = result.usage.cost_usd %}
+{% if result.nothing_translated %}
+<div class="panel error" role="alert">
+  {{ icon("error") }}
+  <h3>The translation model did not answer</h3>
+  <p>All {{ total }} cues kept their {{ source_name }} text. The transcript is still offered for download; the subtitles are not. Try again later.</p>
+</div>
+{% endif %}
+<div class="panel">
+  <div class="head">
+    <h2>Translated subtitles</h2>
+    {% if result.nothing_translated %}<span class="pill missing">✗ not translated</span>{% else %}<span class="pill found">✓ finished</span>{% endif %}
+  </div>
+  <p class="file-line"><span class="mono">{{ job.name }}</span>
+    <span class="muted" aria-label="becomes">→</span>
+    {% for file in downloads %}<strong class="mono">{{ file.file_name }}</strong> {% endfor %}</p>
+  <div class="actions downloads">
+    {% for file in downloads %}
+    <a class="button{% if file.kind == 'transcript' and not loop.first %} secondary{% endif %}" href="{{ jobs_url }}/{{ job.id }}/{{ file.url_name }}" download="{{ file.file_name }}">{{ icon("download", 16) }}{{ file.label }}</a>
+    {% endfor %}
+  </div>
+  <p class="hint">Kept here for {{ retention }}. The recording itself was deleted once it was transcribed.</p>
+  <div class="stats">
+    <div class="stat"><b>{{ total }}</b>Cues.{% if last_end %} The last one ends at {{ last_end }}.{% endif %}</div>
+    <div class="stat"><b>{{ to_check }}</b>Cues to check: {{ summary.untranslated }} not translated, {{ summary.with_warning }} with a warning</div>
+    <div class="stat"><b>{{ result.calls }}</b>Model calls{% if result.calls > 0 %}, up to 8 cues each{% endif %}</div>
+    <div class="stat"><b>{% if cost is none %}–{% elif cost < 0.01 %}${{ "%.4f"|format(cost) }}{% else %}${{ "%.2f"|format(cost) }}{% endif %}</b>{% if cost is none %}Cost not priced{% else %}Cost{% endif %} ({{ "{:,}".format(result.usage.input_tokens) }} in / {{ "{:,}".format(result.usage.output_tokens) }} out tokens)</div>
+  </div>
+  <p class="meta">
+    <span class="chip">{{ job.source_code }}-&gt;{{ job.target_code }}</span>
+    <span class="chip">{{ job.domain if job.domain else "no domain" }}</span>
+    <span class="chip">{{ job.mode }}</span>
+    {% for model in result.models %}<span class="chip">{{ model }}</span>{% endfor %}
+    <span class="chip">{{ result.transcriber }}{% if result.speech_model %} · {{ result.speech_model }}{% endif %}</span>
+  </p>
+</div>
+
+{% if to_check and not result.nothing_translated %}
+<div class="note" role="status">
+  {{ icon("warning") }}
+  <h3>Check {{ to_check }} {{ "cue" if to_check == 1 else "cues" }} before you use these subtitles</h3>
+  <ul>
+    {% if summary.untranslated %}<li><strong>{{ summary.untranslated }} not translated.</strong> {{ "Its" if summary.untranslated == 1 else "Their" }} model call failed, so the subtitle shows the {{ source_name }} text at that time.</li>{% endif %}
+    {% if summary.repeated %}<li><strong>{{ summary.repeated }} may repeat or invent words.</strong> The speech model looped: listen to that part of the recording.</li>{% endif %}
+    {% if summary.long %}<li><strong>{{ summary.long }} {{ "needs" if summary.long == 1 else "need" }} more than two lines.</strong> Shorten or split {{ "it" if summary.long == 1 else "them" }} by hand in a subtitle editor.</li>{% endif %}
+  </ul>
+</div>
+{% endif %}
+{% if result.translated.warnings %}
+<div class="note" role="status">
+  {{ icon("warning") }}
+  <h3>Model warnings</h3>
+  <ul>{% for warning in result.translated.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+{# Out of band: the table goes full width under the form (#media-cues-slot). #}
+<div id="media-cues-slot" hx-swap-oob="true">{% include "_media_cues.html" %}</div>

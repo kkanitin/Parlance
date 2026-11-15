@@ -23,6 +23,7 @@ from parlance.api.app import (
     app,
     get_document_options,
     get_glossary,
+    get_media_options,
     get_pipeline,
     get_review_memory,
     get_run_store,
@@ -34,10 +35,13 @@ from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, LangPair, TranslationMemoryEntry
 from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
+from parlance.sources.audio import TranscriptSegment
+from parlance.subtitles.service import MediaLimits, MediaOptions
 from parlance.translation_memory.embedder import HashingEmbedder
 from parlance.translation_memory.repository import InMemoryTranslationMemoryRepository
 from parlance.ui.document_store import DocumentJobStore, get_document_jobs
-from tests.fakes import FakeChatModel
+from parlance.ui.media_store import MediaJobStore, get_media_jobs
+from tests.fakes import FakeChatModel, FakeTranscriber
 
 ROOT = Path(__file__).resolve().parents[2]
 CSS = (ROOT / "src" / "parlance" / "ui" / "static" / "app.css").read_text(encoding="utf-8")
@@ -48,10 +52,20 @@ EN_SOURCE = "The policy lapses if the premium is not paid within thirty days."
 EN_OUTPUT = "The insured must pay the premium within the grace period."
 CUSTOMER_TEXT = [TH_SOURCE, TH_OUTPUT, EN_SOURCE, EN_OUTPUT]
 
-PAGES = ["/ui", "/ui/translate", "/ui/translate/document", "/ui/review", "/ui/qa", "/ui/results"]
+PAGES = [
+    "/ui",
+    "/ui/translate",
+    "/ui/translate/document",
+    "/ui/translate/media",
+    "/ui/review",
+    "/ui/qa",
+    "/ui/results",
+]
 DOCX = (ROOT / "tests" / "fixtures" / "documents" / "policy_en.docx").read_bytes()
 DOCX_TEXT = "Sample Motor Insurance Policy"  # the fixture's title
 DOCX_NAME = "claim-for-somchai.docx"  # an uploaded file's name can be customer data too
+WAV = (ROOT / "tests" / "fixtures" / "audio" / "two_utterances.wav").read_bytes()
+WAV_NAME = "call-with-somchai.wav"
 
 
 def _pipeline(reply: str, chat_model: object | None = None) -> TranslationPipeline:
@@ -80,6 +94,12 @@ def client() -> Iterator[TestClient]:
     )
     jobs = DocumentJobStore()
     app.dependency_overrides[get_document_jobs] = lambda: jobs
+    app.dependency_overrides[get_media_options] = lambda: MediaOptions(
+        MediaLimits(max_bytes=5 * 1024 * 1024, max_seconds=600),
+        FakeTranscriber([TranscriptSegment(0.0, 1.0, EN_SOURCE)]),
+    )
+    media_jobs = MediaJobStore()
+    app.dependency_overrides[get_media_jobs] = lambda: media_jobs
     yield TestClient(app)
     app.dependency_overrides.clear()
 
@@ -96,6 +116,21 @@ def _post_document(client: TestClient) -> int:
     job = app.dependency_overrides[get_document_jobs]().get(job_id)
     job.join(timeout=30)
     return client.get(f"/ui/translate/document/jobs/{job_id}").status_code
+
+
+def _post_media(client: TestClient) -> tuple[int, str]:
+    """Upload a recording, let its job end, and return the status and the page it ends on."""
+    response = client.post(
+        "/ui/translate/media",
+        data={"source_lang": "en", "target_lang": "th", "domain": "insurance"},
+        files={"file": (WAV_NAME, WAV)},
+    )
+    assert response.status_code == 200
+    job_id = response.headers["hx-push-url"].split("?job=", 1)[1]
+    job = app.dependency_overrides[get_media_jobs]().get(job_id)
+    job.join(timeout=30)
+    ended = client.get(f"/ui/translate/media/jobs/{job_id}")
+    return ended.status_code, ended.text
 
 
 # --- Thai rendering -----------------------------------------------------------
@@ -137,6 +172,13 @@ def test_translation_result_marks_both_languages(client: TestClient) -> None:
         "/ui/translate", data={"text": EN_SOURCE, "pair": "en-th", "mode": "plain"}
     ).text
     assert f'lang="th">{TH_OUTPUT}</div>' in html
+
+
+def test_media_cues_mark_both_languages(client: TestClient) -> None:
+    status, html = _post_media(client)
+    assert status == 200
+    assert f'<td lang="en" class="cue-text">{EN_SOURCE}</td>' in html
+    assert f'<td lang="th" class="cue-text">{TH_OUTPUT}</td>' in html
 
 
 def test_review_segment_marks_both_languages(client: TestClient) -> None:
@@ -200,7 +242,9 @@ def test_no_customer_text_logged_on_success(
             files={"pairs_file": ("pairs.csv", pairs.encode("utf-8"), "text/csv")},
         )
         assert _post_document(client) == 200
+        assert _post_media(client)[0] == 200
     _assert_no_customer_text(caplog)
+    assert WAV_NAME not in caplog.text
 
 
 class _EchoingError(Exception):
@@ -241,6 +285,7 @@ def test_no_customer_text_logged_on_failures(
         assert failed.status_code >= 500
         # A document whose every model call fails still comes back, untranslated...
         assert _post_document(client) == 200
+        assert _post_media(client)[0] == 200  # and so does a recording
         # ...and one the glossary cannot be read for is a 503; neither logs its text.
         app.dependency_overrides[get_pipeline] = lambda: TranslationPipeline(
             glossary=DownGlossary(),  # type: ignore[arg-type]

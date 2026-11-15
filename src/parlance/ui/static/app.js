@@ -86,15 +86,15 @@ document.addEventListener("htmx:sendError", (event) => {
   showClientError(event.detail, "unreachable");
 });
 
-// Lock the document form while a job runs (PAR-151): the progress panel carries
-// data-job-running; once it is replaced by the result, an error or the cancelled panel,
-// the form opens again.
-function lockDocumentForm() {
-  const fields = document.getElementById("document-fields");
-  if (fields) fields.disabled = Boolean(document.querySelector("#result [data-job-running]"));
+// Lock a job page's form while its job runs (PAR-151, PAR-153): the progress panel
+// carries data-job-running; once it is replaced by the result, an error or the cancelled
+// panel, the form opens again. The form's fieldset is marked data-job-fields.
+function lockJobForm() {
+  const running = Boolean(document.querySelector("#result [data-job-running]"));
+  document.querySelectorAll("[data-job-fields]").forEach((fields) => { fields.disabled = running; });
 }
-document.addEventListener("htmx:afterSettle", lockDocumentForm);
-document.addEventListener("DOMContentLoaded", lockDocumentForm);
+document.addEventListener("htmx:afterSettle", lockJobForm);
+document.addEventListener("DOMContentLoaded", lockJobForm);
 
 document.addEventListener("htmx:beforeSwap", (event) => {
   const xhr = event.detail.xhr;

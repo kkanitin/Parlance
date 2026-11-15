@@ -4,7 +4,7 @@ FastAPI parses a multipart form (spooling the file to disk) before the route run
 so a size check in the route bounds memory but not what a client can send. This ASGI
 middleware looks at the request's `Content-Length` first, for the upload routes only:
 
-- over the limit (the configured file limit plus `ENVELOPE_BYTES` for the multipart
+- over the path's limit (its configured file limit plus `ENVELOPE_BYTES` for the multipart
   boundaries and the other form fields) → 413, and the body is never read;
 - no `Content-Length` (a chunked upload, whose size is unknown up front) → 411.
   Browsers and HTTP clients send a length for a form post.
@@ -33,13 +33,14 @@ class UploadLimitMiddleware:
         app: ASGIApp,
         *,
         paths: Collection[str],
-        max_bytes: Callable[[], int],
+        max_bytes: Callable[[str], int],
         refuse: Refusal,
         envelope_bytes: int = ENVELOPE_BYTES,
     ) -> None:
         self.app = app
         self.paths = frozenset(paths)
-        self.max_bytes = max_bytes  # read per request, so tests and settings can change it
+        # The limit for a path, read per request, so tests and settings can change it.
+        self.max_bytes = max_bytes
         self.refuse = refuse
         self.envelope_bytes = envelope_bytes
 
@@ -56,7 +57,7 @@ class UploadLimitMiddleware:
 
     def _check(self, scope: Scope) -> tuple[int, str] | None:
         """(status, message) when the request must be refused, else None."""
-        max_bytes = self.max_bytes()
+        max_bytes = self.max_bytes(scope["path"])
         limit = f"the limit is {max_bytes / 1024 / 1024:.0f} MB"
         declared = _content_length(scope)
         if declared is None:

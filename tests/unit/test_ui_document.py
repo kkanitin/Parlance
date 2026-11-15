@@ -164,21 +164,16 @@ def test_page_renders_the_form_with_limits_and_labels(setup: _Setup) -> None:
     assert "stay here for 1 hour" in html
 
 
-def test_the_switch_links_text_and_document_and_shows_media_as_not_yet(setup: _Setup) -> None:
+def test_the_switch_links_text_document_and_media(setup: _Setup) -> None:
     document = setup.client.get("/ui/translate/document").text
     text = setup.client.get("/ui/translate").text
 
     assert '<a href="/ui/translate/document" aria-current="page">Document</a>' in document
     assert '<a href="/ui/translate" >Text</a>' in document
     assert '<a href="/ui/translate" aria-current="page">Text</a>' in text
-    # Not a link: out of the tab order, with visible text saying it is not available.
-    for html in (document, text):
-        switch = html.split('<nav class="switch"', 1)[1].split("</nav>", 1)[0]
-        media = switch.split('class="switch-off"', 1)[1]
-        assert media.startswith(' aria-disabled="true">Audio or video')
-        assert "not yet" in media
-        assert "<a" not in media
-        assert "tabindex" not in media
+    for html in (document, text):  # PAR-152: the media tab is a link now
+        assert '<a href="/ui/translate/media" >Audio or video</a>' in html
+        assert "switch-off" not in html
 
 
 def test_home_page_links_the_document_page(setup: _Setup) -> None:
@@ -658,4 +653,4 @@ def test_app_js_shows_a_reload_panel_when_a_poll_loses_the_connection() -> None:
     assert "The translation may still be running. Reload the page to see where it is." in script
     assert 'closest("[data-job-poll]")' in script
     assert "window.location.reload()" in script
-    assert 'getElementById("document-fields")' in script
+    assert 'querySelectorAll("[data-job-fields]")' in script

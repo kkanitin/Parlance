@@ -1,0 +1,43 @@
+{# The cue table (PAR-152): read-only, 50 cues a page, every cue or only those to check.
+   The filter and page buttons fetch this fragment again (`/cues?show=&page=`), so they work
+   with the keyboard and need no script; `aria-pressed` says which filter is on. #}
+<div id="media-cues" class="panel cues">
+  <div class="head">
+    <h2>Cues</h2>
+    <div class="filter" role="group" aria-label="Which cues to show">
+      <button type="button" class="secondary" aria-pressed="{{ 'true' if show == 'all' else 'false' }}"
+              hx-get="{{ jobs_url }}/{{ job.id }}/cues?show=all" hx-target="#media-cues" hx-swap="outerHTML">All {{ total }}</button>
+      <button type="button" class="secondary" aria-pressed="{{ 'true' if show == 'check' else 'false' }}"
+              hx-get="{{ jobs_url }}/{{ job.id }}/cues?show=check" hx-target="#media-cues" hx-swap="outerHTML">To check · {{ to_check }}</button>
+    </div>
+  </div>
+  <p class="muted">What was heard next to what the subtitle says. Times are the recording's own and cannot be changed here.</p>
+  {% if rows %}
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th class="num">Cue</th><th>Time</th><th>Heard ({{ source_name }})</th><th>Subtitle ({{ target_name }})</th><th>Check</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="num">{{ row.number }}</td>
+          <td class="cue-time">{{ row.start }}<br>{{ row.end }}</td>
+          <td lang="{{ job.source_code }}" class="cue-text">{{ row.source_text }}</td>
+          <td lang="{{ job.source_code if not row.translated else job.target_code }}" class="cue-text{% if not row.translated %} muted{% endif %}">{{ row.text }}</td>
+          <td class="cue-checks">{% for check in row.checks %}<span class="pill {{ check.pill }}">{{ check.label }}</span><br><span class="hint">{{ check.hint }}</span>{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="hint">No cue needs checking.</p>
+  {% endif %}
+  {% if pages > 1 %}
+  <nav class="pager" aria-label="Cue pages">
+    {% if page > 1 %}<button type="button" class="secondary" hx-get="{{ jobs_url }}/{{ job.id }}/cues?show={{ show }}&amp;page={{ page - 1 }}" hx-target="#media-cues" hx-swap="outerHTML">Previous</button>{% endif %}
+    <span class="hint">Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<button type="button" class="secondary" hx-get="{{ jobs_url }}/{{ job.id }}/cues?show={{ show }}&amp;page={{ page + 1 }}" hx-target="#media-cues" hx-swap="outerHTML">Next</button>{% endif %}
+  </nav>
+  {% endif %}
+  <p class="hint">{% if show == "check" %}Showing the {{ shown }} {{ "cue" if shown == 1 else "cues" }} to check. "All {{ total }}" lists every cue, 50 to a page.{% else %}Showing all {{ total }} cues, 50 to a page.{% endif %}</p>
+</div>

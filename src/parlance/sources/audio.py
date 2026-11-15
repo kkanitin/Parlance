@@ -9,6 +9,10 @@ times on the way out.
 Video is reduced to a 16 kHz mono WAV with ffmpeg first (`extract_audio`); audio files
 go to the transcriber as they are (faster-whisper decodes them with PyAV).
 
+The recording's length is measured before anything is extracted or transcribed
+(`media_duration`: stdlib `wave` for a PCM WAV, PyAV otherwise), so a recording over
+``max_seconds`` is refused (`RecordingTooLongError`) without minutes of work.
+
 The real transcriber is `FasterWhisperTranscriber` (``uv sync --extra audio``:
 faster-whisper on CTranslate2, no torch), imported lazily. The model per language comes
 from the language profile's ``speech_to_text_model`` unless
@@ -19,6 +23,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import wave
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -54,8 +59,24 @@ class TranscriberUnavailableError(MediaSourceError):
     """Speech-to-text is needed but the `audio` extra is not installed."""
 
 
+class SpeechModelMissingError(TranscriberUnavailableError):
+    """Models are kept offline (`speech_to_text_models_dir`) and this one is not there."""
+
+
 class FfmpegMissingError(MediaSourceError):
     """A video needs ffmpeg to extract its audio, and ffmpeg is not on PATH."""
+
+
+class RecordingTooLongError(MediaSourceError):
+    """The recording runs longer than the configured limit."""
+
+    def __init__(self, seconds: float, max_seconds: float) -> None:
+        super().__init__(
+            f"the recording runs for {duration_label(seconds)}; "
+            f"the limit is {duration_label(max_seconds)}"
+        )
+        self.seconds = seconds
+        self.max_seconds = max_seconds
 
 
 @dataclass(frozen=True)
@@ -79,6 +100,59 @@ class Transcriber(Protocol):
 
 
 AudioExtractor = Callable[[Path, Path], None]  # (video, wav to write)
+DurationProbe = Callable[[Path], float]  # seconds of an audio or video file
+
+
+def duration_label(seconds: float) -> str:
+    """``8040`` → ``"2 h 14 min"``, ``95`` → ``"1 min 35 s"``, ``7200`` → ``"2 h"``."""
+    total = round(seconds)
+    hours, rest = divmod(total, 3600)
+    minutes, secs = divmod(rest, 60)
+    if hours:
+        return f"{hours} h {minutes} min" if minutes else f"{hours} h"
+    if minutes:
+        return f"{minutes} min {secs} s" if secs else f"{minutes} min"
+    return f"{secs} s"
+
+
+def media_duration(path: Path) -> float:
+    """How long ``path`` plays, in seconds, read from its header (nothing is decoded).
+
+    A PCM WAV is read with the standard library, so the WAV that ffmpeg writes (and the
+    test fixtures) need no extra; any other file (or a WAV that `wave` cannot read, e.g.
+    32-bit float) is opened with PyAV from the `audio` extra.
+    """
+    if path.suffix.lower() == ".wav":
+        with path.open("rb") as file:
+            header = file.read(12)
+        if not (header.startswith(b"RIFF") and header[8:12] == b"WAVE"):
+            raise MediaSourceError(f"{path.name} is not a readable WAV file")
+        try:
+            with wave.open(str(path), "rb") as wav:
+                if wav.getframerate() > 0:
+                    return wav.getnframes() / wav.getframerate()
+        except (wave.Error, EOFError):
+            pass  # a WAV encoding `wave` does not know: PyAV reads it
+    return _av_duration(path)
+
+
+def _av_duration(path: Path) -> float:
+    try:
+        import av  # noqa: PLC0415
+    except ImportError as error:
+        raise TranscriberUnavailableError(AUDIO_SETUP_HINT) from error
+    try:
+        with av.open(str(path)) as container:
+            if container.duration is not None:
+                return float(container.duration) / float(av.time_base)
+            for stream in container.streams.audio:
+                if stream.duration is not None and stream.time_base is not None:
+                    return float(stream.duration * stream.time_base)
+    except Exception as error:  # PyAV's errors name the file and codec, never its content
+        raise MediaSourceError(
+            f"Could not read the audio of {path.name}: {type(error).__name__}"
+        ) from error
+    raise MediaSourceError(f"Could not tell how long {path.name} plays")
 
 
 def ffmpeg_extract_audio(video: Path, wav: Path) -> None:
@@ -97,7 +171,11 @@ def ffmpeg_extract_audio(video: Path, wav: Path) -> None:
 
 
 class AudioSource:
-    """Loads an audio or video file as timed caption blocks."""
+    """Loads an audio or video file as timed caption blocks.
+
+    With ``max_seconds``, a recording longer than that is refused before its audio is
+    extracted or transcribed (`RecordingTooLongError`).
+    """
 
     def __init__(
         self,
@@ -105,22 +183,42 @@ class AudioSource:
         profile: LanguageProfile,
         transcriber: Transcriber,
         extract_audio: AudioExtractor = ffmpeg_extract_audio,
+        *,
+        max_seconds: float | None = None,
+        measure: DurationProbe = media_duration,
     ) -> None:
         self._path = path
         self._profile = profile
         self._transcriber = transcriber
         self._extract_audio = extract_audio
+        self._max_seconds = max_seconds
+        self._measure = measure
+        self._duration: float | None = None
+
+    def duration(self) -> float:
+        """The recording's length in seconds (measured once, from the file's header)."""
+        self._check_file()
+        if self._duration is None:
+            self._duration = self._measure(self._path)
+        return self._duration
 
     def load(self) -> Document:
+        self._check_file()
+        if self._max_seconds is not None:
+            seconds = self.duration()
+            if seconds > self._max_seconds:
+                raise RecordingTooLongError(seconds, self._max_seconds)
+        with self._audio_file() as audio:
+            segments = self._transcriber.transcribe(audio, self._profile)
+        return Document(blocks=segment_blocks(segments), source_name=self._path.name)
+
+    def _check_file(self) -> None:
         suffix = self._path.suffix.lower()
         if suffix not in MEDIA_SUFFIXES:
             supported = ", ".join(sorted(MEDIA_SUFFIXES))
             raise MediaSourceError(f"Unsupported media type: {suffix} (supported: {supported})")
         if not self._path.is_file():
             raise MediaSourceError(f"No such file: {self._path.name}")
-        with self._audio_file() as audio:
-            segments = self._transcriber.transcribe(audio, self._profile)
-        return Document(blocks=segment_blocks(segments), source_name=self._path.name)
 
     @contextmanager
     def _audio_file(self) -> Iterator[Path]:
@@ -258,11 +356,12 @@ class FasterWhisperTranscriber:
                     local_files_only=self._offline,
                 )
             except Exception as error:
-                hint = "run `parlance download-speech-models`" if self._offline else ""
-                raise TranscriberUnavailableError(
-                    f"Could not load speech-to-text model {name}: {type(error).__name__}"
-                    + (f"; {hint}" if hint else "")
-                ) from error
+                message = f"Could not load speech-to-text model {name}: {type(error).__name__}"
+                if self._offline:  # models are kept on disk and this one is not there
+                    raise SpeechModelMissingError(
+                        f"{message}; run `parlance download-speech-models`"
+                    ) from error
+                raise TranscriberUnavailableError(message) from error
             self._loaded[name] = model
             return model
 

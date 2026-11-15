@@ -253,8 +253,8 @@ a.card:hover { color: var(--text); border-color: var(--accent); }
 .skeleton span:nth-child(3) { width: 54%; }
 .empty .icon { color: var(--muted); }
 
-/* Translate: what to translate (Text | Document), under the page title (PAR-150).
-   Tabs that are not available yet are plain text, out of the tab order. */
+/* Translate: what to translate (Text | Document | Audio or video), under the page title
+   (PAR-150, PAR-152). A tab that is not available is plain text, out of the tab order. */
 .switch { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-bottom: 20px; padding: 4px; background: var(--sunken); border-radius: 10px; }
 .switch > a, .switch > .switch-off { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 18px; border-radius: 8px; font-weight: 600; text-decoration: none; color: var(--muted); }
 .switch > a:hover { color: var(--text); }
@@ -281,6 +281,15 @@ fieldset.plain:disabled #form-status, fieldset.plain:not(:disabled) .form-locked
 h2.mono-name { font-family: var(--mono); font-size: 16px; }
 .job > .hint { margin: 0 0 16px; }
 .note .table-scroll { margin: 8px 0; }
+
+/* Audio and video (PAR-152): the cue table, its filter and pages. */
+.panel.cues { margin-top: 24px; }
+.filter { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+.filter button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+td.cue-time { font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+td.cue-text { min-width: 220px; }
+td.cue-checks { min-width: 200px; }
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
 
 /* Review: load form with the sheet's needs beside it; one segment with three columns */
 .review-load { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }

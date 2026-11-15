@@ -43,7 +43,7 @@ def _refuse(scope: Scope, status_code: int, message: str) -> Response:
 
 def _call(headers: list[tuple[bytes, bytes]], path: str = "/upload") -> list[Message]:
     middleware = UploadLimitMiddleware(
-        _app_must_not_run, paths={"/upload"}, max_bytes=lambda: LIMIT, refuse=_refuse
+        _app_must_not_run, paths={"/upload"}, max_bytes=lambda _path: LIMIT, refuse=_refuse
     )
     sent: list[Message] = []
 
@@ -75,7 +75,7 @@ def test_other_paths_and_methods_pass_through() -> None:
         reached.append(f"{scope['method']} {scope['path']}")
 
     middleware = UploadLimitMiddleware(
-        inner, paths={"/upload"}, max_bytes=lambda: LIMIT, refuse=_refuse
+        inner, paths={"/upload"}, max_bytes=lambda _path: LIMIT, refuse=_refuse
     )
 
     async def send(message: Message) -> None:

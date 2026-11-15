@@ -2,7 +2,7 @@
 
 import logging
 import mimetypes
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -14,6 +14,8 @@ from fastapi.templating import Jinja2Templates
 from parlance import __version__
 from parlance.api.dependencies import INTERNAL_ERROR_DETAIL
 from parlance.domains import DEFAULT_DOMAIN
+from parlance.pipeline.runner import TranslationPipeline
+from parlance.profiles import get_profile
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +65,29 @@ def load_domains(list_domains: Callable[[], list[str]]) -> tuple[list[Choice], b
         logger.warning("Could not list domains: %s", type(exc).__name__)
         return FALLBACK_DOMAINS, False
     return [NO_DOMAIN, *(Choice(d, d) for d in sorted(found | {DEFAULT_DOMAIN}))], True
+
+
+def register_groups(target_codes: Iterable[str]) -> list[tuple[str, list[Choice]]]:
+    """Each target language's registers, as `<optgroup>`s ("Into Thai": formal, ...)."""
+    groups: list[tuple[str, list[Choice]]] = []
+    seen: set[str] = set()
+    for code in target_codes:
+        profile = get_profile(code)
+        if profile.code in seen:
+            continue
+        seen.add(profile.code)
+        choices = [
+            Choice(option.id, option.id.replace("_", " ")) for option in profile.register_options()
+        ]
+        groups.append((f"Into {profile.name}", choices))
+    return groups
+
+
+def model_choices(pipeline: TranslationPipeline) -> list[Choice]:
+    """Blank = the default model (the API's default); then every other configured model."""
+    models = pipeline.models
+    default = f"Default model ({models[0]})" if models else "Default model"
+    return [Choice("", default), *(Choice(m, m) for m in models[1:])]
 
 
 def split_pair(pair: str) -> tuple[str, str]:
