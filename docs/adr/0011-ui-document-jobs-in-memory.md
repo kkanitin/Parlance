@@ -108,3 +108,25 @@ once.
   goes into a header or a log. A browser that ignores `download` falls back to the
   route's own generic name.
 - "UI pages may hold server state" now covers recording jobs too, on the same terms.
+
+**Progress, cancel and one transcription at a time (PAR-153).** A `MediaJob` is the
+`MediaProgress` that `translate_media` reports to: the recording's length once measured,
+its turn at the transcriber, the cue count once transcribed, and each window of
+translated cues (from `translate_captions`'s `on_window`). The page shows two steps:
+transcribing, with the length but no percentage (faster-whisper reports nothing until it
+ends, and the `Transcriber` protocol stays as it is), then "Cue n of total" with the
+cues translated, not translated and model calls so far.
+
+- **One transcription per process.** The speech model is large and not safe to share,
+  so `media_store.TRANSCRIPTION_LOCK` lets one recording transcribe at a time. A second
+  upload **waits** (status `waiting`, "Waiting for another recording") rather than being
+  refused, because refusing would make the user retry by hand; it checks for cancel every
+  0.2 s while it waits, so cancelling a waiting recording ends it at once. Translation is
+  not serialised. Each page's `MAX_RUNNING` (4, waiting jobs included) still bounds memory.
+- **Cancel.** `should_stop` is asked after transcription and before every model call
+  (`translate_captions(stop=...)`, `CaptionsCancelledError`, passed through
+  `media_or_http_error`). Transcription itself cannot be interrupted, so a cancel during
+  it takes effect when it ends, before any model call, and the page says so.
+- The Cancel button carries `hx-preserve` and an id, so the once-a-second poll keeps the
+  same element: a click or keyboard focus on it is not lost to the swap. The document
+  page's button got the same fix.

@@ -347,7 +347,8 @@ neutral wording is used.
 - `subtitles/` (PAR-91) — `translate.py: translate_captions` sends caption
   blocks in windows of `WINDOW_CUES` per `TranslationPipeline.translate` call
   (neighbouring cues are context in every mode; `full` also gets the previous
-  `CONTEXT_CUES` as `context_before`) and splits the window's text back per cue
+  `CONTEXT_CUES` as `context_before`; `on_window(so_far, total)` and `stop` serve the
+  UI's progress and cancel) and splits the window's text back per cue
   on `stages.PARAGRAPH_SEPARATOR`. That relies on `stages.assemble` giving one
   chunk per block (`test_assemble_keeps_one_chunk_per_block`); keep it so. The
   split is used only without `NUMBERING_WARNING` and with one chunk per cue;
@@ -557,7 +558,14 @@ neutral wording is used.
     `.../jobs/{id}/subtitles.<code>.srt|.vtt|.transcript.txt` with
     `Content-Disposition: attachment` and no name; the link's `download` attribute names
     the file `<stem>.<code>.srt`, so the uploaded name never goes in a header. When no
-    cue was translated only the transcript is offered. `app.js` locks any
+    cue was translated only the transcript is offered. PAR-153: the job is the
+    service's `MediaProgress` (`transcribing`, `transcriber_turn`, `transcribed`,
+    `window_done`, `should_stop`); statuses waiting → transcribing → translating.
+    `media_store.TRANSCRIPTION_LOCK` lets one recording transcribe per process (others
+    wait, cancellable); `translate_captions(stop=...)` raises `CaptionsCancelledError`
+    before the next model call, which `media_or_http_error` re-raises unchanged. Cancel
+    buttons on job panels carry `id="job-cancel" hx-preserve` so polling never replaces
+    them. `app.js` locks any
     `[data-job-fields]` fieldset while a `[data-job-running]` panel is on the page.
   - `/ui/review` (PAR-100): loads a sheet in the `review import` format
     (`review_file.read_sheet_rows`), then one segment at a time. No server-side
