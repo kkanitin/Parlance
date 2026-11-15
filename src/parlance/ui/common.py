@@ -39,19 +39,24 @@ UNEXPECTED_ERROR = INTERNAL_ERROR_DETAIL  # the JSON API's 500 detail, so both s
 NO_DOMAIN = Choice("", "No domain (general text)")
 
 
-def domain_choices(list_domains: Callable[[], list[str]]) -> list[Choice]:
-    """The domain picker: no domain first, then every domain with data, default included.
+# Offered before the domains are read, and when they cannot be (database down).
+FALLBACK_DOMAINS = [NO_DOMAIN, Choice(DEFAULT_DOMAIN, DEFAULT_DOMAIN)]
 
-    Domains come from the glossary and translation memory, so importing data for a new
-    domain adds it here. If they cannot be read (database down), only the default is
-    offered besides no domain; translating then fails with the usual error.
+
+def load_domains(list_domains: Callable[[], list[str]]) -> tuple[list[Choice], bool]:
+    """The domain picker and whether the domains could be read.
+
+    No domain comes first, then every domain with data, the default included. Domains
+    come from the glossary and translation memory, so importing data for a new domain
+    adds it here. If they cannot be read (database down), the result is
+    ``(FALLBACK_DOMAINS, False)``; translating with a domain then fails with the usual error.
     """
     try:
         found = set(list_domains())
     except Exception as exc:
         logger.warning("Could not list domains: %s", type(exc).__name__)
-        found = set()
-    return [NO_DOMAIN, *(Choice(d, d) for d in sorted(found | {DEFAULT_DOMAIN}))]
+        return FALLBACK_DOMAINS, False
+    return [NO_DOMAIN, *(Choice(d, d) for d in sorted(found | {DEFAULT_DOMAIN}))], True
 
 
 def split_pair(pair: str) -> tuple[str, str]:

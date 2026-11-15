@@ -6,7 +6,7 @@ Stubbed model only; the page goes through the same `get_pipeline` dependency as
 
 import logging
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -98,6 +98,34 @@ def _domain_options(html: str) -> list[str]:
     return re.findall(r'<option value="([^"]*)"', select)
 
 
+def _pipeline_with_domains(
+    glossary_terms: list[GlossaryTerm], chat: FakeChatModel, domains: Callable[[], list[str]]
+) -> TranslationPipeline:
+    pipeline = _pipeline(glossary_terms, chat)
+    pipeline.domains = domains  # type: ignore[method-assign]
+    return pipeline
+
+
+def test_page_renders_without_reading_the_domains(
+    glossary_terms: list[GlossaryTerm], chat: FakeChatModel
+) -> None:
+    """PAR-149: the page must not wait for the database; the picker loads after it."""
+
+    def not_on_page_load() -> list[str]:
+        raise AssertionError("the page read the domains")
+
+    pipeline = _pipeline_with_domains(glossary_terms, chat, not_on_page_load)
+    app.dependency_overrides[get_pipeline] = lambda: pipeline
+    try:
+        html = TestClient(app).get("/ui/translate").text
+    finally:
+        app.dependency_overrides.clear()
+    assert _domain_options(html) == ["", "insurance"]  # usable before the list arrives
+    assert 'hx-get="/ui/translate/domains"' in html
+    assert 'hx-trigger="load"' in html
+    assert "Loading domains…" in html
+
+
 def test_domain_picker_lists_no_domain_then_the_domains_in_the_data(
     glossary_terms: list[GlossaryTerm], chat: FakeChatModel
 ) -> None:
@@ -106,28 +134,37 @@ def test_domain_picker_lists_no_domain_then_the_domains_in_the_data(
     pipeline._glossary.upsert([travel])
     app.dependency_overrides[get_pipeline] = lambda: pipeline
     try:
-        html = TestClient(app).get("/ui/translate").text
+        html = TestClient(app).get("/ui/translate/domains").text
     finally:
         app.dependency_overrides.clear()
     assert _domain_options(html) == ["", "insurance", "travel"]
     assert '<option value="" >No domain (general text)</option>' in html
+    assert '<option value="insurance" selected>insurance</option>' in html
+    assert "hx-get" not in html  # loaded once, not again
+    assert "unavailable" not in html
 
 
-def test_domain_picker_still_offers_no_domain_and_the_default_when_data_is_unreadable(
-    glossary_terms: list[GlossaryTerm], chat: FakeChatModel, monkeypatch: pytest.MonkeyPatch
+def test_domain_picker_keeps_the_choice_made_while_it_loaded(client: TestClient) -> None:
+    html = client.get("/ui/translate/domains", params={"domain": ""}).text
+    assert '<option value="" selected>No domain (general text)</option>' in html
+    assert '<option value="insurance" >insurance</option>' in html
+
+
+def test_domain_picker_offers_no_domain_and_the_default_and_warns_when_data_is_unreadable(
+    glossary_terms: list[GlossaryTerm], chat: FakeChatModel
 ) -> None:
-    pipeline = _pipeline(glossary_terms, chat)
-
     def unreadable() -> list[str]:
         raise OSError("database down")
 
-    monkeypatch.setattr(pipeline, "domains", unreadable)
+    pipeline = _pipeline_with_domains(glossary_terms, chat, unreadable)
     app.dependency_overrides[get_pipeline] = lambda: pipeline
     try:
-        html = TestClient(app).get("/ui/translate").text
+        response = TestClient(app).get("/ui/translate/domains")
     finally:
         app.dependency_overrides.clear()
-    assert _domain_options(html) == ["", "insurance"]
+    assert response.status_code == 200  # a degraded picker, not an error
+    assert _domain_options(response.text) == ["", "insurance"]
+    assert "Glossary and translation memory are unavailable" in response.text
 
 
 def test_page_swaps_error_responses_into_the_result(client: TestClient) -> None:
