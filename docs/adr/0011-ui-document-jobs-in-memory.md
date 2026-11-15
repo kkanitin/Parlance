@@ -86,3 +86,25 @@ progress. Two ways to run it were compared:
   locked (`app.js` disables its fieldset while a running job's panel is on the page).
 - UI pages may now hold server state, but only this: document jobs, by unguessable id,
   for a limited time. Any other page state still travels in the form (ADR 0009).
+
+## Addendum: recordings (PAR-152, 2026-11-15)
+The audio and video page (`/ui/translate/media`) uses the same mechanism. Its subtitles
+and transcript are files too, and a recording takes minutes to transcribe, so the page
+starts a `MediaJob` and polls it exactly as above. `ui/jobs.py` now holds the job and
+store mechanics (`Job`, `JobStore`: ids, retention, `MAX_KEPT`, `MAX_RUNNING`, cancel,
+failure panels); `ui/document_store.py` and `ui/media_store.py` only add what each kind
+of job reports. Each page has its own store, so 4 documents and 4 recordings can run at
+once.
+
+- The uploaded recording is copied into a private temporary folder under a generic name
+  (`recording<suffix>`), so error messages and paths never hold the uploaded name, and
+  the folder is deleted as soon as transcription ends (or the job ends). The recording is
+  therefore kept a little past the upload request: for as long as it takes to transcribe.
+  Only the subtitles and transcript are kept for the hour.
+- Downloads are served from `.../jobs/{id}/subtitles.<code>.srt` (or `.vtt`,
+  `.transcript.txt`) with `Content-Disposition: attachment` and **no** file name; the
+  page's link carries `download="<name>.<code>.srt"`, so the browser saves it under the
+  recording's own name, as `parlance translate-media` names it, while the name never
+  goes into a header or a log. A browser that ignores `download` falls back to the
+  route's own generic name.
+- "UI pages may hold server state" now covers recording jobs too, on the same terms.

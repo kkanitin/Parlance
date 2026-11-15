@@ -124,6 +124,17 @@ client_max_body_size 21m;   # PARLANCE_DOCUMENT_MAX_MB + 1
 
 If you change `PARLANCE_DOCUMENT_MAX_MB`, change the proxy limit with it.
 
+The UI's audio and video page (`/ui/translate/media`) has its own, larger limit,
+`PARLANCE_MEDIA_MAX_MB` (default 1024 MB), so give that path its own proxy limit:
+
+```nginx
+location = /ui/translate/media { client_max_body_size 1025m; proxy_pass http://app; }
+```
+
+A recording is spooled to disk by the server while it uploads and then copied into a
+private temporary folder, which is deleted once it is transcribed. Leave room in the
+container's temporary directory for two copies of each recording in progress (up to 4).
+
 ## Load the customer's glossary and translation memory
 
 Run the CLI in a one-off `app` container with the customer's files mounted read-only.
@@ -229,9 +240,11 @@ For a local model, set a price per token from the GPU's hourly cost to compare
 
 - **Core install only.** No `bge-m3` embedder, Docling PDF parsing, COMET scoring or
   audio/video transcription: those extras pull torch or large models. Build your own
-  image with `uv sync --frozen --no-dev --extra <name>` if a customer needs one.
+  image with `uv sync --frozen --no-dev --extra <name>` if a customer needs one. The
+  audio and video page then says "Audio and video are not set up here"; transcribing
+  needs the `audio` extra, and a video also needs `ffmpeg` in the image.
 - **One worker.** uvicorn runs one process; the LLM call dominates latency, and
   FastAPI runs translations in a thread pool. Scale out by running more `app`
-  replicas behind the proxy; the UI's document page keeps its jobs in one process's
-  memory (ADR 0011), so it needs sticky sessions across replicas. The JSON API does not.
+  replicas behind the proxy; the UI's document and audio/video pages keep their jobs in
+  one process's memory (ADR 0011), so they need sticky sessions across replicas. The JSON API does not.
 - **No authentication or TLS** in the app; see [Ports and access](#ports-and-access).
