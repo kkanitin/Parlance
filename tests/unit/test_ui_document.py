@@ -461,6 +461,8 @@ def test_a_slow_document_returns_at_once_shows_progress_and_finishes(
     assert 'hx-trigger="load delay:1s"' in started.text
     assert "data-job-running" in started.text  # locks the form (app.js)
     assert "Cancel</button>" in started.text
+    # The button is kept across polls, so a click or keyboard focus is not lost to a swap.
+    assert '<button type="button" id="job-cancel" hx-preserve' in started.text
 
     _wait_for(lambda: gated.calls == 1, "the first model call")
     first = setup.state(job_id).text
