@@ -288,7 +288,10 @@ neutral wording is used.
   (used only with the `context` feature, so documents default to `full`).
   Request errors (mode, language, register, model) are checked once up front
   and fail the document; only `ModelCallError` fails a block, which keeps its
-  source text. Blocks with no letters (amounts, Thai digits, codes) are
+  source text. `stop` (PAR-151) is asked before each block's call; once True no further
+  block starts and `DocumentCancelledError` is raised (`translate_file(progress=...)`
+  passes a `DocumentProgress`'s `started`/`block_done`/`should_stop`;
+  `document_or_http_error` re-raises the cancel, never a 500; the JSON API passes none). Blocks with no letters (amounts, Thai digits, codes) are
   skipped without a call. `concurrency` uses a thread pool; outcomes stay in
   block order. `report.py: DocumentReport` carries **no customer text**
   (counts, block indices, kinds, error *types*, warning constants), so it can
@@ -515,12 +518,20 @@ neutral wording is used.
     (`_translate_switch.html`; the media tab is a disabled `<span>` until its story). Same
     `get_pipeline`, `get_document_options`, `document_domain` and `document_or_http_error`
     as `POST /translate/document`; `error_text` only picks a title from the error's
-    `__cause__` (no text layer, OCR missing, unreadable) and status. The finished
-    `DocumentTranslation` goes in `ui/document_store.py: DocumentStore` (ADR 0011: in
-    memory, `secrets.token_urlsafe` id, `RETENTION_SECONDS`, `MAX_KEPT`, one process) and
-    the result links to `GET .../{id}/docx` and `.../report`; an expired id is a 404 page
-    saying so. Downloads are named from the target profile's code; the uploaded name is
-    shown escaped and never logged or put in a header.
+    `__cause__` (no text layer, OCR missing, unreadable) and status. PAR-151 (ADR 0011):
+    the upload starts a `ui/document_store.py: DocumentJob` on a daemon thread through
+    `DocumentJobStore` (in memory, one process, `secrets.token_urlsafe` id,
+    `RETENTION_SECONDS` after a job ends, `MAX_KEPT`, `MAX_RUNNING` → 429) and returns
+    `_document_job.html` at once, with `HX-Push-Url: ?job=<id>` so a reload finds it.
+    That panel re-fetches `GET .../jobs/{id}` (`load delay:1s` on each copy) until the
+    job ends; the result, `_document_cancelled.html` or the job's error panel (with its
+    status) carry no trigger, so polling stops; a gone job is a 404. The job is the
+    `DocumentProgress` `translate_file` reports to; `POST .../jobs/{id}/cancel` sets its
+    `should_stop`. `app.js` disables `#document-fields` while `[data-job-running]` is on
+    the page, and a failed poll (`[data-job-poll]`) shows "Lost the connection" with
+    Reload. The lifespan cancels running jobs at shutdown. Downloads
+    (`.../jobs/{id}/docx`, `/report`) are named from the target profile's code; the
+    uploaded name is shown escaped and never logged or put in a header.
   - `/ui/review` (PAR-100): loads a sheet in the `review import` format
     (`review_file.read_sheet_rows`), then one segment at a time. No server-side
     state: the batch travels in the form as JSON. Each approve/correct goes

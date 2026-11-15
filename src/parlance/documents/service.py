@@ -25,6 +25,7 @@ from parlance.documents.docx_builder import build_docx
 from parlance.documents.docx_writer import write_docx
 from parlance.documents.report import DocumentReport
 from parlance.documents.translate import (
+    DocumentProgress,
     TranslatedDocument,
     translate_document,
     validate_request,
@@ -119,12 +120,16 @@ def translate_file(
     concurrency: int = 1,
     prefer_docling: bool = True,
     ocr: OcrOptions | None = None,
+    progress: DocumentProgress | None = None,
 ) -> DocumentTranslation:
     """Translate a DOCX, PDF or page image into a DOCX in ``request.target_lang``.
 
     ``request.text`` and ``request.context_before`` are ignored. Raises the errors
     listed in the module docstring, and the pipeline's request errors (unknown
     language, register, mode or model: `RequestError`; no back-end: PipelineConfigError).
+    ``progress`` (the UI's long-document path, PAR-151) hears the block count once the
+    file is read and each finished block, and can stop the run between blocks
+    (`DocumentCancelledError`).
     """
     suffix = check_upload(filename, data, limits)
     validate_request(pipeline, request)
@@ -147,7 +152,16 @@ def translate_file(
             f"the document has {len(document.blocks)} paragraphs and cells to translate; "
             f"the limit is {limits.max_blocks}"
         )
-    translated = translate_document(pipeline, document, request, concurrency=concurrency)
+    if progress is not None:
+        progress.started(len(document.blocks))
+    translated = translate_document(
+        pipeline,
+        document,
+        request,
+        concurrency=concurrency,
+        on_block=progress.block_done if progress else None,
+        stop=progress.should_stop if progress else None,
+    )
     out = BytesIO()
     write_docx(BytesIO(original), translated, request.target_lang, out)
     report = translated.report.model_copy(

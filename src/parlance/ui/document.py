@@ -1,16 +1,19 @@
-"""Document page (PAR-150): upload a DOCX, PDF or page image, get a translated DOCX back.
+"""Document page (PAR-150, PAR-151): upload a DOCX, PDF or page image, get a DOCX back.
 
 Same code as `POST /translate/document`: `get_pipeline`, `get_document_options`,
 `document_domain` and `document_or_http_error` (which runs `translate_file`, the one
 entry point for a file), so the limits, file-type checks and error codes cannot differ.
-The page only picks a readable title for each error. The finished translation is kept
-in `DocumentStore` (ADR 0011) so the DOCX and its report can be downloaded by link.
+The page only picks a readable title for each error.
+
+A document can take longer than a request should wait, so the page runs it as a
+`DocumentJob` on its own thread (ADR 0011): the upload returns a progress panel at once,
+which polls `GET .../jobs/{id}` until the job ends, can cancel it between blocks, and
+then shows the result with links to the DOCX and report the job keeps for an hour.
 """
 
-import logging
 from typing import Annotated
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, Response
 from pydantic import ValidationError
 
@@ -21,8 +24,9 @@ from parlance.api.dependencies import (
     PipelineDep,
     document_or_http_error,
 )
-from parlance.documents.service import DOCX_MEDIA_TYPE, SUPPORTED_SUFFIXES
+from parlance.documents.service import DOCX_MEDIA_TYPE, SUPPORTED_SUFFIXES, DocumentTranslation
 from parlance.domains import DEFAULT_DOMAIN
+from parlance.errors import RequestError
 from parlance.models import TranslationRequest
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles import get_profile
@@ -32,20 +36,26 @@ from parlance.sources.ocr import OcrUnavailableError
 from parlance.ui.common import (
     FALLBACK_DOMAINS,
     PAIRS,
-    UNEXPECTED_ERROR,
     Choice,
     error,
     split_pair,
     templates,
 )
-from parlance.ui.document_store import DocumentStoreDep, KeptDocument
+from parlance.ui.document_store import (
+    DocumentJob,
+    DocumentJobsDep,
+    DocumentJobStore,
+    JobFailedError,
+    JobFailure,
+    JobView,
+    TooManyJobsError,
+)
 from parlance.ui.translate import DEFAULT_MODE, MODES
-
-logger = logging.getLogger(__name__)
 
 router = APIRouter(include_in_schema=False)
 
 PAGE_URL = "/ui/translate/document"
+JOBS_URL = PAGE_URL + "/jobs"
 ACCEPT = ",".join(SUPPORTED_SUFFIXES)
 
 ERROR_TITLES = {
@@ -138,6 +148,7 @@ def _page(
     options: DocumentOptions,
     retention: str,
     *,
+    job_id: str | None = None,
     notice: tuple[str, str] | None = None,
     status_code: int = 200,
 ) -> HTMLResponse:
@@ -146,7 +157,6 @@ def _page(
         "translate_document.html",
         {
             "page": "translate",
-            "switch": "document",
             "pairs": PAIRS,
             "default_pair": "en-th",
             "modes": MODES,
@@ -163,6 +173,7 @@ def _page(
             "max_blocks": options.limits.max_blocks,
             "ocr_installed": options.ocr.engine is not None,
             "retention": retention,
+            "job_id": job_id,
             "notice": notice,
         },
         status_code=status_code,
@@ -174,18 +185,24 @@ def document_page(
     request: Request,
     pipeline: PipelineDep,
     options: DocumentOptionsDep,
-    store: DocumentStoreDep,
+    jobs: DocumentJobsDep,
+    job: Annotated[str | None, Query()] = None,
 ) -> HTMLResponse:
-    """The form at once; the domain picker loads after the page, as on the Text tab."""
-    return _page(request, pipeline, options, store.retention)
+    """The form at once; the domain picker loads after the page, as on the Text tab.
+
+    With ``?job=<id>`` (pushed into the address bar when a document starts), the result
+    area loads that job's state after the page, so a reload finds a running or finished
+    translation again.
+    """
+    return _page(request, pipeline, options, jobs.retention, job_id=job)
 
 
 @router.post(PAGE_URL, response_class=HTMLResponse)
-def translate_document_fragment(
+def start_document(
     request: Request,
     pipeline: PipelineDep,
     options: DocumentOptionsDep,
-    store: DocumentStoreDep,
+    jobs: DocumentJobsDep,
     *,
     domain: DocumentDomainDep,
     file: Annotated[UploadFile | None, File()] = None,
@@ -194,7 +211,11 @@ def translate_document_fragment(
     mode: Annotated[str, Form()] = DEFAULT_MODE,
     model: Annotated[str, Form()] = "",
 ) -> HTMLResponse:
-    """The result panel for one document (an htmx fragment), or a readable error."""
+    """Start translating one document in the background (PAR-151) and show its progress.
+
+    The response comes back at once, so a long document never meets the request
+    timeout; the progress panel polls `GET .../jobs/{id}` until the job ends.
+    """
     if file is None or not file.filename:
         return _error(request, 422, ERROR_TITLES[422], "Choose a file to translate.")
     source_lang, target_lang = split_pair(pair)
@@ -214,35 +235,82 @@ def translate_document_fragment(
         message = "Unknown mode." if bad_mode else "Choose a direction from the list."
         return _error(request, 422, ERROR_TITLES[422], message)
     data = file.file.read(options.limits.max_bytes + 1)  # one byte over: "too large"
+    filename = file.filename
+
+    def work(job: DocumentJob) -> DocumentTranslation:
+        try:
+            return document_or_http_error(
+                pipeline, options, data, filename, translation_request, progress=job
+            )
+        except HTTPException as exc:
+            raise JobFailedError(JobFailure(exc.status_code, *error_text(exc))) from exc
+
     try:
-        result = document_or_http_error(pipeline, options, data, file.filename, translation_request)
-    except HTTPException as exc:
-        return _error(request, exc.status_code, *error_text(exc))
-    except Exception as exc:
-        logger.error("UI document translation failed: %s", type(exc).__name__)
-        return _error(request, 500, ERROR_TITLES[500], UNEXPECTED_ERROR)
-    kept = store.keep(
-        _display_name(file.filename),
+        source_code = get_profile(source_lang).code
+        target_code = get_profile(target_lang).code
+    except RequestError as exc:  # unknown language: no job, the same 422 as the API
+        return _error(request, 422, ERROR_TITLES[422], str(exc))
+    job = DocumentJob(
+        _display_name(filename),
         # The profiles' own codes, never the form values: the target names the download.
-        source_code=get_profile(source_lang).code,
-        target_code=get_profile(target_lang).code,
+        source_code=source_code,
+        target_code=target_code,
         domain=domain,
-        translation=result,
     )
-    return _result(request, kept, store.retention)
+    try:
+        jobs.start(job, work)
+    except TooManyJobsError:
+        return _error(
+            request,
+            429,
+            "Documents are already translating",
+            f"{jobs.max_running} documents are translating now. Wait for one to finish, "
+            "then try again.",
+        )
+    response = _job_state(request, job.view(), jobs.retention)
+    response.headers["HX-Push-Url"] = f"{PAGE_URL}?job={job.id}"
+    return response
 
 
-def _result(request: Request, kept: KeptDocument, retention: str) -> HTMLResponse:
+@router.get(JOBS_URL + "/{job_id}", response_class=HTMLResponse)
+def job_state(request: Request, job_id: str, jobs: DocumentJobsDep) -> HTMLResponse:
+    """Where a job is (the progress panel polls this): progress, result, or why it ended."""
+    job = jobs.get(job_id)
+    if job is None:
+        return _gone(request, jobs.retention)
+    return _job_state(request, job.view(), jobs.retention)
+
+
+@router.post(JOBS_URL + "/{job_id}/cancel", response_class=HTMLResponse)
+def cancel_job(request: Request, job_id: str, jobs: DocumentJobsDep) -> HTMLResponse:
+    """Stop the job before its next model call; the panel says so until it has stopped."""
+    job = jobs.get(job_id)
+    if job is None:
+        return _gone(request, jobs.retention)
+    job.cancel()
+    return _job_state(request, job.view(), jobs.retention)
+
+
+def _job_state(request: Request, job: JobView, retention: str) -> HTMLResponse:
+    if job.failure is not None:
+        failure = job.failure
+        return _error(request, failure.status_code, failure.title, failure.message)
+    if job.result is not None:
+        report = job.result.report
+        return templates.TemplateResponse(
+            request,
+            "_document_result.html",
+            {
+                "job": job,
+                "report": report,
+                "source_name": get_profile(job.source_code).name,
+                "unread_label": pages_label(report.unread_pages),
+                "retention": retention,
+            },
+        )
+    template = "_document_cancelled.html" if job.status == "cancelled" else "_document_job.html"
     return templates.TemplateResponse(
-        request,
-        "_document_result.html",
-        {
-            "kept": kept,
-            "report": kept.translation.report,
-            "source_name": get_profile(kept.source_code).name,
-            "unread_label": pages_label(kept.translation.report.unread_pages),
-            "retention": retention,
-        },
+        request, template, {"job": job, "retention": retention, "jobs_url": JOBS_URL}
     )
 
 
@@ -254,42 +322,47 @@ def pages_label(pages: list[int]) -> str:
     return f"Pages {', '.join(rest)} and {last}"
 
 
-@router.get(PAGE_URL + "/{document_id}/docx", response_model=None)
+@router.get(JOBS_URL + "/{job_id}/docx", response_model=None)
 def download_docx(
     request: Request,
-    document_id: str,
+    job_id: str,
     pipeline: PipelineDep,
     options: DocumentOptionsDep,
-    store: DocumentStoreDep,
+    jobs: DocumentJobsDep,
 ) -> Response:
     """The translated DOCX, named as the API names it (``translated.<code>.docx``)."""
-    kept = store.get(document_id)
-    if kept is None:
-        return _gone_page(request, pipeline, options, store.retention)
+    job = _finished(jobs, job_id)
+    if job is None or job.result is None:
+        return _gone_page(request, pipeline, options, jobs.retention)
     return Response(
-        content=kept.translation.docx,
+        content=job.result.docx,
         media_type=DOCX_MEDIA_TYPE,
-        headers={"Content-Disposition": f'attachment; filename="{kept.download_name}"'},
+        headers={"Content-Disposition": f'attachment; filename="{job.download_name}"'},
     )
 
 
-@router.get(PAGE_URL + "/{document_id}/report", response_model=None)
+@router.get(JOBS_URL + "/{job_id}/report", response_model=None)
 def download_report(
     request: Request,
-    document_id: str,
+    job_id: str,
     pipeline: PipelineDep,
     options: DocumentOptionsDep,
-    store: DocumentStoreDep,
+    jobs: DocumentJobsDep,
 ) -> Response:
     """The whole report as JSON (no document text; every failed block listed)."""
-    kept = store.get(document_id)
-    if kept is None:
-        return _gone_page(request, pipeline, options, store.retention)
+    job = _finished(jobs, job_id)
+    if job is None or job.result is None:
+        return _gone_page(request, pipeline, options, jobs.retention)
     return Response(
-        content=kept.translation.report.model_dump_json(indent=2),
+        content=job.result.report.model_dump_json(indent=2),
         media_type="application/json",
-        headers={"Content-Disposition": f'attachment; filename="{kept.report_name}"'},
+        headers={"Content-Disposition": f'attachment; filename="{job.report_name}"'},
     )
+
+
+def _finished(jobs: DocumentJobStore, job_id: str) -> JobView | None:
+    job = jobs.get(job_id)
+    return job.view() if job is not None else None
 
 
 def gone_message(retention: str) -> str:
@@ -297,6 +370,11 @@ def gone_message(retention: str) -> str:
         f"Results are kept for {retention} and do not survive a server restart. "
         "Upload the document again."
     )
+
+
+def _gone(request: Request, retention: str) -> HTMLResponse:
+    """A job that expired or was lost in a restart: a 404 panel (which ends the polling)."""
+    return _error(request, 404, GONE_TITLE, gone_message(retention))
 
 
 def _gone_page(

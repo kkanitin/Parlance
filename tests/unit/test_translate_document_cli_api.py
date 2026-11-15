@@ -11,9 +11,10 @@ from typer.testing import CliRunner, Result
 
 from parlance import cli
 from parlance.api.app import app, get_document_options, get_pipeline
-from parlance.api.dependencies import DocumentOptions
+from parlance.api.dependencies import DocumentOptions, document_or_http_error
 from parlance.config import Settings
 from parlance.documents import cli as documents_cli
+from parlance.documents.report import BlockOutcome
 from parlance.documents.service import (
     DOCX_MEDIA_TYPE,
     DocumentLimits,
@@ -23,6 +24,7 @@ from parlance.documents.service import (
     check_upload,
     translate_file,
 )
+from parlance.documents.translate import DocumentCancelledError
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, TranslationRequest
@@ -106,6 +108,68 @@ def test_docx_and_pdf_come_back_as_translated_docx(
     assert blocks[0].text == "แปล Sample Motor Insurance Policy"
     assert result.report.failed == 0
     assert result.report.translated == sum(b.text.startswith("แปล ") for b in blocks)
+
+
+class _StopAfter:
+    """A `DocumentProgress` that asks to stop once ``calls`` model calls have started
+    (PAR-151): a fixed point, however the worker threads interleave."""
+
+    def __init__(self, calls: int, chat: FakeChatModel | None = None) -> None:
+        self.stop_after = calls
+        self.chat = chat
+        self.total: int | None = None
+        self.outcomes: list[BlockOutcome] = []
+
+    def started(self, blocks: int) -> None:
+        self.total = blocks
+
+    def block_done(self, outcome: BlockOutcome) -> None:
+        self.outcomes.append(outcome)
+
+    def should_stop(self) -> bool:  # asked from worker threads
+        calls = len(self.chat.prompts) if self.chat is not None else 0
+        return calls >= self.stop_after
+
+
+@pytest.mark.parametrize("concurrency", [1, 4])
+def test_progress_hears_every_block_and_stops_the_run(
+    glossary_terms: list[GlossaryTerm], concurrency: int
+) -> None:
+    data = (FIXTURES / "policy_en.docx").read_bytes()
+    chat = FakeChatModel(reply=_thai)
+    pipeline = TranslationPipeline(
+        glossary=InMemoryGlossaryRepository(glossary_terms),
+        memory=EmptyTranslationMemoryRepository(),
+        prompt_builder=PromptBuilder(PROMPTS_DIR),
+        chat_model=chat,
+    )
+
+    everything = _StopAfter(1000)
+    translate_file(data, "p.docx", _request(), pipeline, LIMITS, progress=everything)
+    assert everything.total == 18
+    assert [o.index for o in everything.outcomes] == list(range(18))
+    chat.prompts.clear()
+
+    stopped = _StopAfter(3, chat)
+    with pytest.raises(DocumentCancelledError):
+        translate_file(
+            data, "p.docx", _request(), pipeline, LIMITS, concurrency=concurrency, progress=stopped
+        )
+    # Each block asks before its call: once told to stop, only workers already past the
+    # check (at most one per other worker) still call the model.
+    assert 3 <= len(chat.prompts) <= 3 + (concurrency - 1)
+    if concurrency == 1:
+        assert len(chat.prompts) == 3
+        assert len(stopped.outcomes) >= 3
+
+
+def test_a_cancelled_document_is_not_an_http_error(glossary_terms: list[GlossaryTerm]) -> None:
+    data = (FIXTURES / "policy_en.docx").read_bytes()
+    options = DocumentOptions(limits=LIMITS, concurrency=1, prefer_docling=False)
+    with pytest.raises(DocumentCancelledError):
+        document_or_http_error(
+            _pipeline(glossary_terms), options, data, "p.docx", _request(), progress=_StopAfter(0)
+        )
 
 
 # --- CLI -------------------------------------------------------------------------------

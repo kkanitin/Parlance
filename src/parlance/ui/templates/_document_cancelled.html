@@ -1,0 +1,12 @@
+{# A document the user cancelled (PAR-151): where it stopped; nothing was kept. #}
+<div class="panel">
+  <div class="head">
+    <h2 class="mono-name">{{ job.name }}</h2>
+    <span class="pill pending">cancelled</span>
+  </div>
+  <p class="muted">{% if job.total is none %}Stopped before translating started.{% else %}Stopped at block {{ job.done }} of {{ job.total }}.{% endif %}
+    No more model calls were made, and no DOCX was kept.</p>
+  <div class="actions">
+    <a class="button secondary" href="/ui/translate/document">Start again</a>
+  </div>
+</div>

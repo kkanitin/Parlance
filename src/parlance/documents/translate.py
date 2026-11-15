@@ -14,6 +14,7 @@ request error and fails the whole document before any model call.
 
 from collections.abc import Callable, Collection
 from concurrent.futures import ThreadPoolExecutor
+from typing import Protocol
 
 from pydantic import BaseModel
 
@@ -34,6 +35,23 @@ from parlance.sources.base import Block, Document
 CONTEXT_SEPARATOR = "\n"
 # Characters of the previous block kept as context (long clauses are cut at the start).
 MAX_CONTEXT_CHARS = 600
+
+
+class DocumentCancelledError(Exception):
+    """The caller asked to stop (``stop`` returned True): no further block is translated."""
+
+
+class DocumentProgress(Protocol):
+    """Follows a document as it is translated (the UI's progress, PAR-151); may stop it."""
+
+    def started(self, blocks: int) -> None:
+        """The document is read: ``blocks`` paragraphs and cells will be translated."""
+
+    def block_done(self, outcome: BlockOutcome) -> None:
+        """One block is finished (called on the translating thread, in block order)."""
+
+    def should_stop(self) -> bool:
+        """True to stop before the next block's model call."""
 
 
 class TranslatedDocument(BaseModel):
@@ -62,6 +80,7 @@ def translate_document(
     concurrency: int = 1,
     on_block: Callable[[BlockOutcome], None] | None = None,
     only: Collection[int] | None = None,
+    stop: Callable[[], bool] | None = None,
 ) -> TranslatedDocument:
     """Translate every block of ``document`` with ``request``'s languages and mode.
 
@@ -71,6 +90,8 @@ def translate_document(
     calling thread as each block finishes. With ``only``, just the blocks at those
     indices are translated; the others come back ``skipped`` with their source text,
     and still give the translated blocks their context (an incremental re-translation).
+    ``stop`` is asked before each block: once it returns True, no further block is
+    started (calls already in flight finish) and `DocumentCancelledError` is raised.
     """
     if concurrency < 1:
         raise ValueError(f"concurrency must be at least 1, got {concurrency}")
@@ -83,6 +104,8 @@ def translate_document(
 
     def run(job: tuple[int, Block, str | None]) -> BlockOutcome:
         index, block, context = job
+        if stop is not None and stop():
+            raise DocumentCancelledError("the translation was cancelled")
         if only is not None and index not in only:
             return BlockOutcome(index=index, block=block, status="skipped", text=block.text)
         return _translate_block(pipeline, request, index, block, context)

@@ -7,9 +7,12 @@ and `document_or_http_error` as `POST /translate/document`.
 import json
 import logging
 import re
+import threading
+import time
 from collections.abc import Callable, Iterator
 from io import BytesIO
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -18,7 +21,12 @@ from parlance.api.app import app, get_document_options, get_pipeline
 from parlance.api.dependencies import DocumentOptions
 from parlance.api.upload_limit import ENVELOPE_BYTES
 from parlance.documents.report import DocumentReport
-from parlance.documents.service import DOCX_MEDIA_TYPE, DocumentLimits, OcrOptions
+from parlance.documents.service import (
+    DOCX_MEDIA_TYPE,
+    DocumentLimits,
+    DocumentTranslation,
+    OcrOptions,
+)
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm
@@ -26,8 +34,14 @@ from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.sources.docx_source import DocxSource
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
+from parlance.translators.base import ChatCompletion
 from parlance.ui.document import pages_label
-from parlance.ui.document_store import DocumentStore, get_document_store, retention_label
+from parlance.ui.document_store import (
+    DocumentJob,
+    DocumentJobStore,
+    get_document_jobs,
+    retention_label,
+)
 from tests.fakes import FakeChatModel, FakeOcrEngine
 from tests.ocr_samples import ENGLISH_PAGE
 
@@ -62,12 +76,12 @@ class _Setup:
     def __init__(self, glossary_terms: list[GlossaryTerm]) -> None:
         self.terms = glossary_terms
         self.clock = _Clock()
-        self.store = DocumentStore(clock=self.clock)
+        self.jobs = DocumentJobStore(clock=self.clock)
         self.chat = FakeChatModel(reply=_thai)
         self.options = DocumentOptions(limits=LIMITS, concurrency=1, prefer_docling=False)
         app.dependency_overrides[get_pipeline] = self.pipeline
         app.dependency_overrides[get_document_options] = lambda: self.options
-        app.dependency_overrides[get_document_store] = lambda: self.store
+        app.dependency_overrides[get_document_jobs] = lambda: self.jobs
         self.client = TestClient(app)
 
     def pipeline(self) -> TranslationPipeline:
@@ -81,14 +95,36 @@ class _Setup:
     def reply(self, reply: Callable[[str], str]) -> None:
         self.chat = FakeChatModel(reply=reply)
 
-    def post(self, name: str, data: bytes | None = None, **form: str) -> tuple[int, str]:
+    def start(self, name: str, data: bytes | None = None, **form: str) -> Any:
+        """Upload as the form does; a valid upload starts a job and returns its progress."""
         body = data if data is not None else (FIXTURES / name).read_bytes()
         fields = {"pair": "en-th", "domain": "insurance", "mode": "full"} | form  # as sent
         response = self.client.post(
             "/ui/translate/document", files={"file": (name, body)}, data=fields
         )
         assert response.headers["content-type"] == "text/html; charset=utf-8"
-        return response.status_code, response.text
+        return response
+
+    def state(self, job_id: str) -> Any:
+        return self.client.get(f"/ui/translate/document/jobs/{job_id}")
+
+    def post(self, name: str, data: bytes | None = None, **form: str) -> tuple[int, str]:
+        """Upload, wait for the job to end, and return what the page then shows."""
+        started = self.start(name, data, **form)
+        job_id = _job_id(started)
+        if job_id is None:  # refused before any job started
+            return started.status_code, started.text
+        job = self.jobs.get(job_id)
+        assert job is not None
+        job.join(timeout=30)
+        assert not job.running
+        ended = self.state(job_id)
+        return ended.status_code, ended.text
+
+
+def _job_id(response: Any) -> str | None:
+    pushed = response.headers.get("hx-push-url")
+    return pushed.split("?job=", 1)[1] if pushed else None
 
 
 @pytest.fixture
@@ -98,7 +134,7 @@ def setup(glossary_terms: list[GlossaryTerm]) -> Iterator[_Setup]:
 
 
 def _link(html: str, kind: str) -> str:
-    match = re.search(rf'href="(/ui/translate/document/[\w-]+/{kind})"', html)
+    match = re.search(rf'href="(/ui/translate/document/jobs/[\w-]+/{kind})"', html)
     assert match, f"no {kind} link"
     return match.group(1)
 
@@ -354,34 +390,9 @@ def test_a_download_after_the_retention_time_says_the_result_is_gone(setup: _Set
 
 def test_an_unknown_id_is_404(setup: _Setup) -> None:
     for kind in ("docx", "report"):
-        response = setup.client.get(f"/ui/translate/document/not-a-real-id/{kind}")
+        response = setup.client.get(f"/ui/translate/document/jobs/not-a-real-id/{kind}")
         assert response.status_code == 404
         assert "This translation is no longer here" in response.text
-
-
-# --- the store --------------------------------------------------------------------------
-
-
-def test_the_store_keeps_at_most_max_kept_and_expires_entries() -> None:
-    clock = _Clock()
-    store = DocumentStore(retention_seconds=60, max_kept=2, clock=clock)
-    translation = object()  # the store never looks inside
-    ids = [
-        store.keep(
-            f"{n}.docx",
-            source_code="en",
-            target_code="th",
-            domain=None,
-            translation=translation,  # type: ignore[arg-type]
-        ).id
-        for n in range(3)
-    ]
-    assert len(set(ids)) == 3
-    assert all(len(i) >= 20 for i in ids)  # unguessable
-    assert store.get(ids[0]) is None  # the oldest went first
-    assert store.get(ids[2]) is not None
-    clock.now += 60
-    assert store.get(ids[2]) is None
 
 
 def test_labels() -> None:
@@ -399,3 +410,252 @@ def test_report_json_is_the_whole_report(setup: _Setup) -> None:
     body = setup.client.get(_link(html, "report")).text
     assert json.loads(body)["mode"] == "full"
     assert SECRET not in body  # no document text in the report
+
+
+# --- long documents: background jobs, progress, cancel (PAR-151) -------------------------
+
+
+class _GatedChat(FakeChatModel):
+    """A slow model: each call waits for a permit, so a test decides when blocks finish.
+
+    ``calls`` counts model calls as they start (one per translated block).
+    """
+
+    def __init__(self) -> None:
+        super().__init__(reply=_thai)
+        self.gate = threading.Semaphore(0)
+        self.calls = 0
+        self._count = threading.Lock()
+
+    def complete(self, system: str, user: str) -> ChatCompletion:
+        with self._count:
+            self.calls += 1
+        assert self.gate.acquire(timeout=30), "the test never let this call through"
+        return super().complete(system, user)
+
+    def let_through(self, calls: int) -> None:
+        for _ in range(calls):
+            self.gate.release()
+
+
+def _wait_for(check: Callable[[], bool], what: str) -> None:
+    deadline = time.monotonic() + 30
+    while not check():
+        assert time.monotonic() < deadline, f"timed out waiting for {what}"
+        time.sleep(0.01)
+
+
+@pytest.fixture
+def gated(setup: _Setup) -> _GatedChat:
+    chat = _GatedChat()
+    setup.chat = chat
+    return chat
+
+
+def test_a_slow_document_returns_at_once_shows_progress_and_finishes(
+    setup: _Setup, gated: _GatedChat
+) -> None:
+    """Longer than any request may take: the upload answers before any block is done."""
+    started = setup.start("policy_en.docx")
+
+    assert started.status_code == 200
+    job_id = _job_id(started)
+    assert job_id is not None
+    assert started.headers["hx-push-url"] == f"/ui/translate/document?job={job_id}"
+    assert f'hx-get="/ui/translate/document/jobs/{job_id}"' in started.text
+    assert 'hx-trigger="load delay:1s"' in started.text
+    assert "data-job-running" in started.text  # locks the form (app.js)
+    assert "Cancel</button>" in started.text
+
+    _wait_for(lambda: gated.calls == 1, "the first model call")
+    first = setup.state(job_id).text
+    assert "Block 0 of 18" in first
+    assert 'aria-valuemax="18" aria-valuenow="0"' in first
+    assert "Translating…" in first
+
+    gated.let_through(3)
+    _wait_for(lambda: gated.calls == 4, "three blocks to finish")
+    later = setup.state(job_id).text
+    assert "Block" in later
+    view = setup.jobs.get(job_id).view()  # type: ignore[union-attr]
+    assert view.translated == 3
+    assert f"<b>{view.translated}</b>Blocks translated" in later
+    assert f"<b>{view.skipped}</b>Skipped" in later
+
+    gated.let_through(100)
+    job = setup.jobs.get(job_id)
+    assert job is not None
+    job.join(timeout=30)
+    done = setup.state(job_id)
+    assert done.status_code == 200
+    assert "✓ finished" in done.text
+    assert "data-job-running" not in done.text  # the form opens again; polling stops
+    assert "hx-trigger" not in done.text
+    docx = setup.client.get(_link(done.text, "docx"))
+    assert DocxSource(BytesIO(docx.content)).load().blocks[0].text.startswith("แปล ")
+
+
+def test_progress_counts_end_equal_to_the_report(setup: _Setup) -> None:
+    setup.reply(_failing_on_secret)
+    _, html = setup.post("policy_en.docx")
+    job_id = _link(html, "docx").split("/")[-2]
+    view = setup.jobs.get(job_id).view()  # type: ignore[union-attr]
+    report = DocumentReport.model_validate(setup.client.get(_link(html, "report")).json())
+
+    assert (view.done, view.total) == (report.blocks, report.blocks)
+    assert (view.translated, view.skipped, view.failed) == (
+        report.translated,
+        report.skipped,
+        report.failed,
+    )
+    assert report.failed == 1
+
+
+def test_cancel_stops_the_run_and_no_further_model_call_is_made(
+    setup: _Setup, gated: _GatedChat
+) -> None:
+    job_id = _job_id(setup.start("policy_en.docx"))
+    assert job_id is not None
+    gated.let_through(2)
+    _wait_for(lambda: gated.calls == 3, "the third block's call to start")
+
+    cancelled = setup.client.post(f"/ui/translate/document/jobs/{job_id}/cancel")
+
+    assert cancelled.status_code == 200
+    assert "Cancelling…" in cancelled.text
+    assert "Cancel</button>" not in cancelled.text
+    gated.let_through(100)  # the call in flight finishes; nothing after it starts
+    job = setup.jobs.get(job_id)
+    assert job is not None
+    job.join(timeout=30)
+    assert gated.calls == 3
+    ended = setup.state(job_id)
+    assert ended.status_code == 200
+    assert '<span class="pill pending">cancelled</span>' in ended.text
+    assert "Stopped at block 3 of 18." in ended.text
+    assert "no DOCX was kept" in ended.text
+    assert "data-job-running" not in ended.text
+    for kind in ("docx", "report"):
+        gone = setup.client.get(f"/ui/translate/document/jobs/{job_id}/{kind}")
+        assert gone.status_code == 404
+
+
+def test_a_job_that_fails_shows_the_error_panel_with_its_status(setup: _Setup) -> None:
+    started = setup.start("scanned_en.pdf")
+    assert started.status_code == 200  # the file is read on the job's thread
+
+    status, html = setup.post("scanned_en.pdf")
+
+    assert status == 422
+    assert "<h3>This PDF has no text layer</h3>" in html
+    assert "data-job-running" not in html
+
+
+def test_an_unexpected_failure_is_a_500_panel_and_logs_the_type_only(
+    setup: _Setup, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def broken(*args: object, **kwargs: object) -> object:
+        raise RuntimeError(f"bug while handling {SECRET}")
+
+    monkeypatch.setattr("parlance.api.dependencies.translate_file", broken)
+    caplog.set_level(logging.DEBUG)
+
+    status, html = setup.post("policy_en.docx")
+
+    assert status == 500
+    assert "Something went wrong" in html
+    assert SECRET not in html
+    assert SECRET not in caplog.text
+    assert "RuntimeError" in caplog.text
+
+
+def test_a_lost_job_after_a_restart_says_so_and_stops_polling(setup: _Setup) -> None:
+    job_id = _job_id(setup.start("policy_en.docx"))
+    setup.jobs.get(job_id or "").join(timeout=30)  # type: ignore[union-attr]
+    setup.jobs = DocumentJobStore(clock=setup.clock)  # a new process: nothing kept
+
+    response = setup.state(job_id or "")
+
+    assert response.status_code == 404  # swapped in by htmx; it has no trigger
+    assert "This translation is no longer here" in response.text
+    assert "do not survive a server restart" in response.text
+    assert "hx-trigger" not in response.text
+
+
+def test_a_finished_job_is_gone_after_the_retention_time(setup: _Setup) -> None:
+    job_id = _job_id(setup.start("policy_en.docx"))
+    setup.jobs.get(job_id or "").join(timeout=30)  # type: ignore[union-attr]
+    assert setup.state(job_id or "").status_code == 200
+    setup.clock.now += 3600
+    assert setup.state(job_id or "").status_code == 404
+
+
+def test_a_reload_loads_the_job_into_the_result_area(setup: _Setup) -> None:
+    html = setup.client.get("/ui/translate/document", params={"job": "abc_123"}).text
+    loader = html.split('<section id="result"', 1)[1]
+    assert 'hx-get="/ui/translate/document/jobs/abc_123"' in loader
+    assert 'hx-trigger="load"' in loader
+    assert "data-job-poll" in loader
+    assert "What comes back" not in loader
+    # The form can be locked: its fields sit in one fieldset app.js disables.
+    assert '<fieldset id="document-fields"' in html
+    assert "The form is locked while a document is translating." in html
+
+
+def test_too_many_running_documents_is_a_readable_429(setup: _Setup, gated: _GatedChat) -> None:
+    setup.jobs = DocumentJobStore(clock=setup.clock, max_running=1)
+    first = setup.start("policy_en.docx")
+    assert _job_id(first) is not None
+
+    second = setup.start("policy_en.docx")
+
+    assert second.status_code == 429
+    assert "Documents are already translating" in second.text
+    assert _job_id(second) is None
+    gated.let_through(100)
+    setup.jobs.get(_job_id(first) or "").join(timeout=30)  # type: ignore[union-attr]
+
+
+def test_shutdown_cancels_running_jobs(setup: _Setup, gated: _GatedChat) -> None:
+    job_id = _job_id(setup.start("policy_en.docx"))
+    _wait_for(lambda: gated.calls == 1, "the first call")
+
+    setup.jobs.cancel_all()
+    gated.let_through(100)
+    job = setup.jobs.get(job_id or "")
+    assert job is not None
+    job.join(timeout=30)
+
+    assert job.view().status == "cancelled"
+    assert gated.calls == 1
+
+
+def test_the_store_keeps_at_most_max_kept_ended_jobs_and_expires_them() -> None:
+    clock = _Clock()
+    store = DocumentJobStore(retention_seconds=60, max_kept=2, clock=clock)
+
+    def finished(job: DocumentJob) -> DocumentTranslation:
+        return object()  # type: ignore[return-value]  # the store never looks inside
+
+    jobs = [
+        store.start(DocumentJob(f"{n}.docx", source_code="en", target_code="th", domain=None),
+                    finished)
+        for n in range(3)
+    ]  # fmt: skip
+    for job in jobs:
+        job.join(timeout=30)
+    assert len({job.id for job in jobs}) == 3
+    assert all(len(job.id) >= 20 for job in jobs)  # unguessable
+    assert store.get(jobs[0].id) is None  # the oldest went first
+    assert store.get(jobs[2].id) is not None
+    clock.now += 60
+    assert store.get(jobs[2].id) is None
+
+
+def test_app_js_shows_a_reload_panel_when_a_poll_loses_the_connection() -> None:
+    script = (ROOT / "src" / "parlance" / "ui" / "static" / "app.js").read_text(encoding="utf-8")
+    assert '"Lost the connection to the server"' in script
+    assert "The translation may still be running. Reload the page to see where it is." in script
+    assert 'closest("[data-job-poll]")' in script
+    assert "window.location.reload()" in script
+    assert 'getElementById("document-fields")' in script

@@ -53,6 +53,7 @@ from parlance.terminology_qa import PairReport, TerminologyQaRequest
 from parlance.terminology_qa.summary import BatchSummary, summarize
 from parlance.ui import routes as ui_routes
 from parlance.ui.common import error as ui_error
+from parlance.ui.document_store import get_document_jobs
 
 # Re-exported: tests override these dependencies through this module.
 __all__ = [
@@ -88,6 +89,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         yield
     finally:
+        # Documents still translating in the UI stop before their next paid call (PAR-151).
+        if get_document_jobs.cache_info().currsize:
+            get_document_jobs().cancel_all()
         pipeline.flush_traces()
         if get_engine.cache_info().currsize:  # never build an engine just to dispose it
             get_engine().dispose()

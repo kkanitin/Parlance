@@ -36,7 +36,7 @@ from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.translation_memory.embedder import HashingEmbedder
 from parlance.translation_memory.repository import InMemoryTranslationMemoryRepository
-from parlance.ui.document_store import DocumentStore, get_document_store
+from parlance.ui.document_store import DocumentJobStore, get_document_jobs
 from tests.fakes import FakeChatModel
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -78,19 +78,24 @@ def client() -> Iterator[TestClient]:
         concurrency=1,
         prefer_docling=False,
     )
-    store = DocumentStore()
-    app.dependency_overrides[get_document_store] = lambda: store
+    jobs = DocumentJobStore()
+    app.dependency_overrides[get_document_jobs] = lambda: jobs
     yield TestClient(app)
     app.dependency_overrides.clear()
 
 
 def _post_document(client: TestClient) -> int:
+    """Upload, let the background job end, and return the status of what it ended with."""
     response = client.post(
         "/ui/translate/document",
         data={"pair": "en-th", "domain": "insurance", "mode": "full"},
         files={"file": (DOCX_NAME, DOCX)},
     )
-    return response.status_code
+    assert response.status_code == 200
+    job_id = response.headers["hx-push-url"].split("?job=", 1)[1]
+    job = app.dependency_overrides[get_document_jobs]().get(job_id)
+    job.join(timeout=30)
+    return client.get(f"/ui/translate/document/jobs/{job_id}").status_code
 
 
 # --- Thai rendering -----------------------------------------------------------

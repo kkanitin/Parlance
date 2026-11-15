@@ -10,6 +10,9 @@
 <div class="split">
 <form id="document-form" class="panel translate-form" hx-post="/ui/translate/document" hx-encoding="multipart/form-data"
       hx-target="#result" hx-indicator="#working, #result-loading" hx-disabled-elt="find button[type=submit]">
+  {# Disabled by app.js while a document is translating (PAR-151). #}
+  <fieldset id="document-fields" class="plain">
+  <legend class="visually-hidden">Document and translation settings</legend>
   <label for="file">Document to translate</label>
   <input id="file" name="file" type="file" accept="{{ accept }}" required aria-describedby="file-help">
   <p class="hint file-help" id="file-help">DOCX, PDF, PNG or JPEG. Up to {{ max_mb }} MB,
@@ -50,9 +53,11 @@
   <p class="hint" id="register-help">A register must belong to the target language: “Into Thai” for English → Thai.</p>
   <div class="actions">
     <button type="submit">Translate document</button>
-    <span id="working" class="htmx-indicator">Translating… <span data-elapsed></span></span>
+    <span id="working" class="htmx-indicator">Uploading…</span>
   </div>
-  <p class="hint">Every block is a model call. A long document takes a few minutes.</p>
+  <p class="hint" id="form-status">Every block is a model call. A long document takes a few minutes.</p>
+  <p class="hint form-locked">The form is locked while a document is translating.</p>
+  </fieldset>
 </form>
 <div class="result-pane">
   <div id="result-loading" class="panel result-loading" aria-hidden="true">
@@ -60,7 +65,13 @@
     <div class="skeleton"><span></span><span></span><span></span></div>
   </div>
   <section id="result" aria-live="polite">
-    {% if notice %}
+    {% if job_id %}
+    {# A reload while a document translates (or after): load where that job is. #}
+    <div id="document-job" class="panel" hx-get="/ui/translate/document/jobs/{{ job_id }}"
+         hx-trigger="load" hx-target="this" hx-swap="outerHTML" data-job-poll>
+      <p class="muted">Loading the translation…</p>
+    </div>
+    {% elif notice %}
     {% with title=notice[0], message=notice[1] %}{% include "_error.html" %}{% endwith %}
     {% else %}
     <div class="empty">
@@ -69,6 +80,7 @@
       <span>With a report: blocks translated, glossary terms used, and cost.</span>
     </div>
     {% endif %}
+    {% if not job_id %}
     <aside class="panel aside">
       <p class="eyebrow">What comes back</p>
       <dl class="facts">
@@ -80,6 +92,7 @@
         <dt>Kept</dt><dd>The DOCX and its report stay here for {{ retention }}, not across a server restart.</dd>
       </dl>
     </aside>
+    {% endif %}
   </section>
 </div>
 </div>

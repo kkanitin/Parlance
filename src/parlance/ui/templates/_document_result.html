@@ -22,12 +22,12 @@
     <h2>Translated document</h2>
     <span class="pill found">✓ finished</span>
   </div>
-  <p class="file-line"><span class="mono">{{ kept.name }}</span>
+  <p class="file-line"><span class="mono">{{ job.name }}</span>
     <span class="muted" aria-label="becomes">→</span>
-    <strong class="mono">{{ kept.download_name }}</strong></p>
+    <strong class="mono">{{ job.download_name }}</strong></p>
   <div class="actions downloads">
-    <a class="button" href="/ui/translate/document/{{ kept.id }}/docx" download="{{ kept.download_name }}">{{ icon("download", 16) }}Download DOCX</a>
-    <a class="button secondary" href="/ui/translate/document/{{ kept.id }}/report" download="{{ kept.report_name }}">{{ icon("download", 16) }}Download report (JSON)</a>
+    <a class="button" href="/ui/translate/document/jobs/{{ job.id }}/docx" download="{{ job.download_name }}">{{ icon("download", 16) }}Download DOCX</a>
+    <a class="button secondary" href="/ui/translate/document/jobs/{{ job.id }}/report" download="{{ job.report_name }}">{{ icon("download", 16) }}Download report (JSON)</a>
     <span class="hint">Kept here for {{ retention }}. The report holds no document text.</span>
   </div>
   <div class="stats">
@@ -47,7 +47,7 @@
   </div>
   <p class="meta">
     <span class="chip">{{ report.lang_pair }}</span>
-    <span class="chip">{{ kept.domain if kept.domain else "no domain" }}</span>
+    <span class="chip">{{ job.domain if job.domain else "no domain" }}</span>
     <span class="chip">{{ report.mode }}</span>
     {% if report.model %}<span class="chip">{{ report.model }}</span>{% endif %}
     {% if report.prompt_version %}<span class="chip">prompt {{ report.prompt_version }}</span>{% endif %}
