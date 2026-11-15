@@ -217,7 +217,10 @@ summary and comparisons are committed in [`docs/results/`](docs/results/).
   language pairs, the CLI's `--to th` default and the speech sample are still
   Thai/English, and `[n]` output numbering is parsed in ASCII only (not full-width
   `［１］`). See [ADR 0004](docs/adr/0004-language-profiles.md).
-- The desktop UI runs locally only; it is not deployed anywhere.
+- **No authentication, TLS or per-user access control, by design.** The API and UI bind
+  to loopback by default; a deployment puts them behind the customer's reverse proxy,
+  VPN or SSO gateway ([Deploying Parlance](docs/deploy.md#ports-and-access)). The
+  desktop UI is not deployed anywhere.
 
 ## Licence
 
