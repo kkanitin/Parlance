@@ -20,8 +20,14 @@ logger = logging.getLogger(__name__)
 UI_DIR = Path(__file__).resolve().parent
 STATIC_URL = "/ui/static"
 
+# How long the browser waits for any UI request before showing a timeout panel (PAR-149).
+# Generous on purpose: one translation is a model call per segment, so long text takes
+# minutes; the server's own LLM and database timeouts end a stuck request well before.
+UI_REQUEST_TIMEOUT_SECONDS = 600
+
 templates = Jinja2Templates(directory=UI_DIR / "templates")
 templates.env.globals["version"] = __version__
+templates.env.globals["request_timeout_ms"] = UI_REQUEST_TIMEOUT_SECONDS * 1000
 # Python 3.12 has no type for .woff2, so the vendored fonts would go out as text/plain.
 mimetypes.add_type("font/woff2", ".woff2")
 static_files = StaticFiles(directory=UI_DIR / "static")
