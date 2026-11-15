@@ -42,6 +42,11 @@ const CLIENT_ERRORS = {
     "Lost the connection to the server",
     "The translation may still be running. Reload the page to see where it is.",
   ],
+  // The same for a recording (PAR-153): its poller says data-job-poll="recording".
+  lostRecording: [
+    "Lost the connection to the server",
+    "The recording may still be in progress. Reload the page to see where it is.",
+  ],
 };
 
 function showClientError(detail, kind, values = {}) {
@@ -51,13 +56,13 @@ function showClientError(detail, kind, values = {}) {
   const target = detail.target || elt;
   if (!template || !target) return;
   const job = elt.closest("[data-job-poll]");
-  if (job && kind !== "foreign") kind = "lost";
+  if (job && kind !== "foreign") kind = job.dataset.jobPoll === "recording" ? "lostRecording" : "lost";
   const panel = template.content.firstElementChild.cloneNode(true);
   const [title, message] = CLIENT_ERRORS[kind];
   const fill = (text) => text.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ""));
   panel.querySelector("h3").textContent = fill(title);
   panel.querySelector("p").textContent = fill(message);
-  if (kind === "lost") {
+  if (kind === "lost" || kind === "lostRecording") {
     const actions = document.createElement("div");
     actions.className = "actions";
     const reload = document.createElement("button");

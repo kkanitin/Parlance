@@ -80,7 +80,7 @@
     {% if job_id %}
     {# A reload while a recording is in progress (or after): load where that job is. #}
     <div id="media-job" class="panel" hx-get="/ui/translate/media/jobs/{{ job_id }}"
-         hx-trigger="load" hx-target="this" hx-swap="outerHTML" data-job-poll>
+         hx-trigger="load" hx-target="this" hx-swap="outerHTML" data-job-poll="recording">
       <p class="muted">Loading the translation…</p>
     </div>
     {% elif notice %}

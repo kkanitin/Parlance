@@ -98,7 +98,9 @@ once.
 
 - The uploaded recording is copied into a private temporary folder under a generic name
   (`recording<suffix>`), so error messages and paths never hold the uploaded name, and
-  the folder is deleted as soon as transcription ends (or the job ends). The recording is
+  the folder is deleted as soon as transcription ends (or the job ends, or the server
+  shuts down: job threads are daemons, so the lifespan's `cancel_all` deletes every
+  recording itself; only a hard kill can leave a `parlance-media-*` folder). The recording is
   therefore kept a little past the upload request: for as long as it takes to transcribe.
   Only the subtitles and transcript are kept for the hour.
 - Downloads are served from `.../jobs/{id}/subtitles.<code>.srt` (or `.vtt`,

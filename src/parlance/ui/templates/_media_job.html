@@ -6,7 +6,7 @@
    Step 1 (transcribe) has no percentage: the speech model reports nothing until it ends. #}
 {% set translating = job.status == "translating" %}
 <div id="media-job" class="job" hx-get="{{ jobs_url }}/{{ job.id }}" hx-trigger="load delay:1s"
-     hx-target="this" hx-swap="outerHTML" data-job-poll data-job-running>
+     hx-target="this" hx-swap="outerHTML" data-job-poll="recording" data-job-running>
   {% if job.status == "waiting" and not job.cancelling %}
   <div class="note" role="status">
     {{ icon("warning") }}

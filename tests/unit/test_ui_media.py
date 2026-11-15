@@ -761,6 +761,14 @@ def test_too_many_recordings_at_once_is_429(setup: _Setup) -> None:
     first.join(timeout=GATE_SECONDS)
 
 
+def test_a_lost_connection_names_the_recording() -> None:
+    script = (ROOT / "src" / "parlance" / "ui" / "static" / "app.js").read_text(encoding="utf-8")
+    assert "The recording may still be in progress. Reload the page" in script
+    assert 'job.dataset.jobPoll === "recording"' in script
+    template = ROOT / "src" / "parlance" / "ui" / "templates" / "_media_job.html"
+    assert 'data-job-poll="recording"' in template.read_text(encoding="utf-8")
+
+
 def test_a_cancel_for_a_gone_job_is_404(setup: _Setup) -> None:
     response = setup.client.post("/ui/translate/media/jobs/no-such-job/cancel")
     assert response.status_code == 404
@@ -777,10 +785,13 @@ def test_shutdown_cancels_running_recordings() -> None:
         mode="glossary",
         subtitle_format=SubtitleFormat.SRT,
     )
+    job.recording_path(".wav").write_bytes(WAV)  # an upload not yet transcribed
     gate = threading.Event()
     store.start(job, lambda _job: gate.wait(GATE_SECONDS))
+
     store.cancel_all()
+
     assert job.should_stop()
+    assert not job.folder.exists()  # deleted at shutdown, not left to a daemon thread
     gate.set()
     job.join(timeout=GATE_SECONDS)
-    job.delete_recording()

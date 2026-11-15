@@ -245,6 +245,18 @@ class MediaJobStore(JobStore[MediaJob]):
             clock=clock,
         )
 
+    def cancel_all(self) -> None:
+        """Stop every job (server shutdown) and delete every recording still on disk.
+
+        Job threads are daemons, so at exit they never reach the ``finally`` that deletes
+        their recording; customer audio must not outlive the process in a temp folder.
+        """
+        super().cancel_all()
+        with self._lock:
+            jobs = list(self._jobs.values())
+        for job in jobs:
+            job.delete_recording()
+
 
 @lru_cache
 def get_media_jobs() -> MediaJobStore:
