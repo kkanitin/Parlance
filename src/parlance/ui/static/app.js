@@ -36,6 +36,12 @@ const CLIENT_ERRORS = {
     "Unexpected error response",
     "The server answered with HTTP {status} and no explanation. Try again; if it keeps happening, check the server log.",
   ],
+  // A document job's progress poll or cancel (PAR-151): the job runs on the server, so
+  // it may well still be going.
+  lost: [
+    "Lost the connection to the server",
+    "The translation may still be running. Reload the page to see where it is.",
+  ],
 };
 
 function showClientError(detail, kind, values = {}) {
@@ -44,13 +50,32 @@ function showClientError(detail, kind, values = {}) {
   const template = document.getElementById("client-error");
   const target = detail.target || elt;
   if (!template || !target) return;
+  const job = elt.closest("[data-job-poll]");
+  if (job && kind !== "foreign") kind = "lost";
   const panel = template.content.firstElementChild.cloneNode(true);
   const [title, message] = CLIENT_ERRORS[kind];
   const fill = (text) => text.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ""));
   panel.querySelector("h3").textContent = fill(title);
   panel.querySelector("p").textContent = fill(message);
-  target.replaceChildren(panel);
+  if (kind === "lost") {
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    const reload = document.createElement("button");
+    reload.type = "button";
+    reload.className = "secondary";
+    reload.dataset.reload = "";
+    reload.textContent = "Reload";
+    actions.append(reload);
+    panel.append(actions);
+  }
+  // A job's panel goes inside the poller: its one-shot `load` trigger has fired, so no
+  // further poll is made, and the form stays locked (the job may still be running).
+  (job || target).replaceChildren(panel);
 }
+
+document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-reload]")) window.location.reload();
+});
 
 document.addEventListener("htmx:timeout", (event) => {
   const seconds = Math.round((window.htmx?.config.timeout || 0) / 1000);
@@ -60,6 +85,16 @@ document.addEventListener("htmx:timeout", (event) => {
 document.addEventListener("htmx:sendError", (event) => {
   showClientError(event.detail, "unreachable");
 });
+
+// Lock the document form while a job runs (PAR-151): the progress panel carries
+// data-job-running; once it is replaced by the result, an error or the cancelled panel,
+// the form opens again.
+function lockDocumentForm() {
+  const fields = document.getElementById("document-fields");
+  if (fields) fields.disabled = Boolean(document.querySelector("#result [data-job-running]"));
+}
+document.addEventListener("htmx:afterSettle", lockDocumentForm);
+document.addEventListener("DOMContentLoaded", lockDocumentForm);
 
 document.addEventListener("htmx:beforeSwap", (event) => {
   const xhr = event.detail.xhr;

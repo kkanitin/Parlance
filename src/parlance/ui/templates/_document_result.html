@@ -1,0 +1,103 @@
+{% from "_icons.html" import icon %}
+{# One translated document (PAR-150): notes about what was not read or read by OCR, the
+   downloads, the report's numbers, failed blocks and what to check. The report holds no
+   document text; only the uploaded file's name is shown, and it is escaped. #}
+{% if report.unread_pages %}
+<div class="note" role="status">
+  {{ icon("warning") }}
+  <h3>{{ unread_label }} {{ "is" if report.unread_pages|length == 1 else "are" }} missing from the DOCX</h3>
+  <p>{{ "It is" if report.unread_pages|length == 1 else "They are" }} scanned and OCR is not installed. The other pages were translated.</p>
+</div>
+{% endif %}
+{% if report.ocr_blocks %}
+<div class="note" role="status">
+  {{ icon("warning") }}
+  <h3>{{ report.ocr_blocks }} {{ "block was" if report.ocr_blocks == 1 else "blocks were" }} read by OCR</h3>
+  <p>Their text is only as good as the scan. Check names, numbers and dates against the original.</p>
+</div>
+{% endif %}
+
+<div class="panel">
+  <div class="head">
+    <h2>Translated document</h2>
+    <span class="pill found">✓ finished</span>
+  </div>
+  <p class="file-line"><span class="mono">{{ job.name }}</span>
+    <span class="muted" aria-label="becomes">→</span>
+    <strong class="mono">{{ job.download_name }}</strong></p>
+  <div class="actions downloads">
+    <a class="button" href="/ui/translate/document/jobs/{{ job.id }}/docx" download="{{ job.download_name }}">{{ icon("download", 16) }}Download DOCX</a>
+    <a class="button secondary" href="/ui/translate/document/jobs/{{ job.id }}/report" download="{{ job.report_name }}">{{ icon("download", 16) }}Download report (JSON)</a>
+    <span class="hint">Kept here for {{ retention }}. The report holds no document text.</span>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>{{ report.blocks }}</b>Blocks: {{ report.translated }} translated, {{ report.skipped }} skipped, {{ report.failed }} failed</div>
+    {% if report.term_accuracy is not none %}
+    <div class="stat"><b>{{ "%.1f"|format(report.term_accuracy * 100) }}%</b>Term accuracy ({{ report.terms_hit }} of {{ report.terms_hit + report.terms_missed }} glossary terms used the approved term)</div>
+    {% else %}
+    <div class="stat"><b>–</b>Term accuracy: no glossary term was found in the document</div>
+    {% endif %}
+    {% if report.memory_hit_rate is not none %}
+    <div class="stat"><b>{{ "%.0f"|format(report.memory_hit_rate * 100) }}%</b>Translated blocks with a translation memory example</div>
+    {% else %}
+    <div class="stat"><b>–</b>Translation memory: not used in this mode</div>
+    {% endif %}
+    {% set cost = report.usage.cost_usd %}
+    <div class="stat"><b>{% if cost is none %}–{% elif cost < 0.01 %}${{ "%.4f"|format(cost) }}{% else %}${{ "%.2f"|format(cost) }}{% endif %}</b>{% if cost is none %}Cost not priced{% else %}Cost{% endif %} ({{ "{:,}".format(report.usage.input_tokens) }} in / {{ "{:,}".format(report.usage.output_tokens) }} out tokens)</div>
+  </div>
+  <p class="meta">
+    <span class="chip">{{ report.lang_pair }}</span>
+    <span class="chip">{{ job.domain if job.domain else "no domain" }}</span>
+    <span class="chip">{{ report.mode }}</span>
+    {% if report.model %}<span class="chip">{{ report.model }}</span>{% endif %}
+    {% if report.prompt_version %}<span class="chip">prompt {{ report.prompt_version }}</span>{% endif %}
+  </p>
+</div>
+
+{% if report.failed_blocks %}
+<div class="note" role="status">
+  {{ icon("warning") }}
+  <h3>{{ report.failed }} {{ "block" if report.failed == 1 else "blocks" }} stayed in {{ source_name }}</h3>
+  <p>Their model call failed, so the DOCX has the source text there. Translate them by hand, or translate the document again.</p>
+  <div class="table-scroll">
+  <table class="failed-blocks">
+    <thead><tr><th class="num">Block</th><th>Kind</th><th>Error</th></tr></thead>
+    <tbody>
+    {% for block in report.failed_blocks %}
+      <tr><td class="num">{{ block.index }}</td><td>{{ block.kind|replace("_", " ") }}</td><td><code>{{ block.error }}</code></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hint">Block numbers are those in the report (counted from 0).</p>
+</div>
+{% endif %}
+
+<div class="panel">
+  <h2>Check before you send it</h2>
+  <p class="muted">Counts for the whole document. Open the DOCX to see the text itself.</p>
+  <h3>Glossary terms</h3>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Result</th><th class="num">Terms</th><th>What it means</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pill found">✓ used</span></td><td class="num">{{ report.terms_hit }}</td><td>The approved term is in the translation.</td></tr>
+      <tr><td><span class="pill missing">✗ missing</span></td><td class="num">{{ report.terms_missed }}</td><td>The source has the term; the translation does not have the approved one.</td></tr>
+      <tr><td><span class="pill wrong">✗ banned variant used</span></td><td class="num">{{ report.terms_forbidden }}</td><td>A variant the glossary rules out is in the translation.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <h3>How the document was read</h3>
+  <dl class="facts">
+    <dt>Segments sent to the model</dt><dd class="mono">{{ report.segments }}</dd>
+    <dt>Blocks split into several segments</dt><dd class="mono">{{ report.blocks_split }}</dd>
+    <dt>Short segments</dt><dd><span class="mono">{{ report.short_segments }}</span>{% if report.short_segments %} <span class="muted">· probably split too early: check those sentences read as one</span>{% endif %}</dd>
+    <dt>Blocks read by OCR</dt><dd class="mono">{{ report.ocr_blocks }}</dd>
+  </dl>
+  {% if report.warnings %}
+  <h3>Warnings</h3>
+  <ul class="warnings">
+    {% for warning, blocks in report.warnings.items() %}<li>{{ warning }} <span class="muted">· {{ blocks }} {{ "block" if blocks == 1 else "blocks" }}</span></li>{% endfor %}
+  </ul>
+  {% endif %}
+</div>

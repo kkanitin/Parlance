@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_translate_switch.html" import translate_switch %}
+{% block title %}Translate a document · Parlance{% endblock %}
+{% block main_attrs %} class="wide"{% endblock %}
+{% block content %}
+<h1>Translate</h1>
+<p class="lede">Upload a policy wording or a claims letter and get it back as a translated DOCX that keeps the layout.</p>
+{{ translate_switch("document") }}
+<div class="split">
+<form id="document-form" class="panel translate-form" hx-post="/ui/translate/document" hx-encoding="multipart/form-data"
+      hx-target="#result" hx-indicator="#working, #result-loading" hx-disabled-elt="find button[type=submit]">
+  {# Disabled by app.js while a document is translating (PAR-151). #}
+  <fieldset id="document-fields" class="plain">
+  <legend class="visually-hidden">Document and translation settings</legend>
+  <label for="file">Document to translate</label>
+  <input id="file" name="file" type="file" accept="{{ accept }}" required aria-describedby="file-help">
+  <p class="hint file-help" id="file-help">DOCX, PDF, PNG or JPEG. Up to {{ max_mb }} MB,
+    {{ max_pages }} pages and {{ max_blocks }} blocks (paragraphs and table cells).</p>
+  <div class="row">
+    <label>Direction
+      <select name="pair">
+        {% for pair in pairs %}<option value="{{ pair.value }}" {% if pair.value == default_pair %}selected{% endif %}>{{ pair.label }}</option>{% endfor %}
+      </select>
+    </label>
+    {% include "_domain_select.html" %}
+    <label>Register
+      <select name="register" aria-describedby="register-help">
+        <option value="" selected>Language default</option>
+        {% for group, choices in register_groups %}
+        <optgroup label="{{ group }}">
+          {% for choice in choices %}<option value="{{ choice.value }}">{{ choice.label }}</option>{% endfor %}
+        </optgroup>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <p id="domain-status" class="field-note" role="status"><span class="htmx-indicator">Loading domains…</span></p>
+  <div class="row">
+    <label>Mode
+      <select name="mode">
+        {% for mode in modes %}
+        <option value="{{ mode.value }}" {% if mode.value == default_mode %}selected{% endif %}>{{ mode.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Model
+      <select name="model">
+        {% for model in models %}<option value="{{ model.value }}">{{ model.label }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  <p class="hint" id="register-help">A register must belong to the target language: “Into Thai” for English → Thai.</p>
+  <div class="actions">
+    <button type="submit">Translate document</button>
+    <span id="working" class="htmx-indicator">Uploading…</span>
+  </div>
+  <p class="hint" id="form-status">Every block is a model call. A long document takes a few minutes.</p>
+  <p class="hint form-locked">The form is locked while a document is translating.</p>
+  </fieldset>
+</form>
+<div class="result-pane">
+  <div id="result-loading" class="panel result-loading" aria-hidden="true">
+    <h2>Translated document</h2>
+    <div class="skeleton"><span></span><span></span><span></span></div>
+  </div>
+  <section id="result" aria-live="polite">
+    {% if job_id %}
+    {# A reload while a document translates (or after): load where that job is. #}
+    <div id="document-job" class="panel" hx-get="/ui/translate/document/jobs/{{ job_id }}"
+         hx-trigger="load" hx-target="this" hx-swap="outerHTML" data-job-poll>
+      <p class="muted">Loading the translation…</p>
+    </div>
+    {% elif notice %}
+    {% with title=notice[0], message=notice[1] %}{% include "_error.html" %}{% endwith %}
+    {% else %}
+    <div class="empty">
+      {{ icon("document", 32) }}
+      <strong>The translated DOCX appears here</strong>
+      <span>With a report: blocks translated, glossary terms used, and cost.</span>
+    </div>
+    {% endif %}
+    {% if not job_id %}
+    <aside class="panel aside">
+      <p class="eyebrow">What comes back</p>
+      <dl class="facts">
+        <dt>DOCX</dt><dd>Styles, numbering, tables, headers and footers are kept.</dd>
+        <dt>PDF</dt><dd>Rebuilt as a DOCX from headings, lists and tables. The exact page layout is not kept.</dd>
+        <dt>Scans and images</dt><dd>Read by OCR when the <code>ocr</code> extra is installed
+          ({% if ocr_installed %}it is installed here{% else %}it is not installed here{% endif %}).</dd>
+        <dt>Failed blocks</dt><dd>Stay in the source language and are listed in the report.</dd>
+        <dt>Kept</dt><dd>The DOCX and its report stay here for {{ retention }}, not across a server restart.</dd>
+      </dl>
+    </aside>
+    {% endif %}
+  </section>
+</div>
+</div>
+{% endblock %}

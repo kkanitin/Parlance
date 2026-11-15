@@ -1,0 +1,36 @@
+{# A document being translated (PAR-151). It replaces itself with the job's next state
+   every second (`load delay:1s` on each new copy), so it stops polling on its own once
+   the result, the cancelled panel or an error panel comes back instead.
+   `data-job-running` locks the form (app.js); `data-job-poll` gives a lost connection
+   its own panel. #}
+<div id="document-job" class="job" hx-get="{{ jobs_url }}/{{ job.id }}" hx-trigger="load delay:1s"
+     hx-target="this" hx-swap="outerHTML" data-job-poll data-job-running>
+  <div class="panel" aria-busy="true">
+    <div class="head">
+      <h2 class="mono-name">{{ job.name }}</h2>
+      <span class="working"><span class="spinner" aria-hidden="true"></span>
+        {%- if job.cancelling %}Cancelling…{% elif job.total is none %}Reading the document…{% else %}Translating…{% endif %}</span>
+    </div>
+    {% if job.total is none %}
+    <p class="muted">Reading the file. A PDF or a scan can take a minute before the first block is translated.</p>
+    {% else %}
+    <p class="progress-line"><strong>Block {{ job.done }} of {{ job.total }}</strong> <span class="muted">· about {{ job.percent }}% done</span></p>
+    <div class="meter" role="progressbar" aria-label="Blocks done" aria-valuemin="0" aria-valuemax="{{ job.total }}" aria-valuenow="{{ job.done }}"><span style="width: {{ job.percent }}%"></span></div>
+    <div class="stats">
+      <div class="stat"><b>{{ job.translated }}</b>Blocks translated</div>
+      <div class="stat"><b>{{ job.skipped }}</b>Skipped: numbers or codes, nothing to translate</div>
+      <div class="stat"><b>{{ job.failed }}</b>Failed so far. They stay in the source language.</div>
+    </div>
+    {% endif %}
+    <div class="actions">
+      {% if job.cancelling %}
+      <span class="hint">Stopping before the next model call. Calls already sent finish first.</span>
+      {% else %}
+      <button type="button" class="secondary" hx-post="{{ jobs_url }}/{{ job.id }}/cancel"
+              hx-target="#document-job" hx-swap="outerHTML" hx-disabled-elt="this">Cancel</button>
+      <span class="hint">Cancelling stops further model calls. Blocks already translated are not kept.</span>
+      {% endif %}
+    </div>
+  </div>
+  <p class="hint">Keep this page open, or come back to this address. When it finishes, the DOCX and its report stay here for {{ retention }}.</p>
+</div>

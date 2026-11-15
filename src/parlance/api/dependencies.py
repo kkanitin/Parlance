@@ -22,6 +22,7 @@ from parlance.documents.service import (
     UnsupportedDocumentError,
     translate_file,
 )
+from parlance.documents.translate import DocumentCancelledError, DocumentProgress
 from parlance.domains import DEFAULT_DOMAIN
 from parlance.errors import RequestError
 from parlance.eval.runs import RunNotFoundError, RunStore
@@ -175,6 +176,8 @@ def document_or_http_error(
     data: bytes,
     filename: str,
     request: TranslationRequest,
+    *,
+    progress: DocumentProgress | None = None,
 ) -> DocumentTranslation:
     """Translate an uploaded document, mapping errors to HTTP codes.
 
@@ -182,7 +185,8 @@ def document_or_http_error(
     PDF or image without OCR, or a `RequestError` (language, register, mode, model),
     503 no back-end, database or a failing OCR engine, 500 anything unexpected.
     A block whose model call fails does not fail the request: it is in the report.
-    Only error types are logged; no file name or document text.
+    Only error types are logged; no file name or document text. A run stopped through
+    ``progress`` (the UI's cancel) raises `DocumentCancelledError` unchanged.
     """
     try:
         return translate_file(
@@ -194,7 +198,10 @@ def document_or_http_error(
             concurrency=options.concurrency,
             prefer_docling=options.prefer_docling,
             ocr=options.ocr,
+            progress=progress,
         )
+    except DocumentCancelledError:
+        raise  # asked for: not an error, and never a 500
     except UnsupportedDocumentError as exc:
         raise HTTPException(status_code=415, detail=str(exc)) from exc
     except DocumentTooLargeError as exc:

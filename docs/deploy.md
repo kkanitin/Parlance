@@ -104,8 +104,15 @@ app behind the customer's reverse proxy, VPN or SSO gateway. Set `PARLANCE_BIND=
 only when such a layer controls who can reach the port. Postgres does not need to be
 published at all once the data is loaded through the container (next section).
 
-**Request size.** The upload routes (`POST /translate/document`, and the UI's terminology
-QA pairs file and review sheet) refuse a request whose `Content-Length` is over
+**Access logs hold document links.** The UI's document page (ADR 0011) keeps each
+translated document for an hour under a random id that appears in request paths
+(`/ui/translate/document/jobs/<id>`, `?job=<id>`). uvicorn's access log, on in this
+image, records those paths, and for that hour an id opens the document. Treat the app's
+and the proxy's access logs as sensitive, or add `--no-access-log` to the `uvicorn`
+command.
+
+**Request size.** The upload routes (`POST /translate/document`, and the UI's document
+page, terminology QA pairs file and review sheet) refuse a request whose `Content-Length` is over
 `PARLANCE_DOCUMENT_MAX_MB` plus 1 MB for the form around the file, with 413, before
 reading the body, and refuse an upload with no `Content-Length` (411). Set the same limit
 on the reverse proxy so oversized bodies stop there, e.g. for nginx with the default
@@ -225,5 +232,6 @@ For a local model, set a price per token from the GPU's hourly cost to compare
   image with `uv sync --frozen --no-dev --extra <name>` if a customer needs one.
 - **One worker.** uvicorn runs one process; the LLM call dominates latency, and
   FastAPI runs translations in a thread pool. Scale out by running more `app`
-  replicas behind the proxy.
+  replicas behind the proxy; the UI's document page keeps its jobs in one process's
+  memory (ADR 0011), so it needs sticky sessions across replicas. The JSON API does not.
 - **No authentication or TLS** in the app; see [Ports and access](#ports-and-access).

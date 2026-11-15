@@ -19,7 +19,16 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 
-from parlance.api.app import app, get_glossary, get_pipeline, get_review_memory, get_run_store
+from parlance.api.app import (
+    app,
+    get_document_options,
+    get_glossary,
+    get_pipeline,
+    get_review_memory,
+    get_run_store,
+)
+from parlance.api.dependencies import DocumentOptions
+from parlance.documents.service import DocumentLimits
 from parlance.eval.runs import RunStore
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, LangPair, TranslationMemoryEntry
@@ -27,6 +36,7 @@ from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.translation_memory.embedder import HashingEmbedder
 from parlance.translation_memory.repository import InMemoryTranslationMemoryRepository
+from parlance.ui.document_store import DocumentJobStore, get_document_jobs
 from tests.fakes import FakeChatModel
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,7 +48,10 @@ EN_SOURCE = "The policy lapses if the premium is not paid within thirty days."
 EN_OUTPUT = "The insured must pay the premium within the grace period."
 CUSTOMER_TEXT = [TH_SOURCE, TH_OUTPUT, EN_SOURCE, EN_OUTPUT]
 
-PAGES = ["/ui", "/ui/translate", "/ui/review", "/ui/qa", "/ui/results"]
+PAGES = ["/ui", "/ui/translate", "/ui/translate/document", "/ui/review", "/ui/qa", "/ui/results"]
+DOCX = (ROOT / "tests" / "fixtures" / "documents" / "policy_en.docx").read_bytes()
+DOCX_TEXT = "Sample Motor Insurance Policy"  # the fixture's title
+DOCX_NAME = "claim-for-somchai.docx"  # an uploaded file's name can be customer data too
 
 
 def _pipeline(reply: str, chat_model: object | None = None) -> TranslationPipeline:
@@ -60,8 +73,29 @@ def client() -> Iterator[TestClient]:
         {"results": ROOT / "docs" / "results"}
     )
     app.dependency_overrides[get_glossary] = lambda: InMemoryGlossaryRepository([])
+    app.dependency_overrides[get_document_options] = lambda: DocumentOptions(
+        limits=DocumentLimits(max_bytes=5 * 1024 * 1024, max_pages=50, max_blocks=500),
+        concurrency=1,
+        prefer_docling=False,
+    )
+    jobs = DocumentJobStore()
+    app.dependency_overrides[get_document_jobs] = lambda: jobs
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+def _post_document(client: TestClient) -> int:
+    """Upload, let the background job end, and return the status of what it ended with."""
+    response = client.post(
+        "/ui/translate/document",
+        data={"pair": "en-th", "domain": "insurance", "mode": "full"},
+        files={"file": (DOCX_NAME, DOCX)},
+    )
+    assert response.status_code == 200
+    job_id = response.headers["hx-push-url"].split("?job=", 1)[1]
+    job = app.dependency_overrides[get_document_jobs]().get(job_id)
+    job.join(timeout=30)
+    return client.get(f"/ui/translate/document/jobs/{job_id}").status_code
 
 
 # --- Thai rendering -----------------------------------------------------------
@@ -132,6 +166,8 @@ def _assert_no_customer_text(caplog: pytest.LogCaptureFixture) -> None:
     logged = "\n".join(
         [r.getMessage() for r in caplog.records] + [str(r.args) for r in caplog.records]
     )
+    assert DOCX_TEXT not in logged
+    assert "somchai" not in logged
     for text in CUSTOMER_TEXT:
         assert text not in logged
         assert text[:20] not in logged
@@ -163,6 +199,7 @@ def test_no_customer_text_logged_on_success(
             data={"pair": "en-th"},
             files={"pairs_file": ("pairs.csv", pairs.encode("utf-8"), "text/csv")},
         )
+        assert _post_document(client) == 200
     _assert_no_customer_text(caplog)
 
 
@@ -202,6 +239,17 @@ def test_no_customer_text_logged_on_failures(
             "/ui/translate", data={"text": EN_SOURCE, "pair": "en-th", "mode": "plain"}
         )
         assert failed.status_code >= 500
+        # A document whose every model call fails still comes back, untranslated...
+        assert _post_document(client) == 200
+        # ...and one the glossary cannot be read for is a 503; neither logs its text.
+        app.dependency_overrides[get_pipeline] = lambda: TranslationPipeline(
+            glossary=DownGlossary(),  # type: ignore[arg-type]
+            memory=InMemoryTranslationMemoryRepository(HashingEmbedder()),
+            prompt_builder=PromptBuilder(ROOT / "src" / "parlance" / "prompts"),
+            chat_model=FailingModel(),  # type: ignore[arg-type]
+        )
+        assert _post_document(client) == 503
+        app.dependency_overrides[get_pipeline] = lambda: pipeline
         sheet = f"source_text,machine_output\n{EN_SOURCE},{TH_OUTPUT}\n"
         loaded = client.post(
             "/ui/review/load",
