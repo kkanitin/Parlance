@@ -173,9 +173,17 @@ def test_domain_picker_offers_no_domain_and_the_default_and_warns_when_data_is_u
         app.dependency_overrides.clear()
     assert response.status_code == 200  # a degraded picker, not an error
     assert _domain_options(response.text) == ["", "insurance"]
-    status = response.text.split('<p id="domain-status"')[1]
+    status = response.text.split('id="domain-status"')[1]
     assert 'hx-swap-oob="true"' in status
-    assert "Glossary and translation memory are unavailable" in status
+    # A proper error panel (as the server's error fragments), not a line of small text.
+    assert 'class="note error domain-error" role="alert"' in status
+    assert "<h3>Database not reachable</h3>" in status
+    assert "glossary and translation memory can't be loaded" in status
+    # Retrying reloads only the picker: its own target, never the form's #result.
+    retry = status.split("<button", maxsplit=1)[1].split(">", maxsplit=1)[0]
+    assert 'hx-get="/ui/translate/domains"' in retry
+    assert 'hx-target=".domain-field"' in retry
+    assert 'hx-indicator="#domain-status"' in retry
 
 
 def test_page_swaps_error_responses_into_the_result(client: TestClient) -> None:

@@ -313,4 +313,7 @@ ul.warnings { margin: 12px 0 0; padding-left: 20px; }
 .field-note { margin: 8px 0 0; font-size: 0.85rem; color: var(--muted); }
 .field-note:empty { display: none; }
 .field-note .htmx-indicator { margin-left: 0; }
-.field-note.warning { color: var(--wrong); }
+.domain-error { margin: 16px 0 0; }
+.domain-error p { margin: 0; }
+.domain-error .actions { margin-top: 12px; }
+.domain-error .htmx-indicator { margin-left: 0; }

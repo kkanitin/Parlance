@@ -1,10 +1,11 @@
+{% from "_icons.html" import icon %}
 {# The translate page's domain picker. On the page it starts with the fallback choices and
    loads the real list once (`loading`); the fragment from /ui/translate/domains replaces it.
    The request sends the current choice, so a pick made while it loads is kept.
    `hx-target`/`hx-indicator` are set here because htmx inherits them: from the form,
    this load would replace #result and show the "Translating…" indicator.
-   Loading and warning text go in #domain-status under the row (out-of-band from the
-   fragment), so the row keeps its height. #}
+   The loading note and the error go in #domain-status under the row (out-of-band from
+   the fragment), so the row keeps its height. #}
 <label class="domain-field"{% if loading %} hx-get="/ui/translate/domains" hx-trigger="load"
        hx-target="this" hx-swap="outerHTML" hx-indicator="#domain-status"
        hx-include="find select" data-quiet-errors{% endif %}>Domain
@@ -14,8 +15,20 @@
     {% endfor %}
   </select>
 </label>
-{% if not loading %}
-<p id="domain-status" class="field-note{% if not available %} warning{% endif %}" role="status" hx-swap-oob="true">
-  {%- if not available %}Glossary and translation memory are unavailable (database not reachable). Only the default domain is offered; translating with a domain fails until it is back.{% endif -%}
-</p>
+{% if not loading and available %}
+<p id="domain-status" class="field-note" role="status" hx-swap-oob="true"></p>
+{% elif not loading %}
+<div id="domain-status" class="note error domain-error" role="alert" hx-swap-oob="true">
+  {{ icon("error") }}
+  <h3>Database not reachable</h3>
+  <p>The glossary and translation memory can't be loaded, so only the default domain is
+    listed. Translating with a domain fails until the database is back; choose
+    “No domain” to translate without them.</p>
+  <div class="actions">
+    <button type="button" class="secondary" hx-get="/ui/translate/domains"
+            hx-include=".domain-field select" hx-target=".domain-field" hx-swap="outerHTML"
+            hx-indicator="#domain-status" hx-disabled-elt="this" data-quiet-errors>Try again</button>
+    <span class="htmx-indicator">Checking…</span>
+  </div>
+</div>
 {% endif %}
