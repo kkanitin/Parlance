@@ -125,6 +125,12 @@ def test_page_renders_without_reading_the_domains(
     assert 'hx-get="/ui/translate/domains"' in html
     assert 'hx-trigger="load"' in html
     assert "Loading domains…" in html
+    # Not inherited from the form: the load must not replace #result or show "Translating…".
+    picker = html.split('<label class="domain-field"')[1].split(">", maxsplit=1)[0]
+    assert 'hx-target="this"' in picker
+    assert 'hx-indicator="#domain-status"' in picker
+    status = html.split('<p id="domain-status"')[1].split("</p>", maxsplit=1)[0]
+    assert "Loading domains…" in status  # under the row, not in the picker
 
 
 def test_domain_picker_lists_no_domain_then_the_domains_in_the_data(
@@ -143,6 +149,8 @@ def test_domain_picker_lists_no_domain_then_the_domains_in_the_data(
     assert '<option value="insurance" selected>insurance</option>' in html
     assert "hx-get" not in html  # loaded once, not again
     assert "unavailable" not in html
+    assert 'id="domain-status"' in html  # clears the loading note
+    assert 'hx-swap-oob="true"' in html
 
 
 def test_domain_picker_keeps_the_choice_made_while_it_loaded(client: TestClient) -> None:
@@ -165,7 +173,9 @@ def test_domain_picker_offers_no_domain_and_the_default_and_warns_when_data_is_u
         app.dependency_overrides.clear()
     assert response.status_code == 200  # a degraded picker, not an error
     assert _domain_options(response.text) == ["", "insurance"]
-    assert "Glossary and translation memory are unavailable" in response.text
+    status = response.text.split('<p id="domain-status"')[1]
+    assert 'hx-swap-oob="true"' in status
+    assert "Glossary and translation memory are unavailable" in status
 
 
 def test_page_swaps_error_responses_into_the_result(client: TestClient) -> None:

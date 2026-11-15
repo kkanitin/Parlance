@@ -308,8 +308,9 @@ h1.page-id { margin-bottom: 20px; }
 .failed { margin: 0; color: var(--missing); }
 ul.warnings { margin: 12px 0 0; padding-left: 20px; }
 
-/* Small status under a form field: the domain picker's loading and warning (PAR-149). */
-.field-note { display: block; margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); }
-.field-note.htmx-indicator { display: none; }
-.htmx-request .field-note.htmx-indicator { display: flex; }
+/* Status line under the translate form's fields: the domain picker's loading note and
+   warning (PAR-149). Outside the row, so the row keeps its height. */
+.field-note { margin: 8px 0 0; font-size: 0.85rem; color: var(--muted); }
+.field-note:empty { display: none; }
+.field-note .htmx-indicator { margin-left: 0; }
 .field-note.warning { color: var(--wrong); }

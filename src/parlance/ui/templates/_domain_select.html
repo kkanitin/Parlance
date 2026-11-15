@@ -1,15 +1,21 @@
 {# The translate page's domain picker. On the page it starts with the fallback choices and
    loads the real list once (`loading`); the fragment from /ui/translate/domains replaces it.
-   The request sends the current choice, so a pick made while it loads is kept. #}
+   The request sends the current choice, so a pick made while it loads is kept.
+   `hx-target`/`hx-indicator` are set here because htmx inherits them: from the form,
+   this load would replace #result and show the "Translating…" indicator.
+   Loading and warning text go in #domain-status under the row (out-of-band from the
+   fragment), so the row keeps its height. #}
 <label class="domain-field"{% if loading %} hx-get="/ui/translate/domains" hx-trigger="load"
-       hx-include="find select" hx-swap="outerHTML" data-quiet-errors{% endif %}>Domain
+       hx-target="this" hx-swap="outerHTML" hx-indicator="#domain-status"
+       hx-include="find select" data-quiet-errors{% endif %}>Domain
   <select name="domain">
     {% for domain in domains %}
     <option value="{{ domain.value }}" {% if domain.value == selected_domain %}selected{% endif %}>{{ domain.label }}</option>
     {% endfor %}
   </select>
-  {% if loading %}<span class="htmx-indicator field-note" role="status">Loading domains…</span>{% endif %}
-  {% if not available %}
-  <span class="field-note warning" role="status">Glossary and translation memory are unavailable (database not reachable). Only the default domain is offered; translating with a domain fails until it is back.</span>
-  {% endif %}
 </label>
+{% if not loading %}
+<p id="domain-status" class="field-note{% if not available %} warning{% endif %}" role="status" hx-swap-oob="true">
+  {%- if not available %}Glossary and translation memory are unavailable (database not reachable). Only the default domain is offered; translating with a domain fails until it is back.{% endif -%}
+</p>
+{% endif %}
