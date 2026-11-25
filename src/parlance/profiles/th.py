@@ -27,6 +27,14 @@ _THAI_LETTER = re.compile("[ก-ฮ]")
 _THAI_DIGIT = re.compile("[๐-๙]")
 _NUMBER = re.compile("[0-9๐-๙][0-9๐-๙,.]*")  # Thai consonants ko kai .. ho nokhuk
 
+# Closed-class words a glossary term does not start or end with (glossary extraction,
+# PAR-68). Nominalizers (ผู้, การ, ความ, นัก, ผู้รับ) are not here: terms start with them
+# (ผู้เอาประกันภัย, การประกันภัย).
+_FUNCTION_WORD_LIST = """
+    และ หรือ ของ ที่ ซึ่ง อัน ใน จาก กับ แก่ แด่ แต่ โดย เพื่อ ให้ ได้ ไม่ เป็น คือ ว่า ถ้า หาก
+    จะ ต้อง นี้ นั้น ไว้ แล้ว ก็ ต่อ เมื่อ ถึง ทั้ง อยู่ ด้วย หรือไม่ ไม่ว่า ดังกล่าว เช่น ตลอด
+    จึง เพราะ เนื่องจาก ระหว่าง สำหรับ บรรดา แห่ง"""
+_FUNCTION_WORDS = frozenset(_FUNCTION_WORD_LIST.split())
 # Buddhist Era = Common Era + 543. Thai official documents use BE years.
 BUDDHIST_ERA_OFFSET = 543
 
@@ -166,3 +174,6 @@ class ThaiProfile:
             position += len(token)
             offsets.append(position)
         return offsets
+
+    def function_words(self) -> frozenset[str]:
+        return _FUNCTION_WORDS

@@ -28,6 +28,15 @@ _LATIN = "A-Za-z0-9０-９Ａ-Ｚａ-ｚ"
 _TOKEN = re.compile(
     rf"[{_KANJI}]+|[{_HIRAGANA}]+|[{_KATAKANA}]+|[{_LATIN}]+(?:['.,-][{_LATIN}]+)*|\S"
 )
+# Particles and grammatical endings a glossary term does not start or end with (glossary
+# extraction, PAR-68). Tokens are runs of one script, so these are whole hiragana runs
+# and conjunction kanji; a hiragana run that is part of a term (てん補) is not here.
+_FUNCTION_WORD_LIST = """
+    の に は を が と で も へ や か な から まで より など ね よ
+    において における について による により によって に対し に対する として とする とは
+    する し した して される され された ます です である であって であり ない
+    こと もの ため ところ とき 場合 その この これ それ 当該 及び 並びに 又は 若しくは 等"""
+_FUNCTION_WORDS = frozenset(_FUNCTION_WORD_LIST.split())
 _HIRAGANA_CHAR = re.compile(f"[{_HIRAGANA}]")
 _ASCII_WORD = re.compile("[a-z0-9]")
 
@@ -259,3 +268,6 @@ class JapaneseProfile:
             if after_phrase or last in _BREAK_AFTER:
                 offsets.add(after.start())
         return sorted(o for o in offsets if 0 < o < len(text))
+
+    def function_words(self) -> frozenset[str]:
+        return _FUNCTION_WORDS

@@ -1,0 +1,31 @@
+source_lang,target_lang,domain,source_text,target_text,origin
+en,th,insurance,The policyholder must pay the premium before the due date.,ผู้ถือกรมธรรม์ต้องชำระเบี้ยประกันภัยก่อนวันครบกำหนด,synthetic
+en,th,insurance,The sum insured is shown in the schedule.,จำนวนเงินเอาประกันภัยระบุไว้ในตาราง,synthetic
+en,th,insurance,A claim must be filed within thirty days.,การเรียกร้องค่าสินไหมทดแทนต้องยื่นภายในสามสิบวัน,synthetic
+en,th,insurance,The waiting period starts on the first day of cover.,ระยะเวลารอคอยเริ่มนับตั้งแต่วันแรกของความคุ้มครอง,synthetic
+en,th,insurance,No benefit is paid during the waiting period.,จะไม่มีการจ่ายผลประโยชน์ในระหว่างระยะเวลารอคอย,synthetic
+en,th,insurance,The grace period for the premium is thirty days.,ระยะเวลาผ่อนผันสำหรับเบี้ยประกันภัยคือสามสิบวัน,synthetic
+en,th,insurance,The deductible applies to each claim.,ความเสียหายส่วนแรกใช้กับการเรียกร้องค่าสินไหมทดแทนแต่ละครั้ง,synthetic
+en,th,insurance,The insurer will review your claim and reply by email.,บริษัทจะตรวจสอบเคลมของคุณและตอบกลับทางอีเมล,synthetic
+en,th,insurance,You can track your claim online.,คุณสามารถติดตามเคลมของคุณทางออนไลน์,synthetic
+en,th,insurance,Send the photos to support your claim.,ส่งรูปถ่ายเพื่อประกอบเคลมของคุณ,synthetic
+en,th,insurance,The policyholder may change the beneficiary at any time.,ผู้ถือกรมธรรม์สามารถเปลี่ยนผู้รับประโยชน์ได้ทุกเมื่อ,synthetic
+en,th,insurance,The sum insured cannot exceed the value of the property.,จำนวนเงินเอาประกันภัยต้องไม่เกินมูลค่าของทรัพย์สิน,synthetic
+en,th,insurance,Premiums are paid monthly by bank transfer.,เบี้ยประกันภัยชำระรายเดือนโดยการโอนเงินผ่านธนาคาร,synthetic
+en,th,insurance,The deductible is deducted from the payment.,ความเสียหายส่วนแรกจะถูกหักออกจากเงินที่จ่าย,synthetic
+en,th,insurance,A higher deductible lowers the premium.,ความเสียหายส่วนแรกที่สูงขึ้นทำให้เบี้ยประกันภัยลดลง,synthetic
+en,th,insurance,The policyholder signs the application form.,ผู้ถือกรมธรรม์ลงนามในใบคำขอ,synthetic
+en,th,insurance,Claims for flood damage are covered.,การเรียกร้องค่าสินไหมทดแทนสำหรับความเสียหายจากน้ำท่วมได้รับความคุ้มครอง,synthetic
+en,th,insurance,The insurer pays the claim after the inspection.,บริษัทจ่ายการเรียกร้องค่าสินไหมทดแทนหลังการตรวจสอบ,synthetic
+en,th,insurance,The grace period ends at midnight.,ระยะเวลาผ่อนผันสิ้นสุดเวลาเที่ยงคืน,synthetic
+en,th,insurance,Cover continues during the grace period.,ความคุ้มครองยังคงมีผลในระหว่างระยะเวลาผ่อนผัน,synthetic
+en,th,insurance,The waiting period for dental care is ninety days.,ระยะเวลารอคอยสำหรับการรักษาทางทันตกรรมคือเก้าสิบวัน,synthetic
+en,th,insurance,The sum insured is reduced after each payment.,จำนวนเงินเอาประกันภัยจะลดลงหลังการจ่ายแต่ละครั้ง,synthetic
+en,th,insurance,Please state the sum insured in the proposal.,โปรดระบุจำนวนเงินเอาประกันภัยในคำขอเอาประกันภัย,synthetic
+en,th,insurance,The policyholder receives a renewal notice.,ผู้ถือกรมธรรม์จะได้รับหนังสือแจ้งการต่ออายุ,synthetic
+en,th,insurance,A rejected claim can be appealed.,การเรียกร้องค่าสินไหมทดแทนที่ถูกปฏิเสธสามารถอุทธรณ์ได้,synthetic
+en,th,insurance,The premium includes stamp duty.,เบี้ยประกันภัยรวมอากรแสตมป์แล้ว,synthetic
+en,th,insurance,The deductible is shown on the first page.,ความเสียหายส่วนแรกแสดงไว้ในหน้าแรก,synthetic
+en,th,insurance,Late payment after the grace period cancels the cover.,การชำระล่าช้าหลังระยะเวลาผ่อนผันทำให้ความคุ้มครองสิ้นสุดลง,synthetic
+en,th,insurance,The waiting period does not apply to accidents.,ระยะเวลารอคอยไม่ใช้กับอุบัติเหตุ,synthetic
+en,th,insurance,Your claim number is printed on the letter.,หมายเลขการเรียกร้องค่าสินไหมทดแทนของคุณพิมพ์อยู่บนจดหมาย,synthetic
