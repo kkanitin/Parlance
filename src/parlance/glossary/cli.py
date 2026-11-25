@@ -8,6 +8,7 @@ import typer
 from parlance.db import get_engine
 from parlance.glossary.candidates import select_candidates, select_pairs, write_candidates_csv
 from parlance.glossary.extraction import ExtractionOptions, extract_candidates
+from parlance.glossary.extraction_eval import LabelError, measure, render_tables, write_results
 from parlance.glossary.importer import GlossaryImportError, read_glossary_csv, reverse_terms
 from parlance.glossary.repository import PostgresGlossaryRepository
 from parlance.profiles import UnknownLanguageError, get_profile
@@ -133,3 +134,31 @@ def glossary_extract(
         "Mark each row's decision accept or reject, then run: parlance glossary import "
         f"{out}"
     )
+
+
+@glossary_app.command("measure-extraction")
+def glossary_measure_extraction(
+    out: Annotated[Path, typer.Option("--out", help="Results directory (writes results.json).")],
+    labels: Annotated[
+        Path | None,
+        typer.Option(
+            exists=True,
+            dir_okay=False,
+            help="Labels of the top v0.2 en->th candidates, for precision.",
+        ),
+    ] = None,
+    data_root: Annotated[
+        Path, typer.Option(help="Folder holding the public dataset versions.")
+    ] = Path("data/public"),
+) -> None:
+    """Measure extraction recall on the public glossaries (and labelled precision).
+
+    Offline and deterministic (PAR-70); docs/results.md has the committed run.
+    """
+    try:
+        results = measure(data_root, labels)
+    except LabelError as exc:
+        raise _fail(str(exc)) from exc
+    path = write_results(results, out)
+    typer.echo(render_tables(results), nl=False)
+    typer.echo(f"Wrote {path}")

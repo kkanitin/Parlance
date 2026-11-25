@@ -170,6 +170,12 @@ neutral wording is used.
   `accept` rows load and an undecided row fails the file; every `--glossary-csv` and
   `glossary import` goes through it. Files only, no database or model; the command
   prints counts, never customer text.
+  `extraction_eval.py` (PAR-70): `parlance glossary measure-extraction` measures recall
+  at k on the public glossaries and precision from committed labels; results in
+  `docs/results/2026-11-25-glossary-extraction-public/` (no `manifest.json`), re-checked
+  by `tests/unit/test_glossary_extraction_results.py`. A change to the extractor or a
+  profile's `tokenize`/`function_words` changes those numbers: rerun it, relabel any new
+  top-50 candidates, and say so in the results.
 - `translation_memory/` — `PostgresTranslationMemoryRepository` (pgvector
   candidates) and `InMemoryTranslationMemoryRepository` (DB-less, from
   `--memory-file`) share re-ranking in `ranking.py` (cosine + rapidfuzz on
