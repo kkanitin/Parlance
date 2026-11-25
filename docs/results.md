@@ -17,6 +17,7 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [Cheaper model: Haiku 5.5 vs Sonnet 5.5](#cheaper-model-haiku-55-vs-sonnet-55)
 - [Review write-back](#review-write-back)
 - [Terminology QA on the human references](#terminology-qa-on-the-human-references)
+- [Glossary candidate extraction](#glossary-candidate-extraction)
 - [Speech: transcription vs translation](#speech-transcription-vs-translation)
 - [Needs-review flagging: can a reviewer skip most segments?](#needs-review-flagging-can-a-reviewer-skip-most-segments)
 
@@ -568,6 +569,47 @@ What the 41 misses are:
 A legitimate synonym or inflection in the target shows up as a miss, so read
 a miss as "check this pair", not as an error. `summary.md` lists the terms
 missed most often, so a reviewer can start with those.
+
+## Glossary candidate extraction
+
+How much of a known glossary `parlance glossary extract` (PAR-46) recovers from a
+dataset's own aligned pairs, and how much of its output is usable. Statistical
+extractor, default options, no model call. Run on 2026-11-25. The report is in
+[`docs/results/2026-11-25-glossary-extraction-public/`](results/2026-11-25-glossary-extraction-public/)
+(`summary.md`, `results.json` with every term's rank, and `labels.csv`). The target was
+committed before the run: **at least 70% of the v0.2 glossary terms in the top 100, in
+both directions. It was not reached.**
+
+```bash
+uv run parlance glossary measure-extraction --out docs/results/2026-11-25-glossary-extraction-public --labels docs/results/2026-11-25-glossary-extraction-public/labels.csv
+```
+
+| Dataset | Direction | Pairs | Terms | Recall@25 | Recall@50 | Recall@100 | Recall@200 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| v0.2 | en→th | 369 | 28 | 29% | 43% | **64%** | 71% |
+| v0.2 | th→en | 369 | 28 | 29% | 43% | **64%** | 71% |
+| ja-v0.1 | en→ja | 694 | 23 | 17% | 26% | 35% | 39% |
+| vi-v0.1 | en→vi | 496 | 26 | 27% | 38% | 54% | 85% |
+| th-fleurs-v0.1 | en→th | 497 | 22 | 36% | 59% | 77% | 91% |
+
+Precision on the top v0.2 en→th candidates: **90% at 10, 68% at 25, 54% at 50**.
+
+> **Labelled by an LLM, not a native speaker.** The top 50 candidates were labelled
+> term / not a term / wrong pairing by Claude Opus 5.5. The glossaries are drafts written
+> from these same documents and **none is native-reviewed** (v0.2's test set is
+> LLM-reviewed; ja, vi and th-fleurs are unreviewed), so recall here is the favourable
+> case. With 22 to 28 terms, one term moves recall by about 4 points. v0.2 was the
+> development set for the extractor, so it is not held out.
+
+- **Why the target is missed:** rare terms (3 to 9 pairs) rank below frequent general
+  words, and some Thai targets come back one word too long (imprisonment →
+  ระวางโทษจำคุก, "liable to imprisonment"). A reviewer fixes the second kind in the file.
+  Recall does not count them.
+- **Japanese** (35% at k = 100) uses script-run tokens (PAR-71 chose no word tokenizer),
+  so a term inside a longer kanji compound cannot be a candidate. It is reported as
+  measured, not tuned.
+- Every candidate needs a person's decision before import (`decision` column); see
+  [Propose glossary terms](usage.md#propose-glossary-terms-from-existing-translations).
 
 ## Speech: transcription vs translation
 

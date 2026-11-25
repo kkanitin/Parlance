@@ -1,0 +1,51 @@
+rank,source_term,target_term,label,labelled_by,note
+1,section,มาตรา,term,"an LLM (Claude Opus 5.5), not a native speaker",
+2,company,บริษัท,term,"an LLM (Claude Opus 5.5), not a native speaker",
+3,registrar,นายทะเบียน,term,"an LLM (Claude Opus 5.5), not a native speaker",
+4,paragraph,วรรค,term,"an LLM (Claude Opus 5.5), not a native speaker",
+5,license,ใบอนุญาต,term,"an LLM (Claude Opus 5.5), not a native speaker",
+6,life insurance agent,ตัวแทนประกันชีวิต,term,"an LLM (Claude Opus 5.5), not a native speaker",
+7,commission,คณะกรรมการ,term,"an LLM (Claude Opus 5.5), not a native speaker",
+8,fund,กองทุน,term,"an LLM (Claude Opus 5.5), not a native speaker",
+9,condition,เงื่อนไข,not-term,"an LLM (Claude Opus 5.5), not a native speaker","general word here (rules, procedures and conditions)"
+10,insurance policy,กรมธรรม์ประกันภัย,term,"an LLM (Claude Opus 5.5), not a native speaker",
+11,insured,ผู้เอาประกันภัย,term,"an LLM (Claude Opus 5.5), not a native speaker",
+12,procedure,วิธีการ,not-term,"an LLM (Claude Opus 5.5), not a native speaker",general word
+13,fine,บาท,wrong-pairing,"an LLM (Claude Opus 5.5), not a native speaker",บาท is baht
+14,year,ปี,not-term,"an LLM (Claude Opus 5.5), not a native speaker",general word
+15,minister,รัฐมนตรี,term,"an LLM (Claude Opus 5.5), not a native speaker",
+16,life insurance broker,นายหน้าประกันชีวิต,term,"an LLM (Claude Opus 5.5), not a native speaker",
+17,month,เดือน,not-term,"an LLM (Claude Opus 5.5), not a native speaker",general word
+18,undertake,ใบอนุญาตประกอบธุรกิจ,wrong-pairing,"an LLM (Claude Opus 5.5), not a native speaker",target is 'licence to undertake business'
+19,manager,ผู้จัดการ,term,"an LLM (Claude Opus 5.5), not a native speaker",
+20,damage,ความเสียหาย,term,"an LLM (Claude Opus 5.5), not a native speaker",
+21,imprisonment,ระวางโทษจำคุก,wrong-pairing,"an LLM (Claude Opus 5.5), not a native speaker",target adds ระวางโทษ: 'liable to imprisonment'
+22,non-life insurance broker,นายหน้าประกันวินาศภัย,term,"an LLM (Claude Opus 5.5), not a native speaker",
+23,beneficiary,ผู้รับประโยชน์,term,"an LLM (Claude Opus 5.5), not a native speaker",
+24,both,จำทั้งปรับ,wrong-pairing,"an LLM (Claude Opus 5.5), not a native speaker",target is part of 'both imprisonment and fine'
+25,premium,เบี้ยประกันภัย,term,"an LLM (Claude Opus 5.5), not a native speaker",
+26,other,อื่น,not-term,"an LLM (Claude Opus 5.5), not a native speaker",general word
+27,non-life insurance agent,ตัวแทนประกันวินาศภัย,term,"an LLM (Claude Opus 5.5), not a native speaker",
+28,license to undertake,ใบอนุญาตประกอบธุรกิจประกันชีวิต,wrong-pairing,"an LLM (Claude Opus 5.5), not a native speaker",target adds ประกันชีวิต: 'licence to undertake life insurance business'
+29,life,ประกันชีวิต,wrong-pairing,"an LLM (Claude Opus 5.5), not a native speaker",ประกันชีวิต is 'life insurance'
+30,announced by the commission,คณะกรรมการประกาศกำหนด,not-term,"an LLM (Claude Opus 5.5), not a native speaker","correct, but a drafting formula, not a term"
+31,actuary,นักคณิตศาสตร์ประกันภัย,term,"an LLM (Claude Opus 5.5), not a native speaker",
+32,law,ตามกฎหมาย,wrong-pairing,"an LLM (Claude Opus 5.5), not a native speaker",ตามกฎหมาย is 'under the law'
+33,regulations,หลักเกณฑ์,wrong-pairing,"an LLM (Claude Opus 5.5), not a native speaker",หลักเกณฑ์ is 'rules/criteria'; regulations is กฎกระทรวง or ข้อบังคับ
+34,conditions announced by the commission,เงื่อนไขที่คณะกรรมการประกาศกำหนด,not-term,"an LLM (Claude Opus 5.5), not a native speaker","correct, but a drafting formula, not a term"
+35,director,กรรมการ,term,"an LLM (Claude Opus 5.5), not a native speaker",
+36,following,ดังต่อไปนี้,not-term,"an LLM (Claude Opus 5.5), not a native speaker",general word
+37,act come,พระราชบัญญัตินี้ใช้บังคับ,not-term,"an LLM (Claude Opus 5.5), not a native speaker",source is a fragment of 'this Act comes into force'
+38,fund management committee,คณะกรรมการบริหารกองทุน,term,"an LLM (Claude Opus 5.5), not a native speaker",
+39,mutatis mutandis,อนุโลม,term,"an LLM (Claude Opus 5.5), not a native speaker",
+40,office of insurance,ส่งเสริมการประกอบธุรกิจประกันภัย,wrong-pairing,"an LLM (Claude Opus 5.5), not a native speaker",both sides are fragments of the Office of Insurance Commission's name
+41,liable to a fine,ระวางโทษปรับ,term,"an LLM (Claude Opus 5.5), not a native speaker",
+42,document,เอกสาร,not-term,"an LLM (Claude Opus 5.5), not a native speaker",general word
+43,life insurance business,ประกอบธุรกิจประกันชีวิต,wrong-pairing,"an LLM (Claude Opus 5.5), not a native speaker",target adds ประกอบ: 'undertake life insurance business'
+44,two,สอง,not-term,"an LLM (Claude Opus 5.5), not a native speaker",general word
+45,act comes into force,วันที่พระราชบัญญัตินี้ใช้บังคับ,wrong-pairing,"an LLM (Claude Opus 5.5), not a native speaker",target adds วันที่: 'the date this Act comes into force'
+46,reserve,เงินสำรอง,term,"an LLM (Claude Opus 5.5), not a native speaker",
+47,debt,ชำระหนี้,wrong-pairing,"an LLM (Claude Opus 5.5), not a native speaker",ชำระหนี้ is 'pay a debt'
+48,juristic person,นิติบุคคล,term,"an LLM (Claude Opus 5.5), not a native speaker",
+49,ministerial regulations,กฎกระทรวง,term,"an LLM (Claude Opus 5.5), not a native speaker",
+50,public limited company,บริษัทมหาชนจำกัด,term,"an LLM (Claude Opus 5.5), not a native speaker",
