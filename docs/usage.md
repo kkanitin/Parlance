@@ -200,9 +200,11 @@ check only the flagged ones (PAR-45). `translate --json`, `POST /translate` and 
 
 How the decision is made (`parlance.quality.confidence`):
 
-- A missed glossary term, a forbidden variant, lost numbering, a distrusted
-  transcription or an output much longer than the source (or with added markdown)
-  **always** flags the segment (confidence 0).
+- A missed glossary term, a forbidden variant, a number, amount, ID or date that
+  differs from the source (the fact check; a value the output moved to a neighbouring
+  segment does not count), lost numbering, a distrusted transcription or an output much
+  longer than the source (or with added markdown) **always** flags the segment
+  (confidence 0).
 - Otherwise confidence is the quality estimate, or 0.5 without one; a translation
   memory match can only raise it. Below the threshold (`--review-threshold`, the
   request's `review_threshold`, default `PARLANCE_REVIEW_THRESHOLD=0.7`) the segment

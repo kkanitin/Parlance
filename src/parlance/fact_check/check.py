@@ -32,10 +32,18 @@ class FactMention(BaseModel):
     kind: FactKind
     text: str
     currency: str | None = None
+    # Its language-neutral values ("n:100000", "y:1992"), so a segment's issue can be
+    # matched with the whole document's (`parlance.quality.confidence`).
+    values: list[str] = Field(default_factory=list)
 
     @classmethod
     def of(cls, fact: Fact) -> "FactMention":
-        return cls(kind=fact.kind, text=fact.text, currency=fact.currency)
+        return cls(
+            kind=fact.kind,
+            text=fact.text,
+            currency=fact.currency,
+            values=sorted(f"{name}:{value}" for name, value in fact.keys),
+        )
 
 
 class FactIssue(BaseModel):

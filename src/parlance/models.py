@@ -18,6 +18,7 @@ from pydantic import (
 )
 
 from parlance.domains import DEFAULT_DOMAIN, normalize_domain
+from parlance.fact_check.check import FactReport
 
 # A language code or locale in a request (`th`, `th-TH`, `ja-JP-u-ca-japanese`): letters,
 # digits and hyphens only, so no request value can carry a quote, separator or line
@@ -179,6 +180,9 @@ class SegmentSignals(BaseModel):
     # Glossary terms found in this segment's source, checked on its translation; None
     # without a translation. The document-level `TranslationResult.terms` stays the record.
     terms: TermReport | None = None
+    # Numbers, amounts, IDs and dates of this segment's source checked on its translation
+    # (PAR-160); None without a translation and in results written before.
+    facts: FactReport | None = None
     # Best translation memory match for this segment and how many were found (before the
     # prompt's deduplicated top-n); 0.0 and 0 when nothing passed the minimum score.
     # None when the memory feature is off.
@@ -299,6 +303,10 @@ class TranslationResult(BaseModel):
     matched_terms: list[GlossaryTerm] = Field(default_factory=list)
     memory: list[TranslationMemoryMatch] = Field(default_factory=list)  # examples in the prompt
     warnings: list[str] = Field(default_factory=list)
+    # The fact check of the whole source against the whole output (PAR-160); None in
+    # results written before. A segment's missing or extra fact flags it only if this
+    # has the same issue, as for glossary terms.
+    facts: FactReport | None = None
     # Per-segment risk signals (PAR-64); empty in results written before they existed.
     segment_signals: list[SegmentSignals] = Field(default_factory=list)
     # The quality estimate's own cost (already included in `usage`) and what produced it,

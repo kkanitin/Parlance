@@ -126,8 +126,10 @@ neutral wording is used.
   `confidence.py` (PAR-66): `assess(signal, document_warnings, threshold)` is
   the only place a segment's `confidence`/`needs_review`/`reasons` are decided
   (the runner calls it for every segment and sets `result.review`). Hard rules
-  (missed term, forbidden variant, segment warnings, `EXTRA_TEXT_WARNINGS`)
-  give confidence 0; otherwise the quality estimate or `NO_SIGNAL_CONFIDENCE`,
+  (missed term, forbidden variant, a fact issue from `signal.facts`, segment
+  warnings, `EXTRA_TEXT_WARNINGS`) give confidence 0. As for terms, a segment's
+  missing or extra fact counts only if `result.facts` (the whole source against the
+  whole output) has the same issue (PAR-160); otherwise the quality estimate or `NO_SIGNAL_CONFIDENCE`,
   raised (never lowered) by the best memory match. It is pure, so the eval can
   re-decide stored signals at other thresholds.
 - `profiles/` — each language implements the `LanguageProfile` protocol

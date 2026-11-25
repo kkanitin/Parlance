@@ -9,6 +9,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from parlance.errors import RequestError
+from parlance.fact_check import check_facts
 from parlance.glossary.repository import DomainSource, GlossaryRepository
 from parlance.models import (
     GlossaryTerm,
@@ -317,6 +318,7 @@ class TranslationPipeline:
                 prepared.terms, output.text, prepared.target, glossary=prepared.glossary
             )
             source_text = " ".join(s.text for s in prepared.segments)
+            facts = check_facts(source_text, output.text, prepared.source, prepared.target)
             warnings = output.warnings + check_output(
                 source_text, output.text, prepared.source, prepared.target, raw_output=output.raw
             )
@@ -329,6 +331,7 @@ class TranslationPipeline:
                     else [[] for _ in prepared.segments]
                 ),
                 memory_by_segment=prepared.memory_by_segment,
+                source=prepared.source,
                 target=prepared.target,
                 glossary=prepared.glossary,
                 document=prepared.document,
@@ -348,7 +351,7 @@ class TranslationPipeline:
             self._review_threshold if request.review_threshold is None else request.review_threshold
         )
         for signal in segment_signals:
-            decision = assess(signal, warnings, threshold, report.missed)
+            decision = assess(signal, warnings, threshold, report.missed, facts)
             signal.confidence = decision.confidence
             signal.needs_review = decision.needs_review
             signal.reasons = decision.reasons
@@ -371,6 +374,7 @@ class TranslationPipeline:
             usage=usage,
             segments=len(prepared.segments),
             terms=report,
+            facts=facts,
             matched_terms=prepared.terms,
             memory=prepared.memory,
             warnings=warnings,

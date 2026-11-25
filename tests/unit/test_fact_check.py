@@ -242,4 +242,6 @@ def test_parse_kanji_numerals(text: str, value: str) -> None:
 def test_report_serializes_ok() -> None:
     dumped = check("500 baht", "500 บาท").model_dump()
     assert dumped["ok"] is True
-    assert dumped["source_facts"] == [{"kind": "amount", "text": "500 baht", "currency": "THB"}]
+    assert dumped["source_facts"] == [
+        {"kind": "amount", "text": "500 baht", "currency": "THB", "values": ["n:500"]}
+    ]
