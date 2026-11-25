@@ -95,9 +95,30 @@ uv run parlance glossary import tests/fixtures/logistics_domain/glossary.csv
 Without Postgres, pass `--glossary-csv` to `translate`, `eval` and `qa` instead, as
 every other command here does.
 
-Building the glossary by hand is the slow part of onboarding. Extracting candidate
-terms from the customer's bilingual documents for a human to accept is planned in
-PAR-46 (glossary candidate extraction, not built yet).
+Building the glossary by hand is the slow part of onboarding. If the customer already
+has approved translations (the pairs that become translation memory in step 3), start
+from candidates proposed from them instead. It reads files only, with no model and no
+database:
+
+```bash
+uv run parlance glossary extract tests/fixtures/logistics_domain/translation_memory.csv --from en --to th --domain logistics --id-prefix log --min-count 2 --out runs/logistics-candidates.csv
+```
+
+It writes a glossary CSV with an empty `decision` column and evidence per row: how
+many pairs have the source term and how many also have the target term, other
+translations seen, and an example pair. **A person decides every row:** set
+`decision` to `accept` or `reject`, fix the terms where needed, and add
+`forbidden_variants`. Then import it with `parlance glossary import
+runs/logistics-candidates.csv`. Only accepted rows are stored, and a file with an
+undecided row is refused. Pass `--glossary-csv` with the current glossary to skip terms
+it already has and to flag the ones it translates differently.
+
+The toy domain has only 6 pairs, hence `--min-count 2` (the default is 3). Its five
+candidates show why review is needed: goods, carrier and customs clearance are paired
+correctly, but consignee and bill of lading always occur in the same two pairs, so their
+Thai terms come back swapped. On the public insurance data the top 100 candidates hold
+64% of the glossary's terms, and 27 of the top 50 are usable terms (an LLM labelled them,
+not a native speaker). See [results](results.md#glossary-candidate-extraction).
 
 ## 3. Translation memory
 

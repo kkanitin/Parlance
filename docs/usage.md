@@ -271,6 +271,55 @@ synonym in the target shows up as a miss. See
 [Terminology QA on the human references](results.md#terminology-qa-on-the-human-references)
 for a run on the public test set.
 
+## Propose glossary terms from existing translations
+
+`parlance glossary extract` proposes term pairs from translations a customer has
+already approved, so the glossary does not start from a blank page. It reads a file in
+the translation memory format (`.csv` or `.jsonl`; see
+[data formats](data-formats.md#file-formats)) and makes no model call and no database
+connection. The method is statistical (PAR-68): word sequences that occur together in
+the same pairs, paired by how consistently they co-occur.
+
+```bash
+uv run parlance glossary extract approved_pairs.csv --from en --to th --domain insurance   --glossary-csv glossary.csv --id-prefix ins --out candidates.csv
+# Prints counts only: pairs read, flipped and left out; candidates written, skipped, conflicts
+```
+
+- Rows in the opposite direction are flipped and used. Rows of another language pair or
+  domain are left out and counted.
+- `--glossary-csv`: terms the glossary already has are skipped. A source term it
+  translates differently is a conflict: the row keeps that entry's `term_id` and shows
+  its current target in `existing_target`, so accepting the row replaces it.
+- `--min-count` (default 3): the fewest pairs a term pair must share. `--limit`
+  (default 200): the most rows written. New `term_id`s are `<prefix>-NNN`, after the
+  highest number with that prefix in `--glossary-csv`.
+- Only counts are printed. The terms and example pairs go to the output file and
+  nowhere else. An existing `--out` file is not overwritten without `--force`.
+
+**The output must be reviewed by a person before import.** The file is a glossary CSV
+with an empty `decision` column, and the evidence for each row: `score`,
+`source_count`, `pair_count`, other translations seen (`alternatives`) and an example
+pair. Open it in Excel (it is UTF-8 with a BOM). Set `decision` to `accept` or `reject`,
+correct the terms (they are lowercase, and a Thai target sometimes carries a word too
+many, such as ระวางโทษจำคุก for "imprisonment"), and move a wrong alternative into
+`forbidden_variants`. Then:
+
+```bash
+uv run parlance glossary import candidates.csv
+```
+
+Only `accept` rows are stored. A file with an empty or unknown decision is refused,
+naming the line, by `glossary import` and by every `--glossary-csv` option. A glossary
+CSV without a `decision` column loads as before.
+
+**How good it is.** On the public insurance data (v0.2), 18 of 28 glossary terms (64%)
+are in the top 100 candidates in each direction, short of the 70% target. 9 of the top 10
+and 27 of the top 50 en→th candidates are usable terms. These are favourable numbers:
+the glossary was drafted from the same documents and is not native-reviewed, and the
+candidates were labelled by an LLM, not a native speaker. Japanese is weaker (35% in the
+top 100) because its kanji compounds are not split into words. See
+[Glossary candidate extraction](results.md#glossary-candidate-extraction).
+
 ## Translate a document
 
 Hand over a DOCX, a PDF or a page image (PNG/JPG) and get back a translated DOCX
