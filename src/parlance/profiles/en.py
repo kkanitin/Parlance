@@ -7,6 +7,13 @@ from types import MappingProxyType
 
 from parlance.profiles.base import RegisterOption
 from parlance.profiles.common import base_normalize, space_breaks
+from parlance.profiles.facts import (
+    Fact,
+    FactRules,
+    NumeralWords,
+    OtherCalendarYears,
+    find_facts,
+)
 
 # Abbreviations that end with a period but do not end a sentence.
 _ABBREVIATIONS = ("e.g.", "i.e.", "etc.", "no.", "vs.", "mr.", "mrs.", "ms.", "dr.", "art.", "sec.")
@@ -56,6 +63,131 @@ _MONTHS = (
     "October",
     "November",
     "December",
+)
+
+
+_MONTH_ABBREVIATIONS = (
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+)
+_ORDINAL = "(?:st|nd|rd|th)?"
+_FACT_RULES = FactRules(
+    currency_words={
+        "baht": "THB",
+        "yen": "JPY",
+        "dollars": "USD",
+        "dollar": "USD",
+        "dong": "VND",
+        "euros": "EUR",
+        "euro": "EUR",
+    },
+    percent_after=("percent", "per cent"),
+    scale_words={"thousand": 10**3, "million": 10**6, "billion": 10**9, "trillion": 10**12},
+    months={
+        **{name: number for number, name in enumerate(_MONTHS, start=1)},
+        **{f"{abbreviation}.": n for n, abbreviation in enumerate(_MONTH_ABBREVIATIONS, start=1)},
+        **{abbreviation: n for n, abbreviation in enumerate(_MONTH_ABBREVIATIONS, start=1)},
+        "Sept": 9,
+        "Sept.": 9,
+    },
+    date_patterns=(
+        rf"{{D}}{_ORDINAL} (?:of )?{{MONTH}},? (?:{{ERA}} )?{{Y}}",
+        rf"{{MONTH}} {{D}}{_ORDINAL},? (?:{{ERA}} )?{{Y}}",
+        r"{MONTH},? (?:{ERA} )?{Y}",
+        rf"{{D}}{_ORDINAL} (?:of )?{{MONTH}}",
+        rf"{{MONTH}} {{D}}{_ORDINAL}(?![\d,])",
+        # Numeric dates are read both ways: 03/04/2024 is 3 April or March 4.
+        r"{D}/{M}/{Y}",
+        r"{M}/{D}/{Y}",
+        r"{Y}-{M}-{D}",
+    ),
+    # Thai years in English text: "B.E. 2535 (1992)". Case-sensitive: not the verb "be".
+    eras={"B.E.": -543, "BE": -543, "A.D.": 0, "AD": 0, "C.E.": 0, "CE": 0},
+    era_case_sensitive=True,
+    # English translations of Thai law keep Buddhist Era years in dates: 14 April 2510.
+    other_calendar_years=OtherCalendarYears(first=2400, last=2700, to_common_era=-543),
+    numeral_words=NumeralWords(
+        digits={
+            "zero": 0,
+            "one": 1,
+            "two": 2,
+            "three": 3,
+            "four": 4,
+            "five": 5,
+            "six": 6,
+            "seven": 7,
+            "eight": 8,
+            "nine": 9,
+        },
+        additive={
+            "ten": 10,
+            "eleven": 11,
+            "twelve": 12,
+            "thirteen": 13,
+            "fourteen": 14,
+            "fifteen": 15,
+            "sixteen": 16,
+            "seventeen": 17,
+            "eighteen": 18,
+            "nineteen": 19,
+            "twenty": 20,
+            "thirty": 30,
+            "forty": 40,
+            "fifty": 50,
+            "sixty": 60,
+            "seventy": 70,
+            "eighty": 80,
+            "ninety": 90,
+            # Ordinals: "finished eleventh" is อันดับ 11; "twenty-first" adds up.
+            "first": 1,
+            "second": 2,
+            "third": 3,
+            "fourth": 4,
+            "fifth": 5,
+            "sixth": 6,
+            "seventh": 7,
+            "eighth": 8,
+            "ninth": 9,
+            "tenth": 10,
+            "eleventh": 11,
+            "twelfth": 12,
+            "thirteenth": 13,
+            "fourteenth": 14,
+            "fifteenth": 15,
+            "sixteenth": 16,
+            "seventeenth": 17,
+            "eighteenth": 18,
+            "nineteenth": 19,
+            "twentieth": 20,
+            "thirtieth": 30,
+            "fortieth": 40,
+            "fiftieth": 50,
+        },
+        units={"hundred": 100},
+        big_units={"thousand": 10**3, "million": 10**6, "billion": 10**9},
+        fillers=frozenset({"and"}),
+        point=frozenset({"point"}),
+    ),
+    roman_items=True,  # statutes number items (i), (ii), (iv)
+    clock_24h=False,
+    clock_halves={"am": 0, "pm": 12},
+    time_patterns=(
+        r"(?<![\d.:])(?P<h>[01]?\d|2[0-3]):(?P<m>[0-5]\d)(?![\d:])"
+        r"(?:\s?(?P<half>[ap]\.?m\.?)(?![a-z]))?",
+    ),
+    # A paragraph label opening the text, after an optional article heading:
+    # "Article 44  (1) A beneficiary ..." (the Japanese leaves paragraph 1 unnumbered).
+    soft_labels=(r"^\s*(?:(?:Article|Section)\s+\d+\s+)?(?P<label>\(\d+\))",),
 )
 
 
@@ -125,3 +257,6 @@ class EnglishProfile:
 
     def function_words(self) -> frozenset[str]:
         return _FUNCTION_WORDS
+
+    def find_facts(self, text: str) -> list[Fact]:
+        return find_facts(text, _FACT_RULES)

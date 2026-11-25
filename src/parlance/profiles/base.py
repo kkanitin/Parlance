@@ -12,6 +12,8 @@ from typing import Protocol, runtime_checkable
 
 from pydantic import BaseModel
 
+from parlance.profiles.facts import Fact
+
 
 class RegisterOption(BaseModel, frozen=True):
     """A selectable tone/formality for output in this language.
@@ -101,5 +103,13 @@ class LanguageProfile(Protocol):
         """Normalized closed-class words (articles, particles, conjunctions...).
 
         A term never starts or ends with one; glossary extraction drops n-grams that do.
+        """
+        ...
+
+    def find_facts(self, text: str) -> list[Fact]:
+        """Numbers, amounts, percentages, IDs and dates in ``text`` (PAR-158).
+
+        Each profile describes how it writes them in a `FactRules` and calls
+        `parlance.profiles.facts.find_facts`.
         """
         ...

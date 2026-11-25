@@ -15,6 +15,15 @@ from pythainlp.tokenize import sent_tokenize, word_tokenize
 
 from parlance.profiles.base import RegisterOption
 from parlance.profiles.common import base_normalize, space_breaks
+from parlance.profiles.facts import (
+    CLOCK,
+    DateCalendar,
+    Fact,
+    FactRules,
+    NumeralWords,
+    OtherCalendarYears,
+    find_facts,
+)
 
 SENTENCE_ENGINE = "crfcut"
 WORD_ENGINE = "newmm"
@@ -98,6 +107,88 @@ _REGISTERS = [
 ]
 
 
+_THAI_MONTH_ABBREVIATIONS = (
+    "ม.ค.",
+    "ก.พ.",
+    "มี.ค.",
+    "เม.ย.",
+    "พ.ค.",
+    "มิ.ย.",
+    "ก.ค.",
+    "ส.ค.",
+    "ก.ย.",
+    "ต.ค.",
+    "พ.ย.",
+    "ธ.ค.",
+)
+_FACT_RULES = FactRules(
+    word_boundaries=False,
+    currency_words={
+        "บาท": "THB",
+        "ดอลลาร์สหรัฐ": "USD",
+        "ดอลลาร์": "USD",
+        "เยน": "JPY",
+        "ยูโร": "EUR",
+        "ด่ง": "VND",
+    },
+    percent_before=("ร้อยละ",),
+    percent_after=("เปอร์เซ็นต์",),
+    scale_words={"พัน": 10**3, "หมื่น": 10**4, "แสน": 10**5, "ล้าน": 10**6},
+    months={
+        **{name: number for number, name in enumerate(_THAI_MONTHS, start=1)},
+        **{name: number for number, name in enumerate(_THAI_MONTH_ABBREVIATIONS, start=1)},
+    },
+    date_patterns=(
+        r"{D} {MONTH} (?:ปี )?(?:{ERA} )?{Y}",
+        r"{MONTH} (?:ปี )?(?:{ERA} )?{Y}",
+        r"{D} {MONTH}",
+        r"{D}/{M}/{Y}",
+    ),
+    eras={
+        "พ.ศ.": -BUDDHIST_ERA_OFFSET,
+        "พุทธศักราช": -BUDDHIST_ERA_OFFSET,
+        "ค.ศ.": 0,
+        "คริสต์ศักราช": 0,
+    },
+    date_calendar=DateCalendar(
+        name="Buddhist Era",
+        to_common_era=-BUDDHIST_ERA_OFFSET,
+        first_year=2400,
+    ),
+    other_calendar_years=OtherCalendarYears(
+        first=2400, last=2700, to_common_era=-BUDDHIST_ERA_OFFSET
+    ),
+    # Thai writes times with a dot before น. (นาฬิกา): 06.30 น., 22.00-23.00 น.
+    time_patterns=(
+        CLOCK,
+        r"(?<![\d.])(?P<h>[01]?\d|2[0-3])\.(?P<m>[0-5]\d)(?=(?:\s*(?:-|–|ถึง|และ|หรือ)\s*\d{1,2}\.\d{2})?\s*น\.)",
+    ),
+    two_digit_year_base=2500,  # "ม.ค. 67" is BE 2567
+    year_pattern=r"\d{4}|\d{2}",
+    # Thai statutes spell amounts out: สองแสนบาท, ร้อยละเจ็ดสิบห้า, ร้อยละหนึ่งจุดห้า.
+    numeral_words=NumeralWords(
+        digits={
+            "ศูนย์": 0,
+            "หนึ่ง": 1,
+            "เอ็ด": 1,
+            "สอง": 2,
+            "ยี่": 2,
+            "สาม": 3,
+            "สี่": 4,
+            "ห้า": 5,
+            "หก": 6,
+            "เจ็ด": 7,
+            "แปด": 8,
+            "เก้า": 9,
+        },
+        units={"สิบ": 10, "ร้อย": 100, "พัน": 10**3, "หมื่น": 10**4, "แสน": 10**5},
+        big_units={"ล้าน": 10**6},
+        point=frozenset({"จุด"}),
+        spaced=False,
+    ),
+)
+
+
 class ThaiProfile:
     """Thai (th). Thai is written without spaces between words."""
 
@@ -177,3 +268,6 @@ class ThaiProfile:
 
     def function_words(self) -> frozenset[str]:
         return _FUNCTION_WORDS
+
+    def find_facts(self, text: str) -> list[Fact]:
+        return find_facts(text, _FACT_RULES)
