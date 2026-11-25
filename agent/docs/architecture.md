@@ -5,7 +5,7 @@
 >
 > **Contents:** pipeline flow, domains (no domain, the default, adding one), runner and
 > factory, modes and variants, prompt template, language profiles, glossary, translation
-> memory, terminology QA, translators, sources (including OCR and audio), documents
+> memory, terminology QA, fact check, translators, sources (including OCR and audio), documents
 > (whole-document translation and DOCX output), Markdown translations (the README's), subtitles,
 > eval, corpus, config, CLI modules, tracing, API (which errors are a 422), UI.
 
@@ -151,6 +151,14 @@ neutral wording is used.
   khỏe; not after q, not before a final consonant), keeping the length. Dates:
   ngày 05 tháng 02 năm 2026 (zero before days 1-9 and months 1-2, Decree
   30/2020/NĐ-CP).
+  `find_facts` (PAR-158) describes how the language writes numbers, amounts,
+  percentages, IDs, dates and times as data (`profiles/facts.py: FactRules`: currency,
+  percent and scale words, month names, date templates, eras, `DateCalendar` (Thai dates
+  are BE; a CE year gets a calendar note), `OtherCalendarYears` (a 2400-2700 year may be
+  BE, in Thai and in English dates), spelled-out numbers (`NumeralWords`: Thai สองแสน,
+  kanji 千九百九十二, English, Vietnamese), word boundaries, 12/24-hour clock) and calls the
+  shared `find_facts`. Keys are language-neutral (`("n", "200000")`, `("d", "1992-04-14")`).
+  `prepare` folds Thai and full-width digits one for one, never NFKC (it decomposes ำ).
 - `glossary/` — CSV importer, matcher (normalized match + rapidfuzz) and
   repositories (`PostgresGlossaryRepository`, `InMemoryGlossaryRepository`).
   Thai terms are matched on normalized text, not tokens. `extraction.py` (PAR-68):
@@ -231,6 +239,13 @@ neutral wording is used.
   run; `tests/unit/test_terminology_qa_demo.py` checks it matches a fresh run,
   so regenerate it (command in `docs/results.md`, "Terminology QA on the human references") after changing the matcher,
   post-check or public glossary.
+- `fact_check/` (PAR-156) — compares the facts of a source and its translation with no
+  model call. `check.py: check_facts` runs each side's `find_facts` and compares distinct
+  values (a changed digit is one missing and one extra), plus currency and calendar
+  issues. A soft fact (a spelled-out number that may be a word: "one of", 一定) only
+  excuses; a date matches only a date (a bare year cannot excuse a dropped day), but a
+  number may match a date's year. `markdown_translation.missing_facts` is a separate,
+  older check: the README records depend on its exact behaviour, so leave it.
 - `sources/` — adapters that turn input (plain text, PDF via Docling or
   PyMuPDF fallback, DOCX via python-docx) into `Document` blocks.
   `docx_source.py` (PAR-79): each block carries `metadata["locator"]` (story,
