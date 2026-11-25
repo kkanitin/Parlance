@@ -634,7 +634,40 @@ had not been run. The checker (PAR-158) was built with these test sets in the
 repository, and v0.2 item 1 is one of its acceptance criteria, so none of the sets is
 held out.
 
-Results: pending (PAR-159).
+Run on 2026-11-25. The report is in
+[`docs/results/2026-11-25-fact-check-public/`](results/2026-11-25-fact-check-public/)
+(`summary.md`, `results.json` with every flag and every missed seeded error, and
+`labels.csv`). **Both targets are met.**
+
+```bash
+uv run parlance eval-facts --out docs/results/2026-11-25-fact-check-public --labels docs/results/2026-11-25-fact-check-public/labels.csv
+```
+
+| Dataset | Items (per direction) | Flagged en→X | Flagged X→en | Reference errors |
+| --- | ---: | ---: | ---: | ---: |
+| v0.1 | 320 | 0 | 0 | 0 |
+| v0.2 | 311 | 0 | 0 | 0 |
+| ja-v0.1 | 334 | 1 (0.3%) | 1 (0.3%) | 0 |
+| vi-v0.1 | 347 | 1 (0.3%) | 1 (0.3%) | 0 |
+| th-fleurs-v0.1 | 349 | **5 (1.4%)** | 1 (0.3%) | 0 |
+
+| Seeded error (all but v0.1) | Caught |
+| --- | ---: |
+| Wrong digit | 983/992 (99.1%) |
+| Buddhist Era year left unconverted | 12/12 (100%) |
+| Dropped amount | 58/60 (96.7%) |
+
+> **No reference is native-reviewed.** The v0.2 references are LLM-reviewed, not native;
+> the other sets are unreviewed. Every flag was labelled by an LLM (Claude Opus 5.5), not
+> a native speaker. v0.1 is left out of the pooled catch rate because v0.2 is the same
+> pairs after review; with it, every kind still meets the target.
+
+- **All 10 flags are false positives; no reference error was found.**
+- **The Buddhist Era rule fires on correct general-domain Thai:** 4 of the 5 th-fleurs
+  en→th flags are news sentences that keep Common Era years, normal outside legal and
+  official text. A needs-review rule (PAR-160) should take that into account.
+- **Every missed seeded error is a value still on both sides** (a section cited twice, an
+  amount stated twice): the check compares distinct values, not counts.
 
 ## Speech: transcription vs translation
 
