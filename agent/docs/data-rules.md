@@ -4,7 +4,7 @@
 > versus hand-edited.
 >
 > **Contents:** no confidential data, git-ignored paths, synthetic smoke-test, document,
-> toy-domain and audio fixtures, generated `data/public/<version>/` files and their invariant
+> glossary-extraction, toy-domain and audio fixtures, generated `data/public/<version>/` files and their invariant
 > tests, the FLEURS speech sample, the `software-docs` domain and the generated README
 > translations.
 
@@ -20,6 +20,9 @@
   its `build_fixtures.py`; change the script and rerun it rather than editing
   the files. Thai is drawn with the bundled Noto Sans Thai (SIL OFL, licence
   next to the font), never a system font.
+- `tests/fixtures/glossary_extraction/pairs.csv` is a synthetic, unreviewed en→th pair
+  file with planted term pairs (card in its `README.md`); its counts are asserted in
+  `tests/unit/test_glossary_extraction.py`, so change both together.
 - `tests/fixtures/logistics_domain/` is the synthetic, unreviewed toy domain the
   new-domain playbook (`docs/playbook-new-domain.md`) runs on.
   `tests/unit/test_playbook_new_domain.py` runs every `uv run parlance` line in the

@@ -69,6 +69,8 @@ def _check_all(requests: list[TerminologyQaRequest], glossary_csv: Path | None) 
             "start it with docker compose up -d or pass --glossary-csv",
             2,
         ) from exc
+    except GlossaryImportError:
+        raise  # a bad --glossary-csv: exit 1 with the line, like `glossary import`
     except ValueError as exc:  # unknown language
         raise _fail(f"error: {exc}", 2) from exc
 

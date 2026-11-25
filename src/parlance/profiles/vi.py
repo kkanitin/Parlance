@@ -30,6 +30,14 @@ _SENTENCE_END = re.compile(r"(?<=[.!?…])([\"'”’)\]]*)\s+")
 _ENUMERATOR = re.compile(r"(?:^|\s)(?:\d+|[a-zđ])\.$|(?:điều|khoản|chương|mục|phần)\s+\d+\.$")
 _TOKEN = re.compile(r"\w+(?:[-']\w+)*|[^\w\s]")
 
+# Closed-class words a glossary term does not start or end with (glossary extraction,
+# PAR-68). Syllables, normalized. Classifiers that open terms (người, nhà, bên, sự) are
+# not here ("người được bảo hiểm", "nhà khoa học").
+_FUNCTION_WORD_LIST = """
+    và của các những là có được cho với trong theo này đó kia khi để thì mà hoặc hay từ
+    đến về không một bị đã sẽ đang ra vào tại như nếu cũng rằng do bởi trên dưới sau trước
+    ở cùng đều vẫn còn rất lại nên vì nhưng hơn"""
+_FUNCTION_WORDS = frozenset(_FUNCTION_WORD_LIST.split())
 # Old tone placement for oa, oe, uy closing a syllable: "hoà" -> "hòa", "thuỷ" -> "thủy".
 # Not after q ("quý": u belongs to qu, the tone stays on y). Each is two characters for
 # two characters, so normalising never changes the length.
@@ -162,3 +170,6 @@ class VietnameseProfile:
 
     def line_breaks(self, text: str) -> list[int]:
         return space_breaks(text)
+
+    def function_words(self) -> frozenset[str]:
+        return _FUNCTION_WORDS

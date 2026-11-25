@@ -96,3 +96,10 @@ class LanguageProfile(Protocol):
     def line_breaks(self, text: str) -> list[int]:
         """Offsets into `text` where a subtitle line may break (word boundaries)."""
         ...
+
+    def function_words(self) -> frozenset[str]:
+        """Normalized closed-class words (articles, particles, conjunctions...).
+
+        A term never starts or ends with one; glossary extraction drops n-grams that do.
+        """
+        ...

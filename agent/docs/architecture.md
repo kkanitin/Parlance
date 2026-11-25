@@ -133,8 +133,10 @@ neutral wording is used.
 - `profiles/` — each language implements the `LanguageProfile` protocol
   (`profiles/base.py`): sentence splitting, tokenizing, normalizing, term
   patterns, registers, date formatting, DOCX fonts (`docx_fonts`), the OCR
-  script (`ocr_script`) and OCR repairs (`fix_ocr_text`: Thai turns a Latin `0`
-  in a Thai number back into `๐`). `profiles/registry.py` is the **only**
+  script (`ocr_script`), OCR repairs (`fix_ocr_text`: Thai turns a Latin `0`
+  in a Thai number back into `๐`) and the closed-class words a term never starts or
+  ends with (`function_words`, for glossary extraction; Thai leaves out ผู้/การ/ความ,
+  which open terms). `profiles/registry.py` is the **only**
   place a language code is resolved. Never write `if lang == "th"` in core
   code; add behaviour to the profile instead (ADR 0004). Adding a protocol
   method means implementing it in every profile. Profiles: `th`, `en`, `ja`
@@ -151,7 +153,30 @@ neutral wording is used.
   30/2020/NĐ-CP).
 - `glossary/` — CSV importer, matcher (normalized match + rapidfuzz) and
   repositories (`PostgresGlossaryRepository`, `InMemoryGlossaryRepository`).
-  Thai terms are matched on normalized text, not tokens.
+  Thai terms are matched on normalized text, not tokens. `extraction.py` (PAR-68):
+  `extract_candidates` proposes term pairs from aligned pairs of one direction, offline
+  and deterministic. N-grams of profile tokens on normalized text (surface = the
+  normalized slice, so no joiner per language), edges cut at `function_words`,
+  inflections folded with `term_pattern`, fragments dropped when every occurrence is
+  inside one longer candidate, pairing by Dice with competitive linking (each source
+  and target term used once, ties to the longer term), ranked by dice² · log2(1 +
+  pair_count). `source_count`/`pair_count` and examples come from `term_pattern` on
+  normalized text, so they equal what the matcher and `check_terms` report.
+  `candidates.py` + `cli.py` (PAR-69): `parlance glossary extract` reads a translation
+  memory file (opposite-direction rows flipped, other pairs/domains counted and left
+  out), skips terms already in `--glossary-csv`, gives a conflict the existing
+  `term_id` and writes the candidates CSV (glossary columns + `decision` + evidence).
+  `importer.read_glossary_csv` is the review guard: with a `decision` column only
+  `accept` rows load and an undecided row fails the file; every `--glossary-csv` and
+  `glossary import` goes through it, so the output must be reviewed by a person before
+  import. Files only, no database or model; the command prints counts, never customer
+  text.
+  `extraction_eval.py` (PAR-70): `parlance glossary measure-extraction` measures recall
+  at k on the public glossaries and precision from committed labels; results in
+  `docs/results/2026-11-25-glossary-extraction-public/` (no `manifest.json`), re-checked
+  by `tests/unit/test_glossary_extraction_results.py`. A change to the extractor or a
+  profile's `tokenize`/`function_words` changes those numbers: rerun it, relabel any new
+  top-50 candidates, and say so in the results.
 - `translation_memory/` — `PostgresTranslationMemoryRepository` (pgvector
   candidates) and `InMemoryTranslationMemoryRepository` (DB-less, from
   `--memory-file`) share re-ranking in `ranking.py` (cosine + rapidfuzz on

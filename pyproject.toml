@@ -81,6 +81,7 @@ ignore = ["PLR0913", "PLR2004", "RUF001", "RUF002", "RUF003"]  # Thai text trigg
 "tests/**" = ["PLR2004", "S101", "S105", "S106", "S603", "S607"]
 "src/parlance/cli.py" = ["PLR0917"]  # Typer maps parameters to CLI options
 "src/parlance/corpus/cli.py" = ["PLR0917"]
+"src/parlance/glossary/cli.py" = ["PLR0917"]
 "src/parlance/translation_memory/cli.py" = ["PLR0917"]
 "src/parlance/terminology_qa/cli.py" = ["PLR0917"]
 "src/parlance/markdown_translation/cli.py" = ["PLR0917"]

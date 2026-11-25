@@ -13,6 +13,18 @@ _ABBREVIATIONS = ("e.g.", "i.e.", "etc.", "no.", "vs.", "mr.", "mrs.", "ms.", "d
 # Group 1 keeps closing quotes/brackets with the sentence they end.
 _SENTENCE_END = re.compile(r"(?<=[.!?])([\"')\]]*)\s+(?=[\"'(\[]?[A-Z0-9])")
 _CONSONANT_Y = re.compile(r"(?<=[^aeiou])y$")
+# Closed-class words a glossary term does not start or end with (glossary extraction,
+# PAR-68). Normalized (casefolded). "no" and "other" are left out on purpose: they open
+# terms ("no-claim bonus").
+_FUNCTION_WORD_LIST = """
+    a an the of to in on at by for with from as into onto upon within without under over
+    and or but nor if than then so that which who whom whose what when where while
+    this these those it its they their them he his she her we our you your i me my
+    is are was were be been being am has have had do does did
+    shall should may might must will would can could not
+    any all each every such also only very per
+    there here thereof hereof herein therein"""
+_FUNCTION_WORDS = frozenset(_FUNCTION_WORD_LIST.split())
 _TOKEN = re.compile(r"\w+(?:[-']\w+)*|[^\w\s]")
 
 _REGISTERS = [
@@ -110,3 +122,6 @@ class EnglishProfile:
 
     def line_breaks(self, text: str) -> list[int]:
         return space_breaks(text)
+
+    def function_words(self) -> frozenset[str]:
+        return _FUNCTION_WORDS

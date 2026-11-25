@@ -1,0 +1,743 @@
+{
+  "options": {
+    "min_count": 3,
+    "max_tokens": 5,
+    "max_examples": 3,
+    "max_alternatives": 3
+  },
+  "target": "at least 70% of the v0.2 glossary terms in the top 100, en→th and th→en",
+  "directions": [
+    {
+      "dataset": "v0.2",
+      "source_lang": "en",
+      "target_lang": "th",
+      "pairs": 369,
+      "glossary_terms": 28,
+      "candidates": 643,
+      "recall": {
+        "25": 8,
+        "50": 12,
+        "100": 18,
+        "200": 20
+      },
+      "terms": [
+        {
+          "source_term": "insured",
+          "target_term": "ผู้เอาประกันภัย",
+          "rank": 11
+        },
+        {
+          "source_term": "beneficiary",
+          "target_term": "ผู้รับประโยชน์",
+          "rank": 23
+        },
+        {
+          "source_term": "insurance policy",
+          "target_term": "กรมธรรม์ประกันภัย",
+          "rank": 10
+        },
+        {
+          "source_term": "premium",
+          "target_term": "เบี้ยประกันภัย",
+          "rank": 25
+        },
+        {
+          "source_term": "life insurance agent",
+          "target_term": "ตัวแทนประกันชีวิต",
+          "rank": 6
+        },
+        {
+          "source_term": "life insurance broker",
+          "target_term": "นายหน้าประกันชีวิต",
+          "rank": 16
+        },
+        {
+          "source_term": "life insurance business",
+          "target_term": "ธุรกิจประกันชีวิต",
+          "rank": null
+        },
+        {
+          "source_term": "life insurance contract",
+          "target_term": "สัญญาประกันชีวิต",
+          "rank": null
+        },
+        {
+          "source_term": "Registrar",
+          "target_term": "นายทะเบียน",
+          "rank": 3
+        },
+        {
+          "source_term": "license",
+          "target_term": "ใบอนุญาต",
+          "rank": 5
+        },
+        {
+          "source_term": "security deposit",
+          "target_term": "หลักทรัพย์ประกัน",
+          "rank": null
+        },
+        {
+          "source_term": "reserves",
+          "target_term": "เงินสำรอง",
+          "rank": 46
+        },
+        {
+          "source_term": "capital fund",
+          "target_term": "เงินกองทุน",
+          "rank": 52
+        },
+        {
+          "source_term": "shareholder",
+          "target_term": "ผู้ถือหุ้น",
+          "rank": 110
+        },
+        {
+          "source_term": "dividend",
+          "target_term": "เงินปันผล",
+          "rank": 242
+        },
+        {
+          "source_term": "imprisonment",
+          "target_term": "จำคุก",
+          "rank": null
+        },
+        {
+          "source_term": "actuary",
+          "target_term": "นักคณิตศาสตร์ประกันภัย",
+          "rank": 31
+        },
+        {
+          "source_term": "control committee",
+          "target_term": "คณะกรรมการควบคุมบริษัท",
+          "rank": 97
+        },
+        {
+          "source_term": "public limited company",
+          "target_term": "บริษัทมหาชนจำกัด",
+          "rank": 50
+        },
+        {
+          "source_term": "Ministerial Regulation",
+          "target_term": "กฎกระทรวง",
+          "rank": 49
+        },
+        {
+          "source_term": "financial statement",
+          "target_term": "งบการเงิน",
+          "rank": 122
+        },
+        {
+          "source_term": "auditor",
+          "target_term": "ผู้สอบบัญชี",
+          "rank": 91
+        },
+        {
+          "source_term": "liquid assets",
+          "target_term": "สินทรัพย์สภาพคล่อง",
+          "rank": 254
+        },
+        {
+          "source_term": "head office",
+          "target_term": "สำนักงานใหญ่",
+          "rank": 77
+        },
+        {
+          "source_term": "foreign life insurance company",
+          "target_term": "บริษัทประกันชีวิตต่างประเทศ",
+          "rank": 74
+        },
+        {
+          "source_term": "bankrupt",
+          "target_term": "ล้มละลาย",
+          "rank": null
+        },
+        {
+          "source_term": "Secretary-General",
+          "target_term": "เลขาธิการ",
+          "rank": null
+        },
+        {
+          "source_term": "branch office",
+          "target_term": "สาขา",
+          "rank": 67
+        }
+      ]
+    },
+    {
+      "dataset": "v0.2",
+      "source_lang": "th",
+      "target_lang": "en",
+      "pairs": 369,
+      "glossary_terms": 28,
+      "candidates": 697,
+      "recall": {
+        "25": 8,
+        "50": 12,
+        "100": 18,
+        "200": 20
+      },
+      "terms": [
+        {
+          "source_term": "ผู้เอาประกันภัย",
+          "target_term": "insured",
+          "rank": 11
+        },
+        {
+          "source_term": "ผู้รับประโยชน์",
+          "target_term": "beneficiary",
+          "rank": 24
+        },
+        {
+          "source_term": "กรมธรรม์ประกันภัย",
+          "target_term": "insurance policy",
+          "rank": 10
+        },
+        {
+          "source_term": "เบี้ยประกันภัย",
+          "target_term": "premium",
+          "rank": 25
+        },
+        {
+          "source_term": "ตัวแทนประกันชีวิต",
+          "target_term": "life insurance agent",
+          "rank": 6
+        },
+        {
+          "source_term": "นายหน้าประกันชีวิต",
+          "target_term": "life insurance broker",
+          "rank": 16
+        },
+        {
+          "source_term": "ธุรกิจประกันชีวิต",
+          "target_term": "life insurance business",
+          "rank": null
+        },
+        {
+          "source_term": "สัญญาประกันชีวิต",
+          "target_term": "life insurance contract",
+          "rank": null
+        },
+        {
+          "source_term": "นายทะเบียน",
+          "target_term": "Registrar",
+          "rank": 3
+        },
+        {
+          "source_term": "ใบอนุญาต",
+          "target_term": "license",
+          "rank": 5
+        },
+        {
+          "source_term": "หลักทรัพย์ประกัน",
+          "target_term": "security deposit",
+          "rank": null
+        },
+        {
+          "source_term": "เงินสำรอง",
+          "target_term": "reserves",
+          "rank": 46
+        },
+        {
+          "source_term": "เงินกองทุน",
+          "target_term": "capital fund",
+          "rank": 54
+        },
+        {
+          "source_term": "ผู้ถือหุ้น",
+          "target_term": "shareholder",
+          "rank": 109
+        },
+        {
+          "source_term": "เงินปันผล",
+          "target_term": "dividend",
+          "rank": 278
+        },
+        {
+          "source_term": "จำคุก",
+          "target_term": "imprisonment",
+          "rank": null
+        },
+        {
+          "source_term": "นักคณิตศาสตร์ประกันภัย",
+          "target_term": "actuary",
+          "rank": 31
+        },
+        {
+          "source_term": "คณะกรรมการควบคุมบริษัท",
+          "target_term": "control committee",
+          "rank": 91
+        },
+        {
+          "source_term": "บริษัทมหาชนจำกัด",
+          "target_term": "public limited company",
+          "rank": 50
+        },
+        {
+          "source_term": "กฎกระทรวง",
+          "target_term": "Ministerial Regulation",
+          "rank": 47
+        },
+        {
+          "source_term": "งบการเงิน",
+          "target_term": "financial statement",
+          "rank": 118
+        },
+        {
+          "source_term": "ผู้สอบบัญชี",
+          "target_term": "auditor",
+          "rank": 98
+        },
+        {
+          "source_term": "สินทรัพย์สภาพคล่อง",
+          "target_term": "liquid assets",
+          "rank": 266
+        },
+        {
+          "source_term": "สำนักงานใหญ่",
+          "target_term": "head office",
+          "rank": 78
+        },
+        {
+          "source_term": "บริษัทประกันชีวิตต่างประเทศ",
+          "target_term": "foreign life insurance company",
+          "rank": 72
+        },
+        {
+          "source_term": "ล้มละลาย",
+          "target_term": "bankrupt",
+          "rank": null
+        },
+        {
+          "source_term": "เลขาธิการ",
+          "target_term": "Secretary-General",
+          "rank": null
+        },
+        {
+          "source_term": "สาขา",
+          "target_term": "branch office",
+          "rank": 65
+        }
+      ]
+    },
+    {
+      "dataset": "ja-v0.1",
+      "source_lang": "en",
+      "target_lang": "ja",
+      "pairs": 694,
+      "glossary_terms": 23,
+      "candidates": 1132,
+      "recall": {
+        "25": 4,
+        "50": 6,
+        "100": 8,
+        "200": 9
+      },
+      "terms": [
+        {
+          "source_term": "insurer",
+          "target_term": "保険者",
+          "rank": 1
+        },
+        {
+          "source_term": "insured",
+          "target_term": "被保険者",
+          "rank": 35
+        },
+        {
+          "source_term": "policyholder",
+          "target_term": "保険契約者",
+          "rank": 76
+        },
+        {
+          "source_term": "beneficiary",
+          "target_term": "保険金受取人",
+          "rank": 4
+        },
+        {
+          "source_term": "insured event",
+          "target_term": "保険事故",
+          "rank": 9
+        },
+        {
+          "source_term": "premium",
+          "target_term": "保険料",
+          "rank": null
+        },
+        {
+          "source_term": "insurance policy",
+          "target_term": "保険契約",
+          "rank": null
+        },
+        {
+          "source_term": "non-life insurance policy",
+          "target_term": "損害保険契約",
+          "rank": 10
+        },
+        {
+          "source_term": "life insurance policy",
+          "target_term": "生命保険契約",
+          "rank": 49
+        },
+        {
+          "source_term": "accident and health insurance policy with a fixed payout",
+          "target_term": "傷害疾病定額保険契約",
+          "rank": null
+        },
+        {
+          "source_term": "liability insurance contract",
+          "target_term": "責任保険契約",
+          "rank": 527
+        },
+        {
+          "source_term": "insured value",
+          "target_term": "保険価額",
+          "rank": 159
+        },
+        {
+          "source_term": "amount insured",
+          "target_term": "保険金額",
+          "rank": 536
+        },
+        {
+          "source_term": "insurance proceeds",
+          "target_term": "保険金",
+          "rank": null
+        },
+        {
+          "source_term": "payment of insurance proceeds",
+          "target_term": "保険給付",
+          "rank": null
+        },
+        {
+          "source_term": "cancellation",
+          "target_term": "解除",
+          "rank": null
+        },
+        {
+          "source_term": "pledge",
+          "target_term": "質権",
+          "rank": null
+        },
+        {
+          "source_term": "risk",
+          "target_term": "危険",
+          "rank": null
+        },
+        {
+          "source_term": "disclosure",
+          "target_term": "告知",
+          "rank": null
+        },
+        {
+          "source_term": "death",
+          "target_term": "死亡",
+          "rank": 528
+        },
+        {
+          "source_term": "damage",
+          "target_term": "損害",
+          "rank": 72
+        },
+        {
+          "source_term": "notice",
+          "target_term": "通知",
+          "rank": 532
+        },
+        {
+          "source_term": "compensation",
+          "target_term": "てん補",
+          "rank": null
+        }
+      ]
+    },
+    {
+      "dataset": "vi-v0.1",
+      "source_lang": "en",
+      "target_lang": "vi",
+      "pairs": 496,
+      "glossary_terms": 26,
+      "candidates": 390,
+      "recall": {
+        "25": 7,
+        "50": 10,
+        "100": 14,
+        "200": 22
+      },
+      "terms": [
+        {
+          "source_term": "United States",
+          "target_term": "Hoa Kỳ",
+          "rank": 186
+        },
+        {
+          "source_term": "South Africa",
+          "target_term": "Nam Phi",
+          "rank": 117
+        },
+        {
+          "source_term": "pyramid",
+          "target_term": "kim tự tháp",
+          "rank": 10
+        },
+        {
+          "source_term": "Earth",
+          "target_term": "Trái Đất",
+          "rank": 6
+        },
+        {
+          "source_term": "athlete",
+          "target_term": "vận động viên",
+          "rank": 105
+        },
+        {
+          "source_term": "president",
+          "target_term": "tổng thống",
+          "rank": 144
+        },
+        {
+          "source_term": "environment",
+          "target_term": "môi trường",
+          "rank": 7
+        },
+        {
+          "source_term": "traffic",
+          "target_term": "giao thông",
+          "rank": 268
+        },
+        {
+          "source_term": "light",
+          "target_term": "ánh sáng",
+          "rank": 16
+        },
+        {
+          "source_term": "world",
+          "target_term": "thế giới",
+          "rank": 5
+        },
+        {
+          "source_term": "city",
+          "target_term": "thành phố",
+          "rank": 79
+        },
+        {
+          "source_term": "society",
+          "target_term": "xã hội",
+          "rank": 201
+        },
+        {
+          "source_term": "culture",
+          "target_term": "văn hóa",
+          "rank": 181
+        },
+        {
+          "source_term": "research",
+          "target_term": "nghiên cứu",
+          "rank": 205
+        },
+        {
+          "source_term": "scientist",
+          "target_term": "nhà khoa học",
+          "rank": 4
+        },
+        {
+          "source_term": "student",
+          "target_term": "học sinh",
+          "rank": 91
+        },
+        {
+          "source_term": "history",
+          "target_term": "lịch sử",
+          "rank": 124
+        },
+        {
+          "source_term": "island",
+          "target_term": "đảo",
+          "rank": 35
+        },
+        {
+          "source_term": "war",
+          "target_term": "chiến tranh",
+          "rank": 40
+        },
+        {
+          "source_term": "language",
+          "target_term": "ngôn ngữ",
+          "rank": 93
+        },
+        {
+          "source_term": "visa",
+          "target_term": "thị thực",
+          "rank": 31
+        },
+        {
+          "source_term": "police",
+          "target_term": "cảnh sát",
+          "rank": 90
+        },
+        {
+          "source_term": "dinosaur",
+          "target_term": "khủng long",
+          "rank": 9
+        },
+        {
+          "source_term": "computer",
+          "target_term": "máy tính",
+          "rank": 122
+        },
+        {
+          "source_term": "weather",
+          "target_term": "thời tiết",
+          "rank": null
+        },
+        {
+          "source_term": "energy",
+          "target_term": "năng lượng",
+          "rank": 123
+        }
+      ]
+    },
+    {
+      "dataset": "th-fleurs-v0.1",
+      "source_lang": "en",
+      "target_lang": "th",
+      "pairs": 497,
+      "glossary_terms": 22,
+      "candidates": 295,
+      "recall": {
+        "25": 8,
+        "50": 13,
+        "100": 17,
+        "200": 20
+      },
+      "terms": [
+        {
+          "source_term": "United States",
+          "target_term": "สหรัฐอเมริกา",
+          "rank": 10
+        },
+        {
+          "source_term": "Africa",
+          "target_term": "แอฟริกา",
+          "rank": null
+        },
+        {
+          "source_term": "Germany",
+          "target_term": "เยอรมนี",
+          "rank": 22
+        },
+        {
+          "source_term": "France",
+          "target_term": "ฝรั่งเศส",
+          "rank": 159
+        },
+        {
+          "source_term": "China",
+          "target_term": "จีน",
+          "rank": 93
+        },
+        {
+          "source_term": "scientist",
+          "target_term": "นักวิทยาศาสตร์",
+          "rank": 4
+        },
+        {
+          "source_term": "president",
+          "target_term": "ประธานาธิบดี",
+          "rank": 99
+        },
+        {
+          "source_term": "police",
+          "target_term": "ตำรวจ",
+          "rank": 115
+        },
+        {
+          "source_term": "hospital",
+          "target_term": "โรงพยาบาล",
+          "rank": 3
+        },
+        {
+          "source_term": "university",
+          "target_term": "มหาวิทยาลัย",
+          "rank": 29
+        },
+        {
+          "source_term": "ocean",
+          "target_term": "มหาสมุทร",
+          "rank": 7
+        },
+        {
+          "source_term": "island",
+          "target_term": "เกาะ",
+          "rank": 92
+        },
+        {
+          "source_term": "dinosaur",
+          "target_term": "ไดโนเสาร์",
+          "rank": 5
+        },
+        {
+          "source_term": "Internet",
+          "target_term": "อินเทอร์เน็ต",
+          "rank": 16
+        },
+        {
+          "source_term": "computer",
+          "target_term": "คอมพิวเตอร์",
+          "rank": null
+        },
+        {
+          "source_term": "energy",
+          "target_term": "พลังงาน",
+          "rank": 57
+        },
+        {
+          "source_term": "atom",
+          "target_term": "อะตอม",
+          "rank": 48
+        },
+        {
+          "source_term": "war",
+          "target_term": "สงคราม",
+          "rank": 179
+        },
+        {
+          "source_term": "river",
+          "target_term": "แม่น้ำ",
+          "rank": 32
+        },
+        {
+          "source_term": "student",
+          "target_term": "นักเรียน",
+          "rank": 2
+        },
+        {
+          "source_term": "visa",
+          "target_term": "วีซ่า",
+          "rank": 30
+        },
+        {
+          "source_term": "language",
+          "target_term": "ภาษา",
+          "rank": 40
+        }
+      ]
+    }
+  ],
+  "precision": {
+    "dataset": "v0.2",
+    "source_lang": "en",
+    "target_lang": "th",
+    "labelled_by": "an LLM (Claude Opus 5.5), not a native speaker",
+    "labelled": 50,
+    "counts": {
+      "term": 27,
+      "not-term": 11,
+      "wrong-pairing": 12
+    },
+    "precision": {
+      "10": 9,
+      "25": 17,
+      "50": 27
+    }
+  }
+}
