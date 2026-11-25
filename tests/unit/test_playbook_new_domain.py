@@ -1,6 +1,7 @@
 """The new-domain playbook works (PAR-119): every command in it runs on the toy `logistics`
 domain offline, with a fake model, and writes what the playbook says it writes."""
 
+import csv
 import json
 from pathlib import Path
 
@@ -90,8 +91,18 @@ def test_every_offline_command_in_the_playbook_runs(
                 assert "Feature contribution" in (run / "summary.md").read_text("utf-8")
             eval_runs.append(run)
         if arguments[:2] == ["glossary", "extract"]:
-            rows = candidates.read_text("utf-8-sig").splitlines()
-            assert "decision" in rows[0].split(",")
-            assert len(rows) == 6, rows  # header + the five candidates the playbook describes
+            with candidates.open(encoding="utf-8-sig", newline="") as handle:
+                rows = list(csv.DictReader(handle))
+            # The rows the playbook describes: one new term, two swapped conflicts.
+            assert [
+                (r["term_id"], r["source_term"], r["target_term"], r["existing_target"])
+                for r in rows
+            ] == [
+                ("log-009", "goods", "สินค้า", ""),
+                ("log-003", "bill of lading", "ผู้รับตราส่ง", "ใบตราส่ง"),
+                ("log-001", "consignee", "ใบตราส่ง", "ผู้รับตราส่ง"),
+            ]
+            assert all(r["decision"] == "" for r in rows)
+            assert "2 skipped as already in the glossary, 2 conflicts" in result.output
         if arguments[0] == "eval-flagging":
             assert (eval_runs[-1] / "flagging.md").is_file()

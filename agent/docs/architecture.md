@@ -168,8 +168,9 @@ neutral wording is used.
   `term_id` and writes the candidates CSV (glossary columns + `decision` + evidence).
   `importer.read_glossary_csv` is the review guard: with a `decision` column only
   `accept` rows load and an undecided row fails the file; every `--glossary-csv` and
-  `glossary import` goes through it. Files only, no database or model; the command
-  prints counts, never customer text.
+  `glossary import` goes through it, so the output must be reviewed by a person before
+  import. Files only, no database or model; the command prints counts, never customer
+  text.
   `extraction_eval.py` (PAR-70): `parlance glossary measure-extraction` measures recall
   at k on the public glossaries and precision from committed labels; results in
   `docs/results/2026-11-25-glossary-extraction-public/` (no `manifest.json`), re-checked

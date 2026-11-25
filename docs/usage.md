@@ -11,6 +11,7 @@ The short version is the [quickstart](../README.md#quickstart) in the README.
 - [Review loop](#review-loop)
 - [Confidence and needs-review flags](#confidence-and-needs-review-flags)
 - [Check existing translations](#check-existing-translations)
+- [Propose glossary terms from existing translations](#propose-glossary-terms-from-existing-translations)
 - [Translate a document](#translate-a-document)
 - [Translations of the README](#translations-of-the-readme)
 - [Audio and video (subtitles)](#audio-and-video-subtitles)
@@ -292,7 +293,10 @@ uv run parlance glossary extract approved_pairs.csv --from en --to th --domain i
   its current target in `existing_target`, so accepting the row replaces it.
 - `--min-count` (default 3): the fewest pairs a term pair must share. `--limit`
   (default 200): the most rows written. New `term_id`s are `<prefix>-NNN`, after the
-  highest number with that prefix in `--glossary-csv`.
+  highest number with that prefix in `--glossary-csv`. Without `--glossary-csv` they
+  start at `<prefix>-001`, and the import (an upsert by `term_id`) would overwrite any
+  stored entry with the same id. Pass the current glossary, or use a prefix it does not
+  have.
 - Only counts are printed. The terms and example pairs go to the output file and
   nowhere else. An existing `--out` file is not overwritten without `--force`.
 
