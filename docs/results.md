@@ -18,6 +18,7 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [Review write-back](#review-write-back)
 - [Terminology QA on the human references](#terminology-qa-on-the-human-references)
 - [Glossary candidate extraction](#glossary-candidate-extraction)
+- [Fact check on the human references](#fact-check-on-the-human-references)
 - [Speech: transcription vs translation](#speech-transcription-vs-translation)
 - [Needs-review flagging: can a reviewer skip most segments?](#needs-review-flagging-can-a-reviewer-skip-most-segments)
 
@@ -610,6 +611,30 @@ Precision on the top v0.2 en→th candidates: **90% at 10, 68% at 25, 54% at 50*
   measured, not tuned.
 - Every candidate needs a person's decision before import (`decision` column); see
   [Propose glossary terms](usage.md#propose-glossary-terms-from-existing-translations).
+
+## Fact check on the human references
+
+How often the fact check (PAR-156: numbers, amounts, percentages, IDs and dates
+compared between a source and its translation, no model call) flags a correct human
+translation, and how many seeded errors it catches. This decides whether a fact mismatch
+may become a needs-review rule (PAR-160).
+
+**Target (set before the measured run):**
+
+- **False positives:** at most **2%** of the items of each public test set and
+  direction are flagged and labelled a false positive. Above that, a needs-review rule
+  would send more than 1 correct segment in 50 to a person for no reason.
+- **Seeded errors:** at least **95%** caught of each kind (a wrong digit, a Buddhist Era
+  year left unconverted, a dropped amount), over the items where the kind can be seeded.
+
+Stated up front: a probe run before this target was written showed how many references
+are flagged (none on v0.1 and v0.2, 2 on ja-v0.1, 2 on vi-v0.1, 6 on th-fleurs-v0.1,
+both directions counted), so the false-positive target is not blind. The seeded errors
+had not been run. The checker (PAR-158) was built with these test sets in the
+repository, and v0.2 item 1 is one of its acceptance criteria, so none of the sets is
+held out.
+
+Results: pending (PAR-159).
 
 ## Speech: transcription vs translation
 
