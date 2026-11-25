@@ -3,6 +3,12 @@
 Required columns: term_id, source_lang, target_lang, domain, source_term,
 target_term, forbidden_variants (pipe-separated), notes.
 Optional columns: source_locale, target_locale (empty = any locale).
+
+Optional ``decision`` column (a reviewed candidates file from ``parlance glossary
+extract``, PAR-69): when the column is present, only rows marked ``accept`` are loaded,
+``reject`` rows are skipped, and any other value, empty included, fails with the line
+number, so an unreviewed candidates file cannot be imported. Other extra columns
+(score, examples...) are ignored. A file without the column loads every row.
 """
 
 import csv
@@ -23,6 +29,9 @@ REQUIRED_COLUMNS = (
     "notes",
 )
 REVERSE_SUFFIX = "~rev"
+DECISION_COLUMN = "decision"
+ACCEPT = "accept"
+REJECT = "reject"
 
 
 class GlossaryImportError(ValueError):
@@ -34,16 +43,30 @@ def _split_variants(value: str) -> list[str]:
 
 
 def read_glossary_csv(path: Path) -> list[GlossaryTerm]:
-    """Parse and validate a glossary CSV. Fails on the first bad row."""
+    """Parse and validate a glossary CSV. Fails on the first bad row.
+
+    With a ``decision`` column, only accepted rows are returned (see the module docs).
+    """
     with path.open(encoding="utf-8-sig", newline="") as handle:  # -sig tolerates Excel BOMs
         reader = csv.DictReader(handle)
         missing = set(REQUIRED_COLUMNS) - set(reader.fieldnames or [])
         if missing:
             raise GlossaryImportError(f"{path}: missing columns {sorted(missing)}")
 
+        reviewed = DECISION_COLUMN in (reader.fieldnames or [])
         terms: list[GlossaryTerm] = []
         seen: set[str] = set()
         for line_no, row in enumerate(reader, start=2):
+            if reviewed:
+                decision = (row[DECISION_COLUMN] or "").strip().lower()
+                if decision == REJECT:
+                    continue
+                if decision != ACCEPT:
+                    shown = repr(decision) if decision else "empty"
+                    raise GlossaryImportError(
+                        f"{path}:{line_no}: decision is {shown}; mark every row "
+                        f"{ACCEPT!r} or {REJECT!r} before importing"
+                    )
             try:
                 term = GlossaryTerm(
                     term_id=row["term_id"].strip(),

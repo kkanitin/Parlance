@@ -162,6 +162,14 @@ neutral wording is used.
   and target term used once, ties to the longer term), ranked by dice² · log2(1 +
   pair_count). `source_count`/`pair_count` and examples come from `term_pattern` on
   normalized text, so they equal what the matcher and `check_terms` report.
+  `candidates.py` + `cli.py` (PAR-69): `parlance glossary extract` reads a translation
+  memory file (opposite-direction rows flipped, other pairs/domains counted and left
+  out), skips terms already in `--glossary-csv`, gives a conflict the existing
+  `term_id` and writes the candidates CSV (glossary columns + `decision` + evidence).
+  `importer.read_glossary_csv` is the review guard: with a `decision` column only
+  `accept` rows load and an undecided row fails the file; every `--glossary-csv` and
+  `glossary import` goes through it. Files only, no database or model; the command
+  prints counts, never customer text.
 - `translation_memory/` — `PostgresTranslationMemoryRepository` (pgvector
   candidates) and `InMemoryTranslationMemoryRepository` (DB-less, from
   `--memory-file`) share re-ranking in `ranking.py` (cosine + rapidfuzz on
