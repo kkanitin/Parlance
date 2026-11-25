@@ -12,10 +12,11 @@ Pure code: no model call, no dictionary download.
 
 import re
 import unicodedata
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal
+from functools import cache
 from typing import Literal
 
 FactKind = Literal["number", "amount", "percent", "date", "year", "time", "id"]
@@ -310,6 +311,22 @@ def _alternation(words: Iterable[str]) -> str:
     return "|".join(re.escape(word) for word in sorted(set(words), key=len, reverse=True))
 
 
+# Patterns built from a FactRules or NumeralWords, kept per object: rebuilding them for
+# every text made the check slow (PAR-159). Rules hold dicts, so they are not hashable;
+# the cache keys on identity and keeps the object, so its id is never reused.
+_COMPILED: dict[tuple[int, str], tuple[object, re.Pattern[str]]] = {}
+
+
+def _compiled(owner: object, name: str, build: Callable[[], re.Pattern[str]]) -> re.Pattern[str]:
+    key = (id(owner), name)
+    hit = _COMPILED.get(key)
+    if hit is not None and hit[0] is owner:
+        return hit[1]
+    pattern = build()
+    _COMPILED[key] = (owner, pattern)
+    return pattern
+
+
 _LETTER = r"[^\W\d_]"
 
 
@@ -319,6 +336,11 @@ def _bounded(words: Iterable[str], word_boundaries: bool) -> str:
     Without word boundaries (Thai, Japanese) only Latin letters count: "THB" is not
     matched inside a Latin word, but บาท is matched right after a Thai word.
     """
+    return _bounded_words(frozenset(words), word_boundaries)
+
+
+@cache
+def _bounded_words(words: frozenset[str], word_boundaries: bool) -> str:
     alternation = _alternation(words)
     if not alternation:
         return "(?!)"
@@ -405,6 +427,10 @@ def _currency_map(rules: FactRules) -> dict[str, str]:
 
 
 def _number_pattern(rules: FactRules) -> re.Pattern[str]:
+    return _compiled(rules, "number", lambda: _build_number_pattern(rules))
+
+
+def _build_number_pattern(rules: FactRules) -> re.Pattern[str]:
     currencies = _bounded(_currency_map(rules), rules.word_boundaries)
     percent_before = _bounded(rules.percent_before, rules.word_boundaries)
     percent_after = _bounded((*COMMON_PERCENT_AFTER, *rules.percent_after), rules.word_boundaries)
@@ -482,6 +508,10 @@ def _common_era_year(
 
 
 def _date_regex(template: str, rules: FactRules) -> re.Pattern[str]:
+    return _compiled(rules, f"date:{template}", lambda: _build_date_regex(template, rules))
+
+
+def _build_date_regex(template: str, rules: FactRules) -> re.Pattern[str]:
     number = rules.numeral_pattern
     pattern = (
         template.replace(" ", r"\s*")
@@ -598,13 +628,7 @@ def _date_fact(match: re.Match[str], rules: FactRules) -> Fact | None:
 def _era_years(text: str, rules: FactRules) -> list[_Candidate]:
     if not rules.eras:
         return []
-    number = rules.year_pattern
-    eras = _bounded(rules.eras, rules.word_boundaries)
-    flags = 0 if rules.era_case_sensitive else re.IGNORECASE
-    pattern = re.compile(
-        rf"(?P<era>{eras})\s?(?P<y>{number})(?!\d)|(?<!\d)(?P<y2>{number})\s?(?P<era2>{eras})",
-        flags,
-    )
+    pattern = _compiled(rules, "era", lambda: _build_era_pattern(rules))
     found: list[_Candidate] = []
     for match in pattern.finditer(text):
         era = match.group("era") or match.group("era2")
@@ -622,6 +646,16 @@ def _era_years(text: str, rules: FactRules) -> list[_Candidate]:
         )
         found.append(_Candidate(fact, "year"))
     return found
+
+
+def _build_era_pattern(rules: FactRules) -> re.Pattern[str]:
+    number = rules.year_pattern
+    eras = _bounded(rules.eras, rules.word_boundaries)
+    flags = 0 if rules.era_case_sensitive else re.IGNORECASE
+    return re.compile(
+        rf"(?P<era>{eras})\s?(?P<y>{number})(?!\d)|(?<!\d)(?P<y2>{number})\s?(?P<era2>{eras})",
+        flags,
+    )
 
 
 def _masked(text: str, words: Iterable[str], word_boundaries: bool) -> str:
@@ -650,10 +684,14 @@ def _word_runs(text: str, words: NumeralWords) -> list[list[_Token]]:
         if current:
             runs.append(current)
         return runs
-    vocabulary_list = sorted(words.vocabulary(), key=len, reverse=True)
+    # Longest word first, as the alternation tries them in order.
+    vocabulary_pattern = _compiled(
+        words, "vocabulary", lambda: re.compile(_alternation(words.vocabulary()) or "(?!)")
+    )
     at = 0
     while at < len(text):
-        found = next((word for word in vocabulary_list if text.startswith(word, at)), None)
+        word = vocabulary_pattern.match(text, at)
+        found = word.group() if word else None
         if found is None:
             if current:
                 runs.append(current)
