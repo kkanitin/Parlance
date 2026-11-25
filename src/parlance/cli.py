@@ -25,6 +25,7 @@ from parlance.documents.cli import download_ocr_models, translate_document_comma
 from parlance.domains import DEFAULT_DOMAIN
 from parlance.eval.cli import evaluate, evaluate_flagging, evaluate_write_back
 from parlance.eval.speech_cli import speech_app
+from parlance.fact_check.cli import evaluate_facts
 from parlance.glossary.cli import glossary_app
 from parlance.markdown_translation.cli import markdown_app
 from parlance.models import Mode, TranslationRequest, TranslationResult
@@ -216,6 +217,7 @@ app.command("eval")(evaluate)
 app.command("eval-write-back")(evaluate_write_back)
 app.command("translate-media")(translate_media)
 app.command("eval-flagging")(evaluate_flagging)
+app.command("eval-facts")(evaluate_facts)
 app.command("download-speech-models")(download_speech_models)
 app.add_typer(speech_app, name="speech-eval")
 
