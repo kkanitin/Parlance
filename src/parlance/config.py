@@ -136,6 +136,9 @@ class Settings(BaseSettings):
     # llm_model; a different model avoids a model grading its own output.
     quality_estimate: bool = False
     judge_model: str | None = None
+    # MQM critic for the optional refine pass (PAR-154): annotates the draft's errors.
+    # Not `llm_model` by default, so the translator never critiques its own draft.
+    critic_model: str = "anthropic/claude-opus-5-5"
     # A segment whose confidence is below this needs review (PAR-66); a request may
     # name its own. Hard rules (missed term, forbidden variant...) always flag.
     review_threshold: float = Field(default=0.7, ge=0.0, le=1.0)

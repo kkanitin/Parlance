@@ -17,6 +17,7 @@ from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.quality.estimator import QualityEstimator
 from parlance.quality.llm_judge import LLMJudgeEstimator
+from parlance.refine.critic import MqmCritic
 from parlance.tracing import Tracer, build_tracer
 from parlance.translation_memory.embedder import build_embedder
 from parlance.translation_memory.importer import read_memory_file, reverse_entries
@@ -147,3 +148,12 @@ def build_quality_estimator(settings: Settings) -> QualityEstimator:
         build_chat_model(settings, settings.judge_model or settings.llm_model),
         settings.prompt_templates,
     )
+
+
+def build_critic(settings: Settings) -> MqmCritic:
+    """The MQM critic on `Settings.critic_model` (PAR-164).
+
+    Built here with its own chat model, not looked up through the pipeline's models, so
+    the pipeline never refuses it (`UnknownModelError`) for not being a translation model.
+    """
+    return MqmCritic(build_chat_model(settings, settings.critic_model), settings.prompt_templates)

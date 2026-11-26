@@ -64,6 +64,7 @@ or the compose file is specific to one machine. The ones a deploy needs:
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, … | unset | The provider key; LiteLLM reads it directly. |
 | `PARLANCE_EMBEDDER` | `hashing` | Translation memory embedder. Must match the one used at import. |
 | `PARLANCE_QUALITY_ESTIMATE`, `PARLANCE_JUDGE_MODEL`, `PARLANCE_REVIEW_THRESHOLD` | off, model, 0.7 | Needs-review flags ([usage](usage.md#confidence-and-needs-review-flags)). |
+| `PARLANCE_CRITIC_MODEL` | `anthropic/claude-opus-5-5` | MQM critic for the optional refine pass; a different model from the translator's. |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `parlance` | Database credentials. **Set your own password before the first `up`** (see below). |
 | `PARLANCE_BIND`, `PARLANCE_PORT` | `127.0.0.1`, `8000` | Where the host publishes the app. |
 | `POSTGRES_BIND`, `POSTGRES_PORT` | `127.0.0.1`, `5432` | Where the host publishes Postgres. |

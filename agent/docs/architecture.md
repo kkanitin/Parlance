@@ -5,9 +5,10 @@
 >
 > **Contents:** pipeline flow, domains (no domain, the default, adding one), runner and
 > factory, modes and variants, prompt template, language profiles, glossary, translation
-> memory, terminology QA, fact check, translators, sources (including OCR and audio), documents
-> (whole-document translation and DOCX output), Markdown translations (the README's), subtitles,
-> eval, corpus, config, CLI modules, tracing, API (which errors are a 422), UI.
+> memory, terminology QA, fact check, refine (MQM critique), translators, sources (including
+> OCR and audio), documents (whole-document translation and DOCX output), Markdown translations
+> (the README's), subtitles, eval, corpus, config, CLI modules, tracing, API (which errors are
+> a 422), UI.
 
 ## Pipeline
 
@@ -132,6 +133,20 @@ neutral wording is used.
   whole output) has the same issue (PAR-160); otherwise the quality estimate or `NO_SIGNAL_CONFIDENCE`,
   raised (never lowered) by the best memory match. It is pure, so the eval can
   re-decide stored signals at other thresholds.
+- `refine/` (PAR-154) — optional second pass: draft → MQM critique → refine.
+  `critic.py` (PAR-164): `MqmCritic`, one `ChatModel` call per translation with
+  `src/parlance/prompts/critique.v1.md` (pairs numbered by `llm_judge.format_pairs`; JSON
+  `{"segments": [{"n", "errors": [{span, category, severity, explanation}]}]}`, categories
+  accuracy/terminology/fluency/style, severities minor/major/critical). `parse_critique`
+  never guesses: invalid JSON, the wrong shape or numbering other than 1..n once each keeps
+  no annotations (`parsed=False`, `CRITIQUE_FAILED_WARNING`); an annotation whose span is
+  not verbatim in **its own** segment's flattened draft, or with an unknown category or
+  severity, is dropped and counted (`DROPPED_ANNOTATIONS_WARNING`). Glossary terms and
+  `FactIssue`s go in the prompt as context only. The call's `Usage` is in
+  `Critique.usage` for the caller to add up. `factory.build_critic` builds the critic's
+  own chat model on `Settings.critic_model` (default Opus 5.5, not `llm_model`, so the
+  translator never critiques its own draft); it is not one of the pipeline's models, so
+  `UnknownModelError` never applies to it. Not wired into the pipeline yet.
 - `profiles/` — each language implements the `LanguageProfile` protocol
   (`profiles/base.py`): sentence splitting, tokenizing, normalizing, term
   patterns, registers, date formatting, DOCX fonts (`docx_fonts`), the OCR
