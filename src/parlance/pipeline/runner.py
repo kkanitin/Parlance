@@ -121,6 +121,8 @@ class DocumentContext:
     summary: DocumentSummary | None = None
     defined_terms: DefinedTerms | None = None
     usage: Usage = field(default_factory=Usage)
+    # What the calls cost when they were made, also on a cache hit (an eval's per-variant cost).
+    call_usage: Usage = field(default_factory=Usage)
     warnings: list[str] = field(default_factory=list)
 
     def request_fields(self) -> dict[str, object]:
@@ -330,6 +332,7 @@ class TranslationPipeline:
             if features.summary:
                 context.summary = self.summarizer.summarize(chat, text, source, target)
                 context.usage = context.usage + context.summary.usage
+                context.call_usage = context.call_usage + context.summary.call_usage
                 context.warnings.extend(context.summary.warnings)
             if features.defined_terms:
                 pair = LangPair(
@@ -343,6 +346,7 @@ class TranslationPipeline:
                     chat, text, source, target, glossary
                 )
                 context.usage = context.usage + context.defined_terms.usage
+                context.call_usage = context.call_usage + context.defined_terms.call_usage
                 context.warnings.extend(context.defined_terms.warnings)
         except Exception as exc:  # only rate limits get here (the modules catch the rest)
             raise ModelCallError(f"{type(exc).__name__}: {exc}") from exc

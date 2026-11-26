@@ -56,7 +56,8 @@ class DefinedTerms(BaseModel):
 
     terms: list[DefinedTerm]
     found: list[str]  # every source term the profile found, rendered or not
-    usage: Usage = Field(default_factory=Usage)
+    usage: Usage = Field(default_factory=Usage)  # this call's cost: empty on a cache hit
+    call_usage: Usage = Field(default_factory=Usage)  # the proposal call's cost, kept on a hit
     model: str | None = None  # None when no proposal call was made
     template_id: str
     cached: bool = False
@@ -227,6 +228,7 @@ class DefinedTermsResolver:
             terms=terms,
             found=found,
             usage=usage,
+            call_usage=usage,
             model=model,
             template_id=self.template_id,
             proposal_failed=bool(warnings),

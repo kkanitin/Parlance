@@ -11,7 +11,20 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from parlance.eval.dataset import EvalItem
-from parlance.models import GlossaryTerm, Mode, TermReport, TranslationRequest, TranslationResult
+from parlance.eval.document_state import (
+    EvalDocuments,
+    charged_items,
+    document_key,
+    needs_documents,
+)
+from parlance.models import (
+    GlossaryTerm,
+    Mode,
+    TermReport,
+    TranslationRequest,
+    TranslationResult,
+    Usage,
+)
 from parlance.pipeline.modes import Variant, as_variant
 from parlance.pipeline.term_checker import check_terms
 from parlance.profiles import get_profile
@@ -98,6 +111,8 @@ class _Call:
     sleep: Callable[[float], None]
     tracer: Tracer
     run_id: str | None
+    documents: EvalDocuments | None = None
+    charged: frozenset[tuple[str, str]] = frozenset()
 
 
 def _trace_attributes(
@@ -110,16 +125,42 @@ def _trace_attributes(
     return call.tracer.trace_attributes(session_id=call.run_id, tags=["eval"], metadata=metadata)
 
 
-def _evaluate(item: EvalItem, variant: Variant, call: _Call) -> ItemResult:
+def _with_document(
+    item: EvalItem, variant: Variant, call: _Call, request: TranslationRequest
+) -> tuple[TranslationRequest, Usage, list[str]]:
+    """``request`` with its document's summary and defined terms; the cost and warnings this
+    item carries (only the first item of its document per variant does)."""
+    features = variant.features
+    if call.documents is None or not (features.summary or features.defined_terms):
+        return request, Usage(), []
+    context = call.documents.context(item, request, variant.model or "default")
+    request = request.model_copy(update=context.request_fields())
+    if (item.id, variant.label) not in call.charged:
+        return request, Usage(), []
+    return request, context.call_usage, list(context.warnings)
+
+
+def _evaluate(
+    item: EvalItem, variant: Variant, call: _Call, window: dict[str, object] | None = None
+) -> ItemResult:
     """Translate and score one (item, variant). A failing call is recorded, not raised;
-    a rate-limited one is retried with backoff first."""
-    request = eval_request(item, variant)
+    a rate-limited one is retried with backoff first. ``window`` holds the neighbouring
+    text of the `window` feature."""
+    base = eval_request(item, variant).model_copy(update=window or {})
     expected = [call.by_id[tid] for tid in item.expected_terms if tid in call.by_id]
     retries = 0
     while True:
         try:
             with _trace_attributes(call, item, variant):  # inside the worker thread
+                request, extra, warnings = _with_document(item, variant, call, base)
                 result = call.translate(request)
+                if extra != Usage() or warnings:
+                    result = result.model_copy(
+                        update={
+                            "usage": result.usage + extra,
+                            "warnings": [*result.warnings, *warnings],
+                        }
+                    )
             hypothesis: str | None = result.text
             error = None
         except Exception as exc:  # keep going; the summary reports error counts
@@ -175,6 +216,7 @@ def run_eval(
     sleep: Callable[[float], None] = time.sleep,
     tracer: Tracer | None = None,
     run_id: str | None = None,
+    documents: EvalDocuments | None = None,
 ) -> list[ItemResult]:
     """Translate every item with every variant. A failing item is recorded, not fatal.
 
@@ -188,36 +230,78 @@ def run_eval(
 
     The leakage guard (``memory_exclude``) is set on every request, so it applies
     to every variant that uses translation memory, named or custom.
+
+    Document-context variants (PAR-176) need ``documents``
+    (`parlance.eval.document_state`). With `window`, the items of one (variant, document,
+    direction) form a chain translated in order, because each one's previous targets are
+    the model's outputs for the items before it; chains run in parallel, so the work in
+    flight is at most the number of chains. Their ``on_progress`` calls come when a whole
+    chain is done. Results stay the same whatever ``concurrency`` is.
     """
     if concurrency < 1:
         raise ValueError(f"concurrency must be at least 1, got {concurrency}")
+    resolved = list(map(as_variant, variants))
+    if documents is None and any(needs_documents(v) for v in resolved):
+        raise ValueError("document-context variants need `documents` (EvalDocuments)")
     by_id = {t.term_id: t for t in glossary}
-    call = _Call(translate, by_id, backoff, sleep, tracer or NoopTracer(), run_id)
-    jobs = [(item, variant) for variant in map(as_variant, variants) for item in items]
-    if concurrency == 1:
-        results: list[ItemResult] = []
-        for item, variant in jobs:
-            outcome = _evaluate(item, variant, call)
-            results.append(outcome)
-            if on_progress:
-                on_progress(outcome)
-        return results
-
+    call = _Call(
+        translate,
+        by_id,
+        backoff,
+        sleep,
+        tracer or NoopTracer(),
+        run_id,
+        documents,
+        frozenset(charged_items(items, resolved)),
+    )
+    jobs = [(item, variant) for variant in resolved for item in items]
+    chains = _chains(jobs)
     slots: list[ItemResult | None] = [None] * len(jobs)
+
+    def run_chain(chain: list[int]) -> list[tuple[int, ItemResult]]:
+        previous: dict[str, str | None] = {}
+        done: list[tuple[int, ItemResult]] = []
+        for index in chain:
+            item, variant = jobs[index]
+            window = (
+                documents.window(item, previous)
+                if documents is not None and variant.features.window
+                else None
+            )
+            outcome = _evaluate(item, variant, call, window)
+            previous[item.id] = outcome.hypothesis
+            done.append((index, outcome))
+        return done
+
+    if concurrency == 1:
+        for chain in chains:
+            for index, outcome in run_chain(chain):
+                slots[index] = outcome
+                if on_progress:
+                    on_progress(outcome)
+        return [outcome for outcome in slots if outcome is not None]
+
     pool = ThreadPoolExecutor(max_workers=concurrency, thread_name_prefix="parlance-eval")
     try:
-        futures = {
-            pool.submit(_evaluate, item, variant, call): index
-            for index, (item, variant) in enumerate(jobs)
-        }
+        futures = [pool.submit(run_chain, chain) for chain in chains]
         for future in as_completed(futures):
-            outcome = future.result()
-            slots[futures[future]] = outcome
-            if on_progress:
-                on_progress(outcome)
+            for index, outcome in future.result():
+                slots[index] = outcome
+                if on_progress:
+                    on_progress(outcome)
     except BaseException:
         # Ctrl-C or a failing callback: drop queued calls instead of finishing the run.
         pool.shutdown(wait=False, cancel_futures=True)
         raise
     pool.shutdown()
     return [outcome for outcome in slots if outcome is not None]
+
+
+def _chains(jobs: list[tuple[EvalItem, Variant]]) -> list[list[int]]:
+    """Job indices grouped into what must run in order: one chain per (variant, document,
+    direction) for `window` variants, one job per chain otherwise; in first-job order."""
+    chains: dict[object, list[int]] = {}
+    for index, (item, variant) in enumerate(jobs):
+        key = (variant.label, *document_key(item)) if variant.features.window else index
+        chains.setdefault(key, []).append(index)
+    return sorted(chains.values(), key=lambda chain: chain[0])

@@ -56,7 +56,10 @@ class DocumentSummary(BaseModel):
     """The brief for one document and direction, or None when it could not be made."""
 
     text: str | None
-    usage: Usage = Field(default_factory=Usage)
+    usage: Usage = Field(default_factory=Usage)  # this call's cost: empty on a cache hit
+    # What the call that made it cost, kept on a cache hit: an eval charges it to every
+    # variant that uses the summary, so variants on one model compare fairly (PAR-176).
+    call_usage: Usage = Field(default_factory=Usage)
     model: str
     template_id: str
     cached: bool = False  # True: reused from an earlier call, `usage` is empty
@@ -145,6 +148,7 @@ class DocumentSummarizer:
         return DocumentSummary(
             text=text,
             usage=usage or Usage(),
+            call_usage=usage or Usage(),
             model=model,
             template_id=self.template_id,
             truncated=truncated,
