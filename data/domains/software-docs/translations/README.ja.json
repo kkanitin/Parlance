@@ -4,10 +4,10 @@
   "target_lang": "ja",
   "domain": "software-docs",
   "order": 1,
-  "source_sha256": "da114991649820f3c9eafa424665381a1fc3cfb5fbbd3b8280bc7f8afb1e1d6a",
-  "source_commit": "b459004",
+  "source_sha256": "7b346d9e342e26875185215ca822f35803b814b16562540885e0b883d0692c0d",
+  "source_commit": "76aa2bb",
   "model": "claude-sonnet-5-5",
-  "translated_on": "2026-11-15",
+  "translated_on": "2026-11-26",
   "segments": [
     {
       "part": "body",
@@ -178,6 +178,16 @@
       "source": "**Needs-review flagging, measured honestly.** Each segment is flagged with reasons; the target of reviewing ~20% of items at a useful recall is **not** reached yet ({{1}}flagging results{{2}}).",
       "machine_output": "**要レビューのフラグ付けを正直に測定した結果。** 各セグメントには理由付きでフラグが付与されるが、項目の約20%をレビューして実用的な再現率を得るという目標は、まだ達成されて**いない**（{{1}}フラグ付けの結果{{2}}）。",
       "translation": "**要レビューのフラグ付けを正直に測定した結果。** 各セグメントには理由付きでフラグが付与されるが、項目の約20%をレビューして実用的な再現率を得るという目標は、まだ達成されて**いない**（{{1}}フラグ付けの結果{{2}}）。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**A second pass, measured before it shipped as a default.** An MQM critic (Opus 5.5) flags errors and the translator fixes only those spans. On the insurance set it changed 3–7% of segments for no significant chrF gain (+0.6 and +0.2) at 1.5–4.2× the cost per segment, so it stays opt-in ({{1}}critique and refine{{2}}, {{3}}ADR 0012{{4}}).",
+      "machine_output": "**デフォルトとして出荷する前に測定した第2パス。** MQM クリティック(Opus 5.5)がエラーにフラグを付け、翻訳者はそれらのスパンのみを修正する。insurance セットでは、セグメントの 3~7% が変更されたものの、chrF の向上は有意ではなく(+0.6 および +0.2)、セグメントあたりのコストは 1.5~4.2 倍であったため、オプトインのままとしている({{1}}critique and refine{{2}}、{{3}}ADR 0012{{4}})。",
+      "translation": "**デフォルトとして出荷する前に測定した第2パス。** MQM クリティック(Opus 5.5)がエラーにフラグを付け、翻訳者はそれらのスパンのみを修正する。insurance セットでは、セグメントの 3~7% が変更されたものの、chrF の向上は有意ではなく(+0.6 および +0.2)、セグメントあたりのコストは 1.5~4.2 倍であったため、オプトインのままとしている({{1}}critique and refine{{2}}、{{3}}ADR 0012{{4}})。",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -567,9 +577,9 @@
     },
     {
       "part": "body",
-      "source": "Every measured run, with its settings, 95% intervals and how to read it, is in {{1}}Results{{2}}: the Sonnet 5.5 baseline, the ablation, local vs cloud, Haiku vs Sonnet, general domain vs insurance, Japanese and Vietnamese, review write-back, terminology QA, speech, and needs-review flagging. Each run's manifest, summary and comparisons are committed in {{3}}{{4}}{{5}}.",
-      "machine_output": "測定したすべての実行について、その設定、95%区間、および読み方を {{1}}Results{{2}} に示す。内容は、Sonnet 5.5 のベースライン、アブレーション、ローカルとクラウドの比較、Haiku と Sonnet の比較、一般ドメインと保険ドメインの比較、日本語とベトナム語、レビューの書き戻し、用語 QA、音声、および needs-review フラグ付けである。各実行の manifest、summary、および comparisons は {{3}}{{4}}{{5}} にコミットされている。",
-      "translation": "測定したすべての実行について、その設定、95%区間、および読み方を {{1}}Results{{2}} に示す。内容は、Sonnet 5.5 のベースライン、アブレーション、ローカルとクラウドの比較、Haiku と Sonnet の比較、一般ドメインと保険ドメインの比較、日本語とベトナム語、レビューの書き戻し、用語 QA、音声、および needs-review フラグ付けである。各実行の manifest、summary、および comparisons は {{3}}{{4}}{{5}} にコミットされている。",
+      "source": "Every measured run, with its settings, 95% intervals and how to read it, is in {{1}}Results{{2}}: the Sonnet 5.5 baseline, the ablation, local vs cloud, Haiku vs Sonnet, general domain vs insurance, Japanese and Vietnamese, review write-back, terminology QA, speech, needs-review flagging, and critique and refine. Each run's manifest, summary and comparisons are committed in {{3}}{{4}}{{5}}.",
+      "machine_output": "測定した全ての実行について、その設定、95%区間、および読み方を {{1}}Results{{2}} に掲載している。内容は、Sonnet 5.5 のベースライン、アブレーション、ローカルとクラウドの比較、Haiku と Sonnet の比較、一般ドメインと保険ドメインの比較、日本語とベトナム語、レビューの書き戻し、用語QA、音声、要レビューのフラグ付け、および批評と改善である。各実行のマニフェスト、サマリー、および比較結果は {{3}}{{4}}{{5}} にコミットされている。",
+      "translation": "測定した全ての実行について、その設定、95%区間、および読み方を {{1}}Results{{2}} に掲載している。内容は、Sonnet 5.5 のベースライン、アブレーション、ローカルとクラウドの比較、Haiku と Sonnet の比較、一般ドメインと保険ドメインの比較、日本語とベトナム語、レビューの書き戻し、用語QA、音声、要レビューのフラグ付け、および批評と改善である。各実行のマニフェスト、サマリー、および比較結果は {{3}}{{4}}{{5}} にコミットされている。",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -782,6 +792,18 @@
       "input_tokens": 556,
       "output_tokens": 153,
       "cost_usd": 0.0026420000000000003
+    },
+    {
+      "on": "2026-11-26",
+      "model": "claude-sonnet-5-5",
+      "mode": "full",
+      "prompt_version": "translate.v1@8efe4b52",
+      "translated": 2,
+      "reused": 72,
+      "failed": 0,
+      "input_tokens": 1045,
+      "output_tokens": 415,
+      "cost_usd": 0.006240000000000001
     }
   ]
 }

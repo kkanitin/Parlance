@@ -4,10 +4,10 @@
   "target_lang": "vi",
   "domain": "software-docs",
   "order": 2,
-  "source_sha256": "da114991649820f3c9eafa424665381a1fc3cfb5fbbd3b8280bc7f8afb1e1d6a",
-  "source_commit": "b459004",
+  "source_sha256": "7b346d9e342e26875185215ca822f35803b814b16562540885e0b883d0692c0d",
+  "source_commit": "76aa2bb",
   "model": "claude-sonnet-5-5",
-  "translated_on": "2026-11-15",
+  "translated_on": "2026-11-26",
   "segments": [
     {
       "part": "body",
@@ -174,6 +174,16 @@
       "source": "**Needs-review flagging, measured honestly.** Each segment is flagged with reasons; the target of reviewing ~20% of items at a useful recall is **not** reached yet ({{1}}flagging results{{2}}).",
       "machine_output": "**Đánh dấu cần rà soát, được đo lường một cách trung thực.** Mỗi segment được đánh dấu kèm theo các lý do; mục tiêu rà soát khoảng 20% số mục với mức recall hữu ích **chưa** đạt được ({{1}}flagging results{{2}}).",
       "translation": "**Đánh dấu cần rà soát, được đo lường một cách trung thực.** Mỗi segment được đánh dấu kèm theo các lý do; mục tiêu rà soát khoảng 20% số mục với mức recall hữu ích **chưa** đạt được ({{1}}flagging results{{2}}).",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**A second pass, measured before it shipped as a default.** An MQM critic (Opus 5.5) flags errors and the translator fixes only those spans. On the insurance set it changed 3–7% of segments for no significant chrF gain (+0.6 and +0.2) at 1.5–4.2× the cost per segment, so it stays opt-in ({{1}}critique and refine{{2}}, {{3}}ADR 0012{{4}}).",
+      "machine_output": "**Một lượt xử lý thứ hai, được đo lường trước khi phát hành làm mặc định.** Một MQM critic (Opus 5.5) đánh dấu các lỗi và trình dịch chỉ sửa những đoạn văn bản bị đánh dấu đó. Trên tập dữ liệu bảo hiểm, lượt xử lý này làm thay đổi 3–7% số segment nhưng không mang lại mức cải thiện chrF đáng kể (+0.6 và +0.2), trong khi chi phí trên mỗi segment cao gấp 1.5–4.2 lần; do đó, tính năng này vẫn ở chế độ tùy chọn ({{1}}critique and refine{{2}}, {{3}}ADR 0012{{4}}).",
+      "translation": "**Một lượt xử lý thứ hai, được đo lường trước khi phát hành làm mặc định.** Một MQM critic (Opus 5.5) đánh dấu các lỗi và trình dịch chỉ sửa những đoạn văn bản bị đánh dấu đó. Trên tập dữ liệu bảo hiểm, lượt xử lý này làm thay đổi 3–7% số segment nhưng không mang lại mức cải thiện chrF đáng kể (+0.6 và +0.2), trong khi chi phí trên mỗi segment cao gấp 1.5–4.2 lần; do đó, tính năng này vẫn ở chế độ tùy chọn ({{1}}critique and refine{{2}}, {{3}}ADR 0012{{4}}).",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -561,9 +571,9 @@
     },
     {
       "part": "body",
-      "source": "Every measured run, with its settings, 95% intervals and how to read it, is in {{1}}Results{{2}}: the Sonnet 5.5 baseline, the ablation, local vs cloud, Haiku vs Sonnet, general domain vs insurance, Japanese and Vietnamese, review write-back, terminology QA, speech, and needs-review flagging. Each run's manifest, summary and comparisons are committed in {{3}}{{4}}{{5}}.",
-      "machine_output": "Mọi lần chạy đã đo, cùng với thiết lập, khoảng tin cậy 95% và cách diễn giải, đều nằm trong {{1}}Results{{2}}: baseline Sonnet 5.5, ablation, local so với cloud, Haiku so với Sonnet, lĩnh vực tổng quát so với bảo hiểm, tiếng Nhật và tiếng Việt, review write-back, terminology QA (kiểm tra chất lượng thuật ngữ), speech, và việc gắn cờ needs-review. Manifest, summary và các bản so sánh của từng lần chạy được commit trong {{3}}{{4}}{{5}}.",
-      "translation": "Mọi lần chạy đã đo, cùng với thiết lập, khoảng tin cậy 95% và cách diễn giải, đều nằm trong {{1}}Results{{2}}: baseline Sonnet 5.5, ablation, local so với cloud, Haiku so với Sonnet, lĩnh vực tổng quát so với bảo hiểm, tiếng Nhật và tiếng Việt, review write-back, terminology QA (kiểm tra chất lượng thuật ngữ), speech, và việc gắn cờ needs-review. Manifest, summary và các bản so sánh của từng lần chạy được commit trong {{3}}{{4}}{{5}}.",
+      "source": "Every measured run, with its settings, 95% intervals and how to read it, is in {{1}}Results{{2}}: the Sonnet 5.5 baseline, the ablation, local vs cloud, Haiku vs Sonnet, general domain vs insurance, Japanese and Vietnamese, review write-back, terminology QA, speech, needs-review flagging, and critique and refine. Each run's manifest, summary and comparisons are committed in {{3}}{{4}}{{5}}.",
+      "machine_output": "Toàn bộ các lần chạy đã đo, cùng với cài đặt, khoảng tin cậy 95% và cách đọc kết quả, nằm trong {{1}}Results{{2}}: baseline Sonnet 5.5, ablation, local so với cloud, Haiku so với Sonnet, lĩnh vực chung so với bảo hiểm, tiếng Nhật và tiếng Việt, review write-back, terminology QA, speech, needs-review flagging, cùng critique and refine. Manifest, bản tóm tắt và các so sánh của từng lần chạy được commit trong {{3}}{{4}}{{5}}.",
+      "translation": "Toàn bộ các lần chạy đã đo, cùng với cài đặt, khoảng tin cậy 95% và cách đọc kết quả, nằm trong {{1}}Results{{2}}: baseline Sonnet 5.5, ablation, local so với cloud, Haiku so với Sonnet, lĩnh vực chung so với bảo hiểm, tiếng Nhật và tiếng Việt, review write-back, terminology QA, speech, needs-review flagging, cùng critique and refine. Manifest, bản tóm tắt và các so sánh của từng lần chạy được commit trong {{3}}{{4}}{{5}}.",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -776,6 +786,18 @@
       "input_tokens": 550,
       "output_tokens": 170,
       "cost_usd": 0.0028
+    },
+    {
+      "on": "2026-11-26",
+      "model": "claude-sonnet-5-5",
+      "mode": "full",
+      "prompt_version": "translate.v1@8efe4b52",
+      "translated": 2,
+      "reused": 72,
+      "failed": 0,
+      "input_tokens": 1059,
+      "output_tokens": 505,
+      "cost_usd": 0.007168000000000001
     }
   ]
 }
