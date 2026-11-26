@@ -137,7 +137,8 @@ class Settings(BaseSettings):
     quality_estimate: bool = False
     judge_model: str | None = None
     # MQM critic for the optional refine pass (PAR-154): annotates the draft's errors.
-    # Not `llm_model` by default, so the translator never critiques its own draft.
+    # A different model from the default `llm_model`, so by default the translator does not
+    # critique its own draft (setting both to one model, or a `@model` variant, still can).
     critic_model: str = "anthropic/claude-opus-5-5"
     # A segment whose confidence is below this needs review (PAR-66); a request may
     # name its own. Hard rules (missed term, forbidden variant...) always flag.

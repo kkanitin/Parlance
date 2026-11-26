@@ -144,8 +144,9 @@ neutral wording is used.
   severity, is dropped and counted (`DROPPED_ANNOTATIONS_WARNING`). Glossary terms and
   `FactIssue`s go in the prompt as context only. The call's `Usage` is in
   `Critique.usage` for the caller to add up. `factory.build_critic` builds the critic's
-  own chat model on `Settings.critic_model` (default Opus 5.5, not `llm_model`, so the
-  translator never critiques its own draft); it is not one of the pipeline's models, so
+  own chat model on `Settings.critic_model` (default Opus 5.5, unlike the default
+  `llm_model`, so by default the translator does not critique its own draft; a configured
+  `llm_model` or `@model` variant on the same model still can); it is not one of the pipeline's models, so
   `UnknownModelError` never applies to it. Not wired into the pipeline yet.
 - `profiles/` — each language implements the `LanguageProfile` protocol
   (`profiles/base.py`): sentence splitting, tokenizing, normalizing, term
