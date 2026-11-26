@@ -147,7 +147,17 @@ neutral wording is used.
   own chat model on `Settings.critic_model` (default Opus 5.5, unlike the default
   `llm_model`, so by default the translator does not critique its own draft; a configured
   `llm_model` or `@model` variant on the same model still can); it is not one of the pipeline's models, so
-  `UnknownModelError` never applies to it. Not wired into the pipeline yet.
+  `UnknownModelError` never applies to it.
+  `refiner.py` (PAR-165): `Refiner.refine(chat, pairs, errors, ...)` sends only segments with
+  an annotation at or above `min_severity` (`flagged`; "major" skips minor ones), numbered
+  1..k, in one call to the chat model passed in (the request's translator) with
+  `src/parlance/prompts/refine.v1.md`: source, the flattened draft the critic's spans were
+  checked against, the errors, and the glossary and register sections worded as in
+  `translate.v1.md` (`prompt_builder.glossary_entries` is shared). Every other segment keeps
+  its draft string byte for byte. `parse_numbered_output` maps answers back; broken
+  numbering (`REFINE_NUMBERING_WARNING`) or a failed call (`REFINE_FAILED_WARNING`, error
+  type only) keeps every draft, an empty answer keeps that segment's draft. The call's
+  `Usage` is in `Refinement.usage`. Neither step is wired into the pipeline yet.
 - `profiles/` — each language implements the `LanguageProfile` protocol
   (`profiles/base.py`): sentence splitting, tokenizing, normalizing, term
   patterns, registers, date formatting, DOCX fonts (`docx_fonts`), the OCR
