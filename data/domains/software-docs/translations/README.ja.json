@@ -4,8 +4,8 @@
   "target_lang": "ja",
   "domain": "software-docs",
   "order": 1,
-  "source_sha256": "7b346d9e342e26875185215ca822f35803b814b16562540885e0b883d0692c0d",
-  "source_commit": "76aa2bb",
+  "source_sha256": "1200b25d63fa5823e666927a2ce1da72521038e2a2c0fdbe942cee76b0204a3c",
+  "source_commit": "351e6bd",
   "model": "claude-sonnet-5-5",
   "translated_on": "2026-11-26",
   "segments": [
@@ -188,6 +188,16 @@
       "source": "**A second pass, measured before it shipped as a default.** An MQM critic (Opus 5.5) flags errors and the translator fixes only those spans. On the insurance set it changed 3–7% of segments for no significant chrF gain (+0.6 and +0.2) at 1.5–4.2× the cost per segment, so it stays opt-in ({{1}}critique and refine{{2}}, {{3}}ADR 0012{{4}}).",
       "machine_output": "**デフォルトとして出荷する前に測定した第2パス。** MQM クリティック(Opus 5.5)がエラーにフラグを付け、翻訳者はそれらのスパンのみを修正する。insurance セットでは、セグメントの 3~7% が変更されたものの、chrF の向上は有意ではなく(+0.6 および +0.2)、セグメントあたりのコストは 1.5~4.2 倍であったため、オプトインのままとしている({{1}}critique and refine{{2}}、{{3}}ADR 0012{{4}})。",
       "translation": "**デフォルトとして出荷する前に測定した第2パス。** MQM クリティック(Opus 5.5)がエラーにフラグを付け、翻訳者はそれらのスパンのみを修正する。insurance セットでは、セグメントの 3~7% が変更されたものの、chrF の向上は有意ではなく(+0.6 および +0.2)、セグメントあたりのコストは 1.5~4.2 倍であったため、オプトインのままとしている({{1}}critique and refine{{2}}、{{3}}ADR 0012{{4}})。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Document-level context, with its cost stated.** A one-call document summary and a window of neighbouring segments, with the model's own earlier translations, are the {{1}} mode, the default for whole documents. On the insurance sets it raised chrF by +0.7 to +5.4 in all four directions (largest into Japanese) at 1.4–1.7× the cost per segment. That is over the 1.5× limit set before the run into English, and the ADR says so. Pinned defined terms stay opt-in ({{2}}document context{{3}}, {{4}}ADR 0013{{5}}).",
+      "machine_output": "**ドキュメントレベルのコンテキストと、そのコストの明示。** 1 回の呼び出しで生成するドキュメント要約と、モデル自身の先行する翻訳を含む近隣セグメントのウィンドウが {{1}} モードを構成しており、ドキュメント全体に対するデフォルトである。保険関連のセットでは、4 つのすべての方向で chrF が +0.7 から +5.4 向上し(日本語への翻訳で最大)、セグメントあたりのコストは 1.4〜1.7 倍であった。これは、英語への翻訳において実行前に設定された 1.5 倍の上限を超えており、ADR にもその旨が記載されている。固定された定義済み用語はオプトインのままである({{2}}document context{{3}}、{{4}}ADR 0013{{5}})。",
+      "translation": "**ドキュメントレベルのコンテキストと、そのコストの明示。** 1 回の呼び出しで生成するドキュメント要約と、モデル自身の先行する翻訳を含む近隣セグメントのウィンドウが {{1}} モードを構成しており、ドキュメント全体に対するデフォルトである。保険関連のセットでは、4 つのすべての方向で chrF が +0.7 から +5.4 向上し(日本語への翻訳で最大)、セグメントあたりのコストは 1.4〜1.7 倍であった。これは、英語への翻訳において実行前に設定された 1.5 倍の上限を超えており、ADR にもその旨が記載されている。固定された定義済み用語はオプトインのままである({{2}}document context{{3}}、{{4}}ADR 0013{{5}})。",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -577,9 +587,9 @@
     },
     {
       "part": "body",
-      "source": "Every measured run, with its settings, 95% intervals and how to read it, is in {{1}}Results{{2}}: the Sonnet 5.5 baseline, the ablation, local vs cloud, Haiku vs Sonnet, general domain vs insurance, Japanese and Vietnamese, review write-back, terminology QA, speech, needs-review flagging, and critique and refine. Each run's manifest, summary and comparisons are committed in {{3}}{{4}}{{5}}.",
-      "machine_output": "測定した全ての実行について、その設定、95%区間、および読み方を {{1}}Results{{2}} に掲載している。内容は、Sonnet 5.5 のベースライン、アブレーション、ローカルとクラウドの比較、Haiku と Sonnet の比較、一般ドメインと保険ドメインの比較、日本語とベトナム語、レビューの書き戻し、用語QA、音声、要レビューのフラグ付け、および批評と改善である。各実行のマニフェスト、サマリー、および比較結果は {{3}}{{4}}{{5}} にコミットされている。",
-      "translation": "測定した全ての実行について、その設定、95%区間、および読み方を {{1}}Results{{2}} に掲載している。内容は、Sonnet 5.5 のベースライン、アブレーション、ローカルとクラウドの比較、Haiku と Sonnet の比較、一般ドメインと保険ドメインの比較、日本語とベトナム語、レビューの書き戻し、用語QA、音声、要レビューのフラグ付け、および批評と改善である。各実行のマニフェスト、サマリー、および比較結果は {{3}}{{4}}{{5}} にコミットされている。",
+      "source": "Every measured run, with its settings, 95% intervals and how to read it, is in {{1}}Results{{2}}: the Sonnet 5.5 baseline, the ablation, local vs cloud, Haiku vs Sonnet, general domain vs insurance, Japanese and Vietnamese, review write-back, terminology QA, speech, needs-review flagging, critique and refine, and document context. Each run's manifest, summary and comparisons are committed in {{3}}{{4}}{{5}}.",
+      "machine_output": "設定、95% 区間、読み方を含め、計測した全ての実行結果は {{1}}Results{{2}} に掲載している。内容は、Sonnet 5.5 のベースライン、アブレーション、ローカルとクラウドの比較、Haiku と Sonnet の比較、一般ドメインと保険ドメインの比較、日本語とベトナム語、レビューの書き戻し、用語 QA、音声、要レビューのフラグ付け、批評と改善、文書コンテキストである。各実行のマニフェスト、サマリー、比較結果は {{3}}{{4}}{{5}} にコミットされている。",
+      "translation": "設定、95% 区間、読み方を含め、計測した全ての実行結果は {{1}}Results{{2}} に掲載している。内容は、Sonnet 5.5 のベースライン、アブレーション、ローカルとクラウドの比較、Haiku と Sonnet の比較、一般ドメインと保険ドメインの比較、日本語とベトナム語、レビューの書き戻し、用語 QA、音声、要レビューのフラグ付け、批評と改善、文書コンテキストである。各実行のマニフェスト、サマリー、比較結果は {{3}}{{4}}{{5}} にコミットされている。",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -804,6 +814,18 @@
       "input_tokens": 1045,
       "output_tokens": 415,
       "cost_usd": 0.006240000000000001
+    },
+    {
+      "on": "2026-11-26",
+      "model": "claude-sonnet-5-5",
+      "mode": "full",
+      "prompt_version": "translate.v1@8efe4b52",
+      "translated": 2,
+      "reused": 73,
+      "failed": 0,
+      "input_tokens": 1173,
+      "output_tokens": 527,
+      "cost_usd": 0.007616
     }
   ]
 }
