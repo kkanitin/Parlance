@@ -8,7 +8,7 @@ from dataclasses import asdict
 from datetime import UTC, datetime
 from importlib.metadata import version as package_version
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -25,7 +25,7 @@ from parlance.cli_common import (
     parse_feature_set,
     run_id,
 )
-from parlance.config import PROJECT_ROOT, get_settings
+from parlance.config import PROJECT_ROOT, Settings, get_settings
 from parlance.corpus.manifest import load_manifest
 from parlance.corpus.subset import subset_info
 from parlance.eval.dataset import (
@@ -136,6 +136,17 @@ def _eval_glossary(items: list[EvalItem], glossary_csv: Path | None) -> list[Glo
     for problem in label_problems(items, list(glossary.values())):
         typer.secho(f"label warning: {problem}", fg=typer.colors.YELLOW, err=True)
     return list(glossary.values())
+
+
+def _refine_manifest(settings: Settings, info: dict[str, str] | None) -> dict[str, Any] | None:
+    if info is None:
+        return None
+    model = info["critic_model"]
+    return {
+        **info,
+        "critic_endpoint": model_endpoint(model, settings.api_base_for(model)),
+        "critic_completion_params": settings.completion_params_for(model),
+    }
 
 
 def _git_sha() -> str | None:
@@ -359,6 +370,11 @@ def evaluate(
         "prompt_template": pipeline.prompt_template_id if uses_llm else None,
         # Reference-free quality estimate per segment (PAR-65); None when it was off.
         "quality_estimate": pipeline.quality_estimator_info,
+        # Refine pass (PAR-166): critic, both templates, scope and severity floor, with the
+        # critic's endpoint and completion params; None when no variant used `refine`.
+        "refine": _refine_manifest(settings, pipeline.refine_info)
+        if any(v.features.refine for v in variants)
+        else None,
         "glossary_source": glossary_csv.as_posix() if glossary_csv else "postgres",
         "translation_memory": {
             "source": memory_source(memory_file, glossary_csv) if uses_memory else "none",

@@ -35,7 +35,16 @@ def test_every_mode_has_features() -> None:
 
 
 def test_section_markers_cover_every_feature() -> None:
-    assert set(SECTION_MARKERS) == set(FEATURE_NAMES)
+    # `refine` adds no prompt section: it is a second pass after the draft (PAR-166).
+    assert set(SECTION_MARKERS) == set(FEATURE_NAMES) - {"refine"}
+
+
+def test_refine_is_a_feature_but_not_in_full() -> None:
+    assert "refine" in FEATURE_NAMES
+    assert not FEATURES[Mode.FULL].refine
+    assert "full-minus-refine" not in {m.value for m in Mode}
+    assert parse_features(["glossary", "refine"]).enabled == ["glossary", "refine"]
+    assert feature_variant(["refine", "glossary"]).label == "llm[glossary+refine]"
 
 
 def test_leave_one_out_modes_are_full_minus_exactly_one_feature() -> None:

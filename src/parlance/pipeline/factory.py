@@ -18,6 +18,7 @@ from parlance.pipeline.runner import TranslationPipeline
 from parlance.quality.estimator import QualityEstimator
 from parlance.quality.llm_judge import LLMJudgeEstimator
 from parlance.refine.critic import MqmCritic
+from parlance.refine.refiner import Refiner
 from parlance.tracing import Tracer, build_tracer
 from parlance.translation_memory.embedder import build_embedder
 from parlance.translation_memory.importer import read_memory_file, reverse_entries
@@ -135,6 +136,11 @@ def build_pipeline(
         if (settings.quality_estimate if quality_estimate is None else quality_estimate)
         else None,
         review_threshold=settings.review_threshold,
+        # Built always (no call until a request asks for the `refine` feature).
+        critic=build_critic(settings),
+        refiner=Refiner(settings.prompt_templates),
+        refine_scope=settings.refine_scope,
+        refine_min_severity=settings.refine_min_severity,
     )
 
 

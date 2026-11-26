@@ -140,6 +140,12 @@ class Settings(BaseSettings):
     # A different model from the default `llm_model`, so by default the translator does not
     # critique its own draft (setting both to one model, or a `@model` variant, still can).
     critic_model: str = "anthropic/claude-opus-5-5"
+    # Which segments a `refine` request reviews when it names none: "all", or
+    # "needs_review" (those the needs-review flag marks on the draft; without the quality
+    # estimate nearly every segment is flagged, so that refines nearly everything).
+    refine_scope: Literal["all", "needs_review"] = "all"  # `models.RefineScope`
+    # Annotations below this severity are not sent to refine ("major" skips minor ones).
+    refine_min_severity: Literal["minor", "major", "critical"] = "minor"  # `models.MqmSeverity`
     # A segment whose confidence is below this needs review (PAR-66); a request may
     # name its own. Hard rules (missed term, forbidden variant...) always flag.
     review_threshold: float = Field(default=0.7, ge=0.0, le=1.0)

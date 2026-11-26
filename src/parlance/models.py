@@ -154,6 +154,11 @@ MqmCategory = Literal["accuracy", "terminology", "fluency", "style"]
 MqmSeverity = Literal["minor", "major", "critical"]
 
 
+# Which segments the refine pass reviews (PAR-166): every one, or only those the
+# needs-review flag marks on the draft.
+RefineScope = Literal["all", "needs_review"]
+
+
 class MqmError(BaseModel):
     """One error an MQM critic found in a segment's draft translation (PAR-164)."""
 
@@ -212,6 +217,11 @@ class SegmentSignals(BaseModel):
     confidence: float | None = None
     needs_review: bool | None = None
     reasons: list[str] = Field(default_factory=list)  # why it needs review; empty if not
+    # Refine pass (PAR-166): the critic's annotations of this segment's draft (None when it
+    # was not critiqued, or the critic's answer was unusable; [] = no error found), and
+    # the draft its translation replaced (None when it was not refined).
+    critique: list[MqmError] | None = None
+    draft: str | None = None
 
 
 class ReviewSummary(BaseModel):
@@ -250,6 +260,9 @@ class TranslationRequest(BaseModel):
     memory_exclude: list[str] = Field(default_factory=list)
     # Segments with a confidence below this need review; None = the configured default.
     review_threshold: float | None = Field(default=None, ge=0.0, le=1.0)
+    # With the `refine` feature: review every segment, or only those the needs-review flag
+    # marks on the draft; None = the configured default (PARLANCE_REFINE_SCOPE).
+    refine_scope: RefineScope | None = None
 
 
 # Where a cost comes from: the provider's price (LiteLLM's table, Google's list
@@ -295,6 +308,21 @@ class Usage(BaseModel):
         )
 
 
+class RefineReport(BaseModel):
+    """What the refine pass did (PAR-166); set whenever the `refine` feature was on."""
+
+    scope: RefineScope
+    min_severity: MqmSeverity  # annotations below this were not sent to refine
+    critic: str  # e.g. "mqm-critic:anthropic/claude-opus-5-5 critique.v1@b5a6a267"
+    refine_template: str
+    draft: str  # the translation before refine
+    critiqued: int = 0  # segments sent to the critic
+    refined: int = 0  # segments whose draft was replaced
+    # Each step's own cost; both are already included in `TranslationResult.usage`.
+    critique_usage: Usage = Field(default_factory=Usage)
+    refine_usage: Usage = Field(default_factory=Usage)
+
+
 class TranslationResult(BaseModel):
     """Pipeline output with everything needed to compare modes."""
 
@@ -329,6 +357,7 @@ class TranslationResult(BaseModel):
     quality_usage: Usage | None = None
     quality_estimator: str | None = None
     review: ReviewSummary | None = None  # segments needing review; None in older results
+    refine: RefineReport | None = None  # None when the `refine` feature was off
 
 
 class ReviewDecision(BaseModel):

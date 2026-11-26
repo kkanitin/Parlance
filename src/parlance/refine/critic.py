@@ -163,6 +163,7 @@ class MqmCritic:
     def __init__(self, chat: ChatModel, prompts_dir: Traversable, version: str = "v1") -> None:
         self._chat = chat
         self._template = PromptTemplate(prompts_dir / f"critique.{version}.md")
+        self.model = chat.name  # the configured model, to tell it apart from the translator's
         self.name = f"mqm-critic:{chat.name}"
 
     @property

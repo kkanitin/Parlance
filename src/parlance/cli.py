@@ -28,7 +28,7 @@ from parlance.eval.speech_cli import speech_app
 from parlance.fact_check.cli import evaluate_facts, facts
 from parlance.glossary.cli import glossary_app
 from parlance.markdown_translation.cli import markdown_app
-from parlance.models import Mode, TranslationRequest, TranslationResult
+from parlance.models import Mode, RefineScope, TranslationRequest, TranslationResult
 from parlance.pipeline.modes import mode_variant, with_model
 from parlance.pipeline.runner import ModelCallError, PipelineConfigError, UnknownModelError
 from parlance.sources.base import DocumentSourceError, Source
@@ -95,6 +95,15 @@ def translate(
             "(default PARLANCE_REVIEW_THRESHOLD, 0.7).",
         ),
     ] = None,
+    refine_scope: Annotated[
+        RefineScope | None,
+        typer.Option(
+            help="With --features ...,refine: critique and refine every segment (all) or only "
+            "those the needs-review flag marks on the draft (needs_review; without "
+            "--quality-estimate nearly every segment is flagged). Default "
+            "PARLANCE_REFINE_SCOPE (all).",
+        ),
+    ] = None,
     dry_run: Annotated[
         bool, typer.Option(help="Print the prompt and matched terms; do not call a model.")
     ] = False,
@@ -126,6 +135,7 @@ def translate(
         features=variant.feature_names,
         model=variant.model,
         review_threshold=review_threshold,
+        refine_scope=refine_scope,
     )
     source: Source | None = DocumentSource(file) if file else None
     pipeline = build_or_exit(
