@@ -898,3 +898,26 @@ document order, and the eval refuses `window` on them.
 The v0.2 references are LLM-reviewed, not native-reviewed, and ja-v0.1 is unreviewed.
 Each test set is one document per direction, so the consistency figures cover one
 document each.
+
+**Result (2026-11-26)** ([write-up and run files](results/2026-11-26-document-context-oic-v0.2/README.md); $41.70 in all):
+
+- **`translate.v2` as the base: go.** Against `translate.v1`, no chrF change is
+  significant in any direction (−0.1 to +1.5).
+- **`summary`: go.** Significant +2.6 chrF on en→ja, +0.6 on en→th and +0.8 on th→en;
+  no significant drop anywhere; 1.11–1.34× the cost.
+- **`window` (size 2): go.** Significant +5.0 on en→ja and +1.2 on ja→en; no
+  significant drop; 1.25–1.48× the cost. In document translation it also makes the
+  blocks run one at a time.
+- **`defined_terms`: go on the target's terms, with a caveat.** Significant +2.3 on
+  en→ja; but ja→en is −0.7 [−1.2, −0.1], which is not significant after Holm
+  (p 0.06) and comes with more extra-text outputs.
+- **All three together: over the cost limit** (1.52–2.01×). With the prompt cache on it
+  is within the limit (1.23–1.44×).
+- **Term consistency:** no variant moved it by 10 points. It was already 65–96%, over
+  23–28 repeated terms per direction.
+- **Prompt caching: go.** With all three features on, cost per 1k items fell 19–34%,
+  and 32–47% of input was read from the cache.
+
+Japanese gains far more than Thai. Run-to-run noise is about 1 chrF on v0.2 en→th, so
+the v0.2 gains of +0.6 to +0.8 are small. The v0.2 references are LLM-reviewed, not
+native-reviewed, and ja-v0.1 is unreviewed.

@@ -1,0 +1,923 @@
+{
+  "started_at": "2026-11-26T15:22:49+00:00",
+  "finished_at": "2026-11-26T15:37:30+00:00",
+  "dataset": "data/public/v0.2/test_set.jsonl",
+  "dataset_sha256": "0eb34ffc7264591b0c5379620c888bda0c2edd2f18047819e423511b1bb0b849",
+  "dataset_version": "oic-insurance-acts@0.2",
+  "subset": null,
+  "items": 622,
+  "review_status": {
+    "approved": 593,
+    "fixed": 29
+  },
+  "origins": [
+    "public"
+  ],
+  "modes": [
+    "full",
+    "llm[domain+glossary+register+context+memory+summary+defined_terms+window]"
+  ],
+  "concurrency": 8,
+  "prompt_cache": true,
+  "rate_limit_retries": 0,
+  "rate_limit_backoff": {
+    "max_retries": 6,
+    "base_seconds": 2.0,
+    "max_seconds": 60.0
+  },
+  "feature_sets": {
+    "full": {
+      "engine": "llm",
+      "domain": true,
+      "glossary": true,
+      "register": true,
+      "context": true,
+      "memory": true,
+      "refine": false,
+      "stable_prefix": false,
+      "summary": false,
+      "defined_terms": false,
+      "window": false
+    },
+    "llm[domain+glossary+register+context+memory+summary+defined_terms+window]": {
+      "engine": "llm",
+      "domain": true,
+      "glossary": true,
+      "register": true,
+      "context": true,
+      "memory": true,
+      "refine": false,
+      "stable_prefix": false,
+      "summary": true,
+      "defined_terms": true,
+      "window": true
+    }
+  },
+  "no_domain_variants": [],
+  "compare": [],
+  "llm_model": "anthropic/claude-sonnet-5-5",
+  "llm_temperature": 0.0,
+  "llm_endpoint": null,
+  "llm_model_details": null,
+  "variant_models": {
+    "full": "anthropic/claude-sonnet-5-5",
+    "llm[domain+glossary+register+context+memory+summary+defined_terms+window]": "anthropic/claude-sonnet-5-5"
+  },
+  "llm_models": {
+    "anthropic/claude-sonnet-5-5": {
+      "endpoint": null,
+      "details": null,
+      "completion_params": {}
+    }
+  },
+  "pricing": {
+    "usd_per_1k_input_tokens": null,
+    "usd_per_1k_output_tokens": null,
+    "applies_to": "models without a LiteLLM price (a 0.0 price for a local model counts as none)"
+  },
+  "prompt_template": "translate.v1@8efe4b52",
+  "document_context": {
+    "prompt_template": "translate.v2@95448e2c",
+    "variants": [
+      "llm[domain+glossary+register+context+memory+summary+defined_terms+window]"
+    ],
+    "window_size": 2,
+    "cost_charged_to": "the first item of each (variant, document, direction), at the price the call had when made; the run paid once per document and model",
+    "documents": [
+      {
+        "doc_id": "life-act",
+        "pair": "en->th",
+        "model": "default",
+        "summary": "Purpose: English text of Thailand's Life Insurance Act, B.E. 2535 (1992), a statute. This opening part covers licensing, shareholding and director nationality, mergers, business transfers, and fees for life insurers.\n\nParties: Life insurance companies, foreign insurers' branches, promoters, shareholders, directors, and the insured. Regulators are the Minister, the Cabinet, the Insurance Commission, and the Registrar. Keep the defined terms consistent.\n\nRegister: Formal, precise legal-statutory language. Keep section numbering, cross-references, and \"shall/may\" distinctions.",
+        "defined_terms": [
+          {
+            "source_term": "company",
+            "target_term": "บริษัท",
+            "origin": "proposed"
+          },
+          {
+            "source_term": "head office",
+            "target_term": "สำนักงานใหญ่",
+            "origin": "glossary"
+          },
+          {
+            "source_term": "undertaking the life insurance business",
+            "target_term": "การประกอบธุรกิจประกันชีวิต",
+            "origin": "proposed"
+          },
+          {
+            "source_term": "life insurance agent",
+            "target_term": "ตัวแทนประกันชีวิต",
+            "origin": "glossary"
+          },
+          {
+            "source_term": "life insurance broker",
+            "target_term": "นายหน้าประกันชีวิต",
+            "origin": "glossary"
+          },
+          {
+            "source_term": "Commission",
+            "target_term": "คณะกรรมการกำกับและส่งเสริมการประกอบธุรกิจประกันภัย",
+            "origin": "proposed"
+          },
+          {
+            "source_term": "Fund",
+            "target_term": "กองทุนประกันชีวิต",
+            "origin": "proposed"
+          },
+          {
+            "source_term": "competent officer",
+            "target_term": "พนักงานเจ้าหน้าที่",
+            "origin": "proposed"
+          },
+          {
+            "source_term": "Registrar",
+            "target_term": "นายทะเบียน",
+            "origin": "glossary"
+          },
+          {
+            "source_term": "Minister",
+            "target_term": "รัฐมนตรี",
+            "origin": "proposed"
+          }
+        ],
+        "found_terms": [
+          "company",
+          "head office",
+          "undertaking the life insurance business",
+          "life insurance agent",
+          "life insurance broker",
+          "Commission",
+          "Fund",
+          "competent officer",
+          "Registrar",
+          "Minister"
+        ],
+        "cost": {
+          "input_tokens": 4115,
+          "output_tokens": 546,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.01369,
+          "pricing": "provider"
+        },
+        "warnings": []
+      },
+      {
+        "doc_id": "life-act",
+        "pair": "th->en",
+        "model": "default",
+        "summary": "Purpose: Thai Life Insurance Act B.E. 2535 (1992), a statute. Opening sections set out definitions, licensing of life insurers, share and director nationality limits, transfers and mergers, fees, naming restrictions, and security deposits and reserves; it appears to continue with further regulation.\n\nParties: Life insurance companies (called \"บริษัท\"), regulated by the Minister, the Board, and the Registrar; also shareholders, agents, brokers, policyholders, and foreign insurers' branches.\n\nRegister: Formal legislative Thai; precise, impersonal, with section cross-references. Keep defined terms consistent and use \"shall\" for obligations.",
+        "defined_terms": [
+          {
+            "source_term": "บริษัท",
+            "target_term": "company",
+            "origin": "proposed"
+          },
+          {
+            "source_term": "สำนักงานใหญ่",
+            "target_term": "head office",
+            "origin": "glossary"
+          },
+          {
+            "source_term": "การประกอบธุรกิจประกันชีวิต",
+            "target_term": "life insurance business",
+            "origin": "proposed"
+          },
+          {
+            "source_term": "ตัวแทนประกันชีวิต",
+            "target_term": "life insurance agent",
+            "origin": "glossary"
+          },
+          {
+            "source_term": "นายหน้าประกันชีวิต",
+            "target_term": "life insurance broker",
+            "origin": "glossary"
+          },
+          {
+            "source_term": "คณะกรรมการ",
+            "target_term": "Commission",
+            "origin": "proposed"
+          },
+          {
+            "source_term": "กองทุน",
+            "target_term": "Fund",
+            "origin": "proposed"
+          },
+          {
+            "source_term": "พนักงานเจ้าหน้าที่",
+            "target_term": "competent official",
+            "origin": "proposed"
+          },
+          {
+            "source_term": "นายทะเบียน",
+            "target_term": "Registrar",
+            "origin": "glossary"
+          },
+          {
+            "source_term": "รัฐมนตรี",
+            "target_term": "Minister",
+            "origin": "proposed"
+          }
+        ],
+        "found_terms": [
+          "บริษัท",
+          "สำนักงานใหญ่",
+          "การประกอบธุรกิจประกันชีวิต",
+          "ตัวแทนประกันชีวิต",
+          "นายหน้าประกันชีวิต",
+          "คณะกรรมการ",
+          "กองทุน",
+          "พนักงานเจ้าหน้าที่",
+          "นายทะเบียน",
+          "รัฐมนตรี"
+        ],
+        "cost": {
+          "input_tokens": 11608,
+          "output_tokens": 267,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cost_usd": 0.025886,
+          "pricing": "provider"
+        },
+        "warnings": []
+      }
+    ]
+  },
+  "consistency": [
+    {
+      "variant": "full",
+      "doc_id": "life-act",
+      "pair": "en->th",
+      "terms": 34,
+      "one_way": 28,
+      "distinct_mean": 1.1764705882352942,
+      "share": 0.8235294117647058
+    },
+    {
+      "variant": "llm[domain+glossary+register+context+memory+summary+defined_terms+window]",
+      "doc_id": "life-act",
+      "pair": "en->th",
+      "terms": 34,
+      "one_way": 29,
+      "distinct_mean": 1.1470588235294117,
+      "share": 0.8529411764705882
+    },
+    {
+      "variant": "full",
+      "doc_id": "life-act",
+      "pair": "th->en",
+      "terms": 34,
+      "one_way": 30,
+      "distinct_mean": 1.1176470588235294,
+      "share": 0.8823529411764706
+    },
+    {
+      "variant": "llm[domain+glossary+register+context+memory+summary+defined_terms+window]",
+      "doc_id": "life-act",
+      "pair": "th->en",
+      "terms": 34,
+      "one_way": 31,
+      "distinct_mean": 1.088235294117647,
+      "share": 0.9117647058823529
+    }
+  ],
+  "quality_estimate": null,
+  "refine": null,
+  "glossary_source": "data/public/v0.2/glossary.csv",
+  "translation_memory": {
+    "source": "data/public/v0.2/translation_memory.csv",
+    "limit": 3,
+    "min_score": 0.5,
+    "snapshot": {
+      "rows": 118,
+      "sha256": "da76f791da74406f1077011b1037cf2f76c96a24408632c2ed48b4101f9e63d8",
+      "embedder": "hashing-trigram"
+    },
+    "leakage_rule": "Translation memory entries whose normalized source text occurs in the item's source, or whose normalized target text occurs in the item's reference, are never retrieved."
+  },
+  "git_sha": "70a95f9",
+  "versions": {
+    "parlance": "0.1.0",
+    "python": "3.12.12",
+    "litellm": "1.108.1",
+    "sacrebleu": "2.6.0",
+    "numpy": "1.26.4",
+    "pythainlp": "5.4.0"
+  },
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "summary": [
+    {
+      "pair": "en->th",
+      "mode": "full",
+      "n": 311,
+      "errors": 0,
+      "chrf": 78.25688219309637,
+      "term_accuracy": 1.0,
+      "forbidden": 0,
+      "memory_hit_rate": 0.5884244372990354,
+      "comet": null,
+      "avg_latency_ms": 2038.6752411575562,
+      "cost_usd": 1.24258,
+      "cost_per_1k_items": 3.995434083601286,
+      "pricing": "provider",
+      "numbering_failures": 1,
+      "numbering_failure_rate": 0.003215434083601286,
+      "extra_text": 0,
+      "extra_text_rate": 0.0,
+      "input_tokens": 292770,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 0,
+      "segments": 524
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+summary+defined_terms+window]",
+      "n": 311,
+      "errors": 0,
+      "chrf": 78.68548927499876,
+      "term_accuracy": 1.0,
+      "forbidden": 0,
+      "memory_hit_rate": 0.5884244372990354,
+      "comet": null,
+      "avg_latency_ms": 2361.186495176849,
+      "cost_usd": 1.545974,
+      "cost_per_1k_items": 4.970977491961414,
+      "pricing": "provider",
+      "numbering_failures": 0,
+      "numbering_failure_rate": 0.0,
+      "extra_text": 0,
+      "extra_text_rate": 0.0,
+      "input_tokens": 609249,
+      "cache_read_input_tokens": 199640,
+      "cache_creation_input_tokens": 644,
+      "segments": 524
+    },
+    {
+      "pair": "th->en",
+      "mode": "full",
+      "n": 311,
+      "errors": 0,
+      "chrf": 68.13134417458187,
+      "term_accuracy": 0.9975550122249389,
+      "forbidden": 0,
+      "memory_hit_rate": 0.2508038585209003,
+      "comet": null,
+      "avg_latency_ms": 1449.2508038585208,
+      "cost_usd": 0.7779280000000001,
+      "cost_per_1k_items": 2.5013762057877815,
+      "pricing": "provider",
+      "numbering_failures": 0,
+      "numbering_failure_rate": 0.0,
+      "extra_text": 0,
+      "extra_text_rate": 0.0,
+      "input_tokens": 227914,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 0,
+      "segments": 655
+    },
+    {
+      "pair": "th->en",
+      "mode": "llm[domain+glossary+register+context+memory+summary+defined_terms+window]",
+      "n": 311,
+      "errors": 0,
+      "chrf": 69.2770156926141,
+      "term_accuracy": 0.9975550122249389,
+      "forbidden": 0,
+      "memory_hit_rate": 0.2508038585209003,
+      "comet": null,
+      "avg_latency_ms": 1738.1093247588424,
+      "cost_usd": 1.131615,
+      "cost_per_1k_items": 3.6386334405144694,
+      "pricing": "provider",
+      "numbering_failures": 0,
+      "numbering_failure_rate": 0.0,
+      "extra_text": 0,
+      "extra_text_rate": 0.0,
+      "input_tokens": 572296,
+      "cache_read_input_tokens": 180420,
+      "cache_creation_input_tokens": 582,
+      "segments": 655
+    }
+  ],
+  "flagging": {
+    "bad_chrf_below": 60.0,
+    "rows": [
+      {
+        "mode": "full",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.5,
+        "items": 311,
+        "flagged": 13,
+        "bad": 37,
+        "caught": 1,
+        "bad_chrf": 37,
+        "caught_chrf": 1,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "full",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.7,
+        "items": 311,
+        "flagged": 311,
+        "bad": 37,
+        "caught": 37,
+        "bad_chrf": 37,
+        "caught_chrf": 37,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "full",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.8,
+        "items": 311,
+        "flagged": 311,
+        "bad": 37,
+        "caught": 37,
+        "bad_chrf": 37,
+        "caught_chrf": 37,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "full",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.85,
+        "items": 311,
+        "flagged": 311,
+        "bad": 37,
+        "caught": 37,
+        "bad_chrf": 37,
+        "caught_chrf": 37,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "full",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.9,
+        "items": 311,
+        "flagged": 311,
+        "bad": 37,
+        "caught": 37,
+        "bad_chrf": 37,
+        "caught_chrf": 37,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "full",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.95,
+        "items": 311,
+        "flagged": 311,
+        "bad": 37,
+        "caught": 37,
+        "bad_chrf": 37,
+        "caught_chrf": 37,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "full",
+        "pair": "th->en",
+        "config": "signals",
+        "threshold": 0.5,
+        "items": 311,
+        "flagged": 16,
+        "bad": 72,
+        "caught": 3,
+        "bad_chrf": 71,
+        "caught_chrf": 2,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "full",
+        "pair": "th->en",
+        "config": "signals",
+        "threshold": 0.7,
+        "items": 311,
+        "flagged": 307,
+        "bad": 72,
+        "caught": 71,
+        "bad_chrf": 71,
+        "caught_chrf": 70,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "full",
+        "pair": "th->en",
+        "config": "signals",
+        "threshold": 0.8,
+        "items": 311,
+        "flagged": 309,
+        "bad": 72,
+        "caught": 71,
+        "bad_chrf": 71,
+        "caught_chrf": 70,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "full",
+        "pair": "th->en",
+        "config": "signals",
+        "threshold": 0.85,
+        "items": 311,
+        "flagged": 310,
+        "bad": 72,
+        "caught": 72,
+        "bad_chrf": 71,
+        "caught_chrf": 71,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "full",
+        "pair": "th->en",
+        "config": "signals",
+        "threshold": 0.9,
+        "items": 311,
+        "flagged": 310,
+        "bad": 72,
+        "caught": 72,
+        "bad_chrf": 71,
+        "caught_chrf": 71,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "full",
+        "pair": "th->en",
+        "config": "signals",
+        "threshold": 0.95,
+        "items": 311,
+        "flagged": 311,
+        "bad": 72,
+        "caught": 72,
+        "bad_chrf": 71,
+        "caught_chrf": 71,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "full",
+        "pair": "all",
+        "config": "signals",
+        "threshold": 0.5,
+        "items": 622,
+        "flagged": 29,
+        "bad": 109,
+        "caught": 4,
+        "bad_chrf": 108,
+        "caught_chrf": 3,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "full",
+        "pair": "all",
+        "config": "signals",
+        "threshold": 0.7,
+        "items": 622,
+        "flagged": 618,
+        "bad": 109,
+        "caught": 108,
+        "bad_chrf": 108,
+        "caught_chrf": 107,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "full",
+        "pair": "all",
+        "config": "signals",
+        "threshold": 0.8,
+        "items": 622,
+        "flagged": 620,
+        "bad": 109,
+        "caught": 108,
+        "bad_chrf": 108,
+        "caught_chrf": 107,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "full",
+        "pair": "all",
+        "config": "signals",
+        "threshold": 0.85,
+        "items": 622,
+        "flagged": 621,
+        "bad": 109,
+        "caught": 109,
+        "bad_chrf": 108,
+        "caught_chrf": 108,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "full",
+        "pair": "all",
+        "config": "signals",
+        "threshold": 0.9,
+        "items": 622,
+        "flagged": 621,
+        "bad": 109,
+        "caught": 109,
+        "bad_chrf": 108,
+        "caught_chrf": 108,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "full",
+        "pair": "all",
+        "config": "signals",
+        "threshold": 0.95,
+        "items": 622,
+        "flagged": 622,
+        "bad": 109,
+        "caught": 109,
+        "bad_chrf": 108,
+        "caught_chrf": 108,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+summary+defined_terms+window]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.5,
+        "items": 311,
+        "flagged": 10,
+        "bad": 18,
+        "caught": 0,
+        "bad_chrf": 18,
+        "caught_chrf": 0,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+summary+defined_terms+window]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.7,
+        "items": 311,
+        "flagged": 311,
+        "bad": 18,
+        "caught": 18,
+        "bad_chrf": 18,
+        "caught_chrf": 18,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+summary+defined_terms+window]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.8,
+        "items": 311,
+        "flagged": 311,
+        "bad": 18,
+        "caught": 18,
+        "bad_chrf": 18,
+        "caught_chrf": 18,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+summary+defined_terms+window]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.85,
+        "items": 311,
+        "flagged": 311,
+        "bad": 18,
+        "caught": 18,
+        "bad_chrf": 18,
+        "caught_chrf": 18,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+summary+defined_terms+window]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.9,
+        "items": 311,
+        "flagged": 311,
+        "bad": 18,
+        "caught": 18,
+        "bad_chrf": 18,
+        "caught_chrf": 18,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+summary+defined_terms+window]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.95,
+        "items": 311,
+        "flagged": 311,
+        "bad": 18,
+        "caught": 18,
+        "bad_chrf": 18,
+        "caught_chrf": 18,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+summary+defined_terms+window]",
+        "pair": "th->en",
+        "config": "signals",
+        "threshold": 0.5,
+        "items": 311,
+        "flagged": 16,
+        "bad": 62,
+        "caught": 3,
+        "bad_chrf": 61,
+        "caught_chrf": 2,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+summary+defined_terms+window]",
+        "pair": "th->en",
+        "config": "signals",
+        "threshold": 0.7,
+        "items": 311,
+        "flagged": 307,
+        "bad": 62,
+        "caught": 61,
+        "bad_chrf": 61,
+        "caught_chrf": 60,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+summary+defined_terms+window]",
+        "pair": "th->en",
+        "config": "signals",
+        "threshold": 0.8,
+        "items": 311,
+        "flagged": 309,
+        "bad": 62,
+        "caught": 61,
+        "bad_chrf": 61,
+        "caught_chrf": 60,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+summary+defined_terms+window]",
+        "pair": "th->en",
+        "config": "signals",
+        "threshold": 0.85,
+        "items": 311,
+        "flagged": 310,
+        "bad": 62,
+        "caught": 62,
+        "bad_chrf": 61,
+        "caught_chrf": 61,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+summary+defined_terms+window]",
+        "pair": "th->en",
+        "config": "signals",
+        "threshold": 0.9,
+        "items": 311,
+        "flagged": 310,
+        "bad": 62,
+        "caught": 62,
+        "bad_chrf": 61,
+        "caught_chrf": 61,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+summary+defined_terms+window]",
+        "pair": "th->en",
+        "config": "signals",
+        "threshold": 0.95,
+        "items": 311,
+        "flagged": 311,
+        "bad": 62,
+        "caught": 62,
+        "bad_chrf": 61,
+        "caught_chrf": 61,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+summary+defined_terms+window]",
+        "pair": "all",
+        "config": "signals",
+        "threshold": 0.5,
+        "items": 622,
+        "flagged": 26,
+        "bad": 80,
+        "caught": 3,
+        "bad_chrf": 79,
+        "caught_chrf": 2,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+summary+defined_terms+window]",
+        "pair": "all",
+        "config": "signals",
+        "threshold": 0.7,
+        "items": 622,
+        "flagged": 618,
+        "bad": 80,
+        "caught": 79,
+        "bad_chrf": 79,
+        "caught_chrf": 78,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+summary+defined_terms+window]",
+        "pair": "all",
+        "config": "signals",
+        "threshold": 0.8,
+        "items": 622,
+        "flagged": 620,
+        "bad": 80,
+        "caught": 79,
+        "bad_chrf": 79,
+        "caught_chrf": 78,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+summary+defined_terms+window]",
+        "pair": "all",
+        "config": "signals",
+        "threshold": 0.85,
+        "items": 622,
+        "flagged": 621,
+        "bad": 80,
+        "caught": 80,
+        "bad_chrf": 79,
+        "caught_chrf": 79,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+summary+defined_terms+window]",
+        "pair": "all",
+        "config": "signals",
+        "threshold": 0.9,
+        "items": 622,
+        "flagged": 621,
+        "bad": 80,
+        "caught": 80,
+        "bad_chrf": 79,
+        "caught_chrf": 79,
+        "bad_term": 1,
+        "caught_term": 1
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+summary+defined_terms+window]",
+        "pair": "all",
+        "config": "signals",
+        "threshold": 0.95,
+        "items": 622,
+        "flagged": 622,
+        "bad": 80,
+        "caught": 80,
+        "bad_chrf": 79,
+        "caught_chrf": 79,
+        "bad_term": 1,
+        "caught_term": 1
+      }
+    ],
+    "quality_coverage": []
+  }
+}
