@@ -482,7 +482,16 @@ neutral wording is used.
   sufficient statistics, so corpus chrF is recomputed per resample (ADR 0006).
   `tables.py` builds the summary rows (`summarize`) and every results table as
   `Table` cells; `report.py` renders them as summary.md and writes the run's files
-  (`write_run`, `comparisons.json`) and re-exports the table names. Resampling is
+  (`write_run`, `comparisons.json`) and re-exports the table names. PAR-168: `eval
+  --compare A:B` (labels, modes or feature sets; every `:` split point is tried because
+  model names contain `:`) plus each `refine` variant against the same features without
+  `refine` go in `manifest["compare"]`; `comparison_table` (table `comparison`, its own Holm
+  family) shows Δ chrF and Δ term accuracy paired, and Δ cost and latency **per segment**
+  from the rows (`SummaryRow.segments`, None in older manifests). `refine_counts` (critiqued,
+  MQM annotations by category and severity, segments changed, fallbacks from
+  `REFINE_FALLBACK_WARNINGS`, `RefineReport.draft_flagged` → final flagged) is stored as
+  `manifest["refine_counts"]`. Both tables render from manifest + comparisons.json only, so
+  summary.md and `/ui/results` agree; neither appears when empty. Resampling is
   seeded, so keep any new randomness on the configured seed. `run_eval`'s
   `concurrency` runs `translate` on a thread pool but returns results in
   variant-then-item order and calls `on_progress` on the calling thread, so

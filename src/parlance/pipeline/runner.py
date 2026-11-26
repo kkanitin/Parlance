@@ -489,6 +489,8 @@ class TranslationPipeline:
             prepared, request, chat, output, checked, selected=selected, scope=scope
         )
         extra.extend(refine.warnings)
+        if gate:  # `selected` is exactly the draft segments that needed review
+            refine.report.draft_flagged = len(selected)
         if refine.parts is not None:
             checked = self._recheck(
                 prepared, output, refine, draft=checked, gate=gate, extra=extra, quality=quality

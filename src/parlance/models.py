@@ -318,6 +318,9 @@ class RefineReport(BaseModel):
     draft: str  # the translation before refine
     critiqued: int = 0  # segments sent to the critic
     refined: int = 0  # segments whose draft was replaced
+    # Draft segments that needed review before refine (PAR-168): known only with the
+    # `needs_review` scope, which decides the draft first; None otherwise.
+    draft_flagged: int | None = None
     # Each step's own cost; both are already included in `TranslationResult.usage`.
     critique_usage: Usage = Field(default_factory=Usage)
     refine_usage: Usage = Field(default_factory=Usage)

@@ -26,19 +26,23 @@ from pydantic import BaseModel, ValidationError
 
 from parlance.eval.dataset_reviews import DATASET_REVIEWS, ReviewLevel
 from parlance.eval.metrics import chrf
+from parlance.eval.report import compared_pairs, stored_refine_counts
 from parlance.eval.runner import ItemResult
 from parlance.eval.significance import Comparison, ScoreInterval
 from parlance.eval.tables import (
+    COMPARISON_TABLE,
     CONTRIBUTION_TABLE,
     DIFFERENCE_TABLE,
     DOMAIN_TABLE,
     MODEL_TABLE,
     SummaryRow,
     Table,
+    comparison_table,
     contribution_table,
     difference_table,
     domain_table,
     model_table,
+    refine_table,
     score_table,
     summary_table,
 )
@@ -212,6 +216,16 @@ class RunStore:
                     table=domains,
                 )
             )
+        compared = comparison_table(rows, compared_pairs(run.manifest), comparisons)
+        if compared is not None:
+            tables.append(
+                NamedTable(
+                    key=COMPARISON_TABLE, title="Comparisons (variant minus vs)", table=compared
+                )
+            )
+        refine = refine_table(stored_refine_counts(run.manifest))
+        if refine is not None:
+            tables.append(NamedTable(key="refine", title="Refine pass", table=refine))
         tables += _other_comparison_tables(comparisons)
         tokens = _token_table(rows)
         if tokens is not None:
@@ -410,7 +424,7 @@ def _scores(run_dir: Path) -> list[ScoreInterval]:
 
 def _other_comparison_tables(comparisons: list[Comparison]) -> list[NamedTable]:
     """Comparisons from experiments with their own table (e.g. write-back), generically."""
-    standard = {DIFFERENCE_TABLE, CONTRIBUTION_TABLE, MODEL_TABLE, DOMAIN_TABLE}
+    standard = {DIFFERENCE_TABLE, CONTRIBUTION_TABLE, MODEL_TABLE, DOMAIN_TABLE, COMPARISON_TABLE}
     grouped: dict[str, list[Comparison]] = defaultdict(list)
     for c in comparisons:
         if c.table not in standard:
