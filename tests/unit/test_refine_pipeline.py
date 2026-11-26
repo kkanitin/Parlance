@@ -16,6 +16,7 @@ from parlance.config import Settings
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, Mode, TranslationRequest, Usage
+from parlance.pipeline.output_check import MARKDOWN_OUTPUT_WARNING
 from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import (
     CRITIQUE_CALL_FAILED_WARNING,
@@ -52,10 +53,14 @@ _DRAFT = re.compile(r"^\s+DRAFT: (.*)$", re.MULTILINE)
 
 
 class Translator(FakeChatModel):
-    """Drafts from `DRAFTS`; answers a refine prompt with ``fix(draft)`` per segment."""
+    """Drafts from ``drafts``; answers a refine prompt with ``fix(draft)`` per segment."""
 
-    def __init__(self, fix: Callable[[str], str] = lambda d: d.replace("เงิน", "เบี้ยประกันภัย")):
-        super().__init__(reply=lambda text: DRAFTS.get(text, text))
+    def __init__(
+        self,
+        fix: Callable[[str], str] = lambda d: d.replace("เงิน", "เบี้ยประกันภัย"),
+        drafts: dict[str, str] = DRAFTS,
+    ):
+        super().__init__(reply=lambda text: drafts.get(text, text))
         self._fix = fix
         self.refine_prompts: list[str] = []
 
@@ -328,6 +333,86 @@ def test_a_broken_draft_numbering_skips_refine() -> None:
     assert REFINE_SKIPPED_WARNING in result.warnings
     assert result.refine is not None
     assert result.refine.critiqued == 0
+
+
+PRICED = Usage(input_tokens=10, output_tokens=5, cost_usd=0.001, pricing="provider")
+
+
+class PricedTranslator(Translator):
+    """`Translator` whose calls are priced by the provider, as real LiteLLM calls are."""
+
+    def complete(self, system: str, user: str) -> ChatCompletion:
+        completion = super().complete(system, user)
+        return completion.model_copy(update={"usage": PRICED})
+
+
+class PricedCritic(ScriptedChatModel):
+    def complete(self, system: str, user: str) -> ChatCompletion:
+        return super().complete(system, user).model_copy(update={"usage": PRICED})
+
+
+@pytest.mark.parametrize("scope", ["all", "needs_review"])
+def test_refine_keeps_the_pricing_when_a_step_makes_no_call(scope: str) -> None:
+    # Nothing to fix: the critic finds no error (scope all) or is never called (needs_review).
+    clean = PricedTranslator(drafts={**DRAFTS, "Pay the premium.": "ชำระเบี้ยประกันภัย"})
+    critic = PricedCritic(flag_money, name="fake/critic")
+    result = _pipeline(translator=clean, critic=critic).translate(
+        _request(["glossary", "refine"], refine_scope=scope)
+    )
+    assert result.refine is not None
+    assert result.refine.refined == 0
+    assert result.usage.pricing == "provider"
+
+
+def test_refine_keeps_the_pricing_when_every_step_calls() -> None:
+    critic = PricedCritic(flag_money, name="fake/critic")
+    result = _pipeline(translator=PricedTranslator(), critic=critic).translate(
+        _request(["glossary", "refine"])
+    )
+    assert result.refine is not None
+    assert result.refine.refined == 1
+    assert result.usage.pricing == "provider"
+
+
+class NotingTranslator(Translator):
+    """Drafts end with a markdown note after the last segment, as some models add."""
+
+    def complete(self, system: str, user: str) -> ChatCompletion:
+        completion = super().complete(system, user)
+        if "Fix these draft translations" in user:
+            return completion
+        return completion.model_copy(
+            update={"text": completion.text + "\n- note: I kept the legal term"}
+        )
+
+
+def test_markdown_in_an_unrefined_segment_is_still_flagged_after_refine() -> None:
+    # Only segment 1 has the flagged word, so the note after segment 2 keeps its draft.
+    translator = NotingTranslator(
+        drafts={"Read your policy.": "ชำระเงิน", "Pay the premium.": "ชำระเบี้ยประกันภัย"}
+    )
+    result = _pipeline(translator=translator).translate(_request(["glossary", "refine"]))
+    assert result.refine is not None
+    assert result.refine.refined == 1  # segment 1 only
+    assert result.segment_signals[1].draft is None  # the noted segment kept its draft
+    assert MARKDOWN_OUTPUT_WARNING in result.warnings
+
+
+def test_markdown_the_refiner_adds_is_flagged() -> None:
+    translator = Translator(
+        fix=lambda d: d.replace("เงิน", "เบี้ยประกันภัย") + "\nChanges:\n- replaced X"
+    )
+    result = _pipeline(translator=translator).translate(_request(["glossary", "refine"]))
+    assert result.refine is not None
+    assert result.refine.refined == 1
+    assert MARKDOWN_OUTPUT_WARNING in result.warnings
+
+
+def test_a_clean_refine_adds_no_markdown_warning() -> None:
+    result = _pipeline().translate(_request(["glossary", "refine"]))
+    assert result.refine is not None
+    assert result.refine.refined == 1
+    assert MARKDOWN_OUTPUT_WARNING not in result.warnings
 
 
 def test_the_critic_on_the_translation_model_is_a_warning() -> None:

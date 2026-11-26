@@ -41,6 +41,8 @@ class Refinement(BaseModel):
     model: str | None  # None when nothing was sent
     usage: Usage  # of the refine call, for the caller to add up
     template_id: str
+    # The model's answer before parsing, for the markdown check; None when nothing was sent.
+    raw: str | None = None
     warnings: list[str] = Field(default_factory=list)
 
 
@@ -125,7 +127,7 @@ class Refiner:
                 raise
             kept.warnings.append(REFINE_FAILED_WARNING.format(error=type(exc).__name__))
             return kept
-        kept.model, kept.usage = completion.model, completion.usage
+        kept.model, kept.usage, kept.raw = completion.model, completion.usage, completion.text
         answers = parse_numbered_output(completion.text, len(to_send))
         if answers is None:
             kept.warnings.append(REFINE_NUMBERING_WARNING)

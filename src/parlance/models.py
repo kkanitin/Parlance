@@ -291,6 +291,12 @@ class Usage(BaseModel):
         )
 
     def __add__(self, other: "Usage") -> "Usage":
+        # `Usage()` means "no call" (a total's start, a refine step with nothing to send);
+        # adding it changes nothing, so it must not drop the other side's pricing.
+        if other == _NO_USAGE:
+            return self.model_copy()
+        if self == _NO_USAGE:
+            return other.model_copy()
         cost = (
             None
             if self.cost_usd is None and other.cost_usd is None
@@ -306,6 +312,9 @@ class Usage(BaseModel):
             cost_usd=cost,
             pricing=self.pricing if self.pricing == other.pricing else None,
         )
+
+
+_NO_USAGE = Usage()
 
 
 class RefineReport(BaseModel):

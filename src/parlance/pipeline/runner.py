@@ -140,6 +140,7 @@ class _RefinePass:
 
     report: RefineReport
     parts: list[str] | None = None  # the final per-segment translations; None = unchanged
+    raw: str | None = None  # the refiner's answer before parsing; None = no refine call
     refined: list[bool] = field(default_factory=list)
     critique: list[list[MqmError] | None] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -573,11 +574,15 @@ class TranslationPipeline:
 
         With the `needs_review` scope the draft was already scored: unrefined segments keep
         that score and only the refined ones are re-scored.
+
+        Markdown is looked for in both answers as the models wrote them (the draft's and
+        the refiner's), since parsing joins the lines a heading or bullet needs. A segment
+        whose markdown the refiner removed therefore stays flagged: it errs on the side of
+        review.
         """
         assert refine.parts is not None  # noqa: S101 - narrows the type for mypy
         text = stages.assemble(prepared.segments, refine.parts, prepared.target)
-        # `check_output` looks for markdown in the model's answer; rebuild one from the parts.
-        raw = "\n".join(f"[{n}] {part}" for n, part in enumerate(refine.parts, 1))
+        raw = "\n".join(answer for answer in (output.raw, refine.raw) if answer is not None)
         with self._tracer.span("post_check"):
             checked = self._check(prepared, text, refine.parts, raw, output.warnings)
         if self._quality is None:
@@ -724,6 +729,7 @@ class TranslationPipeline:
             result=result,
         )
         result.report.refine_usage = refinement.usage
+        result.raw = refinement.raw
         result.warnings.extend(refinement.warnings)
         if not any(refinement.refined):
             return result

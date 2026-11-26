@@ -44,7 +44,8 @@ STYLE = MqmError(span="เก็บ", category="style", severity="minor")
 
 
 def test_only_flagged_segments_are_sent_and_replaced() -> None:
-    chat = ScriptedChatModel("[1] ผู้เอาประกันภัยต้องชำระเบี้ยประกันภัย\n[2] เก็บรักษาไว้")
+    answer = "[1] ผู้เอาประกันภัยต้องชำระเบี้ยประกันภัย\n[2] เก็บรักษาไว้"
+    chat = ScriptedChatModel(answer)
     result = Refiner(PROMPTS_DIR).refine(
         chat,
         PAIRS,
@@ -64,6 +65,7 @@ def test_only_flagged_segments_are_sent_and_replaced() -> None:
     assert result.warnings == []
     assert result.model == "fake/scripted"
     assert result.usage == Usage(input_tokens=30, output_tokens=12, cost_usd=0.003)
+    assert result.raw == answer  # the answer as written, for the markdown check
     assert result.template_id.startswith("refine.v1@")
     [(system, user)] = chat.prompts
     assert "do not rephrase, reorder or polish" in system
@@ -86,6 +88,7 @@ def test_no_flagged_segment_means_no_call() -> None:
     assert result.refined == [False, False, False]
     assert result.model is None
     assert result.usage == Usage()
+    assert result.raw is None
 
 
 def test_minor_annotations_can_be_skipped() -> None:
