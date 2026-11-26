@@ -464,3 +464,25 @@ def test_eval_manifest_records_the_refine_pass(
     assert "critic_endpoint" in refine
     assert refine["critic_completion_params"] == {}
     assert run("glossary")["refine"] is None
+
+
+def test_refine_runs_on_the_requested_model() -> None:
+    default, other = Translator(), Translator()
+    other.name = "other/model"
+    pipeline = _pipeline(translator=default, chat_models={"other/model": other})
+    result = pipeline.translate(_request(["refine"], model="other/model"))
+    assert result.mode == "llm[refine]@other/model"
+    assert result.model == "other/model"
+    assert default.prompts == []
+    assert default.refine_prompts == []
+    assert len(other.refine_prompts) == 1
+    assert result.refine is not None
+    assert result.refine.refined == 1
+
+
+def test_a_model_variant_on_the_critic_model_is_a_warning() -> None:
+    same = Translator()
+    same.name = "fake/critic"  # the critic's model, requested as `@fake/critic`
+    pipeline = _pipeline(chat_models={"fake/critic": same})
+    result = pipeline.translate(_request(["refine"], model="fake/critic"))
+    assert REFINE_SAME_MODEL_WARNING.format(model="fake/critic") in result.warnings
