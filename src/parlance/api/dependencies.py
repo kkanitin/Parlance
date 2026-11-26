@@ -148,6 +148,16 @@ class DocumentOptions:
     concurrency: int
     prefer_docling: bool = True
     ocr: OcrOptions = field(default_factory=OcrOptions)
+    window_size: int = 2  # neighbouring blocks with the `window` feature (PAR-174)
+
+
+def feature_list(features: str | None) -> list[str] | None:
+    """A form's comma-separated feature set (`glossary,summary`); None when empty.
+
+    Names are checked by the pipeline: an unknown one is a 422 like an unknown mode.
+    """
+    names = [name.strip() for name in (features or "").split(",") if name.strip()]
+    return names or None
 
 
 @lru_cache
@@ -157,6 +167,7 @@ def get_document_options() -> DocumentOptions:
         limits=DocumentLimits.from_settings(settings),
         concurrency=settings.document_concurrency,
         ocr=OcrOptions(build_ocr_engine(settings), settings.ocr_dpi),
+        window_size=settings.window_size,
     )
 
 
@@ -218,6 +229,7 @@ def document_or_http_error(
             prefer_docling=options.prefer_docling,
             ocr=options.ocr,
             progress=progress,
+            window_size=options.window_size,
         )
     except DocumentCancelledError:
         raise  # asked for: not an error, and never a 500

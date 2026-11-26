@@ -62,6 +62,14 @@ def translate_document_command(
         bool,
         typer.Option(help="Read PDF structure with Docling when installed (--extra docs)."),
     ] = True,
+    window_size: Annotated[
+        int | None,
+        typer.Option(
+            min=1,
+            help="With the window feature: blocks shown before and after each one "
+            "[default: PARLANCE_WINDOW_SIZE]. The window translates blocks one at a time.",
+        ),
+    ] = None,
 ) -> None:
     """Translate a DOCX, PDF or page image into a DOCX that keeps its layout, plus a report.
 
@@ -109,6 +117,7 @@ def translate_document_command(
                 concurrency=concurrency or settings.document_concurrency,
                 prefer_docling=docling,
                 ocr=OcrOptions(build_ocr_engine(settings), settings.ocr_dpi),
+                window_size=window_size or settings.window_size,
             )
     except (DocumentSourceError, PipelineConfigError, ValueError) as exc:
         typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
@@ -127,6 +136,8 @@ def translate_document_command(
         fg=typer.colors.BRIGHT_BLACK,
         err=True,
     )
+    for warning in report.document_warnings:
+        typer.secho(f"warning: {warning}", fg=typer.colors.YELLOW, err=True)
     if report.ocr_blocks:
         typer.secho(
             f"note: {report.ocr_blocks} blocks were read by OCR; check them against the scan",

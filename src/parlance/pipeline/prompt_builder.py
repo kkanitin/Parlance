@@ -86,6 +86,7 @@ class PromptBuilder:
     def __init__(
         self, prompts_dir: Traversable, name: str = "translate", version: str = "v1"
     ) -> None:
+        self.prompts_dir = prompts_dir  # other templates (summary, defined terms) live here
         self.template = PromptTemplate(prompts_dir / f"{name}.{version}.md")
         self._document_path = prompts_dir / f"{name}.{DOCUMENT_TEMPLATE_VERSION}.md"
         self._document_template: PromptTemplate | None = None

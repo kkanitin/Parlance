@@ -25,6 +25,7 @@ from parlance.api.dependencies import (
     ReviewMemoryDep,
     RunStoreDep,
     document_or_http_error,
+    feature_list,
     get_document_options,
     get_glossary,
     get_media_options,
@@ -207,6 +208,14 @@ def translate_document_file(
     domain: DocumentDomainDep,
     register_id: Annotated[str | None, Form(alias="register")] = None,
     model: Annotated[str | None, Form()] = None,
+    features: Annotated[
+        str | None,
+        Form(
+            description="Comma-separated feature set instead of `mode`, e.g. "
+            "`domain,glossary,register,context,memory,summary,defined_terms,window` "
+            "(document context, PAR-155; `window` translates blocks one at a time)."
+        ),
+    ] = None,
 ) -> Response:
     """Translate a DOCX, PDF or page image; the response is a DOCX that keeps the layout.
 
@@ -225,6 +234,7 @@ def translate_document_file(
         domain=domain,
         register_id=register_id,
         mode=mode,
+        features=feature_list(features),
         model=model or None,
     )
     result = document_or_http_error(pipeline, options, data, file.filename or "", request)

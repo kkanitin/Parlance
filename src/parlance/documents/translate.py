@@ -10,9 +10,21 @@ A block whose model call fails (`ModelCallError`: timeout, rate limit, provider
 error) is kept in the source language and listed in the report; the rest of the
 document goes on. Anything else (unknown language or model, missing back-end) is a
 request error and fails the whole document before any model call.
+
+Document-level context (PAR-174), with its features on:
+
+- `summary` and `defined_terms` are computed once from the whole document's source
+  (`TranslationPipeline.document_context`) before the first block, and put in every
+  block's request; their cost is added to the report. A failed call only warns.
+- `window` gives each block its neighbouring blocks' source and the model's own
+  translations of the blocks before it. Those exist only once the earlier blocks are
+  done, so **with `window` the blocks are translated one after another** whatever
+  ``concurrency`` says: a document takes about as many model-call latencies as it has
+  blocks, instead of that divided by ``concurrency``. The other features keep the
+  parallel pool.
 """
 
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from typing import Protocol
 
@@ -24,10 +36,10 @@ from parlance.documents.report import (
     DocumentReport,
     build_report,
 )
-from parlance.models import LangPair, TranslationRequest
+from parlance.models import LangPair, TranslationRequest, Usage
 from parlance.pipeline import stages
 from parlance.pipeline.modes import Variant, resolve
-from parlance.pipeline.runner import ModelCallError, TranslationPipeline
+from parlance.pipeline.runner import DocumentContext, ModelCallError, TranslationPipeline
 from parlance.profiles import get_profile, resolve_register
 from parlance.sources.base import Block, Document
 
@@ -35,6 +47,9 @@ from parlance.sources.base import Block, Document
 CONTEXT_SEPARATOR = "\n"
 # Characters of the previous block kept as context (long clauses are cut at the start).
 MAX_CONTEXT_CHARS = 600
+DOCUMENT_CONTEXT_FAILED_WARNING = (
+    "document context failed ({error}); translated without the summary and defined terms"
+)
 
 
 class DocumentCancelledError(Exception):
@@ -81,6 +96,8 @@ def translate_document(
     on_block: Callable[[BlockOutcome], None] | None = None,
     only: Collection[int] | None = None,
     stop: Callable[[], bool] | None = None,
+    existing: Mapping[int, str] | None = None,
+    window_size: int = 2,
 ) -> TranslatedDocument:
     """Translate every block of ``document`` with ``request``'s languages and mode.
 
@@ -92,26 +109,54 @@ def translate_document(
     and still give the translated blocks their context (an incremental re-translation).
     ``stop`` is asked before each block: once it returns True, no further block is
     started (calls already in flight finish) and `DocumentCancelledError` is raised.
+    It is also asked before the document-context calls.
+
+    With the `window` feature, ``window_size`` blocks before and after are shown, and
+    the translations of up to ``window_size`` blocks before. ``existing`` maps a block
+    index to a translation made earlier: with ``only``, a skipped block's earlier
+    translation is what the next blocks see as its translation.
     """
     if concurrency < 1:
         raise ValueError(f"concurrency must be at least 1, got {concurrency}")
+    if window_size < 1:
+        raise ValueError(f"window_size must be at least 1, got {window_size}")
     variant, pair = validate_request(pipeline, request)
+    if stop is not None and stop():
+        raise DocumentCancelledError("the translation was cancelled")
+    context = _document_context(pipeline, document, request)
+    request = request.model_copy(update=context.request_fields())
 
     jobs = [
         (index, block, _context(document.blocks, index))
         for index, block in enumerate(document.blocks)
     ]
+    neighbours = [i for i, b in enumerate(document.blocks) if has_text_to_translate(b.text)]
+    outcomes: list[BlockOutcome] = []
+
+    def window_fields(index: int) -> dict[str, object]:
+        if not variant.features.window or index not in neighbours:
+            return {}
+        at = neighbours.index(index)
+        before = neighbours[max(0, at - window_size) : at]
+        after = neighbours[at + 1 : at + 1 + window_size]
+        targets = [t for t in (_translation_of(outcomes, existing, j) for j in before) if t]
+        return {
+            "preceding_source": [document.blocks[j].text for j in before],
+            "following_source": [document.blocks[j].text for j in after],
+            "preceding_target": targets,
+        }
 
     def run(job: tuple[int, Block, str | None]) -> BlockOutcome:
-        index, block, context = job
+        index, block, block_context = job
         if stop is not None and stop():
             raise DocumentCancelledError("the translation was cancelled")
         if only is not None and index not in only:
             return BlockOutcome(index=index, block=block, status="skipped", text=block.text)
-        return _translate_block(pipeline, request, index, block, context)
+        return _translate_block(
+            pipeline, request, index, block, block_context, window=window_fields(index)
+        )
 
-    outcomes: list[BlockOutcome] = []
-    if concurrency == 1:
+    if concurrency == 1 or variant.features.window:
         for job in jobs:
             outcome = run(job)
             outcomes.append(outcome)
@@ -135,10 +180,45 @@ def translate_document(
         outcomes,
         mode=variant.label,
         lang_pair=str(pair),
-        prompt_version=pipeline.prompt_template_id if variant.features.engine == "llm" else None,
+        prompt_version=(
+            pipeline.prompt_template_id_for(variant.features)
+            if variant.features.engine == "llm"
+            else None
+        ),
         memory_on=variant.features.memory,
+        document_usage=context.usage,
+        document_warnings=context.warnings,
     )
     return TranslatedDocument(document=document, blocks=outcomes, report=report)
+
+
+def document_text(document: Document) -> str:
+    """The whole document's source, one block per line: what the summary and defined terms read."""
+    return "\n".join(b.text for b in document.blocks if has_text_to_translate(b.text))
+
+
+def _document_context(
+    pipeline: TranslationPipeline, document: Document, request: TranslationRequest
+) -> DocumentContext:
+    try:
+        return pipeline.document_context(request, document_text(document))
+    except ModelCallError as exc:  # a rate limit: the blocks still get translated
+        cause = exc.__cause__ or exc
+        return DocumentContext(
+            usage=Usage(),
+            warnings=[DOCUMENT_CONTEXT_FAILED_WARNING.format(error=type(cause).__name__)],
+        )
+
+
+def _translation_of(
+    outcomes: list[BlockOutcome], existing: Mapping[int, str] | None, index: int
+) -> str | None:
+    """Block ``index``'s translation so far: this run's, else an earlier one; None if neither."""
+    if index < len(outcomes) and outcomes[index].status == "translated":
+        return outcomes[index].text
+    if existing is not None and index in existing:
+        return existing[index]
+    return None
 
 
 def validate_request(
@@ -184,10 +264,14 @@ def _translate_block(
     index: int,
     block: Block,
     context: str | None,
+    *,
+    window: Mapping[str, object] | None = None,
 ) -> BlockOutcome:
     if not has_text_to_translate(block.text):
         return BlockOutcome(index=index, block=block, status="skipped", text=block.text)
-    block_request = request.model_copy(update={"text": block.text, "context_before": context})
+    block_request = request.model_copy(
+        update={"text": block.text, "context_before": context, **(window or {})}
+    )
     source = _OneBlock(block)
     # The same split the pipeline makes (no glossary or memory lookup), to count segments.
     segments = stages.segment(source.load(), get_profile(request.source_lang))
