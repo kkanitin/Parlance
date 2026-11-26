@@ -15,6 +15,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from parlance.eval.consistency import render_consistency
 from parlance.eval.dataset_reviews import DATASET_REVIEWS
 from parlance.eval.flagging import (
     BAD_CHRF_BELOW,
@@ -169,6 +170,7 @@ def render_summary(
     lines += render_domain_comparison(rows, comparisons)
     lines += render_comparisons(rows, compared_pairs(manifest), comparisons)
     lines += render_refine(stored_refine_counts(manifest))
+    lines += render_consistency(manifest.get("consistency") or [])
     if comparisons:
         lines += _significance_notes(comparisons, manifest.get("significance"))
     lines += render_flagging(flagging, BAD_CHRF_BELOW, coverage=coverage)

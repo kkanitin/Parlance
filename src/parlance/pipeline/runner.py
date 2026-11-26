@@ -13,6 +13,8 @@ from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+from parlance.document_context.defined_terms import DefinedTerms, DefinedTermsResolver
+from parlance.document_context.summary import DocumentSummarizer, DocumentSummary
 from parlance.errors import RequestError
 from parlance.fact_check import check_facts
 from parlance.fact_check.check import FactIssue, FactReport
@@ -34,9 +36,14 @@ from parlance.models import (
     Usage,
 )
 from parlance.pipeline import stages
-from parlance.pipeline.modes import Variant, resolve
+from parlance.pipeline.modes import ModeFeatures, Variant, resolve
 from parlance.pipeline.output_check import check_output
-from parlance.pipeline.prompt_builder import BuiltPrompt, PromptBuilder, parse_numbered_output
+from parlance.pipeline.prompt_builder import (
+    BuiltPrompt,
+    DocumentWindow,
+    PromptBuilder,
+    parse_numbered_output,
+)
 from parlance.pipeline.segment_signals import build_segment_signals
 from parlance.pipeline.term_checker import check_terms
 from parlance.profiles import LanguageProfile, get_profile, resolve_register
@@ -98,6 +105,34 @@ class PreparedTranslation:
     terms_by_segment: list[list[GlossaryTerm]] | None = None  # `terms`, per segment
     # Each segment's own memory matches; None when the memory feature is off.
     memory_by_segment: list[list[TranslationMemoryMatch]] | None = None
+    # With `defined_terms` (PAR-173): the request's defined terms found in this source, as
+    # glossary terms (term_id = the source term) for the post-check; None when off.
+    defined_terms: list[GlossaryTerm] | None = None
+
+
+@dataclass
+class DocumentContext:
+    """A document's summary and defined terms, computed once for all its blocks (PAR-174).
+
+    ``summary`` and ``defined_terms`` are None when their feature is off. ``usage`` is
+    what the calls cost (empty on a cache hit); ``warnings`` are document-level.
+    """
+
+    summary: DocumentSummary | None = None
+    defined_terms: DefinedTerms | None = None
+    usage: Usage = field(default_factory=Usage)
+    # What the calls cost when they were made, also on a cache hit (an eval's per-variant cost).
+    call_usage: Usage = field(default_factory=Usage)
+    warnings: list[str] = field(default_factory=list)
+
+    def request_fields(self) -> dict[str, object]:
+        """The `TranslationRequest` fields this context fills."""
+        fields: dict[str, object] = {}
+        if self.summary is not None:
+            fields["document_summary"] = self.summary.text
+        if self.defined_terms is not None:
+            fields["defined_terms"] = self.defined_terms.terms
+        return fields
 
 
 @dataclass(frozen=True)
@@ -186,6 +221,10 @@ class TranslationPipeline:
         self._refiner = refiner
         self._refine_scope = refine_scope  # default for requests that name none
         self._refine_min_severity = refine_min_severity
+        # Document context (PAR-174): built on first use, shared by every caller of this
+        # pipeline, so their caches make one call per document.
+        self._summarizer: DocumentSummarizer | None = None
+        self._defined_terms: DefinedTermsResolver | None = None
 
     @property
     def models(self) -> list[str]:
@@ -253,8 +292,65 @@ class TranslationPipeline:
 
     @property
     def prompt_template_id(self) -> str:
-        """Id of the prompt template used by LLM modes."""
+        """Id of the prompt template used by LLM modes without document context."""
         return self._prompts.template.template_id
+
+    def prompt_template_id_for(self, features: ModeFeatures) -> str:
+        """Id of the template ``features`` use: `translate.v2` with any document feature."""
+        if features.document_template:
+            return self._prompts.document_template.template_id
+        return self._prompts.template.template_id
+
+    @property
+    def summarizer(self) -> DocumentSummarizer:
+        if self._summarizer is None:
+            self._summarizer = DocumentSummarizer(self._prompts.prompts_dir)
+        return self._summarizer
+
+    @property
+    def defined_terms_resolver(self) -> DefinedTermsResolver:
+        if self._defined_terms is None:
+            self._defined_terms = DefinedTermsResolver(self._prompts.prompts_dir)
+        return self._defined_terms
+
+    def document_context(self, request: TranslationRequest, text: str) -> DocumentContext:
+        """The summary and defined terms of a document whose whole source is ``text``.
+
+        Only what ``request``'s features use is computed, with the request's own model
+        (each `@model` variant pays for its own). A failed call only adds a warning; a
+        rate limit is raised as `ModelCallError`, so a caller can retry. Cached per
+        document, so repeated calls (eval items, retries) cost nothing.
+        """
+        features = resolve(request).features
+        context = DocumentContext()
+        if features.engine != "llm" or not (features.summary or features.defined_terms):
+            return context
+        chat = self.chat_model_for(resolve(request).model)
+        source = get_profile(request.source_lang)
+        target = get_profile(request.target_lang)
+        try:
+            if features.summary:
+                context.summary = self.summarizer.summarize(chat, text, source, target)
+                context.usage = context.usage + context.summary.usage
+                context.call_usage = context.call_usage + context.summary.call_usage
+                context.warnings.extend(context.summary.warnings)
+            if features.defined_terms:
+                pair = LangPair(
+                    source_lang=source.code,
+                    target_lang=target.code,
+                    source_locale=request.source_locale or source.default_locale,
+                    target_locale=request.target_locale or target.default_locale,
+                )
+                glossary = self._glossary.terms_for(pair, request.domain)
+                context.defined_terms = self.defined_terms_resolver.resolve(
+                    chat, text, source, target, glossary
+                )
+                context.usage = context.usage + context.defined_terms.usage
+                context.call_usage = context.call_usage + context.defined_terms.call_usage
+                context.warnings.extend(context.defined_terms.warnings)
+        except Exception as exc:  # only rate limits get here (the modules catch the rest)
+            raise ModelCallError(f"{type(exc).__name__}: {exc}") from exc
+        return context
 
     def prepare(
         self, request: TranslationRequest, source: Source | None = None
@@ -309,7 +405,18 @@ class TranslationPipeline:
                     register_domain=request.domain,  # even without the domain feature
                     context_before=request.context_before if features.context else None,
                     memory=memory or None,
+                    document_template=features.document_template,
+                    summary=request.document_summary if features.summary else None,
+                    defined_terms=request.defined_terms if features.defined_terms else None,
+                    window=_window(request) if features.window else None,
                 )
+
+        defined_terms = None
+        if features.defined_terms:
+            as_terms = _defined_glossary_terms(request, pair)
+            defined_terms = stages.merge_terms(
+                stages.lookup_terms_by_segment(segments, as_terms, source_profile)
+            )
 
         return PreparedTranslation(
             request=request,
@@ -324,6 +431,7 @@ class TranslationPipeline:
             document=document,
             terms_by_segment=terms_by_segment,
             memory_by_segment=memory_by_segment,
+            defined_terms=defined_terms,
         )
 
     def translate(
@@ -462,6 +570,21 @@ class TranslationPipeline:
             quality_estimator=quality.label,
             review=review,
             refine=None if refine is None else refine.report,
+            defined_terms=self._check_defined_terms(prepared, text),
+        )
+
+    @staticmethod
+    def _check_defined_terms(prepared: PreparedTranslation, text: str) -> TermReport | None:
+        """The defined terms of this source checked in the final output; None when off.
+
+        Longer glossary and defined target terms that contain a rendering are blanked first,
+        as for glossary terms (`check_terms`).
+        """
+        if prepared.defined_terms is None:
+            return None
+        every = _defined_glossary_terms(prepared.request, prepared.pair)
+        return check_terms(
+            prepared.defined_terms, text, prepared.target, glossary=[*prepared.glossary, *every]
         )
 
     def _second_pass(
@@ -885,3 +1008,28 @@ class TranslationPipeline:
             usage=output.usage,
             parts=list(output.texts),
         )
+
+
+def _window(request: TranslationRequest) -> DocumentWindow:
+    """The request's neighbouring text for the `window` feature."""
+    return DocumentWindow(
+        preceding_source=request.preceding_source or (),
+        preceding_target=request.preceding_target or (),
+        following_source=request.following_source or (),
+    )
+
+
+def _defined_glossary_terms(request: TranslationRequest, pair: LangPair) -> list[GlossaryTerm]:
+    """The request's defined terms as glossary terms, so the matcher and checker apply."""
+    return [
+        GlossaryTerm(
+            term_id=term.source_term,
+            source_lang=pair.source_lang,
+            target_lang=pair.target_lang,
+            domain=request.domain or "",
+            source_term=term.source_term,
+            target_term=term.target_term,
+        )
+        for term in request.defined_terms or []
+        if term.source_term.strip() and term.target_term.strip()
+    ]

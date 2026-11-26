@@ -70,6 +70,9 @@ class DocumentReport(BaseModel):
     ocr_blocks: int = 0
     # PDF pages with no text that OCR did not read (no engine): missing from the output.
     unread_pages: list[int] = Field(default_factory=list)
+    # Warnings about the whole document, not a block: the summary or defined-term calls
+    # (PAR-174). Their cost is in `usage`.
+    document_warnings: list[str] = Field(default_factory=list)
 
 
 def build_report(
@@ -79,12 +82,15 @@ def build_report(
     lang_pair: str,
     prompt_version: str | None,
     memory_on: bool,
+    document_usage: Usage | None = None,
+    document_warnings: list[str] | None = None,
 ) -> DocumentReport:
+    """Add up the blocks; ``document_usage`` is the document-context calls' cost (PAR-174)."""
     translated = [o for o in outcomes if o.status == "translated"]
     failed = [o for o in outcomes if o.status == "failed"]
     hit = sum(len(o.terms.hit) for o in translated)
     missed = sum(len(o.terms.missed) for o in translated)
-    usage = Usage()
+    usage = document_usage or Usage()
     for outcome in outcomes:
         usage = usage + outcome.usage
     warnings: dict[str, int] = {}
@@ -119,4 +125,5 @@ def build_report(
         ),
         usage=usage,
         warnings=warnings,
+        document_warnings=list(document_warnings or []),
     )

@@ -113,6 +113,30 @@ Resampling is deterministic. `--seed` (fixed default), `--bootstrap-resamples`
 (1000) and `--permutation-trials` (10,000) are recorded in the manifest under
 `significance`. See [ADR 0006](adr/0006-paired-significance-for-eval.md).
 
+## Document context
+
+`--modes document`, or a feature set with `summary`, `defined_terms` or `window`
+(PAR-155), runs the document-context features the way a whole document is translated:
+
+- **Order.** A document is the full test set's items for one `doc_id` and direction, in
+  file order. A `--limit` run still sees the right neighbours.
+- **Window.** The items of one (variant, document, direction) run in order, as one
+  chain, because each item's previous targets are the model's own outputs for the items
+  before it, never the references. Chains run in parallel, so the work in flight is at
+  most the number of chains, and results do not depend on `--concurrency`.
+  `PARLANCE_WINDOW_SIZE` (2) sets the window.
+- **Refused.** `window` is refused on a fixed subset (`.s`/`.m`), which drops
+  neighbours, and on test sets of unrelated sentences (vi-v0.1, th-fleurs-v0.1).
+- **Cost.** The summary and defined-term calls are made once per document, direction and
+  model. Their cost is charged to the first item of each variant's document, so Δ cost
+  per segment includes it.
+- **Manifest.** `document_context` holds each document's summary and defined terms.
+
+**Term consistency.** Every summary has a consistency table. For each glossary or
+defined term found in two or more items of a document, it counts how many outputs use the
+same rendering, and reports the share of terms rendered one way. Each public test set is
+one document per direction, so the table covers one document.
+
 ## Run with a local model
 
 Personal and health data often must not leave your servers. Parlance calls

@@ -159,7 +159,7 @@ def test_page_renders_the_form_with_limits_and_labels(setup: _Setup) -> None:
     assert '<optgroup label="Into English">' in html
     assert '<option value="formal_written">formal written</option>' in html
     assert '<option value="">Default model (fake/echo)</option>' in html
-    assert '<option value="full" selected>' in html
+    assert '<option value="document" selected>' in html
     assert "it is not installed here" in html  # no OCR engine in the options
     assert "stay here for 1 hour" in html
 

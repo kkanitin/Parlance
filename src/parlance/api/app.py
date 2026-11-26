@@ -25,6 +25,7 @@ from parlance.api.dependencies import (
     ReviewMemoryDep,
     RunStoreDep,
     document_or_http_error,
+    feature_list,
     get_document_options,
     get_glossary,
     get_media_options,
@@ -203,18 +204,28 @@ def translate_document_file(
     file: Annotated[UploadFile, File(description="DOCX, PDF, PNG or JPEG to translate")],
     source_lang: Annotated[LanguageTag, Form()],
     target_lang: Annotated[LanguageTag, Form()],
-    mode: Annotated[Mode, Form()] = Mode.FULL,
+    mode: Annotated[Mode, Form()] = Mode.DOCUMENT,
     domain: DocumentDomainDep,
     register_id: Annotated[str | None, Form(alias="register")] = None,
     model: Annotated[str | None, Form()] = None,
+    features: Annotated[
+        str | None,
+        Form(
+            description="Comma-separated feature set instead of `mode`, e.g. "
+            "`domain,glossary,register,context,memory,summary,defined_terms,window` "
+            "(document context, PAR-155; `window` translates blocks one at a time)."
+        ),
+    ] = None,
 ) -> Response:
     """Translate a DOCX, PDF or page image; the response is a DOCX that keeps the layout.
 
     A DOCX keeps its styles, numbering, tables, headers and footers; a PDF is rebuilt
     from its structure; scanned pages and PNG/JPEG images are read by OCR (when the
     `ocr` extra is installed). A block whose model call fails stays in the source language
-    and is listed in the report. Mode defaults to `full` (uses headings and the
-    previous block as context). Leave `domain` out for `insurance`; send it empty
+    and is listed in the report. Mode defaults to `document`: `full` plus a summary of the
+    document and the neighbouring blocks with their translations so far, so blocks are
+    translated one at a time (ADR 0013); `full` uses the headings and the previous block
+    only. Leave `domain` out for `insurance`; send it empty
     for no domain (no glossary or memory lookup, neutral register wording).
     """
     data = file.file.read(options.limits.max_bytes + 1)  # one byte over: "too large"
@@ -225,6 +236,7 @@ def translate_document_file(
         domain=domain,
         register_id=register_id,
         mode=mode,
+        features=feature_list(features),
         model=model or None,
     )
     result = document_or_http_error(pipeline, options, data, file.filename or "", request)

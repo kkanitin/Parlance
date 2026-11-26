@@ -21,6 +21,9 @@ from parlance.translators.local import is_local_model
 
 logger = logging.getLogger(__name__)
 
+# Providers that read Anthropic's `cache_control` marker on a content block (PAR-175).
+CACHE_CONTROL_PROVIDERS = frozenset({"anthropic"})
+
 
 class LiteLLMChatModel:
     """Calls ``litellm.completion`` with deterministic settings."""
@@ -36,6 +39,7 @@ class LiteLLMChatModel:
         usd_per_1k_input_tokens: float | None = None,
         usd_per_1k_output_tokens: float | None = None,
         completion_kwargs: dict[str, Any] | None = None,
+        prompt_cache: bool = False,
     ) -> None:
         self.name = model
         self._temperature = temperature
@@ -46,6 +50,12 @@ class LiteLLMChatModel:
         self._rates = (usd_per_1k_input_tokens, usd_per_1k_output_tokens)
         # Extra litellm.completion arguments, e.g. {"mock_response": ...} in tests.
         self._extra = completion_kwargs or {}
+        # PAR-175: mark the system message as a cache breakpoint, so a document's
+        # translate.v2 prefix (the same for all its items) is read from the provider's
+        # cache. Only for providers that support the marker; a system message under the
+        # model's minimum (512 tokens on the 5.5 models, so every translate.v1 prompt)
+        # is simply not cached, at no extra cost.
+        self._cache_system = prompt_cache and supports_cache_control(model)
 
     def complete(self, system: str, user: str) -> ChatCompletion:
         kwargs: dict[str, Any] = dict(self._extra)
@@ -54,7 +64,7 @@ class LiteLLMChatModel:
         response = litellm.completion(
             model=self.name,
             messages=[
-                {"role": "system", "content": system},
+                {"role": "system", "content": self._system_content(system)},
                 {"role": "user", "content": user},
             ],
             temperature=self._temperature,
@@ -85,6 +95,11 @@ class LiteLLMChatModel:
             ),
         )
 
+    def _system_content(self, system: str) -> str | list[dict[str, Any]]:
+        if not self._cache_system:
+            return system
+        return [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}]
+
     def _price(
         self, response: Any, input_tokens: int, output_tokens: int
     ) -> tuple[float | None, Pricing]:
@@ -99,6 +114,15 @@ class LiteLLMChatModel:
             return None, "not priced"
         tokens_cost = input_tokens * (input_rate or 0.0) + output_tokens * (output_rate or 0.0)
         return tokens_cost / 1000, "configured"
+
+
+def supports_cache_control(model: str) -> bool:
+    """True when ``model``'s provider reads a `cache_control` marker (Anthropic)."""
+    try:
+        provider = litellm.get_llm_provider(model)[1]
+    except Exception:  # an unknown provider prefix: never send the marker
+        return False
+    return provider in CACHE_CONTROL_PROVIDERS
 
 
 def _cache_tokens(usage: Any) -> tuple[int, int]:

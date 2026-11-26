@@ -19,7 +19,7 @@ from datetime import date
 from types import MappingProxyType
 
 from parlance.profiles.base import RegisterOption
-from parlance.profiles.common import base_normalize, space_breaks
+from parlance.profiles.common import base_normalize, find_definitions, space_breaks
 from parlance.profiles.facts import Fact, FactRules, NumeralWords, find_facts
 
 _KANJI = "㐀-䶿一-鿿豈-﫿々〆〇ヶ"
@@ -38,6 +38,12 @@ _FUNCTION_WORD_LIST = """
     する し した して される され された ます です である であって であり ない
     こと もの ため ところ とき 場合 その この これ それ 当該 及び 並びに 又は 若しくは 等"""
 _FUNCTION_WORDS = frozenset(_FUNCTION_WORD_LIST.split())
+# Definitions (PAR-172): '「X」とは' and the in-line '（以下「X」という。）', which
+# Japanese statutes use far more than a definitions article.
+_DEFINITIONS = (
+    re.compile(r"「(?P<term>[^「」\n]+)」とは"),
+    re.compile(r"「(?P<term>[^「」\n]+)」という"),
+)
 _HIRAGANA_CHAR = re.compile(f"[{_HIRAGANA}]")
 _ASCII_WORD = re.compile("[a-z0-9]")
 
@@ -343,3 +349,6 @@ class JapaneseProfile:
 
     def find_facts(self, text: str) -> list[Fact]:
         return find_facts(text, _FACT_RULES)
+
+    def find_definitions(self, text: str) -> list[str]:
+        return find_definitions(text, _DEFINITIONS)

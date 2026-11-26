@@ -851,3 +851,85 @@ diluted to show at corpus level. Some losses come from segment boundaries (the c
 sees one segment at a time), and some are fixes that follow the source but not the
 LLM-reviewed reference. `refine` stays opt-in and off by default (ADR 0012). The two runs
 cost about $15 in total.
+
+## Document-level context: summary, defined terms, neighbouring segments
+
+PAR-177 (epic PAR-155). The new document-context features are:
+
+- `summary`: a one-call brief of the document's purpose, parties and register.
+- `defined_terms`: the document's defined terms, each given one rendering.
+- `window`: the neighbouring source segments, plus the model's own earlier translations.
+
+All of them use `translate.v2`, which puts the part of the prompt that stays the same for
+a whole document first. `stable_prefix` switches to v2 and adds no new section, so it
+measures the reordering on its own.
+
+**Target, set before the run (2026-11-26).** Compare against `full+stable_prefix` (the
+v2 baseline), paired on items. Recommend a feature for `full`, and so for document
+translation, if it meets one of these:
+
+- **chrF:** Δ chrF ≥ +1.0, significant after Holm correction, in at least one
+  direction; no significant chrF drop in any direction of either test set; and at most
+  1.5× the cost per segment.
+- **Consistency:** the share of terms rendered one way across the document rises by at
+  least 10 points; no significant chrF drop in any direction; and the same 1.5× cost limit.
+
+`translate.v2` replaces `translate.v1` as the base only if `full+stable_prefix` against
+`full` shows no significant chrF drop in any direction.
+
+Prompt caching (`PARLANCE_PROMPT_CACHE`, PAR-175) becomes the default only if it lowers
+the cost per 1k segments by at least 15% with no change in quality.
+
+Otherwise no-go: the features stay in the code, off, and documented as measured.
+
+**Runs** (claude-sonnet-5-5, the full test sets; each compares within its own run):
+
+1. Window-size sweep (1, 2, 4) with `full+window`, on v0.2 en→th only. The best size is
+   used in the main runs.
+2. Main runs, on `oic-insurance-acts@0.2` (en↔th) and `jlt-insurance-acts@0.1` (en↔ja).
+   Variants: `full`, `full+stable_prefix`, `full` + each of `summary`, `defined_terms`
+   and `window` on its own, and `full` + all three.
+3. `full` + all three again, with `PARLANCE_PROMPT_CACHE=true`, to measure caching
+   (before and after).
+
+vi-v0.1 and th-fleurs-v0.1 are left out. They are unrelated FLEURS sentences with no
+document order, and the eval refuses `window` on them.
+
+The v0.2 references are LLM-reviewed, not native-reviewed, and ja-v0.1 is unreviewed.
+Each test set is one document per direction, so the consistency figures cover one
+document each.
+
+**Result (2026-11-26)** ([write-up and run files](results/2026-11-26-document-context-oic-v0.2/README.md); $41.70 in all):
+
+- **`translate.v2` as the base: go.** Against `translate.v1`, no chrF change is
+  significant in any direction (−0.1 to +1.5).
+- **`summary`: go.** Significant +2.6 chrF on en→ja, +0.6 on en→th and +0.8 on th→en;
+  no significant drop anywhere; 1.11–1.34× the cost.
+- **`window` (size 2): go.** Significant +5.0 on en→ja and +1.2 on ja→en; no
+  significant drop; 1.25–1.48× the cost. In document translation it also makes the
+  blocks run one at a time.
+- **`defined_terms`: go on the target's terms, with a caveat.** Significant +2.3 on
+  en→ja; but ja→en is −0.7 [−1.2, −0.1], which is not significant after Holm
+  (p 0.06) and comes with more extra-text outputs.
+- **All three together: over the cost limit** (1.52–2.01×). With the prompt cache on it
+  is within the limit (1.23–1.44×).
+- **Term consistency:** no variant moved it by 10 points. It was already 65–96%, over
+  23–28 repeated terms per direction.
+- **Prompt caching: go.** With all three features on, cost per 1k items fell 19–34%,
+  and 32–47% of input was read from the cache.
+
+Japanese gains far more than Thai. Run-to-run noise is about 1 chrF on v0.2 en→th, so
+the v0.2 gains of +0.6 to +0.8 are small. The v0.2 references are LLM-reviewed, not
+native-reviewed, and ja-v0.1 is unreviewed.
+
+**Decision (ADR 0013).** `full` is unchanged. A new `document` mode (`full` +
+`summary` + `window`) is the default for document translation. Measured as a pair,
+against `full`:
+
+- chrF rose +0.7 (en→th), +1.2 (th→en), +5.4 (en→ja) and +1.4 (ja→en). All four are
+  significant.
+- It costs 1.38–1.71× as much per segment. Into English it is over the 1.5× limit; the
+  ADR keeps it as the default anyway and records the overrun.
+- The prompt cache read nothing: its stable prefix is under 512 tokens.
+
+`defined_terms` stays opt-in. Prompt caching is on by default.

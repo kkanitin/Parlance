@@ -4,8 +4,8 @@
   "target_lang": "th",
   "domain": "software-docs",
   "order": 0,
-  "source_sha256": "7b346d9e342e26875185215ca822f35803b814b16562540885e0b883d0692c0d",
-  "source_commit": "76aa2bb",
+  "source_sha256": "1200b25d63fa5823e666927a2ce1da72521038e2a2c0fdbe942cee76b0204a3c",
+  "source_commit": "351e6bd",
   "model": "claude-sonnet-5-5",
   "translated_on": "2026-11-26",
   "segments": [
@@ -184,6 +184,16 @@
       "source": "**A second pass, measured before it shipped as a default.** An MQM critic (Opus 5.5) flags errors and the translator fixes only those spans. On the insurance set it changed 3–7% of segments for no significant chrF gain (+0.6 and +0.2) at 1.5–4.2× the cost per segment, so it stays opt-in ({{1}}critique and refine{{2}}, {{3}}ADR 0012{{4}}).",
       "machine_output": "**การตรวจรอบที่สอง ซึ่งวัดผลก่อนนำออกใช้เป็นค่าเริ่มต้น** MQM critic (Opus 5.5) จะระบุข้อผิดพลาด และผู้แปลจะแก้ไขเฉพาะช่วงข้อความเหล่านั้นเท่านั้น ในชุดข้อมูลด้านประกันภัย การตรวจรอบนี้เปลี่ยนแปลงข้อความ 3–7% โดยไม่ได้ค่า chrF เพิ่มขึ้นอย่างมีนัยสำคัญ (+0.6 และ +0.2) แต่มีต้นทุนต่อข้อความสูงขึ้น 1.5–4.2 เท่า จึงยังคงเป็นตัวเลือกที่ต้องเปิดใช้เอง ({{1}}critique and refine{{2}}, {{3}}ADR 0012{{4}})",
       "translation": "**การตรวจรอบที่สอง ซึ่งวัดผลก่อนนำออกใช้เป็นค่าเริ่มต้น** MQM critic (Opus 5.5) จะระบุข้อผิดพลาด และผู้แปลจะแก้ไขเฉพาะช่วงข้อความเหล่านั้นเท่านั้น ในชุดข้อมูลด้านประกันภัย การตรวจรอบนี้เปลี่ยนแปลงข้อความ 3–7% โดยไม่ได้ค่า chrF เพิ่มขึ้นอย่างมีนัยสำคัญ (+0.6 และ +0.2) แต่มีต้นทุนต่อข้อความสูงขึ้น 1.5–4.2 เท่า จึงยังคงเป็นตัวเลือกที่ต้องเปิดใช้เอง ({{1}}critique and refine{{2}}, {{3}}ADR 0012{{4}})",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Document-level context, with its cost stated.** A one-call document summary and a window of neighbouring segments, with the model's own earlier translations, are the {{1}} mode, the default for whole documents. On the insurance sets it raised chrF by +0.7 to +5.4 in all four directions (largest into Japanese) at 1.4–1.7× the cost per segment. That is over the 1.5× limit set before the run into English, and the ADR says so. Pinned defined terms stay opt-in ({{2}}document context{{3}}, {{4}}ADR 0013{{5}}).",
+      "machine_output": "**บริบทระดับเอกสารพร้อมระบุต้นทุนอย่างชัดเจน** การสรุปเอกสารด้วยการเรียกเพียงครั้งเดียว ร่วมกับหน้าต่างของเซกเมนต์ข้างเคียงและคำแปลก่อนหน้าของโมเดลเอง คือโหมด {{1}} ซึ่งเป็นค่าเริ่มต้นสำหรับเอกสารทั้งฉบับ ในชุดข้อมูลประกันภัย โหมดนี้เพิ่มค่า chrF ได้ +0.7 ถึง +5.4 ในทั้งสี่ทิศทางการแปล (มากที่สุดในการแปลเป็นภาษาญี่ปุ่น) โดยมีต้นทุนต่อเซกเมนต์เป็น 1.4–1.7 เท่า ในการแปลเป็นภาษาอังกฤษ ต้นทุนดังกล่าวเกินขีดจำกัด 1.5 เท่าที่กำหนดไว้ก่อนการทดสอบ และ ADR ก็ระบุไว้เช่นนั้น คำศัพท์ที่กำหนดและตรึงไว้ยังคงเป็นตัวเลือกที่ต้องเปิดใช้เอง ({{2}}document context{{3}}, {{4}}ADR 0013{{5}})",
+      "translation": "**บริบทระดับเอกสารพร้อมระบุต้นทุนอย่างชัดเจน** การสรุปเอกสารด้วยการเรียกเพียงครั้งเดียว ร่วมกับหน้าต่างของเซกเมนต์ข้างเคียงและคำแปลก่อนหน้าของโมเดลเอง คือโหมด {{1}} ซึ่งเป็นค่าเริ่มต้นสำหรับเอกสารทั้งฉบับ ในชุดข้อมูลประกันภัย โหมดนี้เพิ่มค่า chrF ได้ +0.7 ถึง +5.4 ในทั้งสี่ทิศทางการแปล (มากที่สุดในการแปลเป็นภาษาญี่ปุ่น) โดยมีต้นทุนต่อเซกเมนต์เป็น 1.4–1.7 เท่า ในการแปลเป็นภาษาอังกฤษ ต้นทุนดังกล่าวเกินขีดจำกัด 1.5 เท่าที่กำหนดไว้ก่อนการทดสอบ และ ADR ก็ระบุไว้เช่นนั้น คำศัพท์ที่กำหนดและตรึงไว้ยังคงเป็นตัวเลือกที่ต้องเปิดใช้เอง ({{2}}document context{{3}}, {{4}}ADR 0013{{5}})",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -573,9 +583,9 @@
     },
     {
       "part": "body",
-      "source": "Every measured run, with its settings, 95% intervals and how to read it, is in {{1}}Results{{2}}: the Sonnet 5.5 baseline, the ablation, local vs cloud, Haiku vs Sonnet, general domain vs insurance, Japanese and Vietnamese, review write-back, terminology QA, speech, needs-review flagging, and critique and refine. Each run's manifest, summary and comparisons are committed in {{3}}{{4}}{{5}}.",
-      "machine_output": "การรันที่วัดผลทุกครั้ง พร้อมการตั้งค่า ช่วงความเชื่อมั่น 95% และวิธีอ่านผล อยู่ใน {{1}}Results{{2}}: baseline ของ Sonnet 5.5, ablation, local เทียบกับ cloud, Haiku เทียบกับ Sonnet, โดเมนทั่วไปเทียบกับประกันภัย, ภาษาญี่ปุ่นและภาษาเวียดนาม, review write-back, การตรวจสอบคุณภาพ คำศัพท์เฉพาะ, เสียงพูด, การแจ้งเตือนรายการที่ต้องตรวจทาน รวมถึง critique และ refine manifest, summary และ comparisons ของการรันแต่ละครั้งถูก commit ไว้ใน {{3}}{{4}}{{5}}",
-      "translation": "การรันที่วัดผลทุกครั้ง พร้อมการตั้งค่า ช่วงความเชื่อมั่น 95% และวิธีอ่านผล อยู่ใน {{1}}Results{{2}}: baseline ของ Sonnet 5.5, ablation, local เทียบกับ cloud, Haiku เทียบกับ Sonnet, โดเมนทั่วไปเทียบกับประกันภัย, ภาษาญี่ปุ่นและภาษาเวียดนาม, review write-back, การตรวจสอบคุณภาพ คำศัพท์เฉพาะ, เสียงพูด, การแจ้งเตือนรายการที่ต้องตรวจทาน รวมถึง critique และ refine manifest, summary และ comparisons ของการรันแต่ละครั้งถูก commit ไว้ใน {{3}}{{4}}{{5}}",
+      "source": "Every measured run, with its settings, 95% intervals and how to read it, is in {{1}}Results{{2}}: the Sonnet 5.5 baseline, the ablation, local vs cloud, Haiku vs Sonnet, general domain vs insurance, Japanese and Vietnamese, review write-back, terminology QA, speech, needs-review flagging, critique and refine, and document context. Each run's manifest, summary and comparisons are committed in {{3}}{{4}}{{5}}.",
+      "machine_output": "การรันที่วัดผลทุกครั้ง พร้อมการตั้งค่า ช่วงความเชื่อมั่น 95% และวิธีอ่านผล อยู่ใน {{1}}Results{{2}}: baseline ของ Sonnet 5.5, ablation, local เทียบกับ cloud, Haiku เทียบกับ Sonnet, โดเมนทั่วไปเทียบกับประกันภัย, ภาษาญี่ปุ่นและภาษาเวียดนาม, review write-back, การตรวจสอบคุณภาพ คำศัพท์เฉพาะ, เสียงพูด, การแจ้งเตือนรายการที่ต้องตรวจทาน, critique and refine และบริบทของเอกสาร manifest, summary และ comparisons ของการรันแต่ละครั้งถูก commit ไว้ใน {{3}}{{4}}{{5}}",
+      "translation": "การรันที่วัดผลทุกครั้ง พร้อมการตั้งค่า ช่วงความเชื่อมั่น 95% และวิธีอ่านผล อยู่ใน {{1}}Results{{2}}: baseline ของ Sonnet 5.5, ablation, local เทียบกับ cloud, Haiku เทียบกับ Sonnet, โดเมนทั่วไปเทียบกับประกันภัย, ภาษาญี่ปุ่นและภาษาเวียดนาม, review write-back, การตรวจสอบคุณภาพ คำศัพท์เฉพาะ, เสียงพูด, การแจ้งเตือนรายการที่ต้องตรวจทาน, critique and refine และบริบทของเอกสาร manifest, summary และ comparisons ของการรันแต่ละครั้งถูก commit ไว้ใน {{3}}{{4}}{{5}}",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -800,6 +810,18 @@
       "input_tokens": 1673,
       "output_tokens": 671,
       "cost_usd": 0.010056
+    },
+    {
+      "on": "2026-11-26",
+      "model": "claude-sonnet-5-5",
+      "mode": "full",
+      "prompt_version": "translate.v1@8efe4b52",
+      "translated": 2,
+      "reused": 73,
+      "failed": 0,
+      "input_tokens": 1801,
+      "output_tokens": 848,
+      "cost_usd": 0.012082
     }
   ]
 }

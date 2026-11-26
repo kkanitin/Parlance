@@ -82,6 +82,14 @@ comparisons under [`docs/results/`](docs/results/).
   cost per segment, so it stays opt-in
   ([critique and refine](docs/results.md#critique-and-refine-is-a-second-pass-worth-its-cost),
   [ADR 0012](docs/adr/0012-critique-and-refine-stays-opt-in.md)).
+- **Document-level context, with its cost stated.** A one-call document summary and a
+  window of neighbouring segments, with the model's own earlier translations, are the
+  `document` mode, the default for whole documents. On the insurance sets it raised
+  chrF by +0.7 to +5.4 in all four directions (largest into Japanese) at 1.4–1.7× the
+  cost per segment. That is over the 1.5× limit set before the run into English, and
+  the ADR says so. Pinned defined terms stay opt-in
+  ([document context](docs/results.md#document-level-context-summary-defined-terms-neighbouring-segments),
+  [ADR 0013](docs/adr/0013-document-mode-for-document-context.md)).
 - **Language and domain as plug-ins.** Japanese and Vietnamese were added as
   profiles without changing the core, and general-domain Thai runs with no domain
   data. These sets (ja v0.1, vi v0.1, th-fleurs v0.1) are **unreviewed**
@@ -184,7 +192,7 @@ Sources, licences and checksums are in each set's `sources.json`; see
 Every measured run, with its settings, 95% intervals and how to read it, is in
 [Results](docs/results.md): the Sonnet 5.5 baseline, the ablation, local vs cloud,
 Haiku vs Sonnet, general domain vs insurance, Japanese and Vietnamese, review
-write-back, terminology QA, speech, needs-review flagging, and critique and refine. Each run's manifest,
+write-back, terminology QA, speech, needs-review flagging, critique and refine, and document context. Each run's manifest,
 summary and comparisons are committed in [`docs/results/`](docs/results/).
 ## Known limitations
 

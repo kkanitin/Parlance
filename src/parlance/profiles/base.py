@@ -113,3 +113,13 @@ class LanguageProfile(Protocol):
         `parlance.profiles.facts.find_facts`.
         """
         ...
+
+    def find_definitions(self, text: str) -> list[str]:
+        """Terms that ``text`` defines in this language's legal style (PAR-172).
+
+        Definitions clauses ("X" means …) and in-line definitions (referred to as "X"),
+        as written, in order, each once. A clause that defines nothing (a repealed term)
+        gives nothing. Each profile lists its patterns and calls
+        `parlance.profiles.common.find_definitions`.
+        """
+        ...

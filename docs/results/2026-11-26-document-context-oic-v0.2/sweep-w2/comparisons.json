@@ -1,0 +1,52 @@
+{
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "comparisons": [],
+  "scores": [
+    {
+      "pair": "en->th",
+      "mode": "full",
+      "metric": "chrf",
+      "n": 311,
+      "score": 78.3538071356648,
+      "ci_low": 77.163987398012,
+      "ci_high": 79.4034707438154
+    },
+    {
+      "pair": "en->th",
+      "mode": "full",
+      "metric": "term_accuracy",
+      "n": 187,
+      "score": 100.0,
+      "ci_low": 100.0,
+      "ci_high": 100.0
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+window]",
+      "metric": "chrf",
+      "n": 311,
+      "score": 78.95964630833633,
+      "ci_low": 77.94723919186823,
+      "ci_high": 79.891414823155
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+window]",
+      "metric": "term_accuracy",
+      "n": 187,
+      "score": 100.0,
+      "ci_low": 100.0,
+      "ci_high": 100.0
+    }
+  ]
+}

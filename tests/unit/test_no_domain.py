@@ -184,7 +184,8 @@ def test_api_document_domain(
         response = TestClient(app).post(
             "/translate/document",
             files={"file": ("policy.docx", DOCX.read_bytes())},
-            data={"source_lang": "en", "target_lang": "th", **form},
+            # `full`, not the `document` default: this checks the domain, in v1's layout.
+            data={"source_lang": "en", "target_lang": "th", "mode": "full", **form},
         )
     finally:
         app.dependency_overrides.clear()

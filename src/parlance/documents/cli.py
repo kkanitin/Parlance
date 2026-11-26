@@ -39,8 +39,11 @@ def translate_document_command(
     ] = None,
     mode: Annotated[
         Mode,
-        typer.Option(help="full uses document context (headings, previous block); see translate"),
-    ] = Mode.FULL,
+        typer.Option(
+            help="document = full + a document summary + neighbouring blocks, translated one "
+            "block at a time (ADR 0013); full uses the heading path and previous block only."
+        ),
+    ] = Mode.DOCUMENT,
     domain: Annotated[str, typer.Option(help="Glossary/TM domain.")] = "insurance",
     register: Annotated[str | None, typer.Option(help="Target register id (see profile).")] = None,
     source_locale: Annotated[str | None, typer.Option("--from-locale")] = None,
@@ -62,6 +65,14 @@ def translate_document_command(
         bool,
         typer.Option(help="Read PDF structure with Docling when installed (--extra docs)."),
     ] = True,
+    window_size: Annotated[
+        int | None,
+        typer.Option(
+            min=1,
+            help="With the window feature: blocks shown before and after each one "
+            "[default: PARLANCE_WINDOW_SIZE]. The window translates blocks one at a time.",
+        ),
+    ] = None,
 ) -> None:
     """Translate a DOCX, PDF or page image into a DOCX that keeps its layout, plus a report.
 
@@ -109,6 +120,7 @@ def translate_document_command(
                 concurrency=concurrency or settings.document_concurrency,
                 prefer_docling=docling,
                 ocr=OcrOptions(build_ocr_engine(settings), settings.ocr_dpi),
+                window_size=window_size or settings.window_size,
             )
     except (DocumentSourceError, PipelineConfigError, ValueError) as exc:
         typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
@@ -127,6 +139,8 @@ def translate_document_command(
         fg=typer.colors.BRIGHT_BLACK,
         err=True,
     )
+    for warning in report.document_warnings:
+        typer.secho(f"warning: {warning}", fg=typer.colors.YELLOW, err=True)
     if report.ocr_blocks:
         typer.secho(
             f"note: {report.ocr_blocks} blocks were read by OCR; check them against the scan",

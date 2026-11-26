@@ -6,7 +6,7 @@ from datetime import date
 from types import MappingProxyType
 
 from parlance.profiles.base import RegisterOption
-from parlance.profiles.common import base_normalize, space_breaks
+from parlance.profiles.common import base_normalize, find_definitions, space_breaks
 from parlance.profiles.facts import (
     Fact,
     FactRules,
@@ -32,6 +32,19 @@ _FUNCTION_WORD_LIST = """
     any all each every such also only very per
     there here thereof hereof herein therein"""
 _FUNCTION_WORDS = frozenset(_FUNCTION_WORD_LIST.split())
+# Definitions (PAR-172): '"X" means/includes', 'referred to (below) as (the) "X"',
+# 'hereinafter (called) "X"' and a contract's '(the "X")'.
+_TERM = r'["“](?P<term>[^"“”\n]+?)[,.]?["”]'
+_DEFINITIONS = (
+    re.compile(_TERM + r"\s+(?:means|includes|shall\s+mean|shall\s+include)\b", re.IGNORECASE),
+    re.compile(
+        r"\b(?:referred\s+to|hereinafter\s+(?:referred\s+to|called))"
+        r"(?:\s+(?:below|hereinafter))?"
+        r'(?:\s+in\s+[^"“]{1,60}?)?\s+as\s+(?:the\s+|a\s+|an\s+)?' + _TERM,
+        re.IGNORECASE,
+    ),
+    re.compile(r"\((?:the\s+|a\s+|an\s+)?" + _TERM + r"\)", re.IGNORECASE),
+)
 _TOKEN = re.compile(r"\w+(?:[-']\w+)*|[^\w\s]")
 
 _REGISTERS = [
@@ -260,3 +273,6 @@ class EnglishProfile:
 
     def find_facts(self, text: str) -> list[Fact]:
         return find_facts(text, _FACT_RULES)
+
+    def find_definitions(self, text: str) -> list[str]:
+        return find_definitions(text, _DEFINITIONS)

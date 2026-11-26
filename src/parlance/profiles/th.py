@@ -14,7 +14,7 @@ from types import MappingProxyType
 from pythainlp.tokenize import sent_tokenize, word_tokenize
 
 from parlance.profiles.base import RegisterOption
-from parlance.profiles.common import base_normalize, space_breaks
+from parlance.profiles.common import base_normalize, find_definitions, space_breaks
 from parlance.profiles.facts import (
     CLOCK,
     DateCalendar,
@@ -32,6 +32,13 @@ WORD_ENGINE = "newmm"
 _DECOMPOSED_SARA_AM = "\u0e4d\u0e32"
 _SARA_AM = "\u0e33"
 
+# Definitions (PAR-172): '“X” หมายความว่า', '“X” หมายความรวมถึง' and
+# '(ซึ่งต่อไปนี้เรียกว่า) “X”'.
+_TERM = r'["“](?P<term>[^"“”\n]+?)["”]'
+_DEFINITIONS = (
+    re.compile(_TERM + r"\s*(?:หมายความว่า|หมายความรวมถึง|หมายถึง)"),
+    re.compile(r"(?:ต่อไปนี้|ต่อไป)\s*(?:จะ)?เรียกว่า\s*" + _TERM),
+)
 _THAI_LETTER = re.compile("[ก-ฮ]")
 _THAI_DIGIT = re.compile("[๐-๙]")
 _NUMBER = re.compile("[0-9๐-๙][0-9๐-๙,.]*")  # Thai consonants ko kai .. ho nokhuk
@@ -271,3 +278,6 @@ class ThaiProfile:
 
     def find_facts(self, text: str) -> list[Fact]:
         return find_facts(text, _FACT_RULES)
+
+    def find_definitions(self, text: str) -> list[str]:
+        return find_definitions(text, _DEFINITIONS)

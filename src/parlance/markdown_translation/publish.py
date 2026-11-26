@@ -233,7 +233,14 @@ def translate_markdown(
     todo = [i for i, segment in enumerate(reuse) if segment is None]
     outcome_blocks = (
         translate_document(
-            pipeline, document, request, concurrency=concurrency, only=set(todo)
+            pipeline,
+            document,
+            request,
+            concurrency=concurrency,
+            only=set(todo),
+            # With the `window` feature, a kept segment's translation is what the next
+            # blocks see as the translation before them (PAR-174).
+            existing={i: s.translation for i, s in enumerate(reuse) if s is not None},
         ).blocks
         if todo
         else []

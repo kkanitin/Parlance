@@ -4,8 +4,8 @@
   "target_lang": "vi",
   "domain": "software-docs",
   "order": 2,
-  "source_sha256": "7b346d9e342e26875185215ca822f35803b814b16562540885e0b883d0692c0d",
-  "source_commit": "76aa2bb",
+  "source_sha256": "1200b25d63fa5823e666927a2ce1da72521038e2a2c0fdbe942cee76b0204a3c",
+  "source_commit": "351e6bd",
   "model": "claude-sonnet-5-5",
   "translated_on": "2026-11-26",
   "segments": [
@@ -184,6 +184,16 @@
       "source": "**A second pass, measured before it shipped as a default.** An MQM critic (Opus 5.5) flags errors and the translator fixes only those spans. On the insurance set it changed 3–7% of segments for no significant chrF gain (+0.6 and +0.2) at 1.5–4.2× the cost per segment, so it stays opt-in ({{1}}critique and refine{{2}}, {{3}}ADR 0012{{4}}).",
       "machine_output": "**Một lượt xử lý thứ hai, được đo lường trước khi phát hành làm mặc định.** Một MQM critic (Opus 5.5) đánh dấu các lỗi và trình dịch chỉ sửa những đoạn văn bản bị đánh dấu đó. Trên tập dữ liệu bảo hiểm, lượt xử lý này làm thay đổi 3–7% số segment nhưng không mang lại mức cải thiện chrF đáng kể (+0.6 và +0.2), trong khi chi phí trên mỗi segment cao gấp 1.5–4.2 lần; do đó, tính năng này vẫn ở chế độ tùy chọn ({{1}}critique and refine{{2}}, {{3}}ADR 0012{{4}}).",
       "translation": "**Một lượt xử lý thứ hai, được đo lường trước khi phát hành làm mặc định.** Một MQM critic (Opus 5.5) đánh dấu các lỗi và trình dịch chỉ sửa những đoạn văn bản bị đánh dấu đó. Trên tập dữ liệu bảo hiểm, lượt xử lý này làm thay đổi 3–7% số segment nhưng không mang lại mức cải thiện chrF đáng kể (+0.6 và +0.2), trong khi chi phí trên mỗi segment cao gấp 1.5–4.2 lần; do đó, tính năng này vẫn ở chế độ tùy chọn ({{1}}critique and refine{{2}}, {{3}}ADR 0012{{4}}).",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**Document-level context, with its cost stated.** A one-call document summary and a window of neighbouring segments, with the model's own earlier translations, are the {{1}} mode, the default for whole documents. On the insurance sets it raised chrF by +0.7 to +5.4 in all four directions (largest into Japanese) at 1.4–1.7× the cost per segment. That is over the 1.5× limit set before the run into English, and the ADR says so. Pinned defined terms stay opt-in ({{2}}document context{{3}}, {{4}}ADR 0013{{5}}).",
+      "machine_output": "**Ngữ cảnh cấp tài liệu, với chi phí được nêu rõ.** Một bản tóm tắt tài liệu được tạo trong một lệnh gọi duy nhất và một cửa sổ gồm các segment lân cận, kèm các bản dịch trước đó của chính mô hình, là chế độ {{1}}, chế độ mặc định cho toàn bộ tài liệu. Trên các bộ dữ liệu bảo hiểm, chế độ này đã tăng chrF từ +0.7 đến +5.4 ở cả bốn chiều dịch (lớn nhất khi dịch sang tiếng Nhật) với chi phí trên mỗi segment gấp 1.4–1.7 lần. Mức này vượt giới hạn 1.5× được đặt ra trước khi chạy thử nghiệm đối với chiều dịch sang tiếng Anh, và ADR có ghi nhận điều này. Các thuật ngữ đã định nghĩa được ghim cố định vẫn ở chế độ tùy chọn ({{2}}document context{{3}}, {{4}}ADR 0013{{5}}).",
+      "translation": "**Ngữ cảnh cấp tài liệu, với chi phí được nêu rõ.** Một bản tóm tắt tài liệu được tạo trong một lệnh gọi duy nhất và một cửa sổ gồm các segment lân cận, kèm các bản dịch trước đó của chính mô hình, là chế độ {{1}}, chế độ mặc định cho toàn bộ tài liệu. Trên các bộ dữ liệu bảo hiểm, chế độ này đã tăng chrF từ +0.7 đến +5.4 ở cả bốn chiều dịch (lớn nhất khi dịch sang tiếng Nhật) với chi phí trên mỗi segment gấp 1.4–1.7 lần. Mức này vượt giới hạn 1.5× được đặt ra trước khi chạy thử nghiệm đối với chiều dịch sang tiếng Anh, và ADR có ghi nhận điều này. Các thuật ngữ đã định nghĩa được ghim cố định vẫn ở chế độ tùy chọn ({{2}}document context{{3}}, {{4}}ADR 0013{{5}}).",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -571,9 +581,9 @@
     },
     {
       "part": "body",
-      "source": "Every measured run, with its settings, 95% intervals and how to read it, is in {{1}}Results{{2}}: the Sonnet 5.5 baseline, the ablation, local vs cloud, Haiku vs Sonnet, general domain vs insurance, Japanese and Vietnamese, review write-back, terminology QA, speech, needs-review flagging, and critique and refine. Each run's manifest, summary and comparisons are committed in {{3}}{{4}}{{5}}.",
-      "machine_output": "Toàn bộ các lần chạy đã đo, cùng với cài đặt, khoảng tin cậy 95% và cách đọc kết quả, nằm trong {{1}}Results{{2}}: baseline Sonnet 5.5, ablation, local so với cloud, Haiku so với Sonnet, lĩnh vực chung so với bảo hiểm, tiếng Nhật và tiếng Việt, review write-back, terminology QA, speech, needs-review flagging, cùng critique and refine. Manifest, bản tóm tắt và các so sánh của từng lần chạy được commit trong {{3}}{{4}}{{5}}.",
-      "translation": "Toàn bộ các lần chạy đã đo, cùng với cài đặt, khoảng tin cậy 95% và cách đọc kết quả, nằm trong {{1}}Results{{2}}: baseline Sonnet 5.5, ablation, local so với cloud, Haiku so với Sonnet, lĩnh vực chung so với bảo hiểm, tiếng Nhật và tiếng Việt, review write-back, terminology QA, speech, needs-review flagging, cùng critique and refine. Manifest, bản tóm tắt và các so sánh của từng lần chạy được commit trong {{3}}{{4}}{{5}}.",
+      "source": "Every measured run, with its settings, 95% intervals and how to read it, is in {{1}}Results{{2}}: the Sonnet 5.5 baseline, the ablation, local vs cloud, Haiku vs Sonnet, general domain vs insurance, Japanese and Vietnamese, review write-back, terminology QA, speech, needs-review flagging, critique and refine, and document context. Each run's manifest, summary and comparisons are committed in {{3}}{{4}}{{5}}.",
+      "machine_output": "Mọi lần chạy đã đo, cùng với các thiết lập, khoảng tin cậy 95% và cách đọc kết quả, đều có trong {{1}}Results{{2}}: đường cơ sở Sonnet 5.5, thử nghiệm loại trừ (ablation), cục bộ so với đám mây, Haiku so với Sonnet, lĩnh vực chung so với bảo hiểm, tiếng Nhật và tiếng Việt, ghi ngược bản đánh giá, kiểm tra chất lượng thuật ngữ, giọng nói, gắn cờ cần xem xét, phản biện và tinh chỉnh, và ngữ cảnh tài liệu. Tệp manifest, bản tóm tắt và các phép so sánh của từng lần chạy đều được commit trong {{3}}{{4}}{{5}}.",
+      "translation": "Mọi lần chạy đã đo, cùng với các thiết lập, khoảng tin cậy 95% và cách đọc kết quả, đều có trong {{1}}Results{{2}}: đường cơ sở Sonnet 5.5, thử nghiệm loại trừ (ablation), cục bộ so với đám mây, Haiku so với Sonnet, lĩnh vực chung so với bảo hiểm, tiếng Nhật và tiếng Việt, ghi ngược bản đánh giá, kiểm tra chất lượng thuật ngữ, giọng nói, gắn cờ cần xem xét, phản biện và tinh chỉnh, và ngữ cảnh tài liệu. Tệp manifest, bản tóm tắt và các phép so sánh của từng lần chạy đều được commit trong {{3}}{{4}}{{5}}.",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -798,6 +808,18 @@
       "input_tokens": 1059,
       "output_tokens": 505,
       "cost_usd": 0.007168000000000001
+    },
+    {
+      "on": "2026-11-26",
+      "model": "claude-sonnet-5-5",
+      "mode": "full",
+      "prompt_version": "translate.v1@8efe4b52",
+      "translated": 2,
+      "reused": 73,
+      "failed": 0,
+      "input_tokens": 1187,
+      "output_tokens": 716,
+      "cost_usd": 0.009534
     }
   ]
 }

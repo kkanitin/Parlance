@@ -121,6 +121,7 @@ def translate_file(
     prefer_docling: bool = True,
     ocr: OcrOptions | None = None,
     progress: DocumentProgress | None = None,
+    window_size: int = 2,
 ) -> DocumentTranslation:
     """Translate a DOCX, PDF or page image into a DOCX in ``request.target_lang``.
 
@@ -161,6 +162,7 @@ def translate_file(
         concurrency=concurrency,
         on_block=progress.block_done if progress else None,
         stop=progress.should_stop if progress else None,
+        window_size=window_size,
     )
     out = BytesIO()
     write_docx(BytesIO(original), translated, request.target_lang, out)

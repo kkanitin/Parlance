@@ -1,0 +1,237 @@
+{
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "comparisons": [
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "document",
+      "baseline": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "metric": "chrf",
+      "n_paired": 311,
+      "delta": 0.6515669665475343,
+      "ci_low": 0.01442802333724675,
+      "ci_high": 1.3045380244956792,
+      "p_value": 0.03849615038496151,
+      "p_adjusted": 0.03849615038496151,
+      "significant": true
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "document",
+      "baseline": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "metric": "term_accuracy",
+      "n_paired": 187,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "p_adjusted": 1.0,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "document",
+      "baseline": "full",
+      "metric": "chrf",
+      "n_paired": 311,
+      "delta": 0.6719064997403166,
+      "ci_low": 0.1386081530426745,
+      "ci_high": 1.274577751787178,
+      "p_value": 0.018198180181981802,
+      "p_adjusted": 0.036396360363963605,
+      "significant": true
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "document",
+      "baseline": "full",
+      "metric": "term_accuracy",
+      "n_paired": 187,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "p_adjusted": 1.0,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "th->en",
+      "mode": "document",
+      "baseline": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "metric": "chrf",
+      "n_paired": 311,
+      "delta": 1.399552022109603,
+      "ci_low": 0.9049182111608073,
+      "ci_high": 1.8955031663802298,
+      "p_value": 9.999000099990002e-05,
+      "p_adjusted": 0.00019998000199980003,
+      "significant": true
+    },
+    {
+      "table": "comparison",
+      "pair": "th->en",
+      "mode": "document",
+      "baseline": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "metric": "term_accuracy",
+      "n_paired": 187,
+      "delta": -0.24449877750610938,
+      "ci_low": -0.7713580723790214,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "p_adjusted": 1.0,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "th->en",
+      "mode": "document",
+      "baseline": "full",
+      "metric": "chrf",
+      "n_paired": 311,
+      "delta": 1.2154762461122885,
+      "ci_low": 0.7118231709854258,
+      "ci_high": 1.698700280054041,
+      "p_value": 9.999000099990002e-05,
+      "p_adjusted": 0.00019998000199980003,
+      "significant": true
+    },
+    {
+      "table": "comparison",
+      "pair": "th->en",
+      "mode": "document",
+      "baseline": "full",
+      "metric": "term_accuracy",
+      "n_paired": 187,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "p_adjusted": 1.0,
+      "significant": false
+    }
+  ],
+  "scores": [
+    {
+      "pair": "en->th",
+      "mode": "document",
+      "metric": "chrf",
+      "n": 311,
+      "score": 79.26541923197718,
+      "ci_low": 78.19900167431551,
+      "ci_high": 80.27802904469857
+    },
+    {
+      "pair": "en->th",
+      "mode": "document",
+      "metric": "term_accuracy",
+      "n": 187,
+      "score": 100.0,
+      "ci_low": 100.0,
+      "ci_high": 100.0
+    },
+    {
+      "pair": "en->th",
+      "mode": "full",
+      "metric": "chrf",
+      "n": 311,
+      "score": 78.59351273223686,
+      "ci_low": 77.42640643804866,
+      "ci_high": 79.64250584846025
+    },
+    {
+      "pair": "en->th",
+      "mode": "full",
+      "metric": "term_accuracy",
+      "n": 187,
+      "score": 100.0,
+      "ci_low": 100.0,
+      "ci_high": 100.0
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "metric": "chrf",
+      "n": 311,
+      "score": 78.61385226542964,
+      "ci_low": 77.44763981934061,
+      "ci_high": 79.69699858356996
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "metric": "term_accuracy",
+      "n": 187,
+      "score": 100.0,
+      "ci_low": 100.0,
+      "ci_high": 100.0
+    },
+    {
+      "pair": "th->en",
+      "mode": "document",
+      "metric": "chrf",
+      "n": 311,
+      "score": 69.37714421680593,
+      "ci_low": 68.43391613959852,
+      "ci_high": 70.24423172186695
+    },
+    {
+      "pair": "th->en",
+      "mode": "document",
+      "metric": "term_accuracy",
+      "n": 187,
+      "score": 99.75550122249389,
+      "ci_low": 99.22864192762098,
+      "ci_high": 100.0
+    },
+    {
+      "pair": "th->en",
+      "mode": "full",
+      "metric": "chrf",
+      "n": 311,
+      "score": 68.16166797069364,
+      "ci_low": 67.14502699736477,
+      "ci_high": 69.04138470090398
+    },
+    {
+      "pair": "th->en",
+      "mode": "full",
+      "metric": "term_accuracy",
+      "n": 187,
+      "score": 99.75550122249389,
+      "ci_low": 99.22864192762098,
+      "ci_high": 100.0
+    },
+    {
+      "pair": "th->en",
+      "mode": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "metric": "chrf",
+      "n": 311,
+      "score": 67.97759219469633,
+      "ci_low": 67.02202344340614,
+      "ci_high": 68.8962844707754
+    },
+    {
+      "pair": "th->en",
+      "mode": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "metric": "term_accuracy",
+      "n": 187,
+      "score": 100.0,
+      "ci_low": 100.0,
+      "ci_high": 100.0
+    }
+  ]
+}

@@ -50,6 +50,12 @@
       </select>
     </label>
   </div>
+  <fieldset class="document-context">
+    <legend>Document context</legend>
+    {% for value, label in document_context_options %}
+    <label><input type="checkbox" name="document_context" value="{{ value }}"> {{ label }}</label>
+    {% endfor %}
+  </fieldset>
   <p class="hint" id="register-help">A register must belong to the target language: “Into Thai” for English → Thai.</p>
   <div class="actions">
     <button type="submit">Translate document</button>

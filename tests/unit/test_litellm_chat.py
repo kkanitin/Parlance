@@ -123,3 +123,37 @@ def test_adding_an_empty_usage_keeps_the_pricing() -> None:
     # A real call with no tokens is still a call: it takes part in the pricing as usual.
     other = Usage(pricing="configured")
     assert (priced + other).pricing is None
+
+
+def _sent_system(monkeypatch: pytest.MonkeyPatch, model: str, prompt_cache: bool) -> object:
+    sent: dict[str, object] = {}
+
+    def completion(**kwargs: object) -> _Response:
+        sent.update(kwargs)
+        return _Response(type("PlainUsage", (), {"prompt_tokens": 5, "completion_tokens": 1})())
+
+    monkeypatch.setattr(litellm, "completion", completion)
+    monkeypatch.setattr(litellm, "completion_cost", lambda **_: 0.001)
+    LiteLLMChatModel(model, prompt_cache=prompt_cache).complete("system text", "[1] x")
+    messages = sent["messages"]
+    assert isinstance(messages, list)
+    return messages[0]["content"]
+
+
+def test_prompt_cache_marks_the_system_message_for_anthropic(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # PAR-175: the documented content-block form (LiteLLM prompt caching docs).
+    assert _sent_system(monkeypatch, "anthropic/claude-sonnet-5-5", prompt_cache=True) == [
+        {"type": "text", "text": "system text", "cache_control": {"type": "ephemeral"}}
+    ]
+
+
+def test_prompt_cache_off_or_another_provider_sends_a_plain_string(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert _sent_system(monkeypatch, "anthropic/claude-sonnet-5-5", prompt_cache=False) == (
+        "system text"
+    )
+    assert _sent_system(monkeypatch, "ollama_chat/qwen3:8b", prompt_cache=True) == "system text"
+    assert _sent_system(monkeypatch, "openai/gpt-5", prompt_cache=True) == "system text"

@@ -27,7 +27,8 @@ from parlance.api.dependencies import (
 from parlance.documents.service import DOCX_MEDIA_TYPE, SUPPORTED_SUFFIXES, DocumentTranslation
 from parlance.domains import DEFAULT_DOMAIN
 from parlance.errors import RequestError
-from parlance.models import TranslationRequest
+from parlance.models import Mode, TranslationRequest
+from parlance.pipeline.modes import FEATURES
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles import get_profile
 from parlance.sources.base import DocumentSourceError
@@ -36,6 +37,7 @@ from parlance.sources.ocr import OcrUnavailableError
 from parlance.ui.common import (
     FALLBACK_DOMAINS,
     PAIRS,
+    Choice,
     error,
     model_choices,
     register_groups,
@@ -51,7 +53,7 @@ from parlance.ui.document_store import (
     JobView,
     TooManyJobsError,
 )
-from parlance.ui.translate import DEFAULT_MODE, MODES
+from parlance.ui.translate import MODES
 
 router = APIRouter(include_in_schema=False)
 
@@ -137,14 +139,15 @@ def _page(
             "page": "translate",
             "pairs": PAIRS,
             "default_pair": "en-th",
-            "modes": MODES,
-            "default_mode": DEFAULT_MODE,
+            "modes": DOCUMENT_MODES,
+            "default_mode": DEFAULT_DOCUMENT_MODE,
             "domains": FALLBACK_DOMAINS,
             "selected_domain": DEFAULT_DOMAIN,
             "loading": True,
             "available": True,
             "register_groups": register_groups(split_pair(p.value)[1] for p in PAIRS),
             "models": model_choices(pipeline),
+            "document_context_options": list(DOCUMENT_CONTEXT_FEATURES.items()),
             "accept": ACCEPT,
             "max_mb": _megabytes(options.limits.max_bytes),
             "max_pages": options.limits.max_pages,
@@ -175,6 +178,36 @@ def document_page(
     return _page(request, pipeline, options, jobs.retention, job_id=job)
 
 
+# The document page offers `document` (ADR 0013) first and as the default.
+DOCUMENT_MODES = [
+    Choice(Mode.DOCUMENT.value, "document (full + summary + neighbouring blocks)"),
+    *MODES,
+]
+DEFAULT_DOCUMENT_MODE = Mode.DOCUMENT.value
+
+# Document-context features the form can add to a mode (PAR-174), with their labels.
+DOCUMENT_CONTEXT_FEATURES = {
+    "summary": "Document summary (one extra model call)",
+    "defined_terms": "Defined terms, one translation each",
+    "window": "Neighbouring blocks (translates one block at a time)",
+}
+
+
+def _with_document_context(
+    request: TranslationRequest, chosen: list[str]
+) -> TranslationRequest | str:
+    """``request`` with the chosen document-context features added; a message if invalid."""
+    if set(chosen) - set(DOCUMENT_CONTEXT_FEATURES):
+        return "Unknown document context option."
+    if not chosen:
+        return request
+    base = FEATURES[request.mode]
+    if base.engine != "llm":
+        return "Document context needs a mode that uses a language model."
+    added = [name for name in DOCUMENT_CONTEXT_FEATURES if name in chosen]
+    return request.model_copy(update={"features": [*base.enabled, *added]})
+
+
 @router.post(PAGE_URL, response_class=HTMLResponse)
 def start_document(
     request: Request,
@@ -186,10 +219,14 @@ def start_document(
     file: Annotated[UploadFile | None, File()] = None,
     pair: Annotated[str, Form()] = "en-th",
     register_id: Annotated[str, Form(alias="register")] = "",
-    mode: Annotated[str, Form()] = DEFAULT_MODE,
+    mode: Annotated[str, Form()] = DEFAULT_DOCUMENT_MODE,
     model: Annotated[str, Form()] = "",
+    document_context: Annotated[list[str] | None, Form()] = None,
 ) -> HTMLResponse:
     """Start translating one document in the background (PAR-151) and show its progress.
+
+    ``document_context`` (PAR-174) adds `summary`, `defined_terms` or `window` to the
+    chosen mode's features.
 
     The response comes back at once, so a long document never meets the request
     timeout; the progress panel polls `GET .../jobs/{id}` until the job ends.
@@ -212,6 +249,10 @@ def start_document(
         bad_mode = any(e["loc"][:1] == ("mode",) for e in exc.errors())
         message = "Unknown mode." if bad_mode else "Choose a direction from the list."
         return _error(request, 422, ERROR_TITLES[422], message)
+    with_context = _with_document_context(translation_request, document_context or [])
+    if isinstance(with_context, str):
+        return _error(request, 422, ERROR_TITLES[422], with_context)
+    translation_request = with_context
     data = file.file.read(options.limits.max_bytes + 1)  # one byte over: "too large"
     filename = file.filename
 

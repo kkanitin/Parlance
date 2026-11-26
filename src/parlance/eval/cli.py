@@ -28,12 +28,19 @@ from parlance.cli_common import (
 from parlance.config import PROJECT_ROOT, Settings, get_settings
 from parlance.corpus.manifest import load_manifest
 from parlance.corpus.subset import subset_info
+from parlance.eval.consistency import consistency_rows
 from parlance.eval.dataset import (
     DatasetError,
     EvalItem,
     dataset_sha256,
     label_problems,
     load_dataset,
+)
+from parlance.eval.document_state import (
+    DocumentFeatureError,
+    EvalDocuments,
+    check_window_allowed,
+    needs_documents,
 )
 from parlance.eval.flagging import (
     BAD_CHRF_BELOW,
@@ -61,6 +68,7 @@ from parlance.pipeline.modes import (
     with_model,
     without_domain,
 )
+from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles import get_profile
 from parlance.translation_memory.repository import (
     EmptyTranslationMemoryRepository,
@@ -188,6 +196,51 @@ def _eval_glossary(items: list[EvalItem], glossary_csv: Path | None) -> list[Glo
     for problem in label_problems(items, list(glossary.values())):
         typer.secho(f"label warning: {problem}", fg=typer.colors.YELLOW, err=True)
     return list(glossary.values())
+
+
+def _document_variants(
+    test_set: Path, items: list[EvalItem], variants: list[Variant]
+) -> list[Variant]:
+    """The variants that need per-document state; exits when `window` cannot run here."""
+    document_variants = [v for v in variants if needs_documents(v)]
+    if any(v.features.window for v in document_variants):
+        try:
+            check_window_allowed(test_set, items)
+        except DocumentFeatureError as exc:
+            typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
+            raise typer.Exit(2) from exc
+    return document_variants
+
+
+def _document_manifest(
+    pipeline: TranslationPipeline,
+    variants: list[Variant],
+    documents: EvalDocuments | None,
+    window_size: int,
+) -> dict[str, Any] | None:
+    """translate.v2, the window size, how the context cost is charged, and each document's
+    summary and defined terms per model; None when no variant used document context."""
+    if not variants:
+        return None
+    return {
+        "prompt_template": pipeline.prompt_template_id_for(variants[0].features),
+        "variants": [v.label for v in variants],
+        "window_size": window_size,
+        "cost_charged_to": "the first item of each (variant, document, direction), at the "
+        "price the call had when made; the run paid once per document and model",
+        "documents": documents.records() if documents else [],
+    }
+
+
+def _consistency_manifest(
+    results: list[ItemResult], glossary: list[GlossaryTerm], documents: EvalDocuments | None
+) -> list[dict[str, Any]]:
+    keys = {(r.doc_id, r.pair) for r in results}
+    defined = {key: documents.defined_terms(key) for key in keys} if documents else {}
+    return [
+        {**row.model_dump(exclude={"terms_detail"}), "share": row.share}
+        for row in consistency_rows(results, glossary, defined)
+    ]
 
 
 def _refine_manifest(settings: Settings, info: dict[str, str] | None) -> dict[str, Any] | None:
@@ -326,6 +379,7 @@ def evaluate(
 
     settings = get_settings()
     glossary = _eval_glossary(items, glossary_csv)
+    document_variants = _document_variants(test_set, items, variants)
 
     uses_memory = any(v.features.memory for v in variants) and settings.memory_limit > 0
     # Modes without the memory feature never touch Postgres or load an embedder.
@@ -344,6 +398,13 @@ def evaluate(
     )
     memory_snapshot = memory.snapshot()
     uses_llm = any(v.features.engine == "llm" for v in variants)
+    documents = (
+        EvalDocuments.from_test_set(
+            test_set, pipeline.document_context, window_size=settings.window_size
+        )
+        if document_variants
+        else None
+    )
     variant_models = {
         v.label: v.model or settings.llm_model for v in variants if v.features.engine == "llm"
     }
@@ -367,6 +428,7 @@ def evaluate(
             concurrency=concurrency,
             tracer=pipeline.tracer,
             run_id=run_id(started),
+            documents=documents,
         )
 
     if comet:
@@ -395,6 +457,8 @@ def evaluate(
         "modes": [v.label for v in variants],
         # Model calls in flight at once (--concurrency); results are in item order either way.
         "concurrency": concurrency,
+        # System messages marked as prompt-cache breakpoints (PAR-175; Anthropic models only).
+        "prompt_cache": settings.prompt_cache,
         # Calls retried after a rate limit (HTTP 429), and the backoff used (PAR-54).
         "rate_limit_retries": sum(r.rate_limit_retries for r in results),
         "rate_limit_backoff": asdict(DEFAULT_BACKOFF),
@@ -434,6 +498,13 @@ def evaluate(
             "counts as none)",
         },
         "prompt_template": pipeline.prompt_template_id if uses_llm else None,
+        # Document context (PAR-176): translate.v2, the window size, how its cost is
+        # charged, and each document's summary and defined terms per model.
+        "document_context": _document_manifest(
+            pipeline, document_variants, documents, settings.window_size
+        ),
+        # Same term, same rendering across the document, per variant (PAR-176).
+        "consistency": _consistency_manifest(results, glossary, documents),
         # Reference-free quality estimate per segment (PAR-65); None when it was off.
         "quality_estimate": pipeline.quality_estimator_info,
         # Refine pass (PAR-166): critic, both templates, scope and severity floor, with the
