@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 import pytest
+import typer.rich_utils
 from typer.testing import CliRunner
 
 from parlance import cli
@@ -21,16 +22,18 @@ def _facts(*args: str) -> tuple[int, str]:
     return result.exit_code, ANSI.sub("", result.output)
 
 
+def _raw(*args: str) -> str:
+    return CliRunner().invoke(cli.app, ["facts", *args]).output
+
+
 @pytest.fixture(params=[False, True], ids=["local", "ci"])
-def ci(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Run each test as it runs locally and as CI runs it (forced Rich colour)."""
-    if request.param:
-        monkeypatch.setenv("GITHUB_ACTIONS", "true")
-    else:
-        monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+def ci(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> bool:
+    """Run as locally and as CI runs it: Typer reads GITHUB_ACTIONS once, at import, and
+    then forces Rich colour (`typer.rich_utils.FORCE_TERMINAL`), so patch that."""
+    monkeypatch.setattr(typer.rich_utils, "FORCE_TERMINAL", True if request.param else None)
+    return bool(request.param)
 
 
-@pytest.mark.usefixtures("ci")
 def test_wrong_digit_is_missing_and_extra() -> None:
     code, output = _facts(
         "--from", "en", "--to", "th", "The premium is 12,500 baht.", "เบี้ยประกันภัย 12,600 บาท"
@@ -41,7 +44,6 @@ def test_wrong_digit_is_missing_and_extra() -> None:
     assert "extra    12,600 บาท is in the translation but not in the source" in output
 
 
-@pytest.mark.usefixtures("ci")
 def test_buddhist_era_year_left_unconverted_is_a_calendar_issue() -> None:
     code, output = _facts("Cover starts on 1 January 2024.", "ความคุ้มครองเริ่มวันที่ 1 มกราคม 2024")
     assert code == 0, output
@@ -87,7 +89,6 @@ def test_one_pair_json_is_the_full_result() -> None:
     assert result["report"]["source_facts"][0]["values"] == ["n:12500"]
 
 
-@pytest.mark.usefixtures("ci")
 def test_batch_writes_results_and_summary(tmp_path: Path) -> None:
     pairs = tmp_path / "pairs.jsonl"
     rows = [
@@ -193,7 +194,6 @@ def test_default_output_directory_is_under_runs(
     assert (run_dir / "summary.md").exists()
 
 
-@pytest.mark.usefixtures("ci")
 @pytest.mark.parametrize(
     ("args", "message"),
     [
@@ -201,12 +201,13 @@ def test_default_output_directory_is_under_runs(
         (["only source"], "Give SOURCE and TARGET, or --file"),
     ],
 )
-def test_usage_errors(tmp_path: Path, args: list[str], message: str) -> None:
+def test_usage_errors(tmp_path: Path, args: list[str], message: str, ci: bool) -> None:
     (tmp_path / "pairs.jsonl").write_text("{}", encoding="utf-8")
     args = [str(tmp_path / a) if a == "pairs.jsonl" else a for a in args]
     code, output = _facts(*args)
     assert code == 2
     assert message in " ".join(output.replace("│", " ").split())
+    assert ("\x1b[" in _raw(*args)) is ci  # the CI variant really is coloured
 
 
 def test_bad_file_names_the_line(tmp_path: Path) -> None:
