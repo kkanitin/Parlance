@@ -8,7 +8,9 @@ Every decision goes through `review_or_http_error` → `write_reviews`, the path
 `POST /review` uses, so validation (e.g. "approve keeps the machine output") is
 the API's, not the page's. The reviewer named on the page is recorded on every
 decision; a sheet's `reviewer` and `action` columns are ignored, since the
-person clicking is the one deciding.
+person clicking is the one deciding. Each segment shows the numbers, amounts, IDs and
+dates its machine output does not carry over (the fact check, PAR-162), worked out
+again for every view rather than stored in the batch.
 """
 
 import logging
@@ -20,7 +22,9 @@ from pydantic import BaseModel, ValidationError
 
 from parlance.api.dependencies import MAX_REVIEW_SEGMENTS, ReviewMemoryDep, review_or_http_error
 from parlance.domains import DEFAULT_DOMAIN
+from parlance.fact_check import FactIssue, check_facts
 from parlance.models import ReviewDecision
+from parlance.profiles import UnknownLanguageError, get_profile
 from parlance.translation_memory.review_file import ReviewFileError, read_sheet_rows
 from parlance.ui.common import (
     PAIRS,
@@ -279,9 +283,26 @@ def _segment_view(
             "skipped": batch.count("skipped"),
             "problems": problems or [],
             "rejected": rejected,
+            "fact_issues": _fact_issues(segment),
         },
         status_code=status_code,
     )
+
+
+def _fact_issues(segment: BatchSegment) -> list[FactIssue]:
+    """What the machine output gets wrong in numbers, amounts, IDs and dates.
+
+    Nothing without a machine output, or for a language with no profile (the decision
+    itself reports that; the page must still show the segment).
+    """
+    if not segment.machine_output:
+        return []
+    try:
+        source = get_profile(segment.source_lang)
+        target = get_profile(segment.target_lang)
+    except UnknownLanguageError:
+        return []
+    return check_facts(segment.source_text, segment.machine_output, source, target).issues
 
 
 def _damaged(request: Request) -> HTMLResponse:

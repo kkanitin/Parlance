@@ -213,6 +213,64 @@ def test_sheet_languages_and_jsonl_are_used(client: TestClient) -> None:
     assert '<div class="segment-text" lang="th">ผู้เอาประกันภัย</div>' in html
 
 
+FACT_PANEL = "Check these numbers, amounts, IDs and dates"
+PREMIUM_EN = "The premium is 12,500 baht."
+PREMIUM_WRONG_DIGIT = "เบี้ยประกันภัย 12,600 บาท"
+PREMIUM_ROW = f'"{PREMIUM_EN}","{PREMIUM_WRONG_DIGIT}"'  # quoted: the amounts hold commas
+
+
+def test_fact_mismatch_is_shown_above_the_decision_buttons(client: TestClient) -> None:
+    """PAR-162: the reviewer sees the wrong number before approving."""
+    sheet = f"source_text,machine_output\n{GRACE_EN},{GRACE_MACHINE}\n{PREMIUM_ROW}\n"
+    status, html = _load(client, sheet)
+    assert status == 200
+    assert FACT_PANEL not in html  # spelled-out "thirty days" agrees with สามสิบวัน
+
+    status, html = _skip(client, html)
+    assert status == 200
+    assert "Segment 2 of 2" in html
+    panel = html.split(FACT_PANEL, 1)[1]
+    assert panel.index("<li>12,500 baht is in the source but not in the translation</li>") < (
+        panel.index('class="actions decide"')
+    )
+    assert "<li>12,600 บาท is in the translation but not in the source</li>" in panel
+
+
+def test_rejected_decision_keeps_the_fact_mismatch(client: TestClient) -> None:
+    sheet = f"source_text,machine_output\n{PREMIUM_ROW}\n"
+    _, html = _load(client, sheet)
+    status, html = _decide(client, html, "approve", "something else")
+    assert status == 422
+    assert "Not saved:" in html
+    assert FACT_PANEL in html
+
+
+@pytest.mark.parametrize(
+    "sheet",
+    [
+        SHEET,  # every row's facts agree
+        f'source_text,machine_output\n"{PREMIUM_EN}",\n',  # no machine output to check
+    ],
+    ids=["facts-agree", "no-machine-output"],
+)
+def test_no_fact_panel_when_nothing_disagrees(client: TestClient, sheet: str) -> None:
+    status, html = _load(client, sheet)
+    assert status == 200
+    for _ in range(sheet.count("\n") - 1):
+        assert FACT_PANEL not in html
+        status, html = _skip(client, html)
+        assert status == 200
+    assert "Segment" not in html  # reached the summary: every segment was seen
+
+
+def test_unknown_language_shows_the_segment_without_a_fact_check(client: TestClient) -> None:
+    row = {"source_text": PREMIUM_EN, "machine_output": "12,600", "target_lang": "xx"}
+    status, html = _load(client, json.dumps(row) + "\n", name="batch.jsonl")
+    assert status == 200
+    assert "en→xx" in html
+    assert FACT_PANEL not in html
+
+
 def test_rows_without_source_are_reported_and_left_out(client: TestClient) -> None:
     sheet = SHEET + ",ไม่มีต้นฉบับ,\n"
     status, html = _load(client, sheet)
