@@ -150,6 +150,21 @@ class TranslationMemoryMatch(BaseModel):
     score: float  # 0..1, higher is more similar
 
 
+MqmCategory = Literal["accuracy", "terminology", "fluency", "style"]
+MqmSeverity = Literal["minor", "major", "critical"]
+
+
+class MqmError(BaseModel):
+    """One error an MQM critic found in a segment's draft translation (PAR-164)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    span: str  # verbatim from the segment's draft (whitespace flattened as sent)
+    category: MqmCategory
+    severity: MqmSeverity
+    explanation: str = ""
+
+
 class TermReport(BaseModel):
     """Post-check outcome: which required glossary terms made it into the output."""
 

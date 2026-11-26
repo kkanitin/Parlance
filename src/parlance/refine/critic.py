@@ -18,19 +18,30 @@ import json
 import re
 from collections.abc import Sequence
 from importlib.resources.abc import Traversable
-from typing import Any, Literal, NamedTuple
+from typing import Any, NamedTuple
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from parlance.fact_check.check import FactIssue
-from parlance.models import GlossaryTerm, Usage
+from parlance.models import GlossaryTerm, MqmCategory, MqmError, MqmSeverity, Usage
 from parlance.pipeline.prompt_builder import PromptTemplate
 from parlance.profiles import LanguageProfile
 from parlance.quality.llm_judge import format_pairs
 from parlance.translators.base import ChatModel
 
-MqmCategory = Literal["accuracy", "terminology", "fluency", "style"]
-MqmSeverity = Literal["minor", "major", "critical"]
+__all__ = [
+    "CRITIQUE_FAILED_WARNING",
+    "DROPPED_ANNOTATIONS_WARNING",
+    "Critique",
+    "MqmCategory",
+    "MqmCritic",
+    "MqmError",
+    "MqmSeverity",
+    "ParsedCritique",
+    "flatten",
+    "format_context",
+    "parse_critique",
+]
 
 CRITIQUE_FAILED_WARNING = "critique unusable (invalid JSON or numbering); no annotations kept"
 DROPPED_ANNOTATIONS_WARNING = (
@@ -39,17 +50,6 @@ DROPPED_ANNOTATIONS_WARNING = (
 
 # One surrounding Markdown code fence, which models add around JSON despite the prompt.
 _FENCE = re.compile(r"\A```[A-Za-z]*\s*\n(.*)\n\s*```\Z", re.DOTALL)
-
-
-class MqmError(BaseModel):
-    """One error the critic found in a segment's draft translation."""
-
-    model_config = ConfigDict(extra="ignore")
-
-    span: str  # verbatim from the segment's draft (whitespace flattened as sent)
-    category: MqmCategory
-    severity: MqmSeverity
-    explanation: str = ""
 
 
 class Critique(BaseModel):

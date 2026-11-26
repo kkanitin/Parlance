@@ -16,6 +16,7 @@ from parlance.pipeline.modes import Variant, as_variant
 from parlance.pipeline.term_checker import check_terms
 from parlance.profiles import get_profile
 from parlance.tracing import NoopTracer, Tracer
+from parlance.translators.base import is_rate_limit
 
 Translate = Callable[[TranslationRequest], TranslationResult]
 
@@ -46,9 +47,6 @@ class ItemResult(BaseModel):
     rate_limit_retries: int = 0  # times the call was retried after a rate limit (PAR-54)
 
 
-RATE_LIMIT_STATUS = 429
-
-
 @dataclass(frozen=True)
 class RateLimitBackoff:
     """How an eval run waits out provider rate limits (PAR-54).
@@ -70,22 +68,6 @@ class RateLimitBackoff:
 
 
 DEFAULT_BACKOFF = RateLimitBackoff()
-
-
-def is_rate_limit(exc: BaseException) -> bool:
-    """True when ``exc`` or an exception it wraps carries HTTP status 429.
-
-    LiteLLM's ``RateLimitError`` and ``GoogleTranslateError`` both set
-    ``status_code``; the pipeline wraps them in ``ModelCallError``.
-    """
-    seen: set[int] = set()
-    current: BaseException | None = exc
-    while current is not None and id(current) not in seen:
-        if getattr(current, "status_code", None) == RATE_LIMIT_STATUS:
-            return True
-        seen.add(id(current))
-        current = current.__cause__ or current.__context__
-    return False
 
 
 def eval_request(item: EvalItem, variant: Variant) -> TranslationRequest:

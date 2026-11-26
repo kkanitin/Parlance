@@ -233,3 +233,24 @@ def test_errors_must_line_up_with_pairs() -> None:
             source_locale="en-US",
             target_locale="th-TH",
         )
+
+
+class RateLimitError(Exception):
+    status_code = 429
+
+
+def test_a_rate_limit_is_raised_not_kept_as_the_draft() -> None:
+    class Limited(ScriptedChatModel):
+        def complete(self, system: str, user: str) -> ChatCompletion:
+            raise RateLimitError("slow down")
+
+    with pytest.raises(RateLimitError):
+        Refiner(PROMPTS_DIR).refine(
+            Limited("unused"),
+            PAIRS,
+            [[WRONG_TERM], [], []],
+            EN,
+            TH,
+            source_locale="en-US",
+            target_locale="th-TH",
+        )

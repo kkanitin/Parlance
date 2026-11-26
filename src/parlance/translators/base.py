@@ -12,6 +12,8 @@ from pydantic import BaseModel
 
 from parlance.models import Usage
 
+RATE_LIMIT_STATUS = 429
+
 
 class ChatCompletion(BaseModel):
     """Text plus accounting for one LLM call."""
@@ -49,3 +51,19 @@ class SegmentTranslator(Protocol):
     ) -> SegmentTranslation:
         """Translate each segment independently, preserving order."""
         ...
+
+
+def is_rate_limit(exc: BaseException) -> bool:
+    """True when ``exc`` or an exception it wraps carries HTTP status 429.
+
+    LiteLLM's ``RateLimitError`` and ``GoogleTranslateError`` both set
+    ``status_code``; the pipeline wraps them in ``ModelCallError``.
+    """
+    seen: set[int] = set()
+    current: BaseException | None = exc
+    while current is not None and id(current) not in seen:
+        if getattr(current, "status_code", None) == RATE_LIMIT_STATUS:
+            return True
+        seen.add(id(current))
+        current = current.__cause__ or current.__context__
+    return False

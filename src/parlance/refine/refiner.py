@@ -4,7 +4,8 @@ Only segments with at least one annotation (at or above ``min_severity``) are se
 call with `parlance/prompts/refine.v<n>.md`, numbered 1..k. Every other segment keeps its
 draft string unchanged, byte for byte. The answer is read with `parse_numbered_output`:
 broken numbering or a failed call keeps every draft and adds a warning, never a guess; a
-segment that comes back empty keeps its draft.
+segment that comes back empty keeps its draft. A rate limit (HTTP 429) is raised, not
+swallowed, so an eval retries it instead of measuring the draft as if it were refined.
 
 Drafts are shown as `refine.critic.flatten` gives them, the text the critic's spans were
 checked against, so every span the refine prompt quotes is in the draft it shows.
@@ -15,15 +16,15 @@ from importlib.resources.abc import Traversable
 
 from pydantic import BaseModel, Field
 
-from parlance.models import GlossaryTerm, Usage
+from parlance.models import GlossaryTerm, MqmError, MqmSeverity, Usage
 from parlance.pipeline.prompt_builder import (
     PromptTemplate,
     glossary_entries,
     parse_numbered_output,
 )
 from parlance.profiles import LanguageProfile, RegisterOption
-from parlance.refine.critic import MqmError, MqmSeverity, flatten
-from parlance.translators.base import ChatModel
+from parlance.refine.critic import flatten
+from parlance.translators.base import ChatModel, is_rate_limit
 
 REFINE_FAILED_WARNING = "refine failed ({error}); kept the draft"
 REFINE_NUMBERING_WARNING = "refine answer lost the segment numbering; kept the draft"
@@ -120,6 +121,8 @@ class Refiner:
         try:
             completion = chat.complete(system, user)
         except Exception as exc:  # provider SDKs raise many types; the draft stands
+            if is_rate_limit(exc):  # the caller retries (eval backoff); never a silent draft
+                raise
             kept.warnings.append(REFINE_FAILED_WARNING.format(error=type(exc).__name__))
             return kept
         kept.model, kept.usage = completion.model, completion.usage
