@@ -76,6 +76,12 @@ comparisons under [`docs/results/`](docs/results/).
 - **Needs-review flagging, measured honestly.** Each segment is flagged with
   reasons; the target of reviewing ~20% of items at a useful recall is **not**
   reached yet ([flagging results](docs/results.md#needs-review-flagging-can-a-reviewer-skip-most-segments)).
+- **A second pass, measured before it shipped as a default.** An MQM critic (Opus 5.5)
+  flags errors and the translator fixes only those spans. On the insurance set it
+  changed 3–7% of segments for no significant chrF gain (+0.6 and +0.2) at 1.5–4.2× the
+  cost per segment, so it stays opt-in
+  ([critique and refine](docs/results.md#critique-and-refine-is-a-second-pass-worth-its-cost),
+  [ADR 0012](docs/adr/0012-critique-and-refine-stays-opt-in.md)).
 - **Language and domain as plug-ins.** Japanese and Vietnamese were added as
   profiles without changing the core, and general-domain Thai runs with no domain
   data. These sets (ja v0.1, vi v0.1, th-fleurs v0.1) are **unreviewed**
@@ -178,7 +184,7 @@ Sources, licences and checksums are in each set's `sources.json`; see
 Every measured run, with its settings, 95% intervals and how to read it, is in
 [Results](docs/results.md): the Sonnet 5.5 baseline, the ablation, local vs cloud,
 Haiku vs Sonnet, general domain vs insurance, Japanese and Vietnamese, review
-write-back, terminology QA, speech, and needs-review flagging. Each run's manifest,
+write-back, terminology QA, speech, needs-review flagging, and critique and refine. Each run's manifest,
 summary and comparisons are committed in [`docs/results/`](docs/results/).
 ## Known limitations
 
