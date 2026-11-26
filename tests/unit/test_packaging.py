@@ -21,6 +21,7 @@ TEMPLATE_IDS = {
     "judge.v1.md": "judge.v1@d70a7eb4",
     "critique.v1.md": "critique.v1@b5a6a267",
     "refine.v1.md": "refine.v1@d3e127e8",
+    "summarize_document.v1.md": "summarize_document.v1@5f22c920",
 }
 
 
