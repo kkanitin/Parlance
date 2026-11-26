@@ -51,6 +51,9 @@ class Mode(StrEnum):
     FULL_MINUS_REGISTER = "full-minus-register"
     FULL_MINUS_CONTEXT = "full-minus-context"
     FULL_MINUS_MEMORY = "full-minus-memory"
+    # `full` plus the document summary and the window of neighbouring text (ADR 0013): the
+    # default for whole-document translation, where PAR-177 measured them.
+    DOCUMENT = "document"
 
 
 class LangPair(BaseModel, frozen=True):

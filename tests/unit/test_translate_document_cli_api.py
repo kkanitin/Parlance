@@ -220,7 +220,8 @@ def test_cli_translates_a_pdf_to_the_named_output(
     assert result.exit_code == 0, result.output
     texts = [b.text for b in DocxSource(out).load().blocks]
     assert "แปล 1.1 The insured must tell the insurer about any change of address." in texts
-    assert json.loads(report.read_text(encoding="utf-8"))["mode"] == "full"
+    # `document` is the default (ADR 0013).
+    assert json.loads(report.read_text(encoding="utf-8"))["mode"] == "document"
 
 
 def test_cli_reports_failed_blocks_but_still_writes_the_file(
@@ -295,7 +296,7 @@ def test_api_returns_a_translated_docx_with_the_report_in_a_header(
     assert response.headers["content-disposition"] == ('attachment; filename="translated.th.docx"')
     report = json.loads(response.headers["x-parlance-report"])
     assert report["failed"] == 0
-    assert report["mode"] == "full"
+    assert report["mode"] == "document"  # the default (ADR 0013)
     blocks = DocxSource(BytesIO(response.content)).load().blocks
     assert blocks[0].text == "แปล Sample Motor Insurance Policy"
 

@@ -27,7 +27,7 @@ from parlance.api.dependencies import (
 from parlance.documents.service import DOCX_MEDIA_TYPE, SUPPORTED_SUFFIXES, DocumentTranslation
 from parlance.domains import DEFAULT_DOMAIN
 from parlance.errors import RequestError
-from parlance.models import TranslationRequest
+from parlance.models import Mode, TranslationRequest
 from parlance.pipeline.modes import FEATURES
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles import get_profile
@@ -37,6 +37,7 @@ from parlance.sources.ocr import OcrUnavailableError
 from parlance.ui.common import (
     FALLBACK_DOMAINS,
     PAIRS,
+    Choice,
     error,
     model_choices,
     register_groups,
@@ -52,7 +53,7 @@ from parlance.ui.document_store import (
     JobView,
     TooManyJobsError,
 )
-from parlance.ui.translate import DEFAULT_MODE, MODES
+from parlance.ui.translate import MODES
 
 router = APIRouter(include_in_schema=False)
 
@@ -138,8 +139,8 @@ def _page(
             "page": "translate",
             "pairs": PAIRS,
             "default_pair": "en-th",
-            "modes": MODES,
-            "default_mode": DEFAULT_MODE,
+            "modes": DOCUMENT_MODES,
+            "default_mode": DEFAULT_DOCUMENT_MODE,
             "domains": FALLBACK_DOMAINS,
             "selected_domain": DEFAULT_DOMAIN,
             "loading": True,
@@ -177,6 +178,13 @@ def document_page(
     return _page(request, pipeline, options, jobs.retention, job_id=job)
 
 
+# The document page offers `document` (ADR 0013) first and as the default.
+DOCUMENT_MODES = [
+    Choice(Mode.DOCUMENT.value, "document (full + summary + neighbouring blocks)"),
+    *MODES,
+]
+DEFAULT_DOCUMENT_MODE = Mode.DOCUMENT.value
+
 # Document-context features the form can add to a mode (PAR-174), with their labels.
 DOCUMENT_CONTEXT_FEATURES = {
     "summary": "Document summary (one extra model call)",
@@ -211,7 +219,7 @@ def start_document(
     file: Annotated[UploadFile | None, File()] = None,
     pair: Annotated[str, Form()] = "en-th",
     register_id: Annotated[str, Form(alias="register")] = "",
-    mode: Annotated[str, Form()] = DEFAULT_MODE,
+    mode: Annotated[str, Form()] = DEFAULT_DOCUMENT_MODE,
     model: Annotated[str, Form()] = "",
     document_context: Annotated[list[str] | None, Form()] = None,
 ) -> HTMLResponse:

@@ -293,3 +293,23 @@ def test_api_takes_a_feature_set(monkeypatch: pytest.MonkeyPatch) -> None:
         assert bad.status_code == 422
     finally:
         app.dependency_overrides.clear()
+
+
+def test_document_mode_is_full_plus_summary_and_window() -> None:
+    # ADR 0013: what PAR-177 measured to help on ordered documents; `full` is unchanged.
+    document = FEATURES[Mode.DOCUMENT]
+    assert document.enabled == [*FULL, "summary", "window"]
+    assert not FEATURES[Mode.FULL].document_template
+    assert not any(m.value.startswith("document-minus") for m in Mode)
+
+
+def test_document_mode_summarises_once_and_shows_neighbours() -> None:
+    chat = _DocumentChat()
+    request = TranslationRequest(text="", source_lang="en", target_lang="th", mode=Mode.DOCUMENT)
+    result = translate_document(_pipeline(chat), _document(), request, concurrency=4)
+    assert chat.summaries == 1
+    assert chat.proposals == 0  # defined_terms stays opt-in
+    assert "Before:" in chat.translations[1]
+    assert result.report.mode == "document"
+    assert result.report.prompt_version is not None
+    assert result.report.prompt_version.startswith("translate.v2@")

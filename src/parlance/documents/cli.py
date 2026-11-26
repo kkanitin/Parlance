@@ -39,8 +39,11 @@ def translate_document_command(
     ] = None,
     mode: Annotated[
         Mode,
-        typer.Option(help="full uses document context (headings, previous block); see translate"),
-    ] = Mode.FULL,
+        typer.Option(
+            help="document = full + a document summary + neighbouring blocks, translated one "
+            "block at a time (ADR 0013); full uses the heading path and previous block only."
+        ),
+    ] = Mode.DOCUMENT,
     domain: Annotated[str, typer.Option(help="Glossary/TM domain.")] = "insurance",
     register: Annotated[str | None, typer.Option(help="Target register id (see profile).")] = None,
     source_locale: Annotated[str | None, typer.Option("--from-locale")] = None,

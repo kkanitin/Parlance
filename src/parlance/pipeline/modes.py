@@ -25,9 +25,9 @@ class ModeFeatures:
     # the flagged spans. Never in `full` (it would change every `full` baseline and
     # multiply its cost), so there is no `full-minus-refine`; ask for it by feature set.
     refine: bool = False
-    # Document-level context (PAR-155). None is in `full` until a measurement says so
-    # (adding one would change every `full` baseline and document translation's cost);
-    # compare them with the PAR-168 pair comparison instead of `full-minus-*`. Each uses
+    # Document-level context (PAR-155). None is in `full` (it would change every `full`
+    # baseline, and the window makes an eval run one item at a time per document); the
+    # `document` mode is `full` + `summary` + `window` (ADR 0013). Each uses
     # `translate.v2`, which puts the stable per-document part first; `stable_prefix`
     # alone switches to v2 with no new section, to measure the reorder by itself.
     stable_prefix: bool = False
@@ -56,6 +56,9 @@ LEAVE_ONE_OUT_PREFIX = "full-minus-"
 _FULL = ModeFeatures(
     engine="llm", domain=True, glossary=True, register=True, context=True, memory=True
 )
+# ADR 0013 (PAR-178): what PAR-177 measured to help on ordered documents. Not a `full`
+# variant for ablation: it has no `full-minus-*` modes of its own.
+_DOCUMENT = ModeFeatures(**{**asdict(_FULL), "summary": True, "window": True})
 
 
 def leave_one_out(feature: str) -> Mode:
@@ -76,6 +79,7 @@ FEATURES: dict[Mode, ModeFeatures] = {
     Mode.PLAIN: ModeFeatures(engine="llm"),
     Mode.GLOSSARY: ModeFeatures(engine="llm", glossary=True),
     Mode.FULL: _FULL,
+    Mode.DOCUMENT: _DOCUMENT,
     Mode.GOOGLE: ModeFeatures(engine="machine"),
     **_leave_one_out_features(),
 }

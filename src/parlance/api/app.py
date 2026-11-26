@@ -204,7 +204,7 @@ def translate_document_file(
     file: Annotated[UploadFile, File(description="DOCX, PDF, PNG or JPEG to translate")],
     source_lang: Annotated[LanguageTag, Form()],
     target_lang: Annotated[LanguageTag, Form()],
-    mode: Annotated[Mode, Form()] = Mode.FULL,
+    mode: Annotated[Mode, Form()] = Mode.DOCUMENT,
     domain: DocumentDomainDep,
     register_id: Annotated[str | None, Form(alias="register")] = None,
     model: Annotated[str | None, Form()] = None,
@@ -222,8 +222,10 @@ def translate_document_file(
     A DOCX keeps its styles, numbering, tables, headers and footers; a PDF is rebuilt
     from its structure; scanned pages and PNG/JPEG images are read by OCR (when the
     `ocr` extra is installed). A block whose model call fails stays in the source language
-    and is listed in the report. Mode defaults to `full` (uses headings and the
-    previous block as context). Leave `domain` out for `insurance`; send it empty
+    and is listed in the report. Mode defaults to `document`: `full` plus a summary of the
+    document and the neighbouring blocks with their translations so far, so blocks are
+    translated one at a time (ADR 0013); `full` uses the headings and the previous block
+    only. Leave `domain` out for `insurance`; send it empty
     for no domain (no glossary or memory lookup, neutral register wording).
     """
     data = file.file.read(options.limits.max_bytes + 1)  # one byte over: "too large"
