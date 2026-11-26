@@ -32,7 +32,8 @@ GlossaryCsvOption = Annotated[
 ]
 FeaturesHelp = (
     "Custom LLM feature set instead of a named mode, e.g. glossary,memory "
-    "(domain, glossary, register, context, memory, refine)."
+    "(domain, glossary, register, context, memory, refine, stable_prefix, summary, "
+    "defined_terms, window)."
 )
 
 MemoryFileOption = Annotated[

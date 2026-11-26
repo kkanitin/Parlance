@@ -29,7 +29,7 @@ from parlance.fact_check.cli import evaluate_facts, facts
 from parlance.glossary.cli import glossary_app
 from parlance.markdown_translation.cli import markdown_app
 from parlance.models import Mode, RefineScope, TranslationRequest, TranslationResult
-from parlance.pipeline.modes import mode_variant, with_model
+from parlance.pipeline.modes import document_context_notes, mode_variant, with_model
 from parlance.pipeline.runner import ModelCallError, PipelineConfigError, UnknownModelError
 from parlance.sources.base import DocumentSourceError, Source
 from parlance.sources.document import DocumentSource
@@ -160,6 +160,8 @@ def translate(
         typer.echo(
             f"# memory: {len(prepared.memory)} examples" + (f" ({scores})" if scores else "")
         )
+        for note in document_context_notes(request, variant.features):
+            typer.echo(f"# {note}")
         if prepared.prompt:
             typer.echo(f"# template: {prepared.prompt.template_id}\n")
             typer.echo(f"[system]\n{prepared.prompt.system}\n\n[user]\n{prepared.prompt.user}")

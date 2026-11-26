@@ -16,7 +16,7 @@ from parlance.eval.dataset import EvalItem
 from parlance.eval.runner import run_eval
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
-from parlance.models import GlossaryTerm, Mode, TranslationRequest
+from parlance.models import DefinedTerm, GlossaryTerm, Mode, TranslationRequest
 from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles import get_profile
@@ -48,6 +48,24 @@ def test_pipeline_and_segment_signals(glossary_terms: list[GlossaryTerm]) -> Non
     [signal] = result.segment_signals
     assert signal.terms is not None
     assert signal.terms.missed == ["ins-004"]
+
+
+def test_defined_terms_check(glossary_terms: list[GlossaryTerm]) -> None:
+    # PAR-173: "policy" defined with the glossary's rendering is still missed when the
+    # output only has the longer glossary term ผู้ถือกรมธรรม์.
+    result = _pipeline(glossary_terms).translate(
+        TranslationRequest(
+            text=SOURCE,
+            source_lang="en",
+            target_lang="th",
+            features=["glossary", "defined_terms"],
+            defined_terms=[
+                DefinedTerm(source_term="policy", target_term="กรมธรรม์", origin="glossary")
+            ],
+        )
+    )
+    assert result.defined_terms is not None
+    assert result.defined_terms.missed == ["policy"]
 
 
 def test_eval(glossary_terms: list[GlossaryTerm]) -> None:

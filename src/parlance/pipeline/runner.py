@@ -36,7 +36,12 @@ from parlance.models import (
 from parlance.pipeline import stages
 from parlance.pipeline.modes import Variant, resolve
 from parlance.pipeline.output_check import check_output
-from parlance.pipeline.prompt_builder import BuiltPrompt, PromptBuilder, parse_numbered_output
+from parlance.pipeline.prompt_builder import (
+    BuiltPrompt,
+    DocumentWindow,
+    PromptBuilder,
+    parse_numbered_output,
+)
 from parlance.pipeline.segment_signals import build_segment_signals
 from parlance.pipeline.term_checker import check_terms
 from parlance.profiles import LanguageProfile, get_profile, resolve_register
@@ -98,6 +103,9 @@ class PreparedTranslation:
     terms_by_segment: list[list[GlossaryTerm]] | None = None  # `terms`, per segment
     # Each segment's own memory matches; None when the memory feature is off.
     memory_by_segment: list[list[TranslationMemoryMatch]] | None = None
+    # With `defined_terms` (PAR-173): the request's defined terms found in this source, as
+    # glossary terms (term_id = the source term) for the post-check; None when off.
+    defined_terms: list[GlossaryTerm] | None = None
 
 
 @dataclass(frozen=True)
@@ -309,7 +317,18 @@ class TranslationPipeline:
                     register_domain=request.domain,  # even without the domain feature
                     context_before=request.context_before if features.context else None,
                     memory=memory or None,
+                    document_template=features.document_template,
+                    summary=request.document_summary if features.summary else None,
+                    defined_terms=request.defined_terms if features.defined_terms else None,
+                    window=_window(request) if features.window else None,
                 )
+
+        defined_terms = None
+        if features.defined_terms:
+            as_terms = _defined_glossary_terms(request, pair)
+            defined_terms = stages.merge_terms(
+                stages.lookup_terms_by_segment(segments, as_terms, source_profile)
+            )
 
         return PreparedTranslation(
             request=request,
@@ -324,6 +343,7 @@ class TranslationPipeline:
             document=document,
             terms_by_segment=terms_by_segment,
             memory_by_segment=memory_by_segment,
+            defined_terms=defined_terms,
         )
 
     def translate(
@@ -462,6 +482,21 @@ class TranslationPipeline:
             quality_estimator=quality.label,
             review=review,
             refine=None if refine is None else refine.report,
+            defined_terms=self._check_defined_terms(prepared, text),
+        )
+
+    @staticmethod
+    def _check_defined_terms(prepared: PreparedTranslation, text: str) -> TermReport | None:
+        """The defined terms of this source checked in the final output; None when off.
+
+        Longer glossary and defined target terms that contain a rendering are blanked first,
+        as for glossary terms (`check_terms`).
+        """
+        if prepared.defined_terms is None:
+            return None
+        every = _defined_glossary_terms(prepared.request, prepared.pair)
+        return check_terms(
+            prepared.defined_terms, text, prepared.target, glossary=[*prepared.glossary, *every]
         )
 
     def _second_pass(
@@ -885,3 +920,28 @@ class TranslationPipeline:
             usage=output.usage,
             parts=list(output.texts),
         )
+
+
+def _window(request: TranslationRequest) -> DocumentWindow:
+    """The request's neighbouring text for the `window` feature."""
+    return DocumentWindow(
+        preceding_source=request.preceding_source or (),
+        preceding_target=request.preceding_target or (),
+        following_source=request.following_source or (),
+    )
+
+
+def _defined_glossary_terms(request: TranslationRequest, pair: LangPair) -> list[GlossaryTerm]:
+    """The request's defined terms as glossary terms, so the matcher and checker apply."""
+    return [
+        GlossaryTerm(
+            term_id=term.source_term,
+            source_lang=pair.source_lang,
+            target_lang=pair.target_lang,
+            domain=request.domain or "",
+            source_term=term.source_term,
+            target_term=term.target_term,
+        )
+        for term in request.defined_terms or []
+        if term.source_term.strip() and term.target_term.strip()
+    ]

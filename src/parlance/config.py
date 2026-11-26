@@ -146,6 +146,9 @@ class Settings(BaseSettings):
     refine_scope: Literal["all", "needs_review"] = "all"  # `models.RefineScope`
     # Annotations below this severity are not sent to refine ("major" skips minor ones).
     refine_min_severity: Literal["minor", "major", "critical"] = "minor"  # `models.MqmSeverity`
+    # With the `window` feature (PAR-173): how many neighbouring blocks or items before and
+    # after are shown, and how many of the model's own previous translations.
+    window_size: int = Field(default=2, ge=1)
     # A segment whose confidence is below this needs review (PAR-66); a request may
     # name its own. Hard rules (missed term, forbidden variant...) always flag.
     review_threshold: float = Field(default=0.7, ge=0.0, le=1.0)

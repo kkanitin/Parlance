@@ -278,6 +278,19 @@ class TranslationRequest(BaseModel):
     # With the `refine` feature: review every segment, or only those the needs-review flag
     # marks on the draft; None = the configured default (PARLANCE_REFINE_SCOPE).
     refine_scope: RefineScope | None = None
+    # Document-level context (PAR-155), supplied by the caller (document translation, the
+    # eval); the pipeline keeps no document state. Each is used only with its feature.
+    # `summary`: the document's brief (`document_context.summary`).
+    document_summary: str | None = None
+    # `defined_terms`: the document's defined terms, one rendering each; also checked in
+    # the output (`TranslationResult.defined_terms`).
+    defined_terms: list[DefinedTerm] | None = None
+    # `window`: neighbouring blocks or items, nearest last for `preceding_*` and nearest
+    # first for `following_source`. `preceding_target` is the model's own earlier output,
+    # never a reference. With `window` on they replace `context_before`.
+    preceding_source: list[str] | None = None
+    following_source: list[str] | None = None
+    preceding_target: list[str] | None = None
 
 
 # Where a cost comes from: the provider's price (LiteLLM's table, Google's list
@@ -385,6 +398,10 @@ class TranslationResult(BaseModel):
     quality_estimator: str | None = None
     review: ReviewSummary | None = None  # segments needing review; None in older results
     refine: RefineReport | None = None  # None when the `refine` feature was off
+    # With `defined_terms` (PAR-173): the request's defined terms found in this source,
+    # checked in the output as glossary terms are. Kept apart from `terms`, so term
+    # accuracy and the needs-review flag do not change between variants. None when off.
+    defined_terms: TermReport | None = None
 
 
 class ReviewDecision(BaseModel):

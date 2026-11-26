@@ -23,6 +23,7 @@ TEMPLATE_IDS = {
     "refine.v1.md": "refine.v1@d3e127e8",
     "summarize_document.v1.md": "summarize_document.v1@5f22c920",
     "propose_terms.v1.md": "propose_terms.v1@18ff188d",
+    "translate.v2.md": "translate.v2@95448e2c",
 }
 
 

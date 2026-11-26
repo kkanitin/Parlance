@@ -25,6 +25,20 @@ class ModeFeatures:
     # the flagged spans. Never in `full` (it would change every `full` baseline and
     # multiply its cost), so there is no `full-minus-refine`; ask for it by feature set.
     refine: bool = False
+    # Document-level context (PAR-155). None is in `full` until a measurement says so
+    # (adding one would change every `full` baseline and document translation's cost);
+    # compare them with the PAR-168 pair comparison instead of `full-minus-*`. Each uses
+    # `translate.v2`, which puts the stable per-document part first; `stable_prefix`
+    # alone switches to v2 with no new section, to measure the reorder by itself.
+    stable_prefix: bool = False
+    summary: bool = False  # the document's brief (`TranslationRequest.document_summary`)
+    defined_terms: bool = False  # the document's defined terms, one rendering each
+    window: bool = False  # neighbouring source and the model's own previous output
+
+    @property
+    def document_template(self) -> bool:
+        """True when the prompt uses `translate.v2` (any document-context feature)."""
+        return self.stable_prefix or self.summary or self.defined_terms or self.window
 
     @property
     def enabled(self) -> list[str]:
@@ -229,3 +243,19 @@ def resolve(request: TranslationRequest) -> Variant:
         else mode_variant(request.mode)
     )
     return with_model(base, request.model)
+
+
+def document_context_notes(request: TranslationRequest, features: ModeFeatures) -> list[str]:
+    """What a dry run says about document-context features the request gives nothing for.
+
+    The pipeline keeps no document state: the caller computes the summary (a model call)
+    and the defined terms, and supplies the window, so a preview can only point at gaps.
+    """
+    notes: list[str] = []
+    if features.summary and not (request.document_summary or "").strip():
+        notes.append("summary: none given (made by a model call, so not in a dry run)")
+    if features.defined_terms and not request.defined_terms:
+        notes.append("defined terms: none given")
+    if features.window and not (request.preceding_source or request.following_source):
+        notes.append("window: no neighbouring text given")
+    return notes

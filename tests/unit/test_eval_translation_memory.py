@@ -225,6 +225,10 @@ def test_eval_cli_custom_feature_sets_recorded_in_manifest(
         "context": False,
         "memory": True,
         "refine": False,
+        "stable_prefix": False,
+        "summary": False,
+        "defined_terms": False,
+        "window": False,
     }
     assert manifest["feature_sets"]["glossary"]["memory"] is False
     assert manifest["translation_memory"]["source"] == MEMORY_CSV.as_posix()
