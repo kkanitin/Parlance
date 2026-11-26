@@ -329,7 +329,9 @@ Known limits, from the run on the public test sets
 ([Fact check on the human references](results.md#fact-check-on-the-human-references)):
 
 - **False positives are rare but not zero:** at most 1.4% of a test set direction was
-  flagged on a correct reference, none on v0.2.
+  flagged on a reference labelled correct, none on v0.2. No reference is
+  native-reviewed (v0.2 is LLM-reviewed, the other sets are unreviewed), and every flag
+  was labelled by an LLM, not a native speaker.
 - **Common Era years in general-domain Thai are flagged.** News and other informal Thai
   keeps Common Era years, so the calendar rule fires on correct text outside legal and
   official documents.
