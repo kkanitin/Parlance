@@ -256,8 +256,9 @@ replaced. If the critic or refiner fails, the draft is kept with a warning. A ra
 fails the request, as on the draft call. With Langfuse on, the two calls are their own
 `critique` and `refine` generations.
 
-**What to expect** (measured on the public insurance set, Sonnet 5.5 translating and Opus
-5.5 critiquing: [results](results.md#critique-and-refine-is-a-second-pass-worth-its-cost),
+**What to expect** (measured on the public insurance set v0.2, whose references were
+reviewed by an LLM, not a native speaker; Sonnet 5.5 translating and Opus 5.5
+critiquing: [results](results.md#critique-and-refine-is-a-second-pass-worth-its-cost),
 [ADR 0012](adr/0012-critique-and-refine-stays-opt-in.md)):
 
 - **Scope `all`:** 3–4× the cost per segment and about +1.5 s per segment. It changed

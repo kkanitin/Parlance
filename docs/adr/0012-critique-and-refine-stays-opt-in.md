@@ -25,7 +25,7 @@ plus `refine`. There were two runs, each paired within itself
 | Scope | Δ chrF en→th | Δ chrF th→en | Cost / segment vs `full` |
 |---|---|---|---|
 | `all` | +0.6 [−0.6, +2.5] | +0.2 [−0.2, +0.5] | 3.0× / 4.2× |
-| `needs_review` (Haiku judge, threshold 0.85) | −0.1 [−0.7, +0.4] | +0.2 [−0.1, +0.6] | 1.5× / 2.0× |
+| `needs_review` (Haiku judge, threshold 0.85) | −0.1 [−0.7, +0.4] | +0.2 [−0.1, +0.6] | 1.5× / 2.03× (vs `full` with the judge) |
 
 No difference is significant, and term accuracy is 100% everywhere. The critic flags
 few segments of Sonnet's `full` drafts, and the refiner changes 3–7% of them. On the

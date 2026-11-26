@@ -52,7 +52,10 @@ th→en).
 | scope all | en→th | +0.6 [−0.6, +2.5] | 0.93 | +0 pp | $0.0024 → $0.0072 (3.0×) | +1.7 s |
 | scope all | th→en | +0.2 [−0.2, +0.5] | 0.38 | −0 pp | $0.0012 → $0.0050 (4.2×) | +1.4 s |
 | needs_review | en→th | −0.1 [−0.7, +0.4] | 0.78 | +0 pp | $0.0025 → $0.0037 (1.5×) | +0.5 s |
-| needs_review | th→en | +0.2 [−0.1, +0.6] | 0.24 | +0 pp | $0.0013 → $0.0027 (2.0×) | +0.6 s |
+| needs_review | th→en | +0.2 [−0.1, +0.6] | 0.24 | +0 pp | $0.0013 → $0.0027 (2.03×) | +0.6 s |
+
+In needs_review, `full` includes the judge's cost too, so its ratios are against `full`
+with the judge.
 
 Term accuracy is 100% in every row, so there is nothing for refine to gain there.
 Total spend was about $15 ($9.02 for scope all, $5.94 for needs_review, $0.02 for a
@@ -103,7 +106,9 @@ Changes that made things worse, or only look worse:
 ## Verdict
 
 **No-go against the pre-registered target.** Neither scope gives Δ chrF ≥ +1.0 with
-significance in either direction. Nothing gets significantly worse, and `needs_review`
-stays within the 2× cost bar for defaults (1.5× and 2.0×). But with no measured gain,
-that does not earn a default. `refine` stays in the code, off by default, as an opt-in
+significance in either direction. Nothing gets significantly worse. On cost,
+`needs_review` is within the 2× bar for defaults en→th (1.5×) and just over it th→en
+(2.03×), measured against `full` with the same judge. Against plain `full` from the
+scope-all run it is about 1.6× and 2.3×. With no measured gain, it does not earn a
+default either way. `refine` stays in the code, off by default, as an opt-in
 feature documented with these numbers. ADR 0012 records the decision.

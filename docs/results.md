@@ -839,7 +839,10 @@ LLM too, so differences below about one chrF point say little in either directio
 | scope all | en→th | +0.6 [−0.6, +2.5] | +0 pp | 3.0× | +1.7 s |
 | scope all | th→en | +0.2 [−0.2, +0.5] | −0 pp | 4.2× | +1.4 s |
 | needs_review | en→th | −0.1 [−0.7, +0.4] | +0 pp | 1.5× | +0.5 s |
-| needs_review | th→en | +0.2 [−0.1, +0.6] | +0 pp | 2.0× | +0.6 s |
+| needs_review | th→en | +0.2 [−0.1, +0.6] | +0 pp | 2.03× | +0.6 s |
+
+In the needs_review run, `full` has the judge on too, so its cost ratios are against
+`full` with the judge.
 
 **No-go.** No difference is significant, and none reaches +1.0. The critic flags few
 segments in Sonnet's `full` drafts, and the refiner changes 3–7% of them. Those changes
