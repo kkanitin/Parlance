@@ -1,0 +1,498 @@
+{
+  "seed": 159,
+  "target": "at most 2% of the items of each test set and direction flagged as false positives; at least 95% of each seeded error kind caught",
+  "labelled_by": "an LLM (Claude Opus 5.5), not a native speaker",
+  "directions": [
+    {
+      "dataset": "v0.1",
+      "source_lang": "en",
+      "target_lang": "th",
+      "items": 320,
+      "items_with_facts": 320,
+      "flagged": 0,
+      "false_positives": 0,
+      "reference_errors": 0,
+      "false_positive_issues": {}
+    },
+    {
+      "dataset": "v0.1",
+      "source_lang": "th",
+      "target_lang": "en",
+      "items": 320,
+      "items_with_facts": 320,
+      "flagged": 0,
+      "false_positives": 0,
+      "reference_errors": 0,
+      "false_positive_issues": {}
+    },
+    {
+      "dataset": "v0.2",
+      "source_lang": "en",
+      "target_lang": "th",
+      "items": 311,
+      "items_with_facts": 311,
+      "flagged": 0,
+      "false_positives": 0,
+      "reference_errors": 0,
+      "false_positive_issues": {}
+    },
+    {
+      "dataset": "v0.2",
+      "source_lang": "th",
+      "target_lang": "en",
+      "items": 311,
+      "items_with_facts": 311,
+      "flagged": 0,
+      "false_positives": 0,
+      "reference_errors": 0,
+      "false_positive_issues": {}
+    },
+    {
+      "dataset": "ja-v0.1",
+      "source_lang": "en",
+      "target_lang": "ja",
+      "items": 334,
+      "items_with_facts": 272,
+      "flagged": 1,
+      "false_positives": 1,
+      "reference_errors": 0,
+      "false_positive_issues": {
+        "missing": 1
+      }
+    },
+    {
+      "dataset": "ja-v0.1",
+      "source_lang": "ja",
+      "target_lang": "en",
+      "items": 334,
+      "items_with_facts": 272,
+      "flagged": 1,
+      "false_positives": 1,
+      "reference_errors": 0,
+      "false_positive_issues": {
+        "extra": 1
+      }
+    },
+    {
+      "dataset": "vi-v0.1",
+      "source_lang": "en",
+      "target_lang": "vi",
+      "items": 347,
+      "items_with_facts": 72,
+      "flagged": 1,
+      "false_positives": 1,
+      "reference_errors": 0,
+      "false_positive_issues": {
+        "missing": 1
+      }
+    },
+    {
+      "dataset": "vi-v0.1",
+      "source_lang": "vi",
+      "target_lang": "en",
+      "items": 347,
+      "items_with_facts": 72,
+      "flagged": 1,
+      "false_positives": 1,
+      "reference_errors": 0,
+      "false_positive_issues": {
+        "extra": 1
+      }
+    },
+    {
+      "dataset": "th-fleurs-v0.1",
+      "source_lang": "en",
+      "target_lang": "th",
+      "items": 349,
+      "items_with_facts": 75,
+      "flagged": 5,
+      "false_positives": 5,
+      "reference_errors": 0,
+      "false_positive_issues": {
+        "calendar": 5,
+        "extra": 1,
+        "missing": 1
+      }
+    },
+    {
+      "dataset": "th-fleurs-v0.1",
+      "source_lang": "th",
+      "target_lang": "en",
+      "items": 349,
+      "items_with_facts": 75,
+      "flagged": 1,
+      "false_positives": 1,
+      "reference_errors": 0,
+      "false_positive_issues": {
+        "extra": 1,
+        "missing": 1
+      }
+    }
+  ],
+  "flagged": [
+    {
+      "dataset": "ja-v0.1",
+      "item_id": "insurance-act-a035-01-en-ja",
+      "source_lang": "en",
+      "target_lang": "ja",
+      "issue_kinds": [
+        "missing"
+      ],
+      "reasons": [
+        "4 is in the source but not in the translation"
+      ],
+      "label": "false-positive",
+      "note": "The Japanese says 第一節から前節まで (Section 1 to the preceding section); the preceding section is Section 4, so the value is there, written relatively."
+    },
+    {
+      "dataset": "ja-v0.1",
+      "item_id": "insurance-act-a035-01-ja-en",
+      "source_lang": "ja",
+      "target_lang": "en",
+      "issue_kinds": [
+        "extra"
+      ],
+      "reasons": [
+        "4 is in the translation but not in the source"
+      ],
+      "label": "false-positive",
+      "note": "Same pair the other way: 前節 (the preceding section) is Section 4."
+    },
+    {
+      "dataset": "vi-v0.1",
+      "item_id": "fleurs-test-s1960-en-vi",
+      "source_lang": "en",
+      "target_lang": "vi",
+      "issue_kinds": [
+        "missing"
+      ],
+      "reasons": [
+        "20 is in the source but not in the translation"
+      ],
+      "label": "false-positive",
+      "note": "đôi mươi is \"twenties\" spelled out; the Vietnamese numeral words do not read đôi (a pair) as two."
+    },
+    {
+      "dataset": "vi-v0.1",
+      "item_id": "fleurs-test-s1960-vi-en",
+      "source_lang": "vi",
+      "target_lang": "en",
+      "issue_kinds": [
+        "extra"
+      ],
+      "reasons": [
+        "20 is in the translation but not in the source"
+      ],
+      "label": "false-positive",
+      "note": "Same pair the other way: đôi mươi is \"in his 20s\"."
+    },
+    {
+      "dataset": "th-fleurs-v0.1",
+      "item_id": "fleurs-test-s1705-en-th",
+      "source_lang": "en",
+      "target_lang": "th",
+      "issue_kinds": [
+        "calendar"
+      ],
+      "reasons": [
+        "15 สิงหาคม 1940: year 1940 is in the Common Era; dates in this language use the Buddhist Era (2483)"
+      ],
+      "label": "false-positive",
+      "note": "General-domain Thai (a news text) keeps Common Era years; the reference is correct for its domain. The Buddhist Era rule fits Thai legal and insurance text."
+    },
+    {
+      "dataset": "th-fleurs-v0.1",
+      "item_id": "fleurs-test-s1730-en-th",
+      "source_lang": "en",
+      "target_lang": "th",
+      "issue_kinds": [
+        "missing",
+        "extra"
+      ],
+      "reasons": [
+        "06:30 is in the source but not in the translation",
+        "06.30 is in the translation but not in the source"
+      ],
+      "label": "false-positive",
+      "note": "The reference mixes in the English word \"and\" (06.30 and 07.30 น.), so 06.30 is not read as a time of day; the times agree."
+    },
+    {
+      "dataset": "th-fleurs-v0.1",
+      "item_id": "fleurs-test-s1730-th-en",
+      "source_lang": "th",
+      "target_lang": "en",
+      "issue_kinds": [
+        "missing",
+        "extra"
+      ],
+      "reasons": [
+        "06.30 is in the source but not in the translation",
+        "06:30 is in the translation but not in the source"
+      ],
+      "label": "false-positive",
+      "note": "Same pair the other way: 06.30 is the time 06:30."
+    },
+    {
+      "dataset": "th-fleurs-v0.1",
+      "item_id": "fleurs-test-s1800-en-th",
+      "source_lang": "en",
+      "target_lang": "th",
+      "issue_kinds": [
+        "calendar"
+      ],
+      "reasons": [
+        "กันยายนปี 2017: year 2017 is in the Common Era; dates in this language use the Buddhist Era (2560)"
+      ],
+      "label": "false-positive",
+      "note": "General-domain Thai keeps Common Era years; correct for its domain."
+    },
+    {
+      "dataset": "th-fleurs-v0.1",
+      "item_id": "fleurs-test-s1883-en-th",
+      "source_lang": "en",
+      "target_lang": "th",
+      "issue_kinds": [
+        "calendar",
+        "calendar"
+      ],
+      "reasons": [
+        "สิงหาคม 2011: year 2011 is in the Common Era; dates in this language use the Buddhist Era (2554)",
+        "มีนาคม 2017: year 2017 is in the Common Era; dates in this language use the Buddhist Era (2560)"
+      ],
+      "label": "false-positive",
+      "note": "General-domain Thai keeps Common Era years; correct for its domain."
+    },
+    {
+      "dataset": "th-fleurs-v0.1",
+      "item_id": "fleurs-test-s1946-en-th",
+      "source_lang": "en",
+      "target_lang": "th",
+      "issue_kinds": [
+        "calendar"
+      ],
+      "reasons": [
+        "กรกฎาคม 2020: year 2020 is in the Common Era; dates in this language use the Buddhist Era (2563)"
+      ],
+      "label": "false-positive",
+      "note": "General-domain Thai keeps Common Era years; correct for its domain."
+    }
+  ],
+  "seeded": [
+    {
+      "dataset": "v0.1",
+      "error_kind": "wrong-digit",
+      "eligible": 531,
+      "caught": 522,
+      "misses": [
+        {
+          "item_id": "life-act-s12-en-th",
+          "before": "้นถือหุ้นโดยฝ่าฝืนมาตรา ๑๐ ให้บริษัทแจ้งให้ผู้นั้นท",
+          "after": "้นถือหุ้นโดยฝ่าฝืนมาตรา ๑๒ ให้บริษัทแจ้งให้ผู้นั้นท"
+        },
+        {
+          "item_id": "life-act-s128-en-th",
+          "before": "๑๒๑ มาตรา ๑๒๒ และมาตรา ๑๒๓",
+          "after": "๑๒๑ มาตรา ๑๒๒ และมาตรา ๑๒๑"
+        },
+        {
+          "item_id": "life-act-s128-th-en",
+          "before": ", section 121, section 122, and section 123 of this",
+          "after": ", section 121, section 123, and section 123 of this"
+        },
+        {
+          "item_id": "life-act-s26-en-th",
+          "before": "ลักทรัพย์ประกันตามมาตรา ๒๐ และเงินสำรองตามมาตรา ๒๓ ",
+          "after": "ลักทรัพย์ประกันตามมาตรา ๒๓ และเงินสำรองตามมาตรา ๒๓ "
+        },
+        {
+          "item_id": "life-act-s34-i02-en-th",
+          "before": "รบังคับจำนองตามมาตรา ๓๓ (๙) (ค) ให้จำหน่ายภายในห้าป",
+          "after": "รบังคับจำนองตามมาตรา ๓๓ (๒) (ค) ให้จำหน่ายภายในห้าป"
+        },
+        {
+          "item_id": "life-act-s44-en-th",
+          "before": "่งรายงานประจำปีตามมาตรา ๔๓",
+          "after": "่งรายงานประจำปีตามมาตรา ๔๔"
+        },
+        {
+          "item_id": "life-act-s86.3-i05-th-en",
+          "before": "ents under section 85/1 (5);",
+          "after": "ents under section 85/1 (1);"
+        },
+        {
+          "item_id": "life-act-s86.3-i09-en-th",
+          "before": "(๙) กระทำการอื่นใดที่จำเป็น",
+          "after": "(๓) กระทำการอื่นใดที่จำเป็น"
+        },
+        {
+          "item_id": "life-act-s98-th-en",
+          "before": "r's order under section 46/1, shall be liable to a ",
+          "after": "r's order under section 47/1, shall be liable to a "
+        }
+      ]
+    },
+    {
+      "dataset": "v0.1",
+      "error_kind": "be-year-unconverted",
+      "eligible": 10,
+      "caught": 10,
+      "misses": []
+    },
+    {
+      "dataset": "v0.1",
+      "error_kind": "dropped-amount",
+      "eligible": 56,
+      "caught": 55,
+      "misses": [
+        {
+          "item_id": "life-act-s92-th-en",
+          "before": "e from Baht 20,000 up to Baht 100,000, and to a further fine n",
+          "after": "e from Baht 20,000 up to , and to a further fine n"
+        }
+      ]
+    },
+    {
+      "dataset": "v0.2",
+      "error_kind": "wrong-digit",
+      "eligible": 513,
+      "caught": 508,
+      "misses": [
+        {
+          "item_id": "life-act-s43-i03-en-th",
+          "before": "(๓) รายงานประจำปีแสดงการดำเ",
+          "after": "(๕) รายงานประจำปีแสดงการดำเ"
+        },
+        {
+          "item_id": "life-act-s48-i04-en-th",
+          "before": "(๔) เรียกบุคคลดังกล่าวใน (๑",
+          "after": "(๑) เรียกบุคคลดังกล่าวใน (๑"
+        },
+        {
+          "item_id": "life-act-s83.9-i01-en-th",
+          "before": "(๑) ขาดคุณสมบัติตามมาตรา ๘๓",
+          "after": "(๔) ขาดคุณสมบัติตามมาตรา ๘๓"
+        },
+        {
+          "item_id": "life-act-s85.5-en-th",
+          "before": "จากผู้ชำระบัญชีตามมาตรา ๖๖/๓ ต้องไม่เกินหนึ่งล้านบา",
+          "after": "จากผู้ชำระบัญชีตามมาตรา ๖๐/๓ ต้องไม่เกินหนึ่งล้านบา"
+        },
+        {
+          "item_id": "life-act-s86.1-th-en",
+          "before": "Section 86/1 The term of office of qu",
+          "after": "Section 86/2 The term of office of qu"
+        }
+      ]
+    },
+    {
+      "dataset": "v0.2",
+      "error_kind": "be-year-unconverted",
+      "eligible": 10,
+      "caught": 10,
+      "misses": []
+    },
+    {
+      "dataset": "v0.2",
+      "error_kind": "dropped-amount",
+      "eligible": 56,
+      "caught": 54,
+      "misses": [
+        {
+          "item_id": "life-act-s92-en-th",
+          "before": "ินหนึ่งปี หรือปรับไม่เกินหนึ่งแสนบาท หรือทั้งจำทั้งปรับ",
+          "after": "ินหนึ่งปี หรือปรับไม่เกินบาท หรือทั้งจำทั้งปรับ"
+        },
+        {
+          "item_id": "life-act-s92-th-en",
+          "before": " or a fine not exceeding Baht 100,000, or both.",
+          "after": " or a fine not exceeding , or both."
+        }
+      ]
+    },
+    {
+      "dataset": "ja-v0.1",
+      "error_kind": "wrong-digit",
+      "eligible": 204,
+      "caught": 201,
+      "misses": [
+        {
+          "item_id": "insurance-act-a055-06-en-ja",
+          "before": "３　前項第二号及び第三号の規定は、当該各号に規定する",
+          "after": "２　前項第二号及び第三号の規定は、当該各号に規定する"
+        },
+        {
+          "item_id": "insurance-act-a090-01-ja-en",
+          "before": "provisions of paragraph (2) of that Article, a hold",
+          "after": "provisions of paragraph (1) of that Article, a hold"
+        },
+        {
+          "item_id": "insurance-act-a096-02-en-ja",
+          "before": "２　保険契約者が前項の規定による保険契約の解除をしな",
+          "after": "３　保険契約者が前項の規定による保険契約の解除をしな"
+        }
+      ]
+    },
+    {
+      "dataset": "ja-v0.1",
+      "error_kind": "be-year-unconverted",
+      "eligible": 0,
+      "caught": 0,
+      "misses": []
+    },
+    {
+      "dataset": "ja-v0.1",
+      "error_kind": "dropped-amount",
+      "eligible": 0,
+      "caught": 0,
+      "misses": []
+    },
+    {
+      "dataset": "vi-v0.1",
+      "error_kind": "wrong-digit",
+      "eligible": 138,
+      "caught": 138,
+      "misses": []
+    },
+    {
+      "dataset": "vi-v0.1",
+      "error_kind": "be-year-unconverted",
+      "eligible": 0,
+      "caught": 0,
+      "misses": []
+    },
+    {
+      "dataset": "vi-v0.1",
+      "error_kind": "dropped-amount",
+      "eligible": 2,
+      "caught": 2,
+      "misses": []
+    },
+    {
+      "dataset": "th-fleurs-v0.1",
+      "error_kind": "wrong-digit",
+      "eligible": 137,
+      "caught": 136,
+      "misses": [
+        {
+          "item_id": "fleurs-test-s1929-th-en",
+          "before": "e break after reaching 6-6.",
+          "after": "e break after reaching 6-2."
+        }
+      ]
+    },
+    {
+      "dataset": "th-fleurs-v0.1",
+      "error_kind": "be-year-unconverted",
+      "eligible": 2,
+      "caught": 2,
+      "misses": []
+    },
+    {
+      "dataset": "th-fleurs-v0.1",
+      "error_kind": "dropped-amount",
+      "eligible": 2,
+      "caught": 2,
+      "misses": []
+    }
+  ]
+}

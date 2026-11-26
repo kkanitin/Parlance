@@ -20,6 +20,7 @@ from types import MappingProxyType
 
 from parlance.profiles.base import RegisterOption
 from parlance.profiles.common import base_normalize, space_breaks
+from parlance.profiles.facts import Fact, FactRules, NumeralWords, find_facts
 
 _KANJI = "㐀-䶿一-鿿豈-﫿々〆〇ヶ"
 _HIRAGANA = "ぁ-ゟ"
@@ -69,6 +70,74 @@ _ERAS = (
     (date(1926, 12, 25), "昭和"),
     (date(1912, 7, 30), "大正"),
     (date(1873, 1, 1), "明治"),
+)
+_KANJI_NUMERAL = "〇零一二三四五六七八九十百千"
+# Counters after which a kanji numeral is a number for sure (第三条, 二年, 五万円).
+_COUNTERS = (
+    "条",
+    "項",
+    "号",
+    "年",
+    "月",
+    "日",
+    "円",
+    "歳",
+    "回",
+    "件",
+    "割",
+    "倍",
+    "箇月",
+    "か月",
+    "ヶ月",
+    "カ月",
+    "週間",
+    "時間",
+    "名",
+    "章",
+    "節",
+    "款",
+)
+_FACT_RULES = FactRules(
+    word_boundaries=False,
+    currency_words={"円": "JPY", "ドル": "USD", "バーツ": "THB", "ユーロ": "EUR", "ドン": "VND"},
+    percent_after=("パーセント",),
+    scale_words={"千": 10**3, "万": 10**4, "億": 10**8, "兆": 10**12},
+    date_patterns=(
+        r"(?:{ERA})?{Y}年{M}月{D}日",
+        r"(?:{ERA})?{Y}年{M}月",
+        r"{M}月{D}日",
+        r"{Y}/{M}/{D}",
+    ),
+    month_patterns=(r"{M}月(?![\d〇一二三四五六七八九十])",),
+    # Era name -> years added for the Common Era (令和6年 = 2024). Meiji years count from
+    # 1868, not from 1873 (where `_ERAS` starts, with the Gregorian calendar).
+    eras={"令和": 2018, "平成": 1988, "昭和": 1925, "大正": 1911, "明治": 1867, "西暦": 0},
+    era_one=("元",),
+    numeral_pattern=rf"\d{{1,2}}|[{_KANJI_NUMERAL}]+",
+    year_pattern=rf"\d{{1,4}}|[{_KANJI_NUMERAL}]+|元",
+    # Statutes write numbers in kanji: 第十二条, 百万円, 二〇二四年.
+    numeral_words=NumeralWords(
+        digits={
+            "〇": 0,
+            "零": 0,
+            "一": 1,
+            "二": 2,
+            "三": 3,
+            "四": 4,
+            "五": 5,
+            "六": 6,
+            "七": 7,
+            "八": 8,
+            "九": 9,
+        },
+        units={"十": 10, "百": 100, "千": 10**3},
+        big_units={"万": 10**4, "億": 10**8, "兆": 10**12},
+        positional=True,
+        spaced=False,
+        # Not hard_before 第: 第三者 is "third party". 第三条 is hard through 条.
+        hard_after=_COUNTERS,
+        hard_at_start=True,
+    ),
 )
 # BCP-47 calendar extension asking for era years, e.g. "ja-JP-u-ca-japanese".
 ERA_CALENDAR = "-u-ca-japanese"
@@ -271,3 +340,6 @@ class JapaneseProfile:
 
     def function_words(self) -> frozenset[str]:
         return _FUNCTION_WORDS
+
+    def find_facts(self, text: str) -> list[Fact]:
+        return find_facts(text, _FACT_RULES)

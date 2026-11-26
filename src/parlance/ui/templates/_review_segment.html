@@ -49,6 +49,14 @@
     </div>
   </div>
 
+  {% if fact_issues %}
+  <div class="panel warning fact-check" role="status">
+    {{ icon("warning") }}
+    <h3>Check these numbers, amounts, IDs and dates</h3>
+    <ul>{% for issue in fact_issues %}<li>{{ issue.message }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
   <div class="actions decide">
     <button type="button" hx-post="/ui/review/decide" hx-vals='{"action": "approve"}'
             title="The machine translation is right">{{ icon("check", 16) }}Approve as-is</button>

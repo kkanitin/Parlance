@@ -21,6 +21,7 @@ from types import MappingProxyType
 
 from parlance.profiles.base import RegisterOption
 from parlance.profiles.common import base_normalize, space_breaks
+from parlance.profiles.facts import Fact, FactRules, NumeralWords, find_facts
 
 # Abbreviations that end with a period but do not end a sentence.
 _ABBREVIATIONS = ("v.v.", "tp.", "tr.", "ths.", "ts.", "gs.", "pgs.", "nxb.", "e.g.", "i.e.")
@@ -89,6 +90,83 @@ _REGISTERS = [
         prompt_instruction="Use clear, neutral Vietnamese.",
     ),
 ]
+
+# Vietnamese groups thousands with "." and writes decimals with "," (40.000; 1,5), but
+# text translated from English often keeps "2.4": both readings of a number count.
+_FACT_RULES = FactRules(
+    decimal_comma=True,
+    currency_words={
+        "đồng": "VND",
+        "đ": "VND",
+        "baht": "THB",
+        "bạt": "THB",
+        "yên": "JPY",
+        "đô la": "USD",
+        "đô-la": "USD",
+        "euro": "EUR",
+    },
+    percent_after=("phần trăm",),
+    scale_words={"nghìn": 10**3, "ngàn": 10**3, "triệu": 10**6, "tỷ": 10**9, "tỉ": 10**9},
+    # Months are numbered (tháng 9) or named with a number word (tháng Chín, tháng Giêng).
+    months={
+        "giêng": 1,
+        "một": 1,
+        "hai": 2,
+        "ba": 3,
+        "tư": 4,
+        "bốn": 4,
+        "năm": 5,
+        "sáu": 6,
+        "bảy": 7,
+        "tám": 8,
+        "chín": 9,
+        "mười": 10,
+        "mười một": 11,
+        "mười hai": 12,
+        "chạp": 12,
+    },
+    date_patterns=(
+        r"ngày {D} tháng {M} năm {Y}",
+        r"ngày {D} tháng {MONTH} năm {Y}",
+        r"tháng {M} năm {Y}",
+        r"tháng {MONTH} năm {Y}",
+        r"ngày {D} tháng {M}",
+        r"ngày {D} tháng {MONTH}",
+        r"{D}/{M}/{Y}",
+        r"{D}-{M}-{Y}",
+    ),
+    month_patterns=(r"tháng {M}(?![\d/])",),
+    # 11:35 tối (evening), 10:00 đêm (night), 7:00 sáng (morning): a 12-hour clock.
+    clock_24h=False,
+    clock_halves={"sáng": 0, "trưa": 12, "chiều": 12, "tối": 12, "đêm": 12},
+    time_patterns=(
+        r"(?<![\d.:])(?P<h>[01]?\d|2[0-3]):(?P<m>[0-5]\d)(?![\d:])"
+        r"(?:\s?(?P<half>sáng|trưa|chiều|tối|đêm)(?![^\W\d_]))?",
+    ),
+    numeral_words=NumeralWords(
+        digits={
+            "không": 0,
+            "một": 1,
+            "mốt": 1,
+            "hai": 2,
+            "ba": 3,
+            "bốn": 4,
+            "tư": 4,
+            "năm": 5,
+            "lăm": 5,
+            "nhăm": 5,
+            "sáu": 6,
+            "bảy": 7,
+            "tám": 8,
+            "chín": 9,
+        },
+        additive={"mười": 10},
+        units={"mươi": 10, "trăm": 100},
+        big_units={"nghìn": 10**3, "ngàn": 10**3, "triệu": 10**6, "tỷ": 10**9, "tỉ": 10**9},
+        fillers=frozenset({"linh", "lẻ"}),
+        point=frozenset({"phẩy"}),
+    ),
+)
 
 
 def old_tone_placement(text: str) -> str:
@@ -173,3 +251,6 @@ class VietnameseProfile:
 
     def function_words(self) -> frozenset[str]:
         return _FUNCTION_WORDS
+
+    def find_facts(self, text: str) -> list[Fact]:
+        return find_facts(text, _FACT_RULES)

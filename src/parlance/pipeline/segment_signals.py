@@ -8,6 +8,7 @@ these signals sit next to it.
 
 from collections.abc import Sequence
 
+from parlance.fact_check import check_facts
 from parlance.models import GlossaryTerm, Segment, SegmentSignals, TranslationMemoryMatch
 from parlance.pipeline.term_checker import check_terms
 from parlance.profiles import LanguageProfile
@@ -24,6 +25,7 @@ def build_segment_signals(
     translations: Sequence[str] | None,
     terms_by_segment: Sequence[Sequence[GlossaryTerm]],
     memory_by_segment: Sequence[Sequence[TranslationMemoryMatch]] | None,
+    source: LanguageProfile,
     target: LanguageProfile,
     glossary: Sequence[GlossaryTerm],
     document: Document | None = None,
@@ -59,6 +61,11 @@ def build_segment_signals(
                     else check_terms(
                         list(terms_by_segment[position]), translation, target, glossary=glossary
                     )
+                ),
+                facts=(
+                    None
+                    if translation is None
+                    else check_facts(segment.text, translation, source, target)
                 ),
                 memory_best_score=(
                     # 0.0: memory was searched and nothing passed its minimum score

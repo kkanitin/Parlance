@@ -24,6 +24,7 @@ from pydantic import BaseModel
 
 from parlance.eval.metrics import chrf
 from parlance.eval.runner import ItemResult
+from parlance.fact_check import FactReport
 from parlance.models import SegmentSignals
 from parlance.quality.confidence import assess
 
@@ -46,6 +47,7 @@ class _Item:
     signals: list[SegmentSignals]
     warnings: list[str]
     document_missed: list[str]
+    document_facts: FactReport | None
 
     @property
     def bad(self) -> bool:
@@ -118,6 +120,7 @@ def _items(results: Iterable[ItemResult], bad_chrf_below: float) -> list[_Item]:
                 signals=r.result.segment_signals,
                 warnings=r.result.warnings,
                 document_missed=r.result.terms.missed,
+                document_facts=r.result.facts,
             )
         )
     return items
@@ -130,7 +133,10 @@ def _flagged(item: _Item, threshold: float, use_quality: bool) -> bool:
             if use_quality
             else signal.model_copy(update={"quality_score": None, "quality_reason": None})
         )
-        if assess(judged, item.warnings, threshold, item.document_missed).needs_review:
+        decision = assess(
+            judged, item.warnings, threshold, item.document_missed, item.document_facts
+        )
+        if decision.needs_review:
             return True
     return False
 

@@ -3,7 +3,8 @@
 Combines the segment's risk signals (PAR-64) and the optional quality estimate (PAR-65):
 
 - **Hard rules** always flag, with confidence 0: a missed glossary term, a forbidden
-  variant, a segment warning (numbering lost, transcription distrusted) and a
+  variant, a number, amount, ID or date that differs from the source (PAR-160), a
+  segment warning (numbering lost, transcription distrusted) and a
   document-level extra-text warning (the output is much longer than the source or adds
   markdown; it cannot be tied to one segment, so every segment is flagged).
 - **Otherwise** confidence is the quality estimate (0..1) or, without one,
@@ -19,6 +20,7 @@ from collections.abc import Collection, Sequence
 
 from pydantic import BaseModel, Field
 
+from parlance.fact_check import FactIssue, FactReport
 from parlance.models import SegmentSignals
 from parlance.pipeline.output_check import EXTRA_TEXT_WARNINGS
 
@@ -36,17 +38,34 @@ class SegmentAssessment(BaseModel):
     reasons: list[str] = Field(default_factory=list)
 
 
+def _fact_counts(issue: FactIssue, document_facts: FactReport | None) -> bool:
+    """Whether a segment's fact issue stands once the whole document is considered.
+
+    A missing or extra fact counts only if the document-level check reports the same
+    value missing or extra: the output may have moved it to a neighbouring segment. A
+    currency or calendar issue is about how the segment itself writes the fact.
+    """
+    if document_facts is None or issue.kind not in ("missing", "extra"):
+        return True
+    return any(
+        other.kind == issue.kind and other.fact.values == issue.fact.values
+        for other in document_facts.issues
+    )
+
+
 def hard_rule_reasons(
     signal: SegmentSignals,
     document_warnings: Sequence[str] = (),
     document_missed: Collection[str] | None = None,
+    document_facts: FactReport | None = None,
 ) -> list[str]:
     """Reasons that flag a segment whatever its confidence.
 
     With ``document_missed`` (the document-level post-check's missed terms), a term
     missed in this segment counts only if the whole translation misses it too: a
     sentence split differently in the output can put the approved term in a
-    neighbouring segment, which is not an error.
+    neighbouring segment, which is not an error. ``document_facts`` (the whole
+    source's fact check against the whole output) does the same for facts.
     """
     reasons: list[str] = []
     if signal.terms is not None:
@@ -56,6 +75,10 @@ def hard_rule_reasons(
             if document_missed is None or term_id in document_missed
         ]
         reasons += [f"forbidden variant for {term_id}" for term_id in signal.terms.forbidden_used]
+    if signal.facts is not None:
+        reasons += [
+            issue.message for issue in signal.facts.issues if _fact_counts(issue, document_facts)
+        ]
     reasons += signal.warnings
     reasons += [w for w in document_warnings if w in EXTRA_TEXT_WARNINGS]
     return reasons
@@ -72,9 +95,10 @@ def assess(
     document_warnings: Sequence[str] = (),
     threshold: float = DEFAULT_REVIEW_THRESHOLD,
     document_missed: Collection[str] | None = None,
+    document_facts: FactReport | None = None,
 ) -> SegmentAssessment:
     """Confidence, needs-review flag and reasons for one segment."""
-    hard = hard_rule_reasons(signal, document_warnings, document_missed)
+    hard = hard_rule_reasons(signal, document_warnings, document_missed, document_facts)
     if hard:
         return SegmentAssessment(confidence=0.0, needs_review=True, reasons=hard)
     confidence = graded_confidence(signal)

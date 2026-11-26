@@ -5,7 +5,7 @@
 >
 > **Contents:** pipeline flow, domains (no domain, the default, adding one), runner and
 > factory, modes and variants, prompt template, language profiles, glossary, translation
-> memory, terminology QA, translators, sources (including OCR and audio), documents
+> memory, terminology QA, fact check, translators, sources (including OCR and audio), documents
 > (whole-document translation and DOCX output), Markdown translations (the README's), subtitles,
 > eval, corpus, config, CLI modules, tracing, API (which errors are a 422), UI.
 
@@ -126,8 +126,10 @@ neutral wording is used.
   `confidence.py` (PAR-66): `assess(signal, document_warnings, threshold)` is
   the only place a segment's `confidence`/`needs_review`/`reasons` are decided
   (the runner calls it for every segment and sets `result.review`). Hard rules
-  (missed term, forbidden variant, segment warnings, `EXTRA_TEXT_WARNINGS`)
-  give confidence 0; otherwise the quality estimate or `NO_SIGNAL_CONFIDENCE`,
+  (missed term, forbidden variant, a fact issue from `signal.facts`, segment
+  warnings, `EXTRA_TEXT_WARNINGS`) give confidence 0. As for terms, a segment's
+  missing or extra fact counts only if `result.facts` (the whole source against the
+  whole output) has the same issue (PAR-160); otherwise the quality estimate or `NO_SIGNAL_CONFIDENCE`,
   raised (never lowered) by the best memory match. It is pure, so the eval can
   re-decide stored signals at other thresholds.
 - `profiles/` — each language implements the `LanguageProfile` protocol
@@ -151,6 +153,14 @@ neutral wording is used.
   khỏe; not after q, not before a final consonant), keeping the length. Dates:
   ngày 05 tháng 02 năm 2026 (zero before days 1-9 and months 1-2, Decree
   30/2020/NĐ-CP).
+  `find_facts` (PAR-158) describes how the language writes numbers, amounts,
+  percentages, IDs, dates and times as data (`profiles/facts.py: FactRules`: currency,
+  percent and scale words, month names, date templates, eras, `DateCalendar` (Thai dates
+  are BE; a CE year gets a calendar note), `OtherCalendarYears` (a 2400-2700 year may be
+  BE, in Thai and in English dates), spelled-out numbers (`NumeralWords`: Thai สองแสน,
+  kanji 千九百九十二, English, Vietnamese), word boundaries, 12/24-hour clock) and calls the
+  shared `find_facts`. Keys are language-neutral (`("n", "200000")`, `("d", "1992-04-14")`).
+  `prepare` folds Thai and full-width digits one for one, never NFKC (it decomposes ำ).
 - `glossary/` — CSV importer, matcher (normalized match + rapidfuzz) and
   repositories (`PostgresGlossaryRepository`, `InMemoryGlossaryRepository`).
   Thai terms are matched on normalized text, not tokens. `extraction.py` (PAR-68):
@@ -231,6 +241,21 @@ neutral wording is used.
   run; `tests/unit/test_terminology_qa_demo.py` checks it matches a fresh run,
   so regenerate it (command in `docs/results.md`, "Terminology QA on the human references") after changing the matcher,
   post-check or public glossary.
+- `fact_check/` (PAR-156) — compares the facts of a source and its translation with no
+  model call. `check.py: check_facts` runs each side's `find_facts` and compares distinct
+  values (a changed digit is one missing and one extra), plus currency and calendar
+  issues. A soft fact (a spelled-out number that may be a word: "one of", 一定) only
+  excuses; a date matches only a date (a bare year cannot excuse a dropped day), but a
+  number may match a date's year. `batch.py` (PAR-161) checks existing pairs for
+  `parlance facts`: it reads the terminology QA pairs format (`batch_file.read_pairs_file`,
+  domain ignored) and keys results by the same `lang_pair` as `qa`. `measurement.py`
+  (PAR-159, `parlance eval-facts`) counts false positives on the public references and
+  seeded errors caught; its committed run is `docs/results/2026-11-25-fact-check-public/`.
+  Callers: the needs-review flag (`quality/confidence.py`, via `SegmentSignals.facts` and
+  `TranslationResult.facts`) and the `/ui/review` page. `markdown_translation.missing_facts`
+  is a separate, older check that stays separate on purpose: it decides which README
+  prose is kept out or flagged, and the committed README records depend on its exact
+  behaviour, so switching it to `check_facts` would change those records.
 - `sources/` — adapters that turn input (plain text, PDF via Docling or
   PyMuPDF fallback, DOCX via python-docx) into `Document` blocks.
   `docx_source.py` (PAR-79): each block carries `metadata["locator"]` (story,
@@ -478,7 +503,7 @@ neutral wording is used.
   (`memory import`, `review`), `documents/cli.py` (`translate-document`,
   `download-ocr-models`), `eval/cli.py` (`eval`, `eval-write-back`, `eval-flagging`),
   `eval/speech_cli.py`, `subtitles/cli.py`, `corpus/cli.py`, `terminology_qa/cli.py`,
-  `markdown_translation/cli.py`. `cli_common.py` holds the shared options and helpers
+  `fact_check/cli.py` (`facts`, `eval-facts`), `markdown_translation/cli.py`. `cli_common.py` holds the shared options and helpers
   (`build_or_exit`, `new_run_dir`, `flushing_traces`...) and imports no command module.
   Tests patch a name where the command looks it up (e.g. `parlance.eval.cli.get_settings`).
 - `tracing.py` — `Tracer` protocol: `span(name, **attrs)` yields a `Span`
@@ -596,7 +621,10 @@ neutral wording is used.
     (`review_file.read_sheet_rows`), then one segment at a time. No server-side
     state: the batch travels in the form as JSON. Each approve/correct goes
     through `write_reviews` with the reviewer named on the page; `write_reviews`
-    decides what is valid. Only the decide route opens the memory.
+    decides what is valid. Only the decide route opens the memory. Each segment view
+    runs `check_facts` on the source and machine output (PAR-162) and lists the issues
+    above the decision buttons; it is recomputed per view, not stored in the batch JSON,
+    and skipped without a machine output or for a language with no profile.
   - `/ui/qa` (PAR-101): terminology QA for one pair (form) or a pairs file
     (`batch_file.read_pairs_text`, the `parlance qa --file` reader), both
     through `qa_or_http_error` with `GlossaryDep`, up to `MAX_QA_PAIRS`.
