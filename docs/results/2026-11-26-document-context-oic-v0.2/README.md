@@ -28,7 +28,7 @@ before the run, in [`docs/results.md`](../../results.md#document-level-context-s
 - **Cost of the summary and defined-term calls:** charged to the first item of each
   variant and direction. It was $0.01–0.02 per document.
 - **Total cost of all runs:** $41.70, including the sweep, the smoke check and the
-  cache runs.
+  cache runs, plus $12.10 for the `document` confirmation.
 - **Left out:** vi-v0.1 and th-fleurs-v0.1. They are unrelated sentences with no
   document order, and the eval refuses `window` on them.
 
@@ -126,6 +126,27 @@ moves by one or two terms between variants. No variant raises it by 10 points.
 The off and on figures come from separate runs, so chrF differs only by run-to-run noise.
 The prompt cache does not change what the model sees.
 
+### Confirmation: the `document` mode (`confirm-*/`)
+
+`document` (`full` + `summary` + `window`) was run against `full+stable_prefix` and
+`full` in the same run, with `PARLANCE_PROMPT_CACHE=true`. The two runs cost $12.10.
+
+| Pair | Δ chrF vs `full+stable_prefix` | Δ chrF vs `full` | Cost / segment vs `full+stable_prefix` | Cached input |
+|---|---|---|---|---|
+| en→th | +0.7 [+0.0, +1.3]* | +0.7 [+0.1, +1.3]* | 1.38× | 0% |
+| th→en | +1.4 [+0.9, +1.9]* | +1.2 [+0.7, +1.7]* | 1.70× | 0% |
+| en→ja | +6.1 [+4.6, +7.5]* | +5.4 [+4.1, +6.6]* | 1.39× | 0% |
+| ja→en | +1.3 [+0.8, +1.9]* | +1.4 [+0.9, +1.9]* | 1.71× | 0% |
+
+- All four directions improve significantly, and term accuracy is 100%.
+- The cost goes over the 1.5× limit into English.
+- The prompt cache read nothing. Without the defined terms, the stable prefix is under
+  the 512-token minimum.
+- Term consistency is unchanged: 93% (v0.2); 78% and 65% (ja-v0.1).
+
+ADR 0013 keeps `document` as the default for document translation anyway, and records
+the cost overrun.
+
 ## Against the target
 
 - **`translate.v2` as the base: go.** No significant chrF drop in any direction.
@@ -155,4 +176,7 @@ The prompt cache does not change what the model sees.
 Japanese gains far more than Thai. A likely reason: the ja-v0.1 items are short
 paragraph-level segments of one statute, with many in-line definitions
 (「X」という), so neighbouring text and the summary say more about each one. Whether a
-feature joins `full` is decided in the ADR (PAR-178).
+feature joins `full` is decided in
+[ADR 0013](../../adr/0013-document-mode-for-document-context.md): `full` is unchanged,
+and a new `document` mode (`full` + `summary` + `window`) is the default for document
+translation.

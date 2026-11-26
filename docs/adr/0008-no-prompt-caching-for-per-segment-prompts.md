@@ -77,3 +77,16 @@ with and without it. The summary's **Cached input** column (PAR-50) needs no cha
 
 The original decision still holds for `translate.v1`: its stable prefix is about
 110 tokens.
+
+**Measured (PAR-177, 2026-11-26).** All three document features, Sonnet 5.5:
+- 32–47% of input tokens were read from the cache;
+- cost per 1k segments fell 19–34%;
+- quality did not change.
+
+This met the bar of at least 15%, so `PARLANCE_PROMPT_CACHE` now defaults to **on**
+(ADR 0013). Prompts under the minimum, which includes every `translate.v1` prompt, are
+still not cached and cost the same as before.
+
+The `document` mode (`summary` + `window`, without `defined_terms`) read **0%** from the
+cache in its confirmation run. Its stable prefix is under 512 tokens. Caching pays only
+when the defined terms make the prefix long enough.

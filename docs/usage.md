@@ -447,9 +447,9 @@ top 100) because its kanji compounds are not split into words. See
 
 Hand over a DOCX, a PDF or a page image (PNG/JPG) and get back a translated DOCX
 that keeps the layout, plus a report. Each paragraph and table cell is translated with the same
-glossary, translation memory and register as a single request. Its heading
-path and the previous paragraph are passed as document context, so the default
-mode is `full`.
+glossary, translation memory and register as a single request. The default mode is
+`document`: `full` plus document-level context (see below). `--mode full` uses only the
+heading path and the previous paragraph as context.
 
 ```bash
 uv run parlance translate-document policy.docx --from en --to th \
@@ -461,13 +461,55 @@ curl -F file=@policy.docx -F source_lang=en -F target_lang=th \
 ```
 
 `POST /translate/document` takes a multipart upload (`file`, `source_lang`,
-`target_lang`, optional `mode`, `domain`, `register`, `model`). It returns the
+`target_lang`, optional `mode`, `domain`, `register`, `model`, and `features`, a
+comma-separated feature set that replaces `mode`). It returns the
 DOCX with the report as JSON in the `X-Parlance-Report` header. Leave `domain` out
 for `insurance`; send it empty (`-F domain=`) for no domain.
 
 In the UI, the same translation is the **Document** tab of the Translate page
 (`/ui/translate/document`, also linked from the home page): upload the file, read the
-report, download the DOCX and the report JSON ([Desktop UI](#desktop-ui)).
+report, download the DOCX and the report JSON ([Desktop UI](#desktop-ui)). Its
+**Document context** checkboxes add `summary`, `defined_terms` or `window` to the chosen
+mode.
+
+### Document-level context
+
+The `document` mode (ADR 0013) adds two features to `full`. Each can also be asked for
+on its own with `--features`, as can a third, `defined_terms`:
+
+| Feature | What the model gets | In `document` |
+| --- | --- | --- |
+| `summary` | A brief of the document (purpose, parties, register), written once by the translator model from the first 12,000 characters. It is capped at 800 characters. | yes |
+| `window` | The source of the `PARLANCE_WINDOW_SIZE` (2) blocks before and after, and the model's own translations of the blocks before. | yes |
+| `defined_terms` | The terms the document defines (`"X" means`, `“X” หมายความว่า`, `「X」とは`, `"X" là`), each with one rendering: the glossary's if it has the term, otherwise one the model proposes in one call. The output is checked for them (`defined_terms` in the result), apart from the glossary term check. | no (opt-in) |
+| `stable_prefix` | Nothing new: `translate.v2`'s order only, for measuring | no |
+
+All of them use the prompt template `translate.v2`, which puts the part that stays the
+same for a whole document first, in the system message. With
+`PARLANCE_PROMPT_CACHE=true` (the default), Anthropic models read that part from the
+prompt cache after the first block, but only once it is 512 tokens or more. On the
+public test sets that took `defined_terms` as well (19–34% cheaper). The `document`
+mode's prefix alone was too short to cache.
+
+What it costs:
+
+- **Calls.** The summary is one extra call per document, and so is the defined-term
+  proposal. Each costs about $0.01–0.02 on Sonnet 5.5, and both are in the report's
+  usage. A failed call only adds a warning (`document_warnings`); the blocks are still
+  translated.
+- **Speed.** With `window`, each block needs the translations of the blocks before
+  it, so **blocks are translated one at a time** and `--concurrency` has no effect. A
+  long document takes about one model call's latency per block. Use `--mode full` when
+  speed matters more.
+- **Quality and cost.** Measured on the public insurance test sets (PAR-177,
+  `docs/results.md`):
+  - `document` against `full`: +0.7 chrF (en→th), +1.2 (th→en), +5.4 (en→ja) and
+    +1.4 (ja→en), all significant.
+  - It costs 1.38–1.71× as much per segment. Into English it is over the 1.5× limit
+    set before the run, and kept anyway (ADR 0013).
+
+With `only` (the README publisher's incremental mode), a block that is not
+re-translated passes its existing translation to the next block's window.
 
 | Input | What comes back |
 | --- | --- |
@@ -529,7 +571,7 @@ translated, and the CLI warns.
 
 **Limits** (`.env`): `PARLANCE_DOCUMENT_MAX_MB` (20), `PARLANCE_DOCUMENT_MAX_PAGES`
 (200 PDF pages), `PARLANCE_DOCUMENT_MAX_BLOCKS` (5000 paragraphs and cells) and
-`PARLANCE_DOCUMENT_CONCURRENCY` (4 blocks at a time), plus
+`PARLANCE_DOCUMENT_CONCURRENCY` (4 blocks at a time; with `window`, one), plus
 `PARLANCE_DOCUMENT_MAX_IMAGE_MEGAPIXELS` (50), checked from the image header
 before decoding. Over a limit, the API returns 413 and the CLI exits with an
 error. Unreadable files, scans and images without OCR, and a bad language,

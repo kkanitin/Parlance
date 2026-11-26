@@ -5,7 +5,8 @@
 >
 > **Contents:** pipeline flow, domains (no domain, the default, adding one), runner and
 > factory, modes and variants, prompt template, language profiles, glossary, translation
-> memory, terminology QA, fact check, refine (MQM critique), translators, sources (including
+> memory, terminology QA, fact check, refine (MQM critique), document context (summary,
+> defined terms, window, `translate.v2`, the `document` mode), translators, sources (including
 > OCR and audio), documents (whole-document translation and DOCX output), Markdown translations
 > (the README's), subtitles, eval, corpus, config, CLI modules, tracing, API (which errors are
 > a 422), UI.
@@ -68,7 +69,11 @@ neutral wording is used.
   (adding a flag to `full` needs a matching `Mode` member). `refine` (PAR-166) is a
   flag but adds no prompt section and is **not** in `full` (it would change every `full`
   baseline and multiply its cost), so it has no `full-minus-refine`; ask for it with
-  `--features glossary,refine` (or `@model`). A `Variant` is a
+  `--features glossary,refine` (or `@model`). The document-context flags (PAR-173)
+  `stable_prefix`, `summary`, `defined_terms` and `window` are not in `full` either;
+  `document` (ADR 0013) is a named mode = `full` + `summary` + `window`, built from
+  `_FULL` and with no `document-minus-*` modes. `ModeFeatures.document_template` is true
+  when any of the four is on and selects `translate.v2`. A `Variant` is a
   named mode or a custom `--features` set; its label (`llm[glossary+memory]`)
   identifies it in results, summary and manifest, and `resolve()` is the only
   way a request becomes features. A variant can also name a model
@@ -87,6 +92,39 @@ neutral wording is used.
   package data, read with `importlib.resources` (`config.PACKAGED_PROMPTS`), so a
   built wheel has them; `PARLANCE_PROMPTS_DIR` overrides the location
   (`Settings.prompt_templates`, PAR-145).
+- `src/parlance/prompts/translate.v2.md` (PAR-173) — used only with a document-context
+  feature, so a request without one renders v1 byte for byte (same id and result,
+  `tests/unit/test_document_context_prompt.py`). The part that is the same for a
+  whole document goes in the system message, first, so a prompt cache can reuse it:
+  instructions, domain, register, `summary`, `defined_terms`. The per-item part goes in
+  the user message: glossary matches, memory, then `window` (preceding and following
+  source and preceding targets, each side capped at `MAX_WINDOW_CHARS`) or else
+  `context`, then the segments. `PromptBuilder` loads v2 lazily
+  (`document_template`) and builds it with `build(..., document_template=True)`. The
+  caller supplies the document's context in the `TranslationRequest` fields
+  `document_summary`, `defined_terms`, `preceding_source`, `following_source` and
+  `preceding_target`; the pipeline keeps no document state. With `defined_terms`, the
+  terms found in this source are checked in the output as
+  `TranslationResult.defined_terms`, apart from `terms`, so term accuracy and the
+  needs-review flag do not move. `LiteLLMChatModel` marks the system message as a cache
+  breakpoint for Anthropic models when `PARLANCE_PROMPT_CACHE` is on (the default since
+  PAR-177; ADR 0008's amendment).
+- `document_context/` (PAR-155) — pure modules; the caller decides when to run them.
+  - `summary.py`, `DocumentSummarizer`: one call with `summarize_document.v1.md`. It
+    reads the first `SUMMARY_SOURCE_CHARS` and its answer is capped at
+    `SUMMARY_MAX_CHARS`.
+  - `defined_terms.py`, `DefinedTermsResolver`: `LanguageProfile.find_definitions`
+    (per-profile regexes; a repealed entry defines nothing), then the glossary's
+    rendering, which always wins, else one `propose_terms.v1.md` call. A forbidden
+    variant is dropped.
+  - Both cache per document (`cache.OnceCache`, per-key lock): text hash, direction,
+    chat model, template and, for terms, glossary.
+  - A cache hit has empty `usage` but keeps `call_usage`, the price of the call that
+    made it.
+  - A failed call only warns, and failures are not cached. A rate limit is raised.
+  - `TranslationPipeline.document_context(request, text)` runs what the request's
+    features need, with its own model and the pipeline's shared resolvers, and returns
+    a `DocumentContext` whose `request_fields()` fill the request.
 - `pipeline/term_checker.py` — the post-check (`check_terms`/`check_terms_detailed`)
   used by the pipeline, segment signals, eval and terminology QA. A target span
   counts only for the longest glossary term it matches, mirroring the source
@@ -396,7 +434,16 @@ neutral wording is used.
   context)
   (a one-block `Source`, so segments keep kind and heading path), with the
   heading path and the previous block's source text as `context_before`
-  (used only with the `context` feature, so documents default to `full`).
+  (used only with the `context` feature). Documents default to the `document` mode
+  (ADR 0013).
+  - With `summary` or `defined_terms`, `pipeline.document_context` runs once on
+    `document_text(document)`, after asking `stop`, and every block's request gets the
+    result. Its cost is in the report (`build_report(document_usage=...)`), and a failure
+    only adds `DocumentReport.document_warnings`.
+  - With `window`, the blocks run **sequentially** whatever `concurrency` says. The
+    preceding targets are this run's translated outputs, or `existing[i]` for a block
+    skipped by `only` (the README publisher passes its kept segments). A failed block
+    gives none.
   Request errors (mode, language, register, model) are checked once up front
   and fail the document; only `ModelCallError` fails a block, which keeps its
   source text. `stop` (PAR-151) is asked before each block's call; once True no further
@@ -508,6 +555,23 @@ neutral wording is used.
   retried per `RateLimitBackoff` and counted in `ItemResult.rate_limit_retries`;
   a back-end that can be rate limited should set `status_code` on its error
   (as `GoogleTranslateError` does).
+  **Document context (PAR-176, `document_state.py`).**
+  - `EvalDocuments` orders each (`doc_id`, direction) by the **full** test set's line
+    order, so `--limit` keeps the neighbours.
+  - `window` variants run as one chain per (variant, document, direction), in order,
+    and the chains run in parallel; results still never depend on `concurrency`.
+    Preceding targets are earlier outputs of the chain, never references.
+  - The summary and defined terms come from `pipeline.document_context`. Their
+    `call_usage` is charged to the first item of each (variant, document, direction)
+    in item order (`charged_items`), so every variant pays for its own.
+  - `check_window_allowed` refuses `window` on a `.s`/`.m` subset (`subset_info`) and on
+    test sets whose `sources.json` format has no document order
+    (`has_document_context`, e.g. FLEURS).
+  - The manifest records `document_context`: template, window size, the cost rule,
+    each document's summary and defined terms.
+  - `consistency.py` scores every run: per glossary or defined term found in two or
+    more items of a document, the rendering each output uses; stored as
+    `manifest["consistency"]` and rendered by `render_consistency`.
   `flagging.py` (PAR-67): how well the needs-review flag finds bad items. Unit is
   the eval item (flagged if any segment needs review); bad = sentence chrF below
   `BAD_CHRF_BELOW` or a labelled term missed/forbidden, reported apart (the term

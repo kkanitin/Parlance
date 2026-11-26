@@ -921,3 +921,15 @@ document each.
 Japanese gains far more than Thai. Run-to-run noise is about 1 chrF on v0.2 en→th, so
 the v0.2 gains of +0.6 to +0.8 are small. The v0.2 references are LLM-reviewed, not
 native-reviewed, and ja-v0.1 is unreviewed.
+
+**Decision (ADR 0013).** `full` is unchanged. A new `document` mode (`full` +
+`summary` + `window`) is the default for document translation. Measured as a pair,
+against `full`:
+
+- chrF rose +0.7 (en→th), +1.2 (th→en), +5.4 (en→ja) and +1.4 (ja→en). All four are
+  significant.
+- It costs 1.38–1.71× as much per segment. Into English it is over the 1.5× limit; the
+  ADR keeps it as the default anyway and records the overrun.
+- The prompt cache read nothing: its stable prefix is under 512 tokens.
+
+`defined_terms` stays opt-in. Prompt caching is on by default.
