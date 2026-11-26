@@ -1,7 +1,7 @@
 # Using Parlance
 
 How to run Parlance day to day: the full setup with Postgres, the HTTP API, domains,
-the desktop UI, the review loop, needs-review flags, terminology QA, document translation, the
+the desktop UI, the review loop, needs-review flags, terminology QA, the fact check, document translation, the
 README's translations and subtitles.
 The short version is the [quickstart](../README.md#quickstart) in the README.
 
@@ -11,6 +11,7 @@ The short version is the [quickstart](../README.md#quickstart) in the README.
 - [Review loop](#review-loop)
 - [Confidence and needs-review flags](#confidence-and-needs-review-flags)
 - [Check existing translations](#check-existing-translations)
+- [Check numbers, amounts, IDs and dates](#check-numbers-amounts-ids-and-dates)
 - [Propose glossary terms from existing translations](#propose-glossary-terms-from-existing-translations)
 - [Translate a document](#translate-a-document)
 - [Translations of the README](#translations-of-the-readme)
@@ -99,7 +100,7 @@ there). Eval results need neither.
 | **Translate** | Paste Thai or English text, pick the direction, domain and mode, and see the translation with the context it used: glossary terms found (and whether the output used them), translation memory examples and warnings. |
 | **Translate · Document** | The Document tab under Translate. Upload a DOCX, PDF, PNG or JPEG, pick the direction, domain, register, mode and model, and get the report: blocks translated, skipped and failed, term accuracy, translation memory hit rate and cost, with failed blocks listed and notes when PDF pages were not read or blocks were read by OCR. **Download DOCX** gives `translated.<code>.docx`; **Download report (JSON)** gives the whole report. Same checks and limits as `parlance translate-document` and `POST /translate/document` (see [Translate a document](#translate-a-document)). The document translates in the background, so a long one never times out: the page shows block *n* of *total* with the translated, skipped and failed counts, locks the form, and has a **Cancel** button that stops further model calls (nothing is kept). Reloading the page (its address carries `?job=`) finds the translation again. The result is kept in the server's memory for an hour after it finishes (ADR 0011), not across a restart; up to 4 documents translate at once. |
 | **Translate · Audio or video** | The Audio or video tab under Translate. Upload a recording (audio, or video with ffmpeg on the server), pick the spoken language, subtitle language and format (SRT, WebVTT or both), domain, register, mode and model. The result shows the cues with their times, what was heard next to the subtitle, and the cues to check (not translated, repeated text, more than two lines), 50 to a page, with **Download SRT** / **VTT** / **transcript (TXT)**. The page saves them as `<name>.<code>.srt` etc., as `parlance translate-media` names them. Speech-to-text runs on the server (the `audio` extra); only the transcript text goes to the translation model. Same checks and limits as `parlance translate-media` (see [Audio and video](#audio-and-video-subtitles)): up to `PARLANCE_MEDIA_MAX_MB` (1024) and `PARLANCE_MEDIA_MAX_MINUTES` (120), checked before anything is transcribed. The recording runs in the background, so a long one never times out: the page shows step 1, transcribing (with the recording's length; there is no percentage, the speech model reports nothing until it ends), then step 2, cue *n* of *total* with the cues translated, not translated and model calls so far. It locks the form and has a **Cancel** button: it stops before the next model call, or, during transcription, when transcription ends (nothing is kept). One recording is transcribed at a time; another upload waits its turn and says so. Reloading the page (`?job=`) finds the recording again. The recording is deleted once it is transcribed; the subtitles are kept in memory for an hour (ADR 0011). |
-| **Review** | Load a sheet in the `parlance review import` format (CSV or JSONL) and go through it one segment at a time: approve, correct or skip. Approved and corrected segments are written to translation memory with your name as reviewer. |
+| **Review** | Load a sheet in the `parlance review import` format (CSV or JSONL) and go through it one segment at a time: approve, correct or skip. Approved and corrected segments are written to translation memory with your name as reviewer. When the machine translation's numbers, amounts, IDs or dates differ from the source, they are listed above the buttons (the [fact check](#check-numbers-amounts-ids-and-dates)). |
 | **Terminology QA** | Check an existing translation against the glossary, without translating again. Paste a source and target, or upload a pairs file in the `parlance qa --file` format (CSV or JSONL, up to 500 pairs). Each glossary term is marked in both texts: found, missing or wrong term used, with missing terms listed next to the target. A term matched fuzzily or inside a longer word ("license" in "licensed") is marked where it was matched and flagged as a loose match, so you can spot a false match. A batch shows the summary and only the pairs with a problem, and **Download report (CSV)** gives one row per term found (`pair_id`, `direction`, `source_term`, `approved_term`, `status`, `wrong_variant`). Same check as `parlance qa` and `POST /qa` (see [Check existing translations](#check-existing-translations)). |
 | **Eval results** | Browse finished eval runs, both the committed write-ups in `docs/results/` and your local `runs/`. Each run shows the scores per mode and the difference vs `glossary`, plus the feature contribution table with 95% intervals and significance, cost and tokens. The tables use the same cells as the run's `summary.md`. You can open any test item to compare its source, reference and each mode's output. The test set's review status is shown on every page: v0.2 is LLM-reviewed, not native-reviewed. Read-only: the page never starts a run. |
 
@@ -201,7 +202,7 @@ check only the flagged ones (PAR-45). `translate --json`, `POST /translate` and 
 How the decision is made (`parlance.quality.confidence`):
 
 - A missed glossary term, a forbidden variant, a number, amount, ID or date that
-  differs from the source (the fact check; a value the output moved to a neighbouring
+  differs from the source (the [fact check](#check-numbers-amounts-ids-and-dates); a value the output moved to a neighbouring
   segment does not count), lost numbering, a distrusted transcription or an output much
   longer than the source (or with added markdown) **always** flags the segment
   (confidence 0).
@@ -273,6 +274,74 @@ A term counts as missed only against the approved glossary, so a legitimate
 synonym in the target shows up as a miss. See
 [Terminology QA on the human references](results.md#terminology-qa-on-the-human-references)
 for a run on the public test set.
+
+## Check numbers, amounts, IDs and dates
+
+The fact check finds the errors that matter most in insurance and that metrics and LLM
+judges miss: a wrong number, amount, percentage, policy or claim ID, or date. It is
+pure code with no model call, glossary or database, so it can check any existing
+translation, human or machine.
+
+```bash
+# One pair (--json prints the full report)
+uv run parlance facts --from en --to th "Cover starts on 1 January 2024. The premium is 12,500 baht." "ความคุ้มครองเริ่มวันที่ 1 มกราคม 2024 เบี้ยประกันภัย 12,600 บาท"
+# en-GB->th-TH | 2 facts in source | 3 issues
+#   missing  12,500 baht is in the source but not in the translation
+#   calendar 1 มกราคม 2024: year 2024 is in the Common Era; dates in this language use the Buddhist Era (2567)
+#   extra    12,600 บาท is in the translation but not in the source
+
+# A batch, in the `parlance qa --file` pairs format → runs/<timestamp>-facts/{results.jsonl,summary.md}
+uv run parlance facts --file data/public/v0.2/test_set.jsonl
+```
+
+The pairs file is the same as for [terminology QA](#check-existing-translations): `id`,
+`source`, `target` (or `reference`, so a test set is checked as is), and `direction` or
+`source_lang`/`target_lang` for rows that differ from `--from`/`--to`. `summary.md`
+counts the pairs and issues per direction and lists the first 50 pairs to check, with
+every issue; `results.jsonl` has the full report of every pair. The command exits 0
+even when it finds issues: it reports, it does not gate.
+
+What it compares:
+
+- **Values, both ways.** Every distinct number, amount, percentage, ID and date of the
+  source must be in the translation, and every one in the translation must be in the
+  source. A changed digit therefore shows twice: **missing** (the source value) and
+  **extra** (the new one).
+- **Language-neutral values.** Each side is read by its own language profile, so
+  `๑๒,๕๐๐` and `12,500`, `ห้าแสนบาท` and `500,000 baht`, `二百万円` and `2,000,000 yen`,
+  `40.000 đồng` and `40,000 dong` are the same value. A spelled-out number that may just
+  be a word ("one of the parties", 一定) can excuse a value on the other side but is
+  never reported itself.
+- **Currency.** An amount in baht that becomes dollars is a **currency** issue.
+- **Calendar.** Buddhist Era = Common Era + 543: `พ.ศ. ๒๕๓๕` matches `1992`. A Thai date
+  left in the Common Era (`1 มกราคม 2024`) is a **calendar** issue even though its value
+  matches. Japanese era years (`令和6年` = 2024) are converted the same way.
+- **Dates match only dates:** a bare year does not excuse a dropped day.
+
+Each language profile holds its own rules (`FactRules`: currency and percent words,
+digit grouping and decimal mark, month names, eras, spelled-out numbers): Thai digits,
+month names and abbreviations, Buddhist Era years and spelled-out amounts (`หนึ่งหมื่น`);
+Japanese kanji and full-width numerals, `万`/`億` scales and era dates; Vietnamese
+`40.000` grouping with a decimal comma and month words. A new language gets the check
+by giving its profile a `FactRules` (`src/parlance/profiles/facts.py`).
+
+Known limits, from the run on the public test sets
+([Fact check on the human references](results.md#fact-check-on-the-human-references)):
+
+- **False positives are rare but not zero:** at most 1.4% of a test set direction was
+  flagged on a correct reference, none on v0.2.
+- **Common Era years in general-domain Thai are flagged.** News and other informal Thai
+  keeps Common Era years, so the calendar rule fires on correct text outside legal and
+  official documents.
+- **Values are compared, not counts.** A value the source states twice and the
+  translation once is not caught: every missed seeded error was of this kind (0.9% of
+  wrong digits, 3.3% of dropped amounts).
+
+The same check runs during translation: a segment whose facts differ from its source
+always needs review (see
+[Confidence and needs-review flags](#confidence-and-needs-review-flags)), and the
+**Review** page in the [desktop UI](#desktop-ui) lists the mismatches between a
+segment's source and machine translation above the approve button.
 
 ## Propose glossary terms from existing translations
 

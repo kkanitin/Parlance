@@ -246,8 +246,16 @@ neutral wording is used.
   values (a changed digit is one missing and one extra), plus currency and calendar
   issues. A soft fact (a spelled-out number that may be a word: "one of", 一定) only
   excuses; a date matches only a date (a bare year cannot excuse a dropped day), but a
-  number may match a date's year. `markdown_translation.missing_facts` is a separate,
-  older check: the README records depend on its exact behaviour, so leave it.
+  number may match a date's year. `batch.py` (PAR-161) checks existing pairs for
+  `parlance facts`: it reads the terminology QA pairs format (`batch_file.read_pairs_file`,
+  domain ignored) and keys results by the same `lang_pair` as `qa`. `measurement.py`
+  (PAR-159, `parlance eval-facts`) counts false positives on the public references and
+  seeded errors caught; its committed run is `docs/results/2026-11-25-fact-check-public/`.
+  Callers: the needs-review flag (`quality/confidence.py`, via `SegmentSignals.facts` and
+  `TranslationResult.facts`) and the `/ui/review` page. `markdown_translation.missing_facts`
+  is a separate, older check that stays separate on purpose: it decides which README
+  prose is kept out or flagged, and the committed README records depend on its exact
+  behaviour, so switching it to `check_facts` would change those records.
 - `sources/` — adapters that turn input (plain text, PDF via Docling or
   PyMuPDF fallback, DOCX via python-docx) into `Document` blocks.
   `docx_source.py` (PAR-79): each block carries `metadata["locator"]` (story,
@@ -495,7 +503,7 @@ neutral wording is used.
   (`memory import`, `review`), `documents/cli.py` (`translate-document`,
   `download-ocr-models`), `eval/cli.py` (`eval`, `eval-write-back`, `eval-flagging`),
   `eval/speech_cli.py`, `subtitles/cli.py`, `corpus/cli.py`, `terminology_qa/cli.py`,
-  `markdown_translation/cli.py`. `cli_common.py` holds the shared options and helpers
+  `fact_check/cli.py` (`facts`, `eval-facts`), `markdown_translation/cli.py`. `cli_common.py` holds the shared options and helpers
   (`build_or_exit`, `new_run_dir`, `flushing_traces`...) and imports no command module.
   Tests patch a name where the command looks it up (e.g. `parlance.eval.cli.get_settings`).
 - `tracing.py` — `Tracer` protocol: `span(name, **attrs)` yields a `Span`
@@ -613,7 +621,10 @@ neutral wording is used.
     (`review_file.read_sheet_rows`), then one segment at a time. No server-side
     state: the batch travels in the form as JSON. Each approve/correct goes
     through `write_reviews` with the reviewer named on the page; `write_reviews`
-    decides what is valid. Only the decide route opens the memory.
+    decides what is valid. Only the decide route opens the memory. Each segment view
+    runs `check_facts` on the source and machine output (PAR-162) and lists the issues
+    above the decision buttons; it is recomputed per view, not stored in the batch JSON,
+    and skipped without a machine output or for a language with no profile.
   - `/ui/qa` (PAR-101): terminology QA for one pair (form) or a pairs file
     (`batch_file.read_pairs_text`, the `parlance qa --file` reader), both
     through `qa_or_http_error` with `GlossaryDep`, up to `MAX_QA_PAIRS`.
