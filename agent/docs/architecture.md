@@ -65,7 +65,10 @@ neutral wording is used.
   → `full`, plus `google` as an external MT baseline). The runner branches on
   features, never on mode names. Term **checking** runs in every mode so modes
   stay comparable. `full-minus-<feature>` modes are generated from `full`
-  (adding a flag to `full` needs a matching `Mode` member). A `Variant` is a
+  (adding a flag to `full` needs a matching `Mode` member). `refine` (PAR-166) is a
+  flag but adds no prompt section and is **not** in `full` (it would change every `full`
+  baseline and multiply its cost), so it has no `full-minus-refine`; ask for it with
+  `--features glossary,refine` (or `@model`). A `Variant` is a
   named mode or a custom `--features` set; its label (`llm[glossary+memory]`)
   identifies it in results, summary and manifest, and `resolve()` is the only
   way a request becomes features. A variant can also name a model
@@ -157,7 +160,32 @@ neutral wording is used.
   its draft string byte for byte. `parse_numbered_output` maps answers back; broken
   numbering (`REFINE_NUMBERING_WARNING`) or a failed call (`REFINE_FAILED_WARNING`, error
   type only) keeps every draft, an empty answer keeps that segment's draft. The call's
-  `Usage` is in `Refinement.usage`. Neither step is wired into the pipeline yet.
+  `Usage` is in `Refinement.usage`.
+  Pipeline (PAR-166, `runner._second_pass`): with the `refine` feature the runner checks
+  the draft, then critiques and refines it with the request's own chat model, then runs
+  the term check, fact check, `check_output` (on a `[n] part` answer rebuilt from the final
+  parts), segment signals and `assess` **again on the final text**, so flags describe the
+  output. Scope (`TranslationRequest.refine_scope`, default `Settings.refine_scope`):
+  `all` sends every segment and the quality estimate scores only the final text;
+  `needs_review` scores and decides the draft first, sends only flagged segments (none →
+  no extra call), keeps the draft's score for unrefined segments and re-scores refined
+  ones. Without a quality estimate a segment has `NO_SIGNAL_CONFIDENCE` (0.5), below the
+  default threshold, so `needs_review` refines nearly everything. The critic gets glossary
+  terms only with the `glossary` feature, the refiner glossary and register only where the
+  draft prompt had them, and each sent segment's fact issues. A rate limit from either
+  call is raised as `ModelCallError` (the eval retries the item; a CLI/API request fails as
+  on a draft 429); any other failure, an unusable critique or broken draft numbering keeps
+  the draft with a **document** warning (`CRITIQUE_CALL_FAILED_WARNING`,
+  `REFINE_SKIPPED_WARNING`...), which never flags a segment. A critic on the translator's
+  own model is `REFINE_SAME_MODEL_WARNING`, not refused. Result: `SegmentSignals.critique`
+  (None = not critiqued or unusable, `[]` = nothing found) and `.draft` (the replaced
+  draft), and `TranslationResult.refine` (`RefineReport`: scope, severity floor, critic and
+  template ids, draft text, counts, `critique_usage`/`refine_usage`, both in `usage`), set
+  whenever the feature was on. `latency_ms` adds the critic and refine call times to the
+  draft's (model time only, like the draft; the judge is not counted). The factory always
+  builds the critic and refiner (no call until a request asks); the eval manifest's
+  `refine` block records `pipeline.refine_info` plus the critic's endpoint and completion
+  params, None when no variant used `refine`.
 - `profiles/` — each language implements the `LanguageProfile` protocol
   (`profiles/base.py`): sentence splitting, tokenizing, normalizing, term
   patterns, registers, date formatting, DOCX fonts (`docx_fonts`), the OCR
