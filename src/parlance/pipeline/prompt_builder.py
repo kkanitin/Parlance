@@ -9,6 +9,7 @@ still distinguishable in eval runs.
 
 import hashlib
 import re
+from collections.abc import Sequence
 from importlib.resources.abc import Traversable
 from string import Template
 
@@ -95,7 +96,7 @@ class PromptBuilder:
         if domain:
             optional.append(t.render("domain", domain=domain))
         if glossary:
-            optional.append(t.render("glossary", entries=_glossary_entries(glossary)))
+            optional.append(t.render("glossary", entries=glossary_entries(glossary)))
         if register:
             optional.append(
                 t.render("register", instruction=register.instruction_for(register_domain))
@@ -124,7 +125,8 @@ class PromptBuilder:
         )
 
 
-def _glossary_entries(terms: list[GlossaryTerm]) -> str:
+def glossary_entries(terms: Sequence[GlossaryTerm]) -> str:
+    """One "- source → target (forbidden: ...)" line per term, as the prompts list them."""
     lines = []
     for term in terms:
         line = f"- {term.source_term} → {term.target_term}"

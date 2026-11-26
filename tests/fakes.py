@@ -41,12 +41,15 @@ class FakeChatModel:
         )
 
 
-class FakeCriticChatModel:
-    """An MQM critic: answers every call with ``reply`` (or ``reply(user)``); records prompts."""
+class ScriptedChatModel:
+    """Answers every call with ``reply`` (or ``reply(user)``); records prompts.
 
-    name = "fake/critic"
+    For prompts whose answer is not "[n] translation" per segment (MQM critique) or that
+    a test scripts by hand (refine).
+    """
 
-    def __init__(self, reply: str | Callable[[str], str]) -> None:
+    def __init__(self, reply: str | Callable[[str], str], name: str = "fake/scripted") -> None:
+        self.name = name
         self._reply = reply
         self.prompts: list[tuple[str, str]] = []
 

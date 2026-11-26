@@ -20,7 +20,7 @@ from parlance.refine.critic import (
     parse_critique,
 )
 from parlance.translators.litellm_chat import LiteLLMChatModel
-from tests.fakes import FakeCriticChatModel
+from tests.fakes import ScriptedChatModel
 
 PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 EN, TH = get_profile("en"), get_profile("th")
@@ -153,16 +153,16 @@ def test_explanation_is_optional_and_extra_fields_are_ignored() -> None:
 
 
 def test_critique_returns_annotations_usage_and_model() -> None:
-    chat = FakeCriticChatModel(_answer((1, [_error("ผู้รับประกันภัย")]), (2, [])))
+    chat = ScriptedChatModel(_answer((1, [_error("ผู้รับประกันภัย")]), (2, [])))
     critic = MqmCritic(chat, PROMPTS_DIR)
     critique = critic.critique(PAIRS, EN, TH, "en-US", "th-TH")
     assert critique.parsed
     assert [len(e) for e in critique.errors] == [1, 0]
-    assert critique.model == "fake/critic"
+    assert critique.model == "fake/scripted"
     assert critique.usage == Usage(input_tokens=30, output_tokens=12, cost_usd=0.003)
     assert critique.template_id == critic.template_id
     assert critique.template_id.startswith("critique.v1@")
-    assert critic.name == "mqm-critic:fake/critic"
+    assert critic.name == "mqm-critic:fake/scripted"
     [(system, user)] = chat.prompts
     assert "accuracy" in system
     assert "critical" in system
@@ -172,7 +172,7 @@ def test_critique_returns_annotations_usage_and_model() -> None:
 
 
 def test_a_bad_answer_still_reports_its_usage() -> None:
-    critique = MqmCritic(FakeCriticChatModel("sorry, I cannot"), PROMPTS_DIR).critique(
+    critique = MqmCritic(ScriptedChatModel("sorry, I cannot"), PROMPTS_DIR).critique(
         PAIRS, EN, TH, "en-US", "th-TH"
     )
     assert not critique.parsed
@@ -182,7 +182,7 @@ def test_a_bad_answer_still_reports_its_usage() -> None:
 
 
 def test_no_pairs_means_no_call() -> None:
-    chat = FakeCriticChatModel("unused")
+    chat = ScriptedChatModel("unused")
     critique = MqmCritic(chat, PROMPTS_DIR).critique([], EN, TH, "en-US", "th-TH")
     assert chat.prompts == []
     assert critique.errors == []
@@ -192,7 +192,7 @@ def test_no_pairs_means_no_call() -> None:
 def test_glossary_terms_and_fact_issues_are_context_in_the_prompt() -> None:
     report = check_facts("Pay 200,000 baht.", "ชำระเงิน 20,000 บาท", EN, TH)
     assert report.issues
-    chat = FakeCriticChatModel(_answer((1, []), (2, [])))
+    chat = ScriptedChatModel(_answer((1, []), (2, [])))
     critique = MqmCritic(chat, PROMPTS_DIR).critique(
         PAIRS, EN, TH, "en-US", "th-TH", terms=[TERM, TERM], fact_issues=report.issues
     )
