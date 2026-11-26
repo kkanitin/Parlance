@@ -20,7 +20,7 @@ from datetime import date
 from types import MappingProxyType
 
 from parlance.profiles.base import RegisterOption
-from parlance.profiles.common import base_normalize, space_breaks
+from parlance.profiles.common import base_normalize, find_definitions, space_breaks
 from parlance.profiles.facts import Fact, FactRules, NumeralWords, find_facts
 
 # Abbreviations that end with a period but do not end a sentence.
@@ -29,6 +29,16 @@ _ABBREVIATIONS = ("v.v.", "tp.", "tr.", "ths.", "ts.", "gs.", "pgs.", "nxb.", "e
 _SENTENCE_END = re.compile(r"(?<=[.!?…])([\"'”’)\]]*)\s+")
 # "1." or "a." on its own, and legal headings "Điều 1." / "Khoản 2.": not a sentence.
 _ENUMERATOR = re.compile(r"(?:^|\s)(?:\d+|[a-zđ])\.$|(?:điều|khoản|chương|mục|phần)\s+\d+\.$")
+# Definitions (PAR-172): '"X" là', '"X" được hiểu là' and a definitions article's
+# numbered '1. X là …' items (after 'được hiểu như sau').
+_TERM = r'["“](?P<term>[^"“”\n]+?)["”]'
+_DEFINITIONS = (
+    re.compile(_TERM + r"\s+(?:được\s+hiểu\s+là|có\s+nghĩa\s+là|là)\b"),
+    re.compile(
+        r"(?:^|\s)\d{1,2}\.\s+"
+        r'(?P<term>[^\W\d][^.:;\n"“”]{0,60}?)\s+(?:được\s+hiểu\s+)?là\s'
+    ),
+)
 _TOKEN = re.compile(r"\w+(?:[-']\w+)*|[^\w\s]")
 
 # Closed-class words a glossary term does not start or end with (glossary extraction,
@@ -254,3 +264,6 @@ class VietnameseProfile:
 
     def find_facts(self, text: str) -> list[Fact]:
         return find_facts(text, _FACT_RULES)
+
+    def find_definitions(self, text: str) -> list[str]:
+        return find_definitions(text, _DEFINITIONS)

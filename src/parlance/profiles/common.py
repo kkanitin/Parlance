@@ -2,6 +2,7 @@
 
 import re
 import unicodedata
+from collections.abc import Sequence
 
 # Zero-width characters often pasted in from PDFs/Word; invisible but break matching.
 _ZERO_WIDTH = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff"))
@@ -28,3 +29,25 @@ def space_breaks(text: str) -> list[int]:
     for match in _SPACES.finditer(text):
         offsets.extend((match.start(), match.end()))
     return [o for o in dict.fromkeys(offsets) if 0 < o < len(text)]
+
+
+# A defined term longer than this is a sentence caught between two quote marks, not a term.
+MAX_DEFINED_TERM_CHARS = 80
+
+
+def find_definitions(text: str, patterns: Sequence[re.Pattern[str]]) -> list[str]:
+    """Terms ``text`` defines, in order of first appearance, each once (PAR-172).
+
+    Each pattern captures the term in a group named ``term``. Matches are de-duplicated
+    on `base_normalize` but returned as written (`display_text`), so the target side can
+    quote them. Empty or overlong captures are skipped.
+    """
+    found: list[tuple[int, str]] = []
+    for pattern in patterns:
+        found.extend((m.start("term"), m.group("term")) for m in pattern.finditer(text))
+    terms: dict[str, str] = {}
+    for _, term in sorted(found):
+        shown = display_text(term).strip(" ,;:")
+        if shown and len(shown) <= MAX_DEFINED_TERM_CHARS:
+            terms.setdefault(base_normalize(shown), shown)
+    return list(terms.values())

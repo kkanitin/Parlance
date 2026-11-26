@@ -93,6 +93,21 @@ class GlossaryTerm(BaseModel):
     notes: str = ""
 
 
+DefinedTermOrigin = Literal["glossary", "proposed"]
+
+
+class DefinedTerm(BaseModel):
+    """A term the document defines and the one rendering it gets throughout (PAR-172).
+
+    ``origin`` is "glossary" when the approved glossary gives the rendering (it always
+    wins) and "proposed" when the translator model proposed it for this document.
+    """
+
+    source_term: str
+    target_term: str
+    origin: DefinedTermOrigin
+
+
 class GlossaryHit(BaseModel):
     """A glossary term found in source text."""
 
