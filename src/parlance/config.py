@@ -149,6 +149,11 @@ class Settings(BaseSettings):
     # With the `window` feature (PAR-173): how many neighbouring blocks or items before and
     # after are shown, and how many of the model's own previous translations.
     window_size: int = Field(default=2, ge=1)
+    # PAR-175: mark each system message as a prompt-cache breakpoint (Anthropic models
+    # only). translate.v2's stable document prefix is 617-665 tokens on the public test
+    # sets, over the 512-token minimum; translate.v1's is far under it and never caches.
+    # Off until the PAR-177 measurement says whether it pays.
+    prompt_cache: bool = False
     # A segment whose confidence is below this needs review (PAR-66); a request may
     # name its own. Hard rules (missed term, forbidden variant...) always flag.
     review_threshold: float = Field(default=0.7, ge=0.0, le=1.0)

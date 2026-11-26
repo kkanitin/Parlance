@@ -1,0 +1,65 @@
+{
+  "template": "translate.v2@95448e2c",
+  "token_counter": "litellm.token_counter('anthropic/claude-sonnet-5-5') (tiktoken fallback)",
+  "tokenizer_margin": 1.35,
+  "summary_chars": 800,
+  "cache_minimum_tokens": 512,
+  "sets": {
+    "oic-insurance-acts@0.2": [
+      {
+        "direction": "en-th",
+        "defined_terms": 10,
+        "from_glossary": 4,
+        "prefix_chars": 1787,
+        "prefix_tokens": 467,
+        "prefix_tokens_upper": 630,
+        "prefix_tokens_claude": {
+          "claude-sonnet-5-5": 665,
+          "claude-haiku-5-5": 665,
+          "claude-opus-5-5": 665
+        }
+      },
+      {
+        "direction": "th-en",
+        "defined_terms": 10,
+        "from_glossary": 4,
+        "prefix_chars": 1719,
+        "prefix_tokens": 434,
+        "prefix_tokens_upper": 586,
+        "prefix_tokens_claude": {
+          "claude-sonnet-5-5": 627,
+          "claude-haiku-5-5": 627,
+          "claude-opus-5-5": 627
+        }
+      }
+    ],
+    "jlt-insurance-acts@0.1": [
+      {
+        "direction": "en-ja",
+        "defined_terms": 11,
+        "from_glossary": 3,
+        "prefix_chars": 1805,
+        "prefix_tokens": 435,
+        "prefix_tokens_upper": 587,
+        "prefix_tokens_claude": {
+          "claude-sonnet-5-5": 637,
+          "claude-haiku-5-5": 637,
+          "claude-opus-5-5": 637
+        }
+      },
+      {
+        "direction": "ja-en",
+        "defined_terms": 11,
+        "from_glossary": 3,
+        "prefix_chars": 1721,
+        "prefix_tokens": 414,
+        "prefix_tokens_upper": 559,
+        "prefix_tokens_claude": {
+          "claude-sonnet-5-5": 617,
+          "claude-haiku-5-5": 617,
+          "claude-opus-5-5": 617
+        }
+      }
+    ]
+  }
+}

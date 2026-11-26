@@ -395,6 +395,8 @@ def evaluate(
         "modes": [v.label for v in variants],
         # Model calls in flight at once (--concurrency); results are in item order either way.
         "concurrency": concurrency,
+        # System messages marked as prompt-cache breakpoints (PAR-175; Anthropic models only).
+        "prompt_cache": settings.prompt_cache,
         # Calls retried after a rate limit (HTTP 429), and the backoff used (PAR-54).
         "rate_limit_retries": sum(r.rate_limit_retries for r in results),
         "rate_limit_backoff": asdict(DEFAULT_BACKOFF),
