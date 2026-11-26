@@ -185,7 +185,11 @@ neutral wording is used.
   draft's (model time only, like the draft; the judge is not counted). The factory always
   builds the critic and refiner (no call until a request asks); the eval manifest's
   `refine` block records `pipeline.refine_info` plus the critic's endpoint and completion
-  params, None when no variant used `refine`.
+  params, None when no variant used `refine`. `RefineReport.draft_flagged` is the draft's
+  needs-review count, known only with scope `needs_review`. Measured in PAR-169
+  (`docs/results/2026-11-26-refine-oic-v0.2/`): no significant gain at 1.5–4.2× cost, so
+  **ADR 0012 keeps `refine` out of every mode and off by default**. Don't add it to `full`
+  or change the default scope without re-measuring.
 - `profiles/` — each language implements the `LanguageProfile` protocol
   (`profiles/base.py`): sentence splitting, tokenizing, normalizing, term
   patterns, registers, date formatting, DOCX fonts (`docx_fonts`), the OCR
