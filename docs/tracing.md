@@ -3,8 +3,11 @@
 Parlance can send one trace per translation to [Langfuse](https://langfuse.com):
 the pipeline stages (segment, glossary lookup, translation memory, prompt,
 model call, post-check) with timings, and on the model call the model, tokens
-and cost. It is off unless you set both keys, and the core install never
-depends on it.
+and cost. With the `refine` feature, the critic's and the refiner's calls are
+`critique` and `refine` generations with their own model, tokens and cost.
+Their metadata is counts only (segments sent, annotations by category and severity,
+segments changed); the drafts, MQM annotations and refined text count as content (see
+below). It is off unless you set both keys, and the core install never depends on it.
 
 ```bash
 uv sync --extra langfuse   # not together with --extra comet: they need different protobuf versions

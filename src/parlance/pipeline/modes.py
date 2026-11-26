@@ -21,6 +21,10 @@ class ModeFeatures:
     register: bool = False
     context: bool = False
     memory: bool = False
+    # Second pass (PAR-166): an MQM critic annotates the draft and the translator fixes
+    # the flagged spans. Never in `full` (it would change every `full` baseline and
+    # multiply its cost), so there is no `full-minus-refine`; ask for it by feature set.
+    refine: bool = False
 
     @property
     def enabled(self) -> list[str]:

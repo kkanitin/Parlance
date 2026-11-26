@@ -48,7 +48,9 @@ uv run parlance eval --set tests/fixtures/smoke.jsonl --modes glossary,full   # 
 uv run parlance eval --set tests/fixtures/smoke.jsonl --ablation   # glossary, full, full-minus-*
 uv run parlance eval --set tests/fixtures/smoke.jsonl --concurrency 8   # 8 calls in flight, same results
 uv run parlance eval --set tests/fixtures/smoke.jsonl --modes full --no-domain full   # + full-no-domain, compared with full
+uv run parlance eval --set tests/fixtures/smoke.jsonl --modes plain,glossary --compare plain:glossary   # + Comparisons table (any A:B; refine variants get one by default)
 uv run parlance translate --quality-estimate "..."   # + LLM judge score per segment (PARLANCE_JUDGE_MODEL); also on eval
+uv run parlance translate --features glossary,refine --refine-scope needs_review "..."   # + MQM critique and refine pass (PARLANCE_CRITIC_MODEL)
 uv run parlance eval-flagging runs/<id> --tune-set data/public/v0.2/test_set.s.jsonl   # flag rate vs bad caught, offline
 uv run parlance eval-facts --out docs/results/2026-11-25-fact-check-public --labels docs/results/2026-11-25-fact-check-public/labels.csv   # fact check false positives + seeded errors, offline
 uv run parlance eval-write-back --set data/public/v0.2/test_set.jsonl --memory-file data/public/v0.2/translation_memory.csv --glossary-csv data/public/v0.2/glossary.csv   # PAR-63 experiment

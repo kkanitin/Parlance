@@ -10,6 +10,7 @@ The short version is the [quickstart](../README.md#quickstart) in the README.
 - [Desktop UI](#desktop-ui)
 - [Review loop](#review-loop)
 - [Confidence and needs-review flags](#confidence-and-needs-review-flags)
+- [Critique and refine (optional second pass)](#critique-and-refine-optional-second-pass)
 - [Check existing translations](#check-existing-translations)
 - [Check numbers, amounts, IDs and dates](#check-numbers-amounts-ids-and-dates)
 - [Propose glossary terms from existing translations](#propose-glossary-terms-from-existing-translations)
@@ -224,6 +225,51 @@ uv run parlance translate --mode full --quality-estimate --memory-file data/tran
 
 A flagged segment is listed under the count with its confidence and reasons, e.g.
 `segment 2 (0.00): missed term ins-001`.
+
+## Critique and refine (optional second pass)
+
+The `refine` feature adds a second pass to any LLM mode (PAR-154):
+
+1. An MQM critic annotates the draft's errors (accuracy, terminology, fluency, style;
+   minor, major or critical).
+2. The translator fixes only the flagged spans.
+3. Every check and the needs-review decision run again on the final text.
+
+Segments with no flag keep their draft unchanged. The feature is not part of `full`, so
+ask for it with a feature set:
+
+```bash
+uv run parlance translate --features domain,glossary,register,context,memory,refine \
+  --glossary-csv data/glossary.csv "The insured must pay the premium. Read your policy."
+```
+
+| Setting | Default | What it does |
+|---|---|---|
+| `PARLANCE_CRITIC_MODEL` | `anthropic/claude-opus-5-5` | The critic. Use a model other than the translator; the same one still works but adds a warning that it reviews its own draft. |
+| `PARLANCE_REFINE_SCOPE` (`--refine-scope`, request `refine_scope`) | `all` | `all` sends every segment to the critic. `needs_review` decides the draft first and sends only the flagged segments. Use it with `--quality-estimate` and a threshold around 0.85, or almost every segment is flagged. |
+| `PARLANCE_REFINE_MIN_SEVERITY` | `minor` | The lowest severity the refiner fixes (`major` skips minor ones). |
+
+The result's `refine` block (`translate --json`, `POST /translate`) has the scope, critic,
+draft text, segments critiqued and refined, and each call's cost. Each segment's
+`critique` lists its annotations (`[]` = nothing found), and `draft` holds the text it
+replaced. If the critic or refiner fails, the draft is kept with a warning. A rate limit
+fails the request, as on the draft call. With Langfuse on, the two calls are their own
+`critique` and `refine` generations.
+
+**What to expect** (measured on the public insurance set v0.2, whose references were
+reviewed by an LLM, not a native speaker; Sonnet 5.5 translating and Opus 5.5
+critiquing: [results](results.md#critique-and-refine-is-a-second-pass-worth-its-cost),
+[ADR 0012](adr/0012-critique-and-refine-stays-opt-in.md)):
+
+- **Scope `all`:** 3–4× the cost per segment and about +1.5 s per segment. It changed
+  6–7% of segments, and chrF did not improve measurably (+0.6 and +0.2, not significant).
+- **Scope `needs_review`** with the judge at 0.85: 1.5–2× the cost of `full` with the
+  judge, with no measurable change either.
+- The fixes it makes are mostly sensible: content the source lacks is removed, and
+  statute wording is corrected. The critic sees one segment at a time, so watch for
+  "fixes" at segment boundaries. Compare with `eval`: each refine variant gets a
+  Comparisons row against the same features without `refine`, plus a Refine pass
+  table.
 
 ## Check existing translations
 

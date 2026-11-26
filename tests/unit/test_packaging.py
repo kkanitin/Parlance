@@ -19,6 +19,8 @@ from parlance.pipeline.prompt_builder import PromptTemplate
 TEMPLATE_IDS = {
     "translate.v1.md": "translate.v1@8efe4b52",
     "judge.v1.md": "judge.v1@d70a7eb4",
+    "critique.v1.md": "critique.v1@b5a6a267",
+    "refine.v1.md": "refine.v1@d3e127e8",
 }
 
 

@@ -4,11 +4,11 @@ import json
 import platform
 import subprocess
 from collections import Counter
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from importlib.metadata import version as package_version
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -25,7 +25,7 @@ from parlance.cli_common import (
     parse_feature_set,
     run_id,
 )
-from parlance.config import PROJECT_ROOT, get_settings
+from parlance.config import PROJECT_ROOT, Settings, get_settings
 from parlance.corpus.manifest import load_manifest
 from parlance.corpus.subset import subset_info
 from parlance.eval.dataset import (
@@ -55,6 +55,7 @@ from parlance.pipeline.factory import build_glossary, memory_source
 from parlance.pipeline.modes import (
     ABLATION_MODES,
     Variant,
+    feature_variant,
     mode_variant,
     parse_mode_variant,
     with_model,
@@ -120,6 +121,57 @@ def _variants(
     return list({v.label: v for v in variants}.values())
 
 
+def _run_label(text: str, labels: set[str]) -> str | None:
+    """The run's variant label ``text`` names: the label itself, a mode or a feature set."""
+    text = text.strip()
+    if text in labels:
+        return text
+    for parse in (parse_mode_variant, lambda t: feature_variant(t.split(","))):
+        try:
+            label = parse(text).label
+        except ValueError:
+            continue
+        if label in labels:
+            return label
+    return None
+
+
+def _compare_pairs(values: list[str], variants: list[Variant]) -> list[tuple[str, str]]:
+    """``--compare A:B`` pairs, then each refine variant against the same set without refine.
+
+    Model names contain ``:``, so every split point is tried and the one where both sides
+    name a variant of this run wins; none or more than one is an error.
+    """
+    labels = {v.label for v in variants}
+    pairs: list[tuple[str, str]] = []
+    for value in values:
+        found = set()
+        for at in (i for i, char in enumerate(value) if char == ":"):
+            mode, base = _run_label(value[:at], labels), _run_label(value[at + 1 :], labels)
+            if mode is not None and base is not None:
+                found.add((mode, base))
+        if len(found) != 1:
+            problem = "is ambiguous" if found else "does not name two variants of this run"
+            raise typer.BadParameter(
+                f"{value!r} {problem}; the run's variants are: {', '.join(sorted(labels))}",
+                param_hint="--compare",
+            )
+        [pair] = found
+        if pair[0] == pair[1]:
+            raise typer.BadParameter(
+                f"{value!r} compares a variant with itself", param_hint="--compare"
+            )
+        pairs.append(pair)
+    for v in variants:
+        if not v.features.refine:
+            continue
+        single = (replace(v.features, refine=False), v.model, v.no_domain)
+        pairs.extend(
+            (v.label, w.label) for w in variants if (w.features, w.model, w.no_domain) == single
+        )
+    return list(dict.fromkeys(pairs))
+
+
 def _eval_glossary(items: list[EvalItem], glossary_csv: Path | None) -> list[GlossaryTerm]:
     """Every term an item's pair and domain can use; warns about bad expected_terms labels."""
     repo = build_glossary(glossary_csv)
@@ -136,6 +188,17 @@ def _eval_glossary(items: list[EvalItem], glossary_csv: Path | None) -> list[Glo
     for problem in label_problems(items, list(glossary.values())):
         typer.secho(f"label warning: {problem}", fg=typer.colors.YELLOW, err=True)
     return list(glossary.values())
+
+
+def _refine_manifest(settings: Settings, info: dict[str, str] | None) -> dict[str, Any] | None:
+    if info is None:
+        return None
+    model = info["critic_model"]
+    return {
+        **info,
+        "critic_endpoint": model_endpoint(model, settings.api_base_for(model)),
+        "critic_completion_params": settings.completion_params_for(model),
+    }
 
 
 def _git_sha() -> str | None:
@@ -204,6 +267,17 @@ def evaluate(
             "its mode. Term accuracy is still scored against the item's domain.",
         ),
     ] = None,
+    compare: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--compare",
+            help="A:B adds a Comparisons table: variant A minus variant B (chrF and term "
+            "accuracy with paired significance, cost and latency per segment). A and B are "
+            "labels of this run's variants, modes or feature sets, e.g. full@m:full. Repeat "
+            "for several pairs. Each refine variant is compared with the same features "
+            "without refine anyway.",
+        ),
+    ] = None,
     glossary_csv: GlossaryCsvOption = None,
     memory_file: MemoryFileOption = None,
     out_dir: Annotated[Path | None, typer.Option("--out", help="Runs directory.")] = None,
@@ -235,6 +309,7 @@ def evaluate(
     """Translate a test set in each mode; write results, summary table and manifest."""
     model_list = [m.strip() for m in models.split(",") if m.strip()] if models else None
     variants = _variants(modes, feature_sets or [], ablation, model_list, no_domain)
+    compare_pairs = _compare_pairs(compare or [], variants)
     try:
         significance = SignificanceConfig(
             bootstrap_resamples=bootstrap_resamples,
@@ -327,6 +402,8 @@ def evaluate(
         "feature_sets": {v.label: asdict(v.features) for v in variants},
         # Variants whose requests had no domain (`--no-domain`); scored on the item's domain.
         "no_domain_variants": [v.label for v in variants if v.no_domain],
+        # (variant, baseline) pairs of the Comparisons table: --compare, then refine defaults.
+        "compare": [list(pair) for pair in compare_pairs],
         "llm_model": settings.llm_model,
         "llm_temperature": settings.llm_temperature,
         # Scheme, host and port only (no credentials or path); None = a cloud provider's
@@ -359,6 +436,11 @@ def evaluate(
         "prompt_template": pipeline.prompt_template_id if uses_llm else None,
         # Reference-free quality estimate per segment (PAR-65); None when it was off.
         "quality_estimate": pipeline.quality_estimator_info,
+        # Refine pass (PAR-166): critic, both templates, scope and severity floor, with the
+        # critic's endpoint and completion params; None when no variant used `refine`.
+        "refine": _refine_manifest(settings, pipeline.refine_info)
+        if any(v.features.refine for v in variants)
+        else None,
         "glossary_source": glossary_csv.as_posix() if glossary_csv else "postgres",
         "translation_memory": {
             "source": memory_source(memory_file, glossary_csv) if uses_memory else "none",

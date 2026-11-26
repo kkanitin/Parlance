@@ -5,9 +5,10 @@
 >
 > **Contents:** pipeline flow, domains (no domain, the default, adding one), runner and
 > factory, modes and variants, prompt template, language profiles, glossary, translation
-> memory, terminology QA, fact check, translators, sources (including OCR and audio), documents
-> (whole-document translation and DOCX output), Markdown translations (the README's), subtitles,
-> eval, corpus, config, CLI modules, tracing, API (which errors are a 422), UI.
+> memory, terminology QA, fact check, refine (MQM critique), translators, sources (including
+> OCR and audio), documents (whole-document translation and DOCX output), Markdown translations
+> (the README's), subtitles, eval, corpus, config, CLI modules, tracing, API (which errors are
+> a 422), UI.
 
 ## Pipeline
 
@@ -64,7 +65,10 @@ neutral wording is used.
   → `full`, plus `google` as an external MT baseline). The runner branches on
   features, never on mode names. Term **checking** runs in every mode so modes
   stay comparable. `full-minus-<feature>` modes are generated from `full`
-  (adding a flag to `full` needs a matching `Mode` member). A `Variant` is a
+  (adding a flag to `full` needs a matching `Mode` member). `refine` (PAR-166) is a
+  flag but adds no prompt section and is **not** in `full` (it would change every `full`
+  baseline and multiply its cost), so it has no `full-minus-refine`; ask for it with
+  `--features glossary,refine` (or `@model`). A `Variant` is a
   named mode or a custom `--features` set; its label (`llm[glossary+memory]`)
   identifies it in results, summary and manifest, and `resolve()` is the only
   way a request becomes features. A variant can also name a model
@@ -132,6 +136,60 @@ neutral wording is used.
   whole output) has the same issue (PAR-160); otherwise the quality estimate or `NO_SIGNAL_CONFIDENCE`,
   raised (never lowered) by the best memory match. It is pure, so the eval can
   re-decide stored signals at other thresholds.
+- `refine/` (PAR-154) — optional second pass: draft → MQM critique → refine.
+  `critic.py` (PAR-164): `MqmCritic`, one `ChatModel` call per translation with
+  `src/parlance/prompts/critique.v1.md` (pairs numbered by `llm_judge.format_pairs`; JSON
+  `{"segments": [{"n", "errors": [{span, category, severity, explanation}]}]}`, categories
+  accuracy/terminology/fluency/style, severities minor/major/critical). `parse_critique`
+  never guesses: invalid JSON, the wrong shape or numbering other than 1..n once each keeps
+  no annotations (`parsed=False`, `CRITIQUE_FAILED_WARNING`); an annotation whose span is
+  not verbatim in **its own** segment's flattened draft, or with an unknown category or
+  severity, is dropped and counted (`DROPPED_ANNOTATIONS_WARNING`). Glossary terms and
+  `FactIssue`s go in the prompt as context only. The call's `Usage` is in
+  `Critique.usage` for the caller to add up. `factory.build_critic` builds the critic's
+  own chat model on `Settings.critic_model` (default Opus 5.5, unlike the default
+  `llm_model`, so by default the translator does not critique its own draft; a configured
+  `llm_model` or `@model` variant on the same model still can); it is not one of the pipeline's models, so
+  `UnknownModelError` never applies to it.
+  `refiner.py` (PAR-165): `Refiner.refine(chat, pairs, errors, ...)` sends only segments with
+  an annotation at or above `min_severity` (`flagged`; "major" skips minor ones), numbered
+  1..k, in one call to the chat model passed in (the request's translator) with
+  `src/parlance/prompts/refine.v1.md`: source, the flattened draft the critic's spans were
+  checked against, the errors, and the glossary and register sections worded as in
+  `translate.v1.md` (`prompt_builder.glossary_entries` is shared). Every other segment keeps
+  its draft string byte for byte. `parse_numbered_output` maps answers back; broken
+  numbering (`REFINE_NUMBERING_WARNING`) or a failed call (`REFINE_FAILED_WARNING`, error
+  type only) keeps every draft, an empty answer keeps that segment's draft. The call's
+  `Usage` is in `Refinement.usage`.
+  Pipeline (PAR-166, `runner._second_pass`): with the `refine` feature the runner checks
+  the draft, then critiques and refines it with the request's own chat model, then runs
+  the term check, fact check, `check_output` (on a `[n] part` answer rebuilt from the final
+  parts), segment signals and `assess` **again on the final text**, so flags describe the
+  output. Scope (`TranslationRequest.refine_scope`, default `Settings.refine_scope`):
+  `all` sends every segment and the quality estimate scores only the final text;
+  `needs_review` scores and decides the draft first, sends only flagged segments (none →
+  no extra call), keeps the draft's score for unrefined segments and re-scores refined
+  ones. Without a quality estimate a segment has `NO_SIGNAL_CONFIDENCE` (0.5), below the
+  default threshold, so `needs_review` refines nearly everything. The critic gets glossary
+  terms only with the `glossary` feature, the refiner glossary and register only where the
+  draft prompt had them, and each sent segment's fact issues. A rate limit from either
+  call is raised as `ModelCallError` (the eval retries the item; a CLI/API request fails as
+  on a draft 429); any other failure, an unusable critique or broken draft numbering keeps
+  the draft with a **document** warning (`CRITIQUE_CALL_FAILED_WARNING`,
+  `REFINE_SKIPPED_WARNING`...), which never flags a segment. A critic on the translator's
+  own model is `REFINE_SAME_MODEL_WARNING`, not refused. Result: `SegmentSignals.critique`
+  (None = not critiqued or unusable, `[]` = nothing found) and `.draft` (the replaced
+  draft), and `TranslationResult.refine` (`RefineReport`: scope, severity floor, critic and
+  template ids, draft text, counts, `critique_usage`/`refine_usage`, both in `usage`), set
+  whenever the feature was on. `latency_ms` adds the critic and refine call times to the
+  draft's (model time only, like the draft; the judge is not counted). The factory always
+  builds the critic and refiner (no call until a request asks); the eval manifest's
+  `refine` block records `pipeline.refine_info` plus the critic's endpoint and completion
+  params, None when no variant used `refine`. `RefineReport.draft_flagged` is the draft's
+  needs-review count, known only with scope `needs_review`. Measured in PAR-169
+  (`docs/results/2026-11-26-refine-oic-v0.2/`): no significant gain at 1.5–4.2× cost, so
+  **ADR 0012 keeps `refine` out of every mode and off by default**. Don't add it to `full`
+  or change the default scope without re-measuring.
 - `profiles/` — each language implements the `LanguageProfile` protocol
   (`profiles/base.py`): sentence splitting, tokenizing, normalizing, term
   patterns, registers, date formatting, DOCX fonts (`docx_fonts`), the OCR
@@ -428,7 +486,16 @@ neutral wording is used.
   sufficient statistics, so corpus chrF is recomputed per resample (ADR 0006).
   `tables.py` builds the summary rows (`summarize`) and every results table as
   `Table` cells; `report.py` renders them as summary.md and writes the run's files
-  (`write_run`, `comparisons.json`) and re-exports the table names. Resampling is
+  (`write_run`, `comparisons.json`) and re-exports the table names. PAR-168: `eval
+  --compare A:B` (labels, modes or feature sets; every `:` split point is tried because
+  model names contain `:`) plus each `refine` variant against the same features without
+  `refine` go in `manifest["compare"]`; `comparison_table` (table `comparison`, its own Holm
+  family) shows Δ chrF and Δ term accuracy paired, and Δ cost and latency **per segment**
+  from the rows (`SummaryRow.segments`, None in older manifests). `refine_counts` (critiqued,
+  MQM annotations by category and severity, segments changed, fallbacks from
+  `REFINE_FALLBACK_WARNINGS`, `RefineReport.draft_flagged` → final flagged) is stored as
+  `manifest["refine_counts"]`. Both tables render from manifest + comparisons.json only, so
+  summary.md and `/ui/results` agree; neither appears when empty. Resampling is
   seeded, so keep any new randomness on the configured seed. `run_eval`'s
   `concurrency` runs `translate` on a thread pool but returns results in
   variant-then-item order and calls `on_progress` on the calling thread, so
@@ -518,7 +585,13 @@ neutral wording is used.
   `TranslationPipeline.translate` opens a `translate` span, so each
   translation is one trace with the stages as children; `model_call` is a
   `kind="generation"` span whose `record_usage` sends model, tokens (cached
-  tokens split out of `input`) and our cost. `run_eval(tracer=, run_id=)`
+  tokens split out of `input`) and our cost. With the `refine` feature (PAR-167) the
+  critic's call is a `critique` generation and the refiner's a `refine` generation, each
+  with its own model, tokens and cost, then a second `post_check`; `refine` is opened only
+  when a segment is at or above the severity floor (no call, no span). Their attributes are
+  counts (segments sent, `annotations_by_category`/`_by_severity`, `segments_flagged`,
+  `segments_changed`), `parsed`, warning constants and an error type; the drafts, MQM spans,
+  explanations and refined text go only through `record_content`. `run_eval(tracer=, run_id=)`
   wraps each item's call in `trace_attributes` **inside the worker thread**
   (OpenTelemetry context does not cross threads): session = run id (the
   `runs/<run id>/` directory name), tag `eval`, item id and variant.

@@ -97,6 +97,16 @@ therefore reads like `+1.8 [+0.4, +3.1] *`:
 - A **Small sample** note appears when any comparison has fewer than 50 paired
   items.
 
+To compare any two variants, add `--compare A:B` (repeatable; A and B are labels,
+modes or feature sets of the run, e.g. `full@ollama_chat/qwen3:8b:full`). Each
+`refine` variant is compared with the same features without `refine` anyway. The
+**Comparisons** table shows Δ chrF and Δ Term acc. as above, with Holm correction
+within that table. It also shows Δ cost and Δ model latency **per segment**: each
+variant's cost and latency over its successful items, divided by their segments.
+Runs with `refine` also get a **Refine pass** table: segments sent to the critic,
+annotations by MQM category and severity, segments changed, fallbacks, and segments
+needing review before and after refine.
+
 `comparisons.json` in the run directory has every comparison: pair, mode,
 baseline, metric, paired N, difference, interval, and raw and adjusted p-values.
 Resampling is deterministic. `--seed` (fixed default), `--bootstrap-resamples`

@@ -38,14 +38,18 @@ from parlance.eval.tables import (
     DOMAIN_TABLE,
     MODEL_TABLE,
     SIGNIFICANCE_HEADER,
+    RefineCounts,
     SummaryRow,
     Table,
     comparison_requests,
+    comparison_table,
     contribution_table,
     difference_table,
     domain_table,
     is_ablation_mode,
     model_table,
+    refine_counts,
+    refine_table,
     score_table,
     summarize,
     summary_table,
@@ -68,9 +72,11 @@ __all__ = [
     "domain_table",
     "markdown_table",
     "model_table",
+    "render_comparisons",
     "render_contributions",
     "render_domain_comparison",
     "render_model_comparison",
+    "render_refine",
     "render_score_intervals",
     "render_summary",
     "score_table",
@@ -161,6 +167,8 @@ def render_summary(
     lines += render_contributions(rows, comparisons)
     lines += render_model_comparison(rows, comparisons)
     lines += render_domain_comparison(rows, comparisons)
+    lines += render_comparisons(rows, compared_pairs(manifest), comparisons)
+    lines += render_refine(stored_refine_counts(manifest))
     if comparisons:
         lines += _significance_notes(comparisons, manifest.get("significance"))
     lines += render_flagging(flagging, BAD_CHRF_BELOW, coverage=coverage)
@@ -356,6 +364,59 @@ def render_domain_comparison(
     ]
 
 
+def compared_pairs(manifest: dict[str, Any]) -> list[tuple[str, str]]:
+    """The (variant, baseline) pairs of the comparison table (`eval --compare`, PAR-168)."""
+    return [(mode, base) for mode, base in manifest.get("compare") or []]
+
+
+def stored_refine_counts(manifest: dict[str, Any]) -> list[RefineCounts]:
+    return [RefineCounts.model_validate(c) for c in manifest.get("refine_counts") or []]
+
+
+def render_comparisons(
+    rows: list[SummaryRow],
+    compare: Sequence[Sequence[str]],
+    comparisons: Sequence[Comparison] = (),
+) -> list[str]:
+    """Per pair: each requested variant minus its baseline (`--compare A:B`, PAR-168)."""
+    table = comparison_table(rows, compare, comparisons)
+    if table is None:
+        return []
+    return [
+        "",
+        "## Comparisons (variant minus `vs`)",
+        "",
+        *markdown_table(table),
+        "",
+        "Pairs from `--compare A:B`, plus each `refine` variant against the same features "
+        "without `refine`. Δ Cost and Δ Avg latency are per segment, over each variant's own "
+        "successful items as in the main table (latency is model time: draft, critic and "
+        "refine calls, not the quality estimate; cost covers every call, the quality estimate "
+        "included); a positive value is what the variant adds. Errored items are excluded.",
+    ]
+
+
+def render_refine(counts: Sequence[RefineCounts]) -> list[str]:
+    """What the refine pass did per pair and variant (PAR-168)."""
+    table = refine_table(counts)
+    if table is None:
+        return []
+    return [
+        "",
+        "## Refine pass (MQM critique, then fix the flagged spans)",
+        "",
+        *markdown_table(table),
+        "",
+        "Sent to critic = segments critiqued. Errors and Severity count the critic's kept "
+        "annotations. Segments changed = drafts the refiner replaced. Fallbacks = items where "
+        "the pass kept the draft (critique failed or unusable, refine failed or lost the "
+        "numbering, or the draft lost its own). Needs review: the draft's count is known only "
+        "with scope `needs_review`, which decides the draft first; without a quality estimate "
+        "every segment without a hard rule has the no-signal confidence (0.5), below the "
+        "default threshold, so both counts are near 100% and say little.",
+    ]
+
+
 def write_run(
     out_dir: Path,
     results: list[ItemResult],
@@ -372,7 +433,8 @@ def write_run(
         for r in results:
             handle.write(r.model_dump_json() + "\n")
     rows = summarize(results)
-    comparisons = compare_all(results, comparison_requests(rows), significance)
+    compare = compared_pairs(manifest)
+    comparisons = compare_all(results, comparison_requests(rows, compare), significance)
     scores = score_intervals(results, significance)
     flagging = flagging_rows(results)
     coverage = quality_coverage(results)
@@ -381,6 +443,9 @@ def write_run(
         "significance": significance.to_manifest(),
         "summary": [row.model_dump() for row in rows],
     }
+    counts = refine_counts(results)
+    if counts:  # what the refine pass did (PAR-168); absent for runs without it
+        manifest["refine_counts"] = [c.model_dump() for c in counts]
     if flagging:  # needs-review flagging (PAR-67); absent for runs without segment signals
         manifest["flagging"] = {
             "bad_chrf_below": BAD_CHRF_BELOW,

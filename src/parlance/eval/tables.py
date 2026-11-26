@@ -23,7 +23,7 @@ from parlance.eval.significance import (
     MetricName,
     ScoreInterval,
 )
-from parlance.models import Mode
+from parlance.models import Mode, TranslationResult
 from parlance.pipeline.modes import (
     FEATURES,
     LEAVE_ONE_OUT_PREFIX,
@@ -33,7 +33,17 @@ from parlance.pipeline.modes import (
     with_domain_label,
 )
 from parlance.pipeline.output_check import EXTRA_TEXT_WARNINGS
-from parlance.pipeline.runner import NUMBERING_WARNING
+from parlance.pipeline.runner import (
+    CRITIQUE_CALL_FAILED_WARNING,
+    NUMBERING_WARNING,
+    REFINE_SKIPPED_WARNING,
+)
+from parlance.refine.critic import CRITIQUE_FAILED_WARNING
+from parlance.refine.refiner import (
+    REFINE_EMPTY_WARNING,
+    REFINE_FAILED_WARNING,
+    REFINE_NUMBERING_WARNING,
+)
 
 DIFFERENCE_TABLE = "difference"
 
@@ -42,6 +52,24 @@ CONTRIBUTION_TABLE = "contribution"
 MODEL_TABLE = "model"
 
 DOMAIN_TABLE = "domain"
+
+COMPARISON_TABLE = "comparison"  # any two variants (`eval --compare A:B`, PAR-168)
+
+# Warnings that mean the refine pass kept the draft (or part of it) instead of refining.
+# Templated ones are matched on the text before their first field.
+REFINE_FALLBACK_WARNINGS = tuple(
+    warning.partition("{")[0]
+    for warning in (
+        REFINE_SKIPPED_WARNING,
+        CRITIQUE_CALL_FAILED_WARNING,
+        CRITIQUE_FAILED_WARNING,
+        REFINE_FAILED_WARNING,
+        REFINE_NUMBERING_WARNING,
+        REFINE_EMPTY_WARNING,
+    )
+)
+MQM_CATEGORIES = ("accuracy", "terminology", "fluency", "style")
+MQM_SEVERITIES = ("minor", "major", "critical")
 
 ComparisonKey = tuple[str, str, str, str, MetricName]  # table, pair, mode, baseline, metric
 
@@ -78,6 +106,9 @@ class SummaryRow(BaseModel):
     input_tokens: int = 0
     cache_read_input_tokens: int = 0
     cache_creation_input_tokens: int = 0
+    # Segments over successful translations (PAR-168), for per-segment cost and latency;
+    # None when nothing succeeded or in manifests written before it.
+    segments: int | None = None
 
     @property
     def cached_input_share(self) -> float | None:
@@ -142,6 +173,7 @@ def summarize(results: list[ItemResult]) -> list[SummaryRow]:
                 input_tokens=sum(u.input_tokens for u in usages),
                 cache_read_input_tokens=sum(u.cache_read_input_tokens for u in usages),
                 cache_creation_input_tokens=sum(u.cache_creation_input_tokens for u in usages),
+                segments=sum(r.result.segments for r in ok if r.result is not None) if ok else None,
             )
         )
     return rows
@@ -495,8 +527,11 @@ def domain_table(
     return table
 
 
-def comparison_requests(rows: Sequence[SummaryRow]) -> list[ComparisonRequest]:
-    """The comparisons behind the difference, contribution, model and domain tables."""
+def comparison_requests(
+    rows: Sequence[SummaryRow], compare: Sequence[Sequence[str]] = ()
+) -> list[ComparisonRequest]:
+    """The comparisons behind the difference, contribution, model, domain and comparison
+    tables; ``compare`` holds the comparison table's (variant, baseline) pairs."""
     present = {(r.pair, r.mode) for r in rows}
     requests = [
         ComparisonRequest(DIFFERENCE_TABLE, pair, mode, base)
@@ -517,4 +552,177 @@ def comparison_requests(rows: Sequence[SummaryRow]) -> list[ComparisonRequest]:
         ComparisonRequest(DOMAIN_TABLE, pair, mode, base)
         for pair, mode, base in _domain_pairs(rows)
     ]
+    requests += [
+        ComparisonRequest(COMPARISON_TABLE, pair, mode, base)
+        for pair, mode, base in comparison_pairs(rows, compare)
+    ]
     return requests
+
+
+def comparison_pairs(
+    rows: Sequence[SummaryRow], compare: Sequence[Sequence[str]]
+) -> list[tuple[str, str, str]]:
+    """(language pair, variant, baseline) for each requested pair the language pair has.
+
+    Ordered by language pair, then in the order the pairs were asked for.
+    """
+    present = {(r.pair, r.mode) for r in rows}
+    return [
+        (pair, mode, base)
+        for pair in sorted({r.pair for r in rows})
+        for mode, base in compare
+        if (pair, mode) in present and (pair, base) in present
+    ]
+
+
+def per_segment(row: SummaryRow) -> tuple[float | None, float | None]:
+    """Cost (USD) and model latency (ms) per segment over the row's successful items."""
+    if not row.segments:
+        return None, None
+    ok = row.n - row.errors
+    cost = None if row.cost_usd is None else row.cost_usd / row.segments
+    latency = None if row.avg_latency_ms is None else row.avg_latency_ms * ok / row.segments
+    return cost, latency
+
+
+def comparison_table(
+    rows: Sequence[SummaryRow],
+    compare: Sequence[Sequence[str]],
+    comparisons: Sequence[Comparison] = (),
+) -> Table | None:
+    """Each requested variant minus its baseline; None when the run has no such pair."""
+    pairs = comparison_pairs(rows, compare)
+    if not pairs:
+        return None
+    index = _index(comparisons)
+    by_key = {(r.pair, r.mode): r for r in rows}
+    header = [
+        "Pair",
+        "Variant",
+        "vs",
+        "Δ chrF",
+        "Δ Term acc. (pp)",
+        "Δ Forbidden",
+        "Δ Cost / segment (USD)",
+        "Δ Avg latency / segment (ms)",
+        "Errors (variant / vs)",
+    ]
+    header += SIGNIFICANCE_HEADER if index else []
+    table = Table(header)
+    for pair, mode, base_label in pairs:
+        r, b = by_key[(pair, mode)], by_key[(pair, base_label)]
+        (r_cost, r_latency), (b_cost, b_latency) = per_segment(r), per_segment(b)
+        found = _SignificanceCells(index, COMPARISON_TABLE, pair, mode, base_label)
+        cells = [
+            pair,
+            mode,
+            base_label,
+            found.chrf_cell(_delta(r.chrf, b.chrf, "{:+.1f}")),
+            found.term_cell(_points(r.term_accuracy, b.term_accuracy)),
+            f"{r.forbidden - b.forbidden:+d}",
+            _delta(r_cost, b_cost, "{:+.5f}"),
+            _delta(r_latency, b_latency, "{:+.0f}"),
+            f"{r.errors} / {b.errors}",
+        ]
+        cells += found.extra_cells() if index else []
+        table.rows.append(cells)
+    return table
+
+
+class RefineCounts(BaseModel):
+    """What the refine pass did in one (language pair, variant), over successful items."""
+
+    pair: str
+    mode: str
+    items: int
+    segments: int
+    critiqued: int  # segments sent to the critic
+    annotations_by_category: dict[str, int]
+    annotations_by_severity: dict[str, int]
+    refined: int  # segments whose draft was replaced
+    fallbacks: int  # items where the pass kept the draft (`REFINE_FALLBACK_WARNINGS`)
+    # Segments needing review before refine (scope `needs_review` only) and after it.
+    draft_flagged: int | None
+    flagged: int
+
+
+def refine_counts(results: Sequence[ItemResult]) -> list[RefineCounts]:
+    """One `RefineCounts` per (pair, variant) that ran the refine pass, sorted."""
+    groups: dict[tuple[str, str], list[TranslationResult]] = defaultdict(list)
+    for r in results:
+        if r.result is not None and r.result.refine is not None:
+            groups[(r.pair, r.mode)].append(r.result)
+    counts = []
+    for (pair, mode), translations in sorted(groups.items()):
+        reports = [t.refine for t in translations if t.refine is not None]
+        errors = [
+            error
+            for t in translations
+            for signal in t.segment_signals or []
+            for error in signal.critique or []
+        ]
+        drafts = [report.draft_flagged for report in reports]
+        counts.append(
+            RefineCounts(
+                pair=pair,
+                mode=mode,
+                items=len(translations),
+                segments=sum(t.segments for t in translations),
+                critiqued=sum(report.critiqued for report in reports),
+                annotations_by_category={
+                    c: sum(e.category == c for e in errors) for c in MQM_CATEGORIES
+                },
+                annotations_by_severity={
+                    s: sum(e.severity == s for e in errors) for s in MQM_SEVERITIES
+                },
+                refined=sum(report.refined for report in reports),
+                fallbacks=sum(
+                    any(w.startswith(REFINE_FALLBACK_WARNINGS) for w in t.warnings)
+                    for t in translations
+                ),
+                draft_flagged=None if None in drafts else sum(d or 0 for d in drafts),
+                flagged=sum(t.review.flagged for t in translations if t.review is not None),
+            )
+        )
+    return counts
+
+
+def refine_table(counts: Sequence[RefineCounts]) -> Table | None:
+    """The refine pass per pair and variant; None when no variant used it."""
+    if not counts:
+        return None
+    table = Table(
+        [
+            "Pair",
+            "Variant",
+            "Items",
+            "Segments",
+            "Sent to critic",
+            "Errors (" + " / ".join(MQM_CATEGORIES) + ")",
+            "Severity (" + " / ".join(MQM_SEVERITIES) + ")",
+            "Segments changed",
+            "Fallbacks",
+            "Needs review (draft → final)",
+        ]
+    )
+    for c in counts:
+        draft = "–" if c.draft_flagged is None else _share(c.draft_flagged, c.segments)
+        table.rows.append(
+            [
+                c.pair,
+                c.mode,
+                str(c.items),
+                str(c.segments),
+                str(c.critiqued),
+                " / ".join(str(c.annotations_by_category.get(k, 0)) for k in MQM_CATEGORIES),
+                " / ".join(str(c.annotations_by_severity.get(k, 0)) for k in MQM_SEVERITIES),
+                _share(c.refined, c.segments),
+                str(c.fallbacks),
+                f"{draft} → {_share(c.flagged, c.segments)}",
+            ]
+        )
+    return table
+
+
+def _share(count: int, total: int) -> str:
+    return f"{count} ({count / total:.0%})" if total else str(count)

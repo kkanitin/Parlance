@@ -1,22 +1,33 @@
 """Composes the stages: segment → glossary lookup → memory retrieval → prompt →
 model call → post-check → result with metadata.
 
+With the `refine` feature (PAR-166) a second pass follows the draft: an MQM critic
+annotates the draft's segments (all, or those the needs-review flag marks), the translator
+fixes the flagged spans, and every check is re-run on the final text.
+
 The runner only branches on *mode features*, never on language.
 """
 
 import time
+from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from parlance.errors import RequestError
 from parlance.fact_check import check_facts
+from parlance.fact_check.check import FactIssue, FactReport
 from parlance.glossary.repository import DomainSource, GlossaryRepository
 from parlance.models import (
     GlossaryTerm,
     LangPair,
+    MqmError,
+    MqmSeverity,
+    RefineReport,
+    RefineScope,
     ReviewSummary,
     Segment,
     SegmentSignals,
+    TermReport,
     TranslationMemoryMatch,
     TranslationRequest,
     TranslationResult,
@@ -31,16 +42,25 @@ from parlance.pipeline.term_checker import check_terms
 from parlance.profiles import LanguageProfile, get_profile, resolve_register
 from parlance.quality.confidence import DEFAULT_REVIEW_THRESHOLD, assess
 from parlance.quality.estimator import QualityEstimator
+from parlance.refine.critic import Critique, MqmCritic
+from parlance.refine.refiner import Refinement, Refiner, flagged
 from parlance.sources.base import Document, Source
 from parlance.sources.plain_text import PlainTextSource
 from parlance.tracing import NoopTracer, Tracer
 from parlance.translation_memory.repository import TranslationMemoryRepository
-from parlance.translators.base import ChatModel, SegmentTranslator
+from parlance.translators.base import ChatModel, SegmentTranslator, is_rate_limit
 
 # Warning on a result whose model broke the `[n]` numbering; the eval summary counts it.
 NUMBERING_WARNING = "segment numbering not preserved"
 # Warning when the quality estimate call fails (the translation is still returned).
 QUALITY_ESTIMATE_FAILED_WARNING = "quality estimate failed ({error})"
+# Refine pass (PAR-166). Document-level only: the draft stands with its own checks, so
+# none of these flags a segment for review.
+REFINE_SKIPPED_WARNING = "refine skipped: the draft lost its segment numbering"
+CRITIQUE_CALL_FAILED_WARNING = "critique failed ({error}); kept the draft"
+REFINE_SAME_MODEL_WARNING = (
+    "the critic is the translation model ({model}); it reviews its own draft"
+)
 
 
 class PipelineConfigError(RuntimeError):
@@ -92,6 +112,41 @@ class ModelCallOutput:
     warnings: list[str] = field(default_factory=list)
 
 
+@dataclass
+class _Checked:
+    """The post-check of one translation: terms, facts, warnings and per-segment signals."""
+
+    report: TermReport
+    facts: FactReport
+    warnings: list[str]
+    signals: list[SegmentSignals]
+
+
+@dataclass
+class _QualityTotals:
+    """The quality estimate's calls in one translation, added up."""
+
+    usage: Usage | None = None
+    label: str | None = None
+
+    def add(self, usage: Usage, label: str) -> None:
+        self.usage = usage if self.usage is None else self.usage + usage
+        self.label = label
+
+
+@dataclass
+class _RefinePass:
+    """What the critic and refine calls changed, per segment."""
+
+    report: RefineReport
+    parts: list[str] | None = None  # the final per-segment translations; None = unchanged
+    raw: str | None = None  # the refiner's answer before parsing; None = no refine call
+    refined: list[bool] = field(default_factory=list)
+    critique: list[list[MqmError] | None] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    latency_ms: int = 0
+
+
 class TranslationPipeline:
     """Translate requests with the configured repositories and back-ends."""
 
@@ -108,6 +163,10 @@ class TranslationPipeline:
         memory_limit: int = 3,
         quality_estimator: QualityEstimator | None = None,
         review_threshold: float = DEFAULT_REVIEW_THRESHOLD,
+        critic: MqmCritic | None = None,
+        refiner: Refiner | None = None,
+        refine_scope: RefineScope = "all",
+        refine_min_severity: MqmSeverity = "minor",
     ) -> None:
         self._glossary = glossary
         self._memory = memory
@@ -122,6 +181,11 @@ class TranslationPipeline:
         # Reference-free quality estimate (PAR-65); None = off: no extra call, no cost.
         self._quality = quality_estimator
         self._review_threshold = review_threshold  # default for requests that name none
+        # Refine pass (PAR-166): used only by requests with the `refine` feature.
+        self._critic = critic
+        self._refiner = refiner
+        self._refine_scope = refine_scope  # default for requests that name none
+        self._refine_min_severity = refine_min_severity
 
     @property
     def models(self) -> list[str]:
@@ -160,6 +224,20 @@ class TranslationPipeline:
         return {
             "estimator": self._quality.name,
             "template": getattr(self._quality, "template_id", None),
+        }
+
+    @property
+    def refine_info(self) -> dict[str, str] | None:
+        """The critic, both templates and the defaults, for manifests; None without a critic."""
+        if self._critic is None or self._refiner is None:
+            return None
+        return {
+            "critic": self._critic.name,
+            "critic_model": self._critic.model,
+            "critique_template": self._critic.template_id,
+            "refine_template": self._refiner.template_id,
+            "scope": self._refine_scope,
+            "min_severity": self._refine_min_severity,
         }
 
     def domains(self) -> list[str]:
@@ -286,6 +364,9 @@ class TranslationPipeline:
 
         # Chosen before the call so an unknown model is a request error, not a model failure.
         chat = None if prepared.prompt is None else self.chat_model_for(variant.model)
+        refining = variant.features.refine and chat is not None
+        if refining and (self._critic is None or self._refiner is None):
+            raise PipelineConfigError("No critic configured for the refine feature")
         started = time.perf_counter()
         with self._tracer.span(
             "model_call",
@@ -314,55 +395,53 @@ class TranslationPipeline:
             span.update(latency_ms=latency_ms, pricing=output.usage.pricing)
 
         with self._tracer.span("post_check"):
-            report = check_terms(
-                prepared.terms, output.text, prepared.target, glossary=prepared.glossary
-            )
-            source_text = " ".join(s.text for s in prepared.segments)
-            facts = check_facts(source_text, output.text, prepared.source, prepared.target)
-            warnings = output.warnings + check_output(
-                source_text, output.text, prepared.source, prepared.target, raw_output=output.raw
-            )
-            segment_signals = build_segment_signals(
-                prepared.segments,
-                translations=output.parts,
-                terms_by_segment=(
-                    prepared.terms_by_segment
-                    if prepared.terms_by_segment is not None
-                    else [[] for _ in prepared.segments]
-                ),
-                memory_by_segment=prepared.memory_by_segment,
-                source=prepared.source,
-                target=prepared.target,
-                glossary=prepared.glossary,
-                document=prepared.document,
-                alignment_warning=NUMBERING_WARNING,
-            )
+            checked = self._check(prepared, output.text, output.parts, output.raw, output.warnings)
 
         usage = output.usage
-        quality_usage: Usage | None = None
-        quality_estimator: str | None = None
-        if self._quality is not None:
-            quality_usage, quality_estimator = self._estimate_quality(
-                prepared, segment_signals, warnings
-            )
-            usage = usage + quality_usage
-
+        extra: list[str] = []  # quality estimate and refine warnings, after the checks' own
+        quality = _QualityTotals()
         threshold = (
             self._review_threshold if request.review_threshold is None else request.review_threshold
         )
-        for signal in segment_signals:
-            decision = assess(signal, warnings, threshold, report.missed, facts)
-            signal.confidence = decision.confidence
-            signal.needs_review = decision.needs_review
-            signal.reasons = decision.reasons
+        scope = request.refine_scope or self._refine_scope
+        # `needs_review` picks the segments to refine from the draft's own flags.
+        gate = refining and scope == "needs_review"
+        if not refining or gate:
+            if self._quality is not None:
+                self._add_quality(prepared, checked.signals, extra, quality)
+            self._decide(checked, extra, threshold)
+
+        refine: _RefinePass | None = None
+        if refining and chat is not None:
+            checked, refine = self._second_pass(
+                prepared,
+                request,
+                chat,
+                output,
+                checked,
+                scope=scope,
+                extra=extra,
+                quality=quality,
+                threshold=threshold,
+            )
+            latency_ms += refine.latency_ms  # model time only, as for the draft (not the judge)
+            usage = usage + refine.report.critique_usage + refine.report.refine_usage
+        text = (
+            output.text
+            if refine is None or refine.parts is None
+            else stages.assemble(prepared.segments, refine.parts, prepared.target)
+        )
+
+        if quality.usage is not None:
+            usage = usage + quality.usage
         review = ReviewSummary(
-            flagged=sum(bool(s.needs_review) for s in segment_signals),
-            total=len(segment_signals),
+            flagged=sum(bool(s.needs_review) for s in checked.signals),
+            total=len(checked.signals),
             threshold=threshold,
         )
 
         return TranslationResult(
-            text=output.text,
+            text=text,
             mode=variant.label,
             features=variant.features.enabled,
             lang_pair=str(prepared.pair),
@@ -373,16 +452,361 @@ class TranslationPipeline:
             latency_ms=latency_ms,
             usage=usage,
             segments=len(prepared.segments),
-            terms=report,
-            facts=facts,
+            terms=checked.report,
+            facts=checked.facts,
             matched_terms=prepared.terms,
             memory=prepared.memory,
-            warnings=warnings,
-            segment_signals=segment_signals,
-            quality_usage=quality_usage,
-            quality_estimator=quality_estimator,
+            warnings=checked.warnings + extra,
+            segment_signals=checked.signals,
+            quality_usage=quality.usage,
+            quality_estimator=quality.label,
             review=review,
+            refine=None if refine is None else refine.report,
         )
+
+    def _second_pass(
+        self,
+        prepared: PreparedTranslation,
+        request: TranslationRequest,
+        chat: ChatModel,
+        output: ModelCallOutput,
+        checked: _Checked,
+        *,
+        scope: RefineScope,
+        extra: list[str],
+        quality: _QualityTotals,
+        threshold: float,
+    ) -> tuple[_Checked, _RefinePass]:
+        """Critique and refine the draft, then check and decide again on the final text.
+
+        With the `needs_review` scope ``checked`` already carries the draft's decisions,
+        which pick the segments to send.
+        """
+        gate = scope == "needs_review"
+        selected = [
+            index for index, signal in enumerate(checked.signals) if not gate or signal.needs_review
+        ]
+        refine = self._refine(
+            prepared, request, chat, output, checked, selected=selected, scope=scope
+        )
+        extra.extend(refine.warnings)
+        if gate:  # `selected` is exactly the draft segments that needed review
+            refine.report.draft_flagged = len(selected)
+        if refine.parts is not None:
+            checked = self._recheck(
+                prepared, output, refine, draft=checked, gate=gate, extra=extra, quality=quality
+            )
+        elif self._quality is not None and not gate:
+            self._add_quality(prepared, checked.signals, extra, quality)
+        for index, signal in enumerate(checked.signals):
+            signal.critique = refine.critique[index]
+            if refine.refined[index] and output.parts is not None:
+                signal.draft = output.parts[index]
+        self._decide(checked, extra, threshold)
+        return checked, refine
+
+    def _check(
+        self,
+        prepared: PreparedTranslation,
+        text: str,
+        parts: list[str] | None,
+        raw: str | None,
+        warnings: list[str],
+    ) -> _Checked:
+        """Terms, facts, output warnings and segment signals of one translation."""
+        report = check_terms(prepared.terms, text, prepared.target, glossary=prepared.glossary)
+        source_text = " ".join(s.text for s in prepared.segments)
+        facts = check_facts(source_text, text, prepared.source, prepared.target)
+        all_warnings = warnings + check_output(
+            source_text, text, prepared.source, prepared.target, raw_output=raw
+        )
+        signals = build_segment_signals(
+            prepared.segments,
+            translations=parts,
+            terms_by_segment=(
+                prepared.terms_by_segment
+                if prepared.terms_by_segment is not None
+                else [[] for _ in prepared.segments]
+            ),
+            memory_by_segment=prepared.memory_by_segment,
+            source=prepared.source,
+            target=prepared.target,
+            glossary=prepared.glossary,
+            document=prepared.document,
+            alignment_warning=NUMBERING_WARNING,
+        )
+        return _Checked(report, facts, all_warnings, signals)
+
+    @staticmethod
+    def _decide(checked: _Checked, extra: list[str], threshold: float) -> None:
+        """Set each segment's confidence and needs-review flag (`quality.confidence.assess`)."""
+        document_warnings = checked.warnings + extra
+        for signal in checked.signals:
+            decision = assess(
+                signal, document_warnings, threshold, checked.report.missed, checked.facts
+            )
+            signal.confidence = decision.confidence
+            signal.needs_review = decision.needs_review
+            signal.reasons = decision.reasons
+
+    def _add_quality(
+        self,
+        prepared: PreparedTranslation,
+        signals: list[SegmentSignals],
+        warnings: list[str],
+        totals: _QualityTotals,
+    ) -> None:
+        usage, label = self._estimate_quality(prepared, signals, warnings)
+        totals.add(usage, label)
+
+    def _recheck(
+        self,
+        prepared: PreparedTranslation,
+        output: ModelCallOutput,
+        refine: _RefinePass,
+        *,
+        draft: _Checked,
+        gate: bool,
+        extra: list[str],
+        quality: _QualityTotals,
+    ) -> _Checked:
+        """Every check again on the refined text, so the flags describe the output.
+
+        With the `needs_review` scope the draft was already scored: unrefined segments keep
+        that score and only the refined ones are re-scored.
+
+        Markdown is looked for in both answers as the models wrote them (the draft's and
+        the refiner's), since parsing joins the lines a heading or bullet needs. A segment
+        whose markdown the refiner removed therefore stays flagged: it errs on the side of
+        review.
+        """
+        assert refine.parts is not None  # noqa: S101 - narrows the type for mypy
+        text = stages.assemble(prepared.segments, refine.parts, prepared.target)
+        raw = "\n".join(answer for answer in (output.raw, refine.raw) if answer is not None)
+        with self._tracer.span("post_check"):
+            checked = self._check(prepared, text, refine.parts, raw, output.warnings)
+        if self._quality is None:
+            return checked
+        rescore = checked.signals
+        if gate:
+            for old, new, refined in zip(
+                draft.signals, checked.signals, refine.refined, strict=True
+            ):
+                if not refined:
+                    new.quality_score, new.quality_reason = old.quality_score, old.quality_reason
+            rescore = [s for s, done in zip(checked.signals, refine.refined, strict=True) if done]
+        self._add_quality(prepared, rescore, extra, quality)
+        return checked
+
+    def _critique(
+        self,
+        critic: MqmCritic,
+        prepared: PreparedTranslation,
+        pairs: list[tuple[str, str]],
+        *,
+        terms: list[GlossaryTerm],
+        fact_issues: list[FactIssue],
+        result: _RefinePass,
+    ) -> Critique | None:
+        """The critic's answer; None (with a warning) when the call failed.
+
+        A rate limit is raised as `ModelCallError`, so an eval retries the item. Traced as
+        a `critique` generation: counts in attributes, the pairs and annotations only as
+        content (PAR-167).
+        """
+        with self._tracer.span("critique", kind="generation", segments=len(pairs)) as span:
+            span.record_content(input=[{"source": s, "draft": d} for s, d in pairs])
+            started = time.perf_counter()
+            try:
+                critique = critic.critique(
+                    pairs,
+                    prepared.source,
+                    prepared.target,
+                    prepared.pair.source_locale,
+                    prepared.pair.target_locale,
+                    terms=terms,
+                    fact_issues=fact_issues,
+                )
+            except Exception as exc:  # provider SDKs raise many types
+                if is_rate_limit(exc):
+                    raise ModelCallError(f"{type(exc).__name__}: {exc}") from exc
+                result.warnings.append(
+                    CRITIQUE_CALL_FAILED_WARNING.format(error=type(exc).__name__)
+                )
+                span.update(error=type(exc).__name__)
+                return None
+            finally:
+                elapsed = round((time.perf_counter() - started) * 1000)
+                result.latency_ms += elapsed
+                span.update(latency_ms=elapsed)
+            errors = [error for segment in critique.errors for error in segment]
+            span.record_content(output=[[e.model_dump() for e in s] for s in critique.errors])
+            span.record_usage(critique.model, critique.usage)
+            span.update(
+                pricing=critique.usage.pricing,
+                parsed=critique.parsed,
+                annotations=len(errors),
+                annotations_by_category=dict(Counter(e.category for e in errors)),
+                annotations_by_severity=dict(Counter(e.severity for e in errors)),
+                segments_flagged=sum(bool(segment) for segment in critique.errors),
+                warnings=list(critique.warnings),
+            )
+            return critique
+
+    def _refine(
+        self,
+        prepared: PreparedTranslation,
+        request: TranslationRequest,
+        chat: ChatModel,
+        output: ModelCallOutput,
+        checked: _Checked,
+        *,
+        selected: list[int],
+        scope: RefineScope,
+    ) -> _RefinePass:
+        """Critique the ``selected`` segments of the draft and fix what the critic flagged.
+
+        A rate limit is raised as `ModelCallError` (an eval retries it); any other failure
+        keeps the draft and adds a warning.
+        """
+        critic, refiner = self._critic, self._refiner
+        if critic is None or refiner is None:  # checked before the draft call
+            raise PipelineConfigError("No critic configured for the refine feature")
+        count = len(prepared.segments)
+        result = _RefinePass(
+            report=RefineReport(
+                scope=scope,
+                min_severity=self._refine_min_severity,
+                critic=f"{critic.name} {critic.template_id}",
+                refine_template=refiner.template_id,
+                draft=output.text,
+            ),
+            refined=[False] * count,
+            critique=[None] * count,
+        )
+        if critic.model == chat.name:
+            result.warnings.append(REFINE_SAME_MODEL_WARNING.format(model=chat.name))
+        if output.parts is None:
+            result.warnings.append(REFINE_SKIPPED_WARNING)
+            return result
+        if not selected:
+            return result
+
+        features = resolve(request).features
+        drafts = output.parts
+        pairs = [(prepared.segments[i].text, drafts[i]) for i in selected]
+        # Context only where the draft prompt had it, so refine adds no context of its own.
+        terms = (
+            stages.merge_terms([prepared.terms_by_segment[i] for i in selected])
+            if features.glossary and prepared.terms_by_segment is not None
+            else []
+        )
+        fact_issues: list[FactIssue] = [
+            issue for i in selected for issue in (checked.signals[i].facts or FactReport()).issues
+        ]
+        critique = self._critique(
+            critic, prepared, pairs, terms=terms, fact_issues=fact_issues, result=result
+        )
+        if critique is None:
+            return result
+        result.report.critiqued = len(selected)
+        result.report.critique_usage = critique.usage
+        result.warnings.extend(critique.warnings)
+        if not critique.parsed:  # nothing usable, which is not "no errors found"
+            return result
+        for index, errors in zip(selected, critique.errors, strict=True):
+            result.critique[index] = errors
+
+        refinement = self._run_refiner(
+            refiner,
+            chat,
+            prepared,
+            request,
+            pairs=pairs,
+            errors=critique.errors,
+            terms=terms,
+            register=features.register,
+            result=result,
+        )
+        result.report.refine_usage = refinement.usage
+        result.raw = refinement.raw
+        result.warnings.extend(refinement.warnings)
+        if not any(refinement.refined):
+            return result
+        final = list(drafts)
+        for index, translation, done in zip(
+            selected, refinement.translations, refinement.refined, strict=True
+        ):
+            if done:
+                final[index] = translation
+                result.refined[index] = True
+        result.report.refined = sum(result.refined)
+        result.parts = final
+        return result
+
+    def _run_refiner(
+        self,
+        refiner: Refiner,
+        chat: ChatModel,
+        prepared: PreparedTranslation,
+        request: TranslationRequest,
+        *,
+        pairs: list[tuple[str, str]],
+        errors: list[list[MqmError]],
+        terms: list[GlossaryTerm],
+        register: bool,
+        result: _RefinePass,
+    ) -> Refinement:
+        """The refiner's answer, traced as a `refine` generation when it sends anything.
+
+        Only a rate limit leaves the refiner; it is raised as `ModelCallError`.
+        """
+
+        def call() -> Refinement:
+            started = time.perf_counter()
+            try:
+                return refiner.refine(
+                    chat,
+                    pairs,
+                    errors,
+                    prepared.source,
+                    prepared.target,
+                    source_locale=prepared.pair.source_locale,
+                    target_locale=prepared.pair.target_locale,
+                    glossary=terms,
+                    register=resolve_register(prepared.target, request.register_id)
+                    if register
+                    else None,
+                    register_domain=request.domain,
+                    min_severity=self._refine_min_severity,
+                )
+            except Exception as exc:  # only a rate limit leaves the refiner
+                raise ModelCallError(f"{type(exc).__name__}: {exc}") from exc
+            finally:
+                result.latency_ms += round((time.perf_counter() - started) * 1000)
+
+        sent = sum(bool(flagged(segment, self._refine_min_severity)) for segment in errors)
+        if not sent:  # no call, so no generation span
+            return call()
+        with self._tracer.span("refine", kind="generation", segments=sent) as span:
+            before = result.latency_ms
+            refinement = call()
+            span.update(latency_ms=result.latency_ms - before)
+            if refinement.model is not None:
+                span.record_usage(refinement.model, refinement.usage)
+            span.record_content(
+                output=[
+                    text
+                    for text, done in zip(refinement.translations, refinement.refined, strict=True)
+                    if done
+                ]
+            )
+            span.update(
+                pricing=refinement.usage.pricing,
+                segments_changed=sum(refinement.refined),
+                warnings=list(refinement.warnings),
+            )
+            return refinement
 
     def _estimate_quality(
         self,

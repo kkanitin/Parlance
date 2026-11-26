@@ -41,6 +41,28 @@ class FakeChatModel:
         )
 
 
+class ScriptedChatModel:
+    """Answers every call with ``reply`` (or ``reply(user)``); records prompts.
+
+    For prompts whose answer is not "[n] translation" per segment (MQM critique) or that
+    a test scripts by hand (refine).
+    """
+
+    def __init__(self, reply: str | Callable[[str], str], name: str = "fake/scripted") -> None:
+        self.name = name
+        self._reply = reply
+        self.prompts: list[tuple[str, str]] = []
+
+    def complete(self, system: str, user: str) -> ChatCompletion:
+        self.prompts.append((system, user))
+        text = self._reply if isinstance(self._reply, str) else self._reply(user)
+        return ChatCompletion(
+            text=text,
+            model=self.name,
+            usage=Usage(input_tokens=30, output_tokens=12, cost_usd=0.003),
+        )
+
+
 class FakeSegmentTranslator:
     name = "fake/mt"
 

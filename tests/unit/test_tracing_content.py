@@ -1,6 +1,7 @@
 """PAR-59: no customer text reaches the tracing service unless content tracing is on."""
 
 import contextlib
+import json
 from pathlib import Path
 
 import pytest
@@ -9,12 +10,20 @@ from parlance.config import Settings
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.langfuse_tracer import LangfuseTracer
-from parlance.models import GlossaryTerm, Mode, TranslationRequest
+from parlance.models import GlossaryTerm, Mode, TranslationRequest, TranslationResult
 from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import ModelCallError, TranslationPipeline
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from parlance.translators.base import ChatCompletion
-from tests.fakes import FakeChatModel, FakeLangfuseClient, FakeSegmentTranslator
+from tests.fakes import (
+    FakeChatModel,
+    FakeLangfuseClient,
+    FakeSegmentTranslator,
+    ScriptedChatModel,
+)
+from tests.unit.test_refine_pipeline import _PAIR
+from tests.unit.test_refine_pipeline import _pipeline as refine_pipeline
+from tests.unit.test_refine_pipeline import _request as refine_request
 
 PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 # A claims-letter sentence: personal and health data that must not leave by default.
@@ -106,3 +115,62 @@ def test_content_tracing_is_off_unless_set(monkeypatch: pytest.MonkeyPatch) -> N
     assert Settings(_env_file=None).trace_content is False
     monkeypatch.setenv("PARLANCE_TRACE_CONTENT", "true")
     assert Settings().trace_content is True
+
+
+# PAR-167: the critique and refine passes. Their annotations (span, explanation), the drafts
+# and the refined text are customer or model text: content only, never attributes.
+EXPLANATION = "Somchai's premium is wrongly called money"
+
+
+def _leaky_critic(user: str) -> str:
+    """Flags เงิน with an explanation that names the customer."""
+    segments = [
+        {
+            "n": int(n),
+            "errors": [
+                {
+                    "span": "เงิน",
+                    "category": "terminology",
+                    "severity": "major",
+                    "explanation": EXPLANATION,
+                }
+            ]
+            if "เงิน" in translation
+            else [],
+        }
+        for n, translation in _PAIR.findall(user)
+    ]
+    return json.dumps({"segments": segments}, ensure_ascii=False)
+
+
+def _refine_run(*, content: bool) -> tuple[FakeLangfuseClient, TranslationResult]:
+    client = FakeLangfuseClient()
+    pipeline = refine_pipeline(
+        critic=ScriptedChatModel(_leaky_critic, name="fake/critic"),
+        tracer=LangfuseTracer(client, client.propagate_attributes, content=content),
+    )
+    return client, pipeline.translate(refine_request(["glossary", "refine"]))
+
+
+def test_refine_sends_no_text_by_default() -> None:
+    client, result = _refine_run(content=False)
+    assert result.refine is not None
+    assert result.refine.refined == 1
+    sent = _sent(client)
+    for fragment in (EXPLANATION, "Somchai", "เงิน", "อ่านกรมธรรม์", "เบี้ยประกันภัย", "Fix these"):
+        assert fragment not in sent
+    for observation in client.observations:
+        for fields in [observation.kwargs, *observation.updates]:
+            assert fields.get("input") is None
+            assert fields.get("output") is None
+
+
+def test_refine_opt_in_sends_drafts_annotations_and_refined_text() -> None:
+    client, _ = _refine_run(content=True)
+    [critique] = [o for o in client.observations if o.name == "critique"]
+    [refine] = [o for o in client.observations if o.name == "refine"]
+    critique_content = repr([u for u in critique.updates if "input" in u or "output" in u])
+    assert "อ่านกรมธรรม์" in critique_content  # a draft
+    assert EXPLANATION in critique_content
+    [refined] = [u["output"] for u in refine.updates if "output" in u]
+    assert refined == ["ชำระเบี้ยประกันภัย"]

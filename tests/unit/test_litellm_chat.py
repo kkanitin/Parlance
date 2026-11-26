@@ -112,3 +112,14 @@ def test_usage_sums_cache_tokens() -> None:
     )
     assert (total.input_tokens, total.cache_read_input_tokens) == (30, 10)
     assert total.cache_creation_input_tokens == 3
+
+
+def test_adding_an_empty_usage_keeps_the_pricing() -> None:
+    """`Usage()` stands for "no call", so a total keeps the pricing of the calls it has."""
+    priced = Usage(input_tokens=10, output_tokens=5, cost_usd=0.001, pricing="provider")
+    assert priced + Usage() == priced
+    assert Usage() + priced == priced
+    assert Usage() + Usage() == Usage()
+    # A real call with no tokens is still a call: it takes part in the pricing as usual.
+    other = Usage(pricing="configured")
+    assert (priced + other).pricing is None

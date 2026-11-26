@@ -21,6 +21,7 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [Fact check on the human references](#fact-check-on-the-human-references)
 - [Speech: transcription vs translation](#speech-transcription-vs-translation)
 - [Needs-review flagging: can a reviewer skip most segments?](#needs-review-flagging-can-a-reviewer-skip-most-segments)
+- [Critique and refine: is a second pass worth its cost?](#critique-and-refine-is-a-second-pass-worth-its-cost)
 
 ## Baseline: Sonnet 5.5 on the insurance test set
 
@@ -805,3 +806,48 @@ thing to try: a stronger or ensemble judge, CometKiwi where the licence allows, 
 translation memory with semantic embeddings (`bge-m3`) so more segments have a
 close precedent. A chrF cut-off is also a poor stand-in for "a human would change
 this"; native-reviewed error labels would measure the flag directly.
+
+## Critique and refine: is a second pass worth its cost?
+
+PAR-169 (epic PAR-154). The `refine` feature has an MQM critic (Opus 5.5) annotate the
+draft's errors and the translator (Sonnet 5.5) fix only the flagged spans.
+
+**Target, set before the run (2026-11-26).** Keep `refine` as an opt-in feature (go) if
+`full+refine` against `full` on public test set v0.2 (all 622 items) gives:
+
+- Δ chrF ≥ +1.0, significant after Holm correction, in at least one direction;
+- no significant drop in chrF or term accuracy in either direction;
+- at most 5× the cost per segment of `full`.
+
+Make it the default only if scope `needs_review` (refine only the segments the
+needs-review flag picks, with the quality estimate on) meets the same bar at ≤ 2× cost
+per segment. Otherwise no-go: the feature stays in the code, off, and documented as
+measured.
+
+**Runs** (each compares within its own run, paired on items):
+
+1. Scope `all`: `full` vs `full+refine`.
+2. Scope `needs_review`, LLM judge Haiku 5.5, review threshold 0.85 (the PAR-67
+   recommendation): `full` vs `full+refine`.
+
+Write-up: [`docs/results/2026-11-26-refine-oic-v0.2/`](results/2026-11-26-refine-oic-v0.2/README.md).
+v0.2 references were reviewed by an LLM, not a native speaker, and the critic is an
+LLM too, so differences below about one chrF point say little in either direction.
+
+| Run | Pair | Δ chrF [95% interval] | Δ Term acc. | Cost / segment vs `full` | Δ latency / segment |
+|---|---|---|---|---|---|
+| scope all | en→th | +0.6 [−0.6, +2.5] | +0 pp | 3.0× | +1.7 s |
+| scope all | th→en | +0.2 [−0.2, +0.5] | −0 pp | 4.2× | +1.4 s |
+| needs_review | en→th | −0.1 [−0.7, +0.4] | +0 pp | 1.5× | +0.5 s |
+| needs_review | th→en | +0.2 [−0.1, +0.6] | +0 pp | 2.03× | +0.6 s |
+
+In the needs_review run, `full` has the judge on too, so its cost ratios are against
+`full` with the judge.
+
+**No-go.** No difference is significant, and none reaches +1.0. The critic flags few
+segments in Sonnet's `full` drafts, and the refiner changes 3–7% of them. Those changes
+raise sentence chrF on about twice as many items as they lower it, but the gain is too
+diluted to show at corpus level. Some losses come from segment boundaries (the critic
+sees one segment at a time), and some are fixes that follow the source but not the
+LLM-reviewed reference. `refine` stays opt-in and off by default (ADR 0012). The two runs
+cost about $15 in total.
