@@ -851,3 +851,50 @@ diluted to show at corpus level. Some losses come from segment boundaries (the c
 sees one segment at a time), and some are fixes that follow the source but not the
 LLM-reviewed reference. `refine` stays opt-in and off by default (ADR 0012). The two runs
 cost about $15 in total.
+
+## Document-level context: summary, defined terms, neighbouring segments
+
+PAR-177 (epic PAR-155). The new document-context features are:
+
+- `summary`: a one-call brief of the document's purpose, parties and register.
+- `defined_terms`: the document's defined terms, each given one rendering.
+- `window`: the neighbouring source segments, plus the model's own earlier translations.
+
+All of them use `translate.v2`, which puts the part of the prompt that stays the same for
+a whole document first. `stable_prefix` switches to v2 and adds no new section, so it
+measures the reordering on its own.
+
+**Target, set before the run (2026-11-26).** Compare against `full+stable_prefix` (the
+v2 baseline), paired on items. Recommend a feature for `full`, and so for document
+translation, if it meets one of these:
+
+- **chrF:** Δ chrF ≥ +1.0, significant after Holm correction, in at least one
+  direction; no significant chrF drop in any direction of either test set; and at most
+  1.5× the cost per segment.
+- **Consistency:** the share of terms rendered one way across the document rises by at
+  least 10 points; no significant chrF drop in any direction; and the same 1.5× cost limit.
+
+`translate.v2` replaces `translate.v1` as the base only if `full+stable_prefix` against
+`full` shows no significant chrF drop in any direction.
+
+Prompt caching (`PARLANCE_PROMPT_CACHE`, PAR-175) becomes the default only if it lowers
+the cost per 1k segments by at least 15% with no change in quality.
+
+Otherwise no-go: the features stay in the code, off, and documented as measured.
+
+**Runs** (claude-sonnet-5-5, the full test sets; each compares within its own run):
+
+1. Window-size sweep (1, 2, 4) with `full+window`, on v0.2 en→th only. The best size is
+   used in the main runs.
+2. Main runs, on `oic-insurance-acts@0.2` (en↔th) and `jlt-insurance-acts@0.1` (en↔ja).
+   Variants: `full`, `full+stable_prefix`, `full` + each of `summary`, `defined_terms`
+   and `window` on its own, and `full` + all three.
+3. `full` + all three again, with `PARLANCE_PROMPT_CACHE=true`, to measure caching
+   (before and after).
+
+vi-v0.1 and th-fleurs-v0.1 are left out. They are unrelated FLEURS sentences with no
+document order, and the eval refuses `window` on them.
+
+The v0.2 references are LLM-reviewed, not native-reviewed, and ja-v0.1 is unreviewed.
+Each test set is one document per direction, so the consistency figures cover one
+document each.
