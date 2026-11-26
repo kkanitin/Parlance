@@ -25,7 +25,7 @@ from parlance.documents.cli import download_ocr_models, translate_document_comma
 from parlance.domains import DEFAULT_DOMAIN
 from parlance.eval.cli import evaluate, evaluate_flagging, evaluate_write_back
 from parlance.eval.speech_cli import speech_app
-from parlance.fact_check.cli import evaluate_facts
+from parlance.fact_check.cli import evaluate_facts, facts
 from parlance.glossary.cli import glossary_app
 from parlance.markdown_translation.cli import markdown_app
 from parlance.models import Mode, TranslationRequest, TranslationResult
@@ -47,6 +47,7 @@ app.add_typer(dataset_app, name="dataset")
 app.add_typer(review_app, name="review")
 app.add_typer(markdown_app, name="markdown")
 app.command("qa")(qa)
+app.command("facts")(facts)
 
 
 @app.callback()
