@@ -1,6 +1,7 @@
 """PAR-58: one trace per translation, model usage on the model call, eval run grouping."""
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -9,12 +10,15 @@ from parlance.eval.runner import run_eval
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.langfuse_tracer import LangfuseTracer, usage_details
-from parlance.models import GlossaryTerm, Mode, TranslationRequest, Usage
+from parlance.models import GlossaryTerm, Mode, TranslationRequest, TranslationResult, Usage
 from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import ModelCallError, TranslationPipeline
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from parlance.translators.base import ChatCompletion
-from tests.fakes import FakeChatModel, FakeLangfuseClient, FakeObservation
+from tests.fakes import FakeChatModel, FakeLangfuseClient, FakeObservation, ScriptedChatModel
+from tests.unit.test_refine_pipeline import CRITIC_USAGE, REFINE_USAGE
+from tests.unit.test_refine_pipeline import _pipeline as refine_pipeline
+from tests.unit.test_refine_pipeline import _request as refine_request
 
 ROOT = Path(__file__).resolve().parents[2]
 PROMPTS_DIR = ROOT / "src" / "parlance" / "prompts"
@@ -154,3 +158,73 @@ def test_eval_traces_carry_run_and_item_ids(
     # Concurrent items never nest under each other's trace.
     for trace in traces:
         assert [o.name for o in client.children(trace)][-1] == "post_check"
+
+
+# PAR-167: the refine feature's critique and refine calls are generations of their own.
+
+
+def _refine_trace(**options: Any) -> tuple[FakeLangfuseClient, TranslationResult]:
+    client = FakeLangfuseClient()
+    pipeline = refine_pipeline(
+        tracer=LangfuseTracer(client, client.propagate_attributes), **options
+    )
+    return client, pipeline.translate(refine_request(["glossary", "refine"]))
+
+
+def test_refine_adds_critique_and_refine_generations_under_the_translation() -> None:
+    client, _ = _refine_trace()
+    [trace] = client.traces()
+    names = [o.name for o in client.children(trace)]
+    # the draft's stages (glossary mode: no memory lookup), then the second pass and re-check
+    assert names[-5:] == ["model_call", "post_check", "critique", "refine", "post_check"]
+    [critique] = [o for o in client.observations if o.name == "critique"]
+    [refine] = [o for o in client.observations if o.name == "refine"]
+    for observation, model, usage in (
+        (critique, "fake/critic", CRITIC_USAGE),
+        (refine, "fake/echo", REFINE_USAGE),
+    ):
+        assert observation.kwargs["as_type"] == "generation"
+        assert {
+            "model": model,
+            "usage_details": usage_details(usage),
+            "cost_details": {"total": usage.cost_usd},
+        } in observation.updates
+    critique_metadata = _metadata(critique)
+    assert critique_metadata["segments"] == 2
+    assert critique_metadata["parsed"] is True
+    assert critique_metadata["annotations"] == 1
+    assert critique_metadata["annotations_by_category"] == {"terminology": 1}
+    assert critique_metadata["annotations_by_severity"] == {"major": 1}
+    assert critique_metadata["segments_flagged"] == 1
+    refine_metadata = _metadata(refine)
+    assert refine_metadata["segments"] == 1
+    assert refine_metadata["segments_changed"] == 1
+
+
+def test_a_clean_critique_traces_no_refine_call() -> None:
+    clean = ScriptedChatModel(
+        lambda _: '{"segments": [{"n": 1, "errors": []}, {"n": 2, "errors": []}]}',
+        name="fake/critic",
+    )
+    client, result = _refine_trace(critic=clean)
+    names = [o.name for o in client.observations]
+    assert "critique" in names
+    assert "refine" not in names
+    assert result.refine is not None
+    assert result.refine.refined == 0
+
+
+def test_a_failed_critique_is_a_span_with_the_error_type_only() -> None:
+    client, _ = _refine_trace(critic=BrokenCritic())
+    [critique] = [o for o in client.observations if o.name == "critique"]
+    assert _metadata(critique)["error"] == "RuntimeError"
+    assert "refine" not in [o.name for o in client.observations]
+    assert "provider said no" not in repr([(o.kwargs, o.updates) for o in client.observations])
+
+
+class BrokenCritic(ScriptedChatModel):
+    def __init__(self) -> None:
+        super().__init__(lambda _: "", name="fake/critic")
+
+    def complete(self, system: str, user: str) -> ChatCompletion:
+        raise RuntimeError("provider said no")

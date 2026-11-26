@@ -572,7 +572,13 @@ neutral wording is used.
   `TranslationPipeline.translate` opens a `translate` span, so each
   translation is one trace with the stages as children; `model_call` is a
   `kind="generation"` span whose `record_usage` sends model, tokens (cached
-  tokens split out of `input`) and our cost. `run_eval(tracer=, run_id=)`
+  tokens split out of `input`) and our cost. With the `refine` feature (PAR-167) the
+  critic's call is a `critique` generation and the refiner's a `refine` generation, each
+  with its own model, tokens and cost, then a second `post_check`; `refine` is opened only
+  when a segment is at or above the severity floor (no call, no span). Their attributes are
+  counts (segments sent, `annotations_by_category`/`_by_severity`, `segments_flagged`,
+  `segments_changed`), `parsed`, warning constants and an error type; the drafts, MQM spans,
+  explanations and refined text go only through `record_content`. `run_eval(tracer=, run_id=)`
   wraps each item's call in `trace_attributes` **inside the worker thread**
   (OpenTelemetry context does not cross threads): session = run id (the
   `runs/<run id>/` directory name), tag `eval`, item id and variant.

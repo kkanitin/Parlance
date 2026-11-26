@@ -9,6 +9,7 @@ The runner only branches on *mode features*, never on language.
 """
 
 import time
+from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
@@ -42,7 +43,7 @@ from parlance.profiles import LanguageProfile, get_profile, resolve_register
 from parlance.quality.confidence import DEFAULT_REVIEW_THRESHOLD, assess
 from parlance.quality.estimator import QualityEstimator
 from parlance.refine.critic import Critique, MqmCritic
-from parlance.refine.refiner import Refiner
+from parlance.refine.refiner import Refinement, Refiner, flagged
 from parlance.sources.base import Document, Source
 from parlance.sources.plain_text import PlainTextSource
 from parlance.tracing import NoopTracer, Tracer
@@ -590,8 +591,8 @@ class TranslationPipeline:
         self._add_quality(prepared, rescore, extra, quality)
         return checked
 
-    @staticmethod
     def _critique(
+        self,
         critic: MqmCritic,
         prepared: PreparedTranslation,
         pairs: list[tuple[str, str]],
@@ -602,26 +603,48 @@ class TranslationPipeline:
     ) -> Critique | None:
         """The critic's answer; None (with a warning) when the call failed.
 
-        A rate limit is raised as `ModelCallError`, so an eval retries the item.
+        A rate limit is raised as `ModelCallError`, so an eval retries the item. Traced as
+        a `critique` generation: counts in attributes, the pairs and annotations only as
+        content (PAR-167).
         """
-        started = time.perf_counter()
-        try:
-            return critic.critique(
-                pairs,
-                prepared.source,
-                prepared.target,
-                prepared.pair.source_locale,
-                prepared.pair.target_locale,
-                terms=terms,
-                fact_issues=fact_issues,
+        with self._tracer.span("critique", kind="generation", segments=len(pairs)) as span:
+            span.record_content(input=[{"source": s, "draft": d} for s, d in pairs])
+            started = time.perf_counter()
+            try:
+                critique = critic.critique(
+                    pairs,
+                    prepared.source,
+                    prepared.target,
+                    prepared.pair.source_locale,
+                    prepared.pair.target_locale,
+                    terms=terms,
+                    fact_issues=fact_issues,
+                )
+            except Exception as exc:  # provider SDKs raise many types
+                if is_rate_limit(exc):
+                    raise ModelCallError(f"{type(exc).__name__}: {exc}") from exc
+                result.warnings.append(
+                    CRITIQUE_CALL_FAILED_WARNING.format(error=type(exc).__name__)
+                )
+                span.update(error=type(exc).__name__)
+                return None
+            finally:
+                elapsed = round((time.perf_counter() - started) * 1000)
+                result.latency_ms += elapsed
+                span.update(latency_ms=elapsed)
+            errors = [error for segment in critique.errors for error in segment]
+            span.record_content(output=[[e.model_dump() for e in s] for s in critique.errors])
+            span.record_usage(critique.model, critique.usage)
+            span.update(
+                pricing=critique.usage.pricing,
+                parsed=critique.parsed,
+                annotations=len(errors),
+                annotations_by_category=dict(Counter(e.category for e in errors)),
+                annotations_by_severity=dict(Counter(e.severity for e in errors)),
+                segments_flagged=sum(bool(segment) for segment in critique.errors),
+                warnings=list(critique.warnings),
             )
-        except Exception as exc:  # provider SDKs raise many types
-            if is_rate_limit(exc):
-                raise ModelCallError(f"{type(exc).__name__}: {exc}") from exc
-            result.warnings.append(CRITIQUE_CALL_FAILED_WARNING.format(error=type(exc).__name__))
-            return None
-        finally:
-            result.latency_ms += round((time.perf_counter() - started) * 1000)
+            return critique
 
     def _refine(
         self,
@@ -687,27 +710,17 @@ class TranslationPipeline:
         for index, errors in zip(selected, critique.errors, strict=True):
             result.critique[index] = errors
 
-        started = time.perf_counter()
-        try:
-            refinement = refiner.refine(
-                chat,
-                pairs,
-                critique.errors,
-                prepared.source,
-                prepared.target,
-                source_locale=prepared.pair.source_locale,
-                target_locale=prepared.pair.target_locale,
-                glossary=terms,
-                register=resolve_register(prepared.target, request.register_id)
-                if features.register
-                else None,
-                register_domain=request.domain,
-                min_severity=self._refine_min_severity,
-            )
-        except Exception as exc:  # only a rate limit leaves the refiner
-            raise ModelCallError(f"{type(exc).__name__}: {exc}") from exc
-        finally:
-            result.latency_ms += round((time.perf_counter() - started) * 1000)
+        refinement = self._run_refiner(
+            refiner,
+            chat,
+            prepared,
+            request,
+            pairs=pairs,
+            errors=critique.errors,
+            terms=terms,
+            register=features.register,
+            result=result,
+        )
         result.report.refine_usage = refinement.usage
         result.warnings.extend(refinement.warnings)
         if not any(refinement.refined):
@@ -722,6 +735,70 @@ class TranslationPipeline:
         result.report.refined = sum(result.refined)
         result.parts = final
         return result
+
+    def _run_refiner(
+        self,
+        refiner: Refiner,
+        chat: ChatModel,
+        prepared: PreparedTranslation,
+        request: TranslationRequest,
+        *,
+        pairs: list[tuple[str, str]],
+        errors: list[list[MqmError]],
+        terms: list[GlossaryTerm],
+        register: bool,
+        result: _RefinePass,
+    ) -> Refinement:
+        """The refiner's answer, traced as a `refine` generation when it sends anything.
+
+        Only a rate limit leaves the refiner; it is raised as `ModelCallError`.
+        """
+
+        def call() -> Refinement:
+            started = time.perf_counter()
+            try:
+                return refiner.refine(
+                    chat,
+                    pairs,
+                    errors,
+                    prepared.source,
+                    prepared.target,
+                    source_locale=prepared.pair.source_locale,
+                    target_locale=prepared.pair.target_locale,
+                    glossary=terms,
+                    register=resolve_register(prepared.target, request.register_id)
+                    if register
+                    else None,
+                    register_domain=request.domain,
+                    min_severity=self._refine_min_severity,
+                )
+            except Exception as exc:  # only a rate limit leaves the refiner
+                raise ModelCallError(f"{type(exc).__name__}: {exc}") from exc
+            finally:
+                result.latency_ms += round((time.perf_counter() - started) * 1000)
+
+        sent = sum(bool(flagged(segment, self._refine_min_severity)) for segment in errors)
+        if not sent:  # no call, so no generation span
+            return call()
+        with self._tracer.span("refine", kind="generation", segments=sent) as span:
+            before = result.latency_ms
+            refinement = call()
+            span.update(latency_ms=result.latency_ms - before)
+            if refinement.model is not None:
+                span.record_usage(refinement.model, refinement.usage)
+            span.record_content(
+                output=[
+                    text
+                    for text, done in zip(refinement.translations, refinement.refined, strict=True)
+                    if done
+                ]
+            )
+            span.update(
+                pricing=refinement.usage.pricing,
+                segments_changed=sum(refinement.refined),
+                warnings=list(refinement.warnings),
+            )
+            return refinement
 
     def _estimate_quality(
         self,
