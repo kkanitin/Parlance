@@ -830,4 +830,21 @@ measured.
 2. Scope `needs_review`, LLM judge Haiku 5.5, review threshold 0.85 (the PAR-67
    recommendation): `full` vs `full+refine`.
 
-Results follow once both runs are done.
+Write-up: [`docs/results/2026-11-26-refine-oic-v0.2/`](results/2026-11-26-refine-oic-v0.2/README.md).
+v0.2 references were reviewed by an LLM, not a native speaker, and the critic is an
+LLM too, so differences below about one chrF point say little in either direction.
+
+| Run | Pair | Δ chrF [95% interval] | Δ Term acc. | Cost / segment vs `full` | Δ latency / segment |
+|---|---|---|---|---|---|
+| scope all | en→th | +0.6 [−0.6, +2.5] | +0 pp | 3.0× | +1.7 s |
+| scope all | th→en | +0.2 [−0.2, +0.5] | −0 pp | 4.2× | +1.4 s |
+| needs_review | en→th | −0.1 [−0.7, +0.4] | +0 pp | 1.5× | +0.5 s |
+| needs_review | th→en | +0.2 [−0.1, +0.6] | +0 pp | 2.0× | +0.6 s |
+
+**No-go.** No difference is significant, and none reaches +1.0. The critic flags few
+segments in Sonnet's `full` drafts, and the refiner changes 3–7% of them. Those changes
+raise sentence chrF on about twice as many items as they lower it, but the gain is too
+diluted to show at corpus level. Some losses come from segment boundaries (the critic
+sees one segment at a time), and some are fixes that follow the source but not the
+LLM-reviewed reference. `refine` stays opt-in and off by default (ADR 0012). The two runs
+cost about $15 in total.
