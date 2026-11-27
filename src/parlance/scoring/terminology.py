@@ -29,6 +29,7 @@ from parlance.glossary.repository import GlossaryRepository, InMemoryGlossaryRep
 from parlance.models import GlossaryTerm, LangPair
 from parlance.pipeline.term_checker import check_terms_detailed
 from parlance.profiles import LanguageProfile
+from parlance.scoring.aggregate import weighted_mean
 from parlance.scoring.models import InlineTerm, LayerScore
 from parlance.terminology_qa.check import TerminologyChecker, TerminologyQaRequest
 
@@ -140,12 +141,8 @@ def score_terminology(
 
 
 def combine(scores: Mapping[str, float | None], weights: Mapping[str, float]) -> float:
-    """Weighted mean of the scores that are present (a missing one's weight is spread).
-
-    At least one score must be present.
-    """
-    present = {name: score for name, score in scores.items() if score is not None}
-    total = sum(weights[name] for name in present)
-    if total == 0:  # every present part has weight 0: an unweighted mean
-        return sum(present.values()) / len(present)
-    return sum(weights[name] * score for name, score in present.items()) / total
+    """`aggregate.weighted_mean` of the scores; at least one must be present."""
+    value = weighted_mean(scores, weights)
+    if value is None:
+        raise ValueError("no score to combine")
+    return value
