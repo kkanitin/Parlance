@@ -20,10 +20,21 @@ document), so two runs on the same items can be paired item by item (`eval-compa
 - **L3**, **L4 MQM**, **overall**: means over the items where the layer ran;
 - **MQM error rates**: major and minor errors per 500 English-side words (the source of
   en→th, the reference of th→en, so the denominator is the same for every run).
+
+**Judge repeats (PAR-202).** The L4 critic is an LLM, so its MQM score varies between
+calls. With ``repeats`` N, each item is scored N times (N critic calls; the gates, terms
+and metric are deterministic and computed once, through `CachedMetrics`) and the row
+holds the **mean** of the N scorecards' MQM score, overall score, MQM error counts and
+translationese count, over the repeats where the critic ran, with their spread (low,
+high, standard deviation). Each repeat's overall score is the scorer's own; averaging
+them is the only rule added here. ADR 0014's "one critic call per request" holds for
+`POST /score`; an evaluation pays N calls per item.
 """
 
 import hashlib
 import json
+import statistics
+import threading
 import time
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -37,6 +48,7 @@ from parlance.eval.dataset import EvalItem
 from parlance.eval.runner import DEFAULT_BACKOFF, ItemResult, RateLimitBackoff
 from parlance.models import GlossaryTerm, MqmSeverity
 from parlance.profiles import get_profile
+from parlance.scoring.metrics import Metrics, QualityMetric
 from parlance.scoring.models import GATE_NAMES, DocumentScorecard, ScoringRequest
 from parlance.scoring.mqm import target_words
 from parlance.scoring.scorer import Scorer
@@ -104,6 +116,10 @@ class ScoreSummary(BaseModel):
     english_words: int
     overall: float | None
     cost_usd: float | None
+    # Judge repeats (PAR-202): the mean over items of the per-item standard deviation
+    # between repeats; None with one repeat.
+    mqm_repeat_stdev: float | None = None
+    overall_repeat_stdev: float | None = None
 
 
 def english_words(item: EvalItem) -> int:
@@ -126,6 +142,100 @@ def scoring_request(result: ItemResult, item: EvalItem) -> ScoringRequest:
         source_locale=item.source_locale,
         target_locale=item.target_locale,
         domain=item.domain,
+    )
+
+
+class CachedMetric:
+    """A metric that computes each (sources, hypotheses, references) once (judge repeats)."""
+
+    def __init__(self, metric: QualityMetric) -> None:
+        self._metric = metric
+        self.name = metric.name
+        self.needs_reference = metric.needs_reference
+        self._segments: dict[object, list[float]] = {}
+        self._documents: dict[object, float] = {}
+        self._lock = threading.Lock()
+
+    @staticmethod
+    def _key(
+        sources: Sequence[str], hypotheses: Sequence[str], references: Sequence[str] | None
+    ) -> object:
+        return (
+            tuple(sources),
+            tuple(hypotheses),
+            None if references is None else tuple(references),
+        )
+
+    def segments(
+        self,
+        sources: Sequence[str],
+        hypotheses: Sequence[str],
+        references: Sequence[str] | None,
+    ) -> list[float]:
+        key = self._key(sources, hypotheses, references)
+        with self._lock:
+            if key not in self._segments:
+                self._segments[key] = self._metric.segments(sources, hypotheses, references)
+            return list(self._segments[key])
+
+    def document(
+        self,
+        sources: Sequence[str],
+        hypotheses: Sequence[str],
+        references: Sequence[str] | None,
+    ) -> float:
+        key = self._key(sources, hypotheses, references)
+        with self._lock:
+            if key not in self._documents:
+                self._documents[key] = self._metric.document(sources, hypotheses, references)
+            return self._documents[key]
+
+
+def cached_metrics(metrics: Metrics) -> Metrics:
+    """``metrics`` with every metric wrapped in `CachedMetric`."""
+
+    def wrap(metric: QualityMetric | None) -> QualityMetric | None:
+        return None if metric is None else CachedMetric(metric)
+
+    return Metrics(
+        chrf=CachedMetric(metrics.chrf),
+        comet=wrap(metrics.comet),
+        comet_qe=wrap(metrics.comet_qe),
+        comet_reason=metrics.comet_reason,
+    )
+
+
+def spread(values: Sequence[float]) -> Spread | None:
+    """Low, high and standard deviation of two or more values; None for fewer."""
+    if len(values) < 2:
+        return None
+    return Spread(low=min(values), high=max(values), stdev=statistics.stdev(values))
+
+
+def averaged(rows: Sequence[ItemScores]) -> ItemScores:
+    """One row from the rows of N judge repeats of the same item (see the module docstring)."""
+    first = rows[0]
+    judged = [r for r in rows if r.mqm is not None]
+    mqm = [r.mqm for r in judged if r.mqm is not None]
+    overall = [r.overall for r in rows if r.overall is not None]
+    translationese = [r.translationese for r in judged if r.translationese is not None]
+    costs = [r.cost_usd for r in rows if r.cost_usd is not None]
+    return first.model_copy(
+        update={
+            "mqm": statistics.fmean(mqm) if mqm else None,
+            "overall": statistics.fmean(overall) if overall else None,
+            "mqm_errors": {
+                severity: statistics.fmean(r.mqm_errors.get(severity, 0.0) for r in judged)
+                for severity in SEVERITIES
+            }
+            if judged
+            else {},
+            "translationese": statistics.fmean(translationese) if translationese else None,
+            "cost_usd": sum(costs) if costs else None,
+            "repeats": len(rows),
+            "mqm_spread": spread(mqm),
+            "overall_spread": spread(overall),
+        }
     )
 
 
@@ -191,19 +301,31 @@ def score_run(
     scorer: Scorer,
     *,
     concurrency: int = 1,
+    repeats: int = 1,
     backoff: RateLimitBackoff = DEFAULT_BACKOFF,
     sleep: Callable[[float], None] = time.sleep,
     on_progress: Callable[[ItemScores], None] | None = None,
 ) -> list[ItemScores]:
-    """One `ItemScores` per result, in the run's order; untranslated items are unscored."""
+    """One `ItemScores` per result, in the run's order; untranslated items are unscored.
+
+    With ``repeats`` > 1 each item is scored that many times and the rows averaged
+    (`averaged`); give the scorer `cached_metrics` so the metric runs once per item.
+    """
+    if repeats < 1:
+        raise ValueError(f"repeats must be at least 1, got {repeats}")
 
     def one(result: ItemResult) -> ItemScores:
         item = items[result.item_id]
         if result.hypothesis is None:
             row = unscored(result, item)
         else:
-            card = score_with_retries(scorer, scoring_request(result, item), backoff, sleep)
-            row = item_scores(result, item, card)
+            request = scoring_request(result, item)
+            row = averaged(
+                [
+                    item_scores(result, item, score_with_retries(scorer, request, backoff, sleep))
+                    for _ in range(repeats)
+                ]
+            )
         if on_progress is not None:
             on_progress(row)
         return row
@@ -269,6 +391,12 @@ def summarize_scores(
                 english_words=words,
                 overall=_mean(r.overall for r in scored)[0],
                 cost_usd=sum(costs) if costs else None,
+                mqm_repeat_stdev=_mean(
+                    r.mqm_spread.stdev if r.mqm_spread else None for r in scored
+                )[0],
+                overall_repeat_stdev=_mean(
+                    r.overall_spread.stdev if r.overall_spread else None for r in scored
+                )[0],
             )
         )
     return summaries

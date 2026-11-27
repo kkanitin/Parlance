@@ -19,7 +19,7 @@ from parlance.quality.estimator import QualityEstimator
 from parlance.quality.llm_judge import LLMJudgeEstimator
 from parlance.refine.critic import MqmCritic
 from parlance.refine.refiner import Refiner
-from parlance.scoring.metrics import build_metrics
+from parlance.scoring.metrics import Metrics, build_metrics
 from parlance.scoring.scorer import Scorer
 from parlance.tracing import Tracer, build_tracer
 from parlance.translation_memory.embedder import build_embedder
@@ -185,18 +185,21 @@ def build_scorer(
     *,
     glossary: GlossaryRepository | None = None,
     with_critic: bool = True,
+    metrics: Metrics | None = None,
 ) -> Scorer:
     """The translation scorer (PAR-188): Postgres glossary, critique.v2 critic, metrics.
 
     ``glossary`` replaces the Postgres glossary (`eval-score` passes the glossary its run
-    used); ``with_critic=False`` leaves the MQM layer out (no model call). Nothing connects
+    used); ``with_critic=False`` leaves the MQM layer out (no model call); ``metrics``
+    replaces `build_metrics(settings)` (`eval-score` caches them across judge repeats).
+    Nothing connects
     or downloads here: the glossary is read, the critic called and COMET loaded on the
     first request that needs them.
     """
     return Scorer(
         glossary=glossary if glossary is not None else build_glossary(None),
         critic=build_critic(settings, "v2") if with_critic else None,
-        metrics=build_metrics(settings),
+        metrics=metrics or build_metrics(settings),
         weights=settings.scoring_weights,
         severity_weights=settings.mqm_severity_weights,
         terminology_weights=settings.scoring_terminology_weights,

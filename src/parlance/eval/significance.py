@@ -34,7 +34,8 @@ from sacrebleu.metrics.chrf import CHRF
 from parlance.eval.runner import ItemResult
 
 MetricName = Literal["chrf", "term_accuracy"]
-Stats = npt.NDArray[np.int64]
+# Integer counts (chrF, term hits) or float scores (scorecard layers, PAR-202).
+Stats = npt.NDArray[np.int64] | npt.NDArray[np.float64]
 Score = Callable[[Stats], float]
 
 DEFAULT_SEED = 20261107

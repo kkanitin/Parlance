@@ -52,7 +52,7 @@ def test_eval_score_writes_a_scorecard_per_item_and_a_summary_per_direction(
     assert {(s["pair"], s["variant"]) for s in summaries} == {
         (r.pair, r.mode) for r in results
     }  # both directions, never averaged together
-    assert record["judge_repeats"] == 1
+    assert record["judge_repeats"] == 3  # the default: the LLM judge varies between calls
     assert record["weights"] == {"mqm": 0.5, "terminology": 0.3, "metric": 0.2}
     assert record["dataset_sha256"]
 

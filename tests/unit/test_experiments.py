@@ -106,7 +106,7 @@ def test_records_come_from_the_manifest_and_scorecard(
     assert glossary.prompt_template.startswith("translate.v1@")
     assert glossary.model  # the run's LLM
     assert glossary.glossary_sha256 is not None
-    assert glossary.judge_repeats == 1
+    assert glossary.judge_repeats == 3
     assert glossary.dataset_file == "smoke.jsonl"
     assert {s.pair for s in by_variant["plain"].scores} == {"en->th", "th->en"}
     assert changed_fields(by_variant["plain"].experiment, glossary) == ["features"]
