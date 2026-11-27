@@ -17,6 +17,8 @@ dataset: each pair exists to make one gate or layer pass or fail.
 - `gates` (PAR-191): each L1 gate's outcome (`true` passes, `false` fails);
   `gate_evidence` the evidence kinds a failing gate must give.
 - `format` (PAR-223): the evidence kinds of the format gate (`[]` = passes).
+- `terminology` (PAR-192): the document's `adherence` and `consistency` scores (0-100, or
+  `null` when the part does not apply), against the pair's inline `glossary`.
 
 The tests that read this file (`tests/unit/test_scoring_alignment.py` and the other
 `test_scoring_*.py`) assert every `expect` entry; change a pair and its `expect` together.
