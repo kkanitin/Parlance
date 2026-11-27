@@ -223,6 +223,29 @@ en→th from the start of the Act. Regenerate the subsets with
 `uv run parlance dataset subset data/public/v0.2/test_set.jsonl` (sizes and
 seed are options); don't edit them by hand.
 
+### Tuning set and held-out set
+
+Quality tuning (PAR-198) changes prompts, context and models against a **tuning set** and
+checks the outcome on a **held-out set** that tuning never sees (PAR-199):
+
+| Set | File | Items (per direction) | Drawn from | Use for |
+|---|---|---|---|---|
+| Tuning | `test_set.tuning.jsonl` | 100 (50) | M | every tuning experiment; one item ≈ 2% per direction |
+| Held-out | `test_set.held_out.jsonl` | 50 (25) | the full set minus M | **milestones only** (after tuning round 1, round 3 and model selection) |
+
+Every item has a mirrored twin in the other direction with the same text, so the
+held-out set leaves out an item when its base id (the id without `-en-th` / `-th-en`) is
+in M, or when its source or reference equals any M item's text. It therefore shares no
+item, source or reference text with S, M or the tuning set. Both sets are stratified
+within each direction like S/M, and `split.json` records the seed, hashes and item ids,
+so the split can be carried over to a later version of the test set. Report the two
+directions separately; never average them. Looking at held-out results between
+milestones turns the held-out set into a second tuning set, so don't.
+
+Regenerate with `uv run parlance dataset split data/public/v0.2/test_set.jsonl` (after
+`dataset subset`); `tests/unit/test_corpus_split.py` checks the committed files match a
+fresh draw. The run summary names the set, and `window` is refused on both, as on S/M.
+
 ### Faster runs
 
 `--concurrency N` keeps up to N model calls in flight at once instead of one

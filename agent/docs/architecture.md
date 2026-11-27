@@ -603,7 +603,7 @@ neutral wording is used.
   - The summary and defined terms come from `pipeline.document_context`. Their
     `call_usage` is charged to the first item of each (variant, document, direction)
     in item order (`charged_items`), so every variant pays for its own.
-  - `check_window_allowed` refuses `window` on a `.s`/`.m` subset (`subset_info`) and on
+  - `check_window_allowed` refuses `window` on a `.s`/`.m` subset or a tuning/held-out set (`subset_info`) and on
     test sets whose `sources.json` format has no document order
     (`has_document_context`, e.g. FLEURS).
   - The manifest records `document_context`: template, window size, the cost rule,
@@ -651,7 +651,11 @@ neutral wording is used.
   `review.py` (review sheet round trip, Cohen's kappa) and `subset.py` (S/M
   test sets: seeded, stratified by direction, document, expected terms and
   translation memory match, each inside the next; `subset_info()` lets the
-  eval manifest and summary name the subset). Memory matches come from
+  eval manifest and summary name the subset) and `split.py` (PAR-199: tuning set
+  from M and held-out set from the full set minus M, 50/25 per direction, stratified
+  within each direction; the held-out pool drops M items' mirrored twins by base id and
+  any item sharing M's text; `split.json` records ids, seed and hashes, and
+  `subset_info()` falls back to it). Memory matches come from
   `TranslationPipeline.prepare` with the eval's own request
   (`eval/runner.py: eval_request`), so they are what a run retrieves. CLI:
   `parlance dataset ...` in `corpus/cli.py`.

@@ -75,6 +75,7 @@ uv sync --extra ui && uv run parlance ui              # UI in a desktop window (
 uv run parlance dataset download data/public/v0.1/sources.json   # public sources → data/raw/
 uv run parlance dataset build data/public/v0.1/sources.json      # test set, memory, report
 uv run parlance dataset subset data/public/v0.2/test_set.jsonl   # S/M subsets + subsets.json
+uv run parlance dataset split data/public/v0.2/test_set.jsonl    # tuning (from M) + held-out sets + split.json
 ```
 
 Pass `--glossary-csv data/glossary.csv` (and `--memory-file
