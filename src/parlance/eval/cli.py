@@ -55,6 +55,7 @@ from parlance.eval.metrics import CometUnavailableError, comet_scores
 from parlance.eval.progress import ProgressReporter
 from parlance.eval.report import write_run
 from parlance.eval.runner import DEFAULT_BACKOFF, LEAKAGE_RULE, ItemResult, run_eval
+from parlance.eval.scorecard import glossary_sha256
 from parlance.eval.significance import DEFAULT_SEED, SignificanceConfig
 from parlance.eval.writeback import render_write_back_report, run_write_back_experiment
 from parlance.models import GlossaryTerm, LangPair
@@ -516,6 +517,9 @@ def evaluate(
         # Google / DeepL baselines (PAR-203): model and endpoint host only.
         "machine_translators": pipeline.machine_translators_info,
         "glossary_source": glossary_csv.as_posix() if glossary_csv else "postgres",
+        # A content hash of the terms the run loaded (PAR-201), whatever their source.
+        "glossary_sha256": glossary_sha256(glossary),
+        "glossary_terms": len(glossary),
         "translation_memory": {
             "source": memory_source(memory_file, glossary_csv) if uses_memory else "none",
             "limit": settings.memory_limit,

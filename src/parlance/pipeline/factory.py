@@ -179,15 +179,23 @@ def build_quality_estimator(settings: Settings) -> QualityEstimator:
     )
 
 
-def build_scorer(settings: Settings, tracer: Tracer | None = None) -> Scorer:
+def build_scorer(
+    settings: Settings,
+    tracer: Tracer | None = None,
+    *,
+    glossary: GlossaryRepository | None = None,
+    with_critic: bool = True,
+) -> Scorer:
     """The translation scorer (PAR-188): Postgres glossary, critique.v2 critic, metrics.
 
-    Nothing connects or downloads here: the glossary is read, the critic called and COMET
-    loaded on the first request that needs them.
+    ``glossary`` replaces the Postgres glossary (`eval-score` passes the glossary its run
+    used); ``with_critic=False`` leaves the MQM layer out (no model call). Nothing connects
+    or downloads here: the glossary is read, the critic called and COMET loaded on the
+    first request that needs them.
     """
     return Scorer(
-        glossary=build_glossary(None),
-        critic=build_critic(settings, "v2"),
+        glossary=glossary if glossary is not None else build_glossary(None),
+        critic=build_critic(settings, "v2") if with_critic else None,
         metrics=build_metrics(settings),
         weights=settings.scoring_weights,
         severity_weights=settings.mqm_severity_weights,

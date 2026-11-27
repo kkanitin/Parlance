@@ -1,0 +1,171 @@
+"""`parlance eval-score` (PAR-201): a stored run scored with the PAR-188 scorecard."""
+
+import json
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from parlance import cli
+from parlance.eval.dataset import load_dataset
+from parlance.eval.runner import ItemResult
+from parlance.eval.scorecard import (
+    ItemScores,
+    english_words,
+    glossary_sha256,
+    load_scores,
+    summarize_scores,
+)
+from parlance.glossary.importer import read_glossary_csv
+from tests.eval_runs import GLOSSARY_CSV, SMOKE, eval_run, score
+from tests.fakes import ScriptedChatModel
+from tests.scoring_fakes import build_scorer
+
+
+def major_critique(user: str) -> str:
+    """One major error on the first segment, its span the translation's first word."""
+    first = user.split("TRANSLATION:", 1)[1].split(maxsplit=1)[0]
+    count = user.count("TRANSLATION:")
+    error = {"span": first, "category": "accuracy", "severity": "major", "explanation": "e"}
+    segments = [{"n": n, "errors": [error] if n == 1 else []} for n in range(1, count + 1)]
+    return json.dumps({"segments": segments})
+
+
+def _results(run_dir: Path) -> list[ItemResult]:
+    lines = (run_dir / "results.jsonl").read_text(encoding="utf-8").splitlines()
+    return [ItemResult.model_validate_json(line) for line in lines if line.strip()]
+
+
+def test_eval_score_writes_a_scorecard_per_item_and_a_summary_per_direction(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(tmp_path, monkeypatch)
+    record = score(run_dir, monkeypatch)
+
+    scores = load_scores(run_dir)
+    results = _results(run_dir)
+    assert [(s.item_id, s.variant) for s in scores] == [(r.item_id, r.mode) for r in results]
+    assert all(s.scored and s.overall is not None and s.mqm == 100.0 for s in scores)
+    assert {s.metric_name for s in scores} == {"comet:fake/comet"}
+    summaries = record["summary"]
+    assert isinstance(summaries, list)
+    assert {(s["pair"], s["variant"]) for s in summaries} == {
+        (r.pair, r.mode) for r in results
+    }  # both directions, never averaged together
+    assert record["judge_repeats"] == 1
+    assert record["weights"] == {"mqm": 0.5, "terminology": 0.3, "metric": 0.2}
+    assert record["dataset_sha256"]
+
+
+def test_scorecard_files_hold_no_segment_text(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(tmp_path, monkeypatch)
+    score(run_dir, monkeypatch)
+    stored = (run_dir / "scorecards.jsonl").read_text(encoding="utf-8")
+    stored += (run_dir / "scorecard.json").read_text(encoding="utf-8")
+    for result in _results(run_dir):
+        for text in (result.source, result.reference, result.hypothesis or ""):
+            assert text
+            assert text not in stored
+
+
+def test_the_run_manifest_names_its_glossary_by_content_hash(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(tmp_path, monkeypatch)
+    manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["glossary_terms"] > 0
+    assert len(manifest["glossary_sha256"]) == 64
+    terms = read_glossary_csv(GLOSSARY_CSV)
+    assert glossary_sha256(terms) == glossary_sha256(reversed(terms))  # order-free
+    assert glossary_sha256(terms) != glossary_sha256(terms[1:])
+    record = score(run_dir, monkeypatch)
+    assert record["glossary_sha256"] == manifest["glossary_sha256"]
+
+
+def test_mqm_errors_become_rates_per_500_english_words(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(tmp_path, monkeypatch, modes="plain")
+    critic = ScriptedChatModel(major_critique)
+    record = score(run_dir, monkeypatch, scorer=lambda: build_scorer(critic_model=critic))
+    items = {item.id: item for item in load_dataset(SMOKE)}
+    scores = load_scores(run_dir)
+    summaries = record["summary"]
+    assert isinstance(summaries, list)
+    for summary in summaries:
+        rows = [s for s in scores if s.pair == summary["pair"]]
+        words = sum(english_words(items[s.item_id]) for s in rows)
+        assert summary["english_words"] == words
+        majors = sum(s.mqm_errors["major"] for s in rows)
+        assert majors == len(rows)  # one major error on the first segment of each item
+        assert summary["mqm_major_per_500_words"] == pytest.approx(500 * majors / words)
+        assert summary["mqm_minor_per_500_words"] == 0
+
+
+def test_no_critic_scores_without_a_model_call(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(tmp_path, monkeypatch, modes="plain")
+    from parlance.eval import scoring_cli  # noqa: PLC0415
+
+    def no_critic(*_: object, with_critic: bool = True, **__: object) -> object:
+        assert with_critic is False
+        scorer = build_scorer()
+        scorer._critic = None  # the MQM layer off, as with_critic=False does
+        return scorer
+
+    monkeypatch.setattr(scoring_cli, "build_scorer", no_critic)
+    result = CliRunner().invoke(cli.app, ["eval-score", str(run_dir), "--quiet", "--no-critic"])
+    assert result.exit_code == 0, result.output
+    scores = load_scores(run_dir)
+    assert all(s.mqm is None and s.overall is not None for s in scores)
+    record = json.loads((run_dir / "scorecard.json").read_text(encoding="utf-8"))
+    assert (record["critic_model"], record["judge_repeats"]) == (None, 0)
+
+
+def test_a_moved_or_changed_test_set_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(tmp_path, monkeypatch, modes="plain")
+    changed = tmp_path / "changed.jsonl"
+    changed.write_text(SMOKE.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    result = CliRunner().invoke(cli.app, ["eval-score", str(run_dir), "--set", str(changed)])
+    assert result.exit_code == 2
+    assert "sha256" in result.output
+
+
+def test_unscored_items_are_counted_but_not_averaged() -> None:
+    rows = [
+        ItemScores(
+            item_id="a",
+            variant="plain",
+            pair="en->th",
+            doc_id="d",
+            source_words=5,
+            english_words=5,
+            failed_gates=["facts"],
+            capped=True,
+            overall=0.0,
+            mqm=80.0,
+            mqm_errors={"minor": 1.0, "major": 0.0, "critical": 0.0},
+        ),
+        ItemScores(
+            item_id="b",
+            variant="plain",
+            pair="en->th",
+            doc_id="d",
+            source_words=0,
+            english_words=5,
+            scored=False,
+        ),
+    ]
+    consistency = [{"variant": "plain", "pair": "en->th", "terms": 4, "one_way": 3}]
+    [summary] = summarize_scores(rows, consistency)
+    assert (summary.items, summary.scored, summary.l1_failed_items) == (2, 1, 1)
+    assert summary.gate_failures["facts"] == 1
+    assert summary.overall == 0.0
+    assert summary.mqm_minor_per_500_words == pytest.approx(100.0)
+    assert summary.terminology_consistency == pytest.approx(75.0)
+    assert summary.terminology_adherence is None
