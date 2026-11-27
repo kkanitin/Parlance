@@ -16,8 +16,9 @@ features need the whole document, not just the items being scored:
   when it was made, so every variant that uses them pays for them and Δ cost per segment
   stays honest. The run itself paid once per model.
 
-`window` is refused, with a clear error, on a fixed subset (`.s` / `.m`: neighbours are
-missing) and on test sets of unrelated sentences (FLEURS), where there is no order.
+`window` is refused, with a clear error, on a fixed subset (`.s` / `.m` and the PAR-199
+tuning and held-out sets: neighbours are missing) and on test sets of unrelated sentences
+(FLEURS), where there is no order.
 """
 
 import json

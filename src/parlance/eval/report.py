@@ -210,13 +210,24 @@ def _subset_line(subset: dict[str, Any] | None) -> list[str]:
     """Header line naming a smaller fixed test set, so it is never taken for the full one."""
     if not subset:
         return []
-    line = (
-        f"- Subset **{subset['name'].upper()}**: {subset['items']} of the {subset['of']} items "
-        f"in `{subset['source']}` (seed {subset['seed']}). It shows only larger differences "
-        "than the full set; use the full set for published numbers."
-    )
+    record = "subsets.json"
+    if subset.get("split"):
+        record = "split.json"
+        name = subset["name"].replace("_", "-")
+        line = (
+            f"- **{name.capitalize()} set**: {subset['items']} of the {subset['of']} items in "
+            f"`{subset['source']}` (seed {subset['seed']})"
+            + (f"; {subset['note']}" if subset.get("note") else "")
+            + ". Use the full set for published numbers."
+        )
+    else:
+        line = (
+            f"- Subset **{subset['name'].upper()}**: {subset['items']} of the {subset['of']} "
+            f"items in `{subset['source']}` (seed {subset['seed']}). It shows only larger "
+            "differences than the full set; use the full set for published numbers."
+        )
     if not subset.get("matches_record"):
-        line += " **The file differs from what subsets.json records; regenerate it.**"
+        line += f" **The file differs from what {record} records; regenerate it.**"
     return [line]
 
 

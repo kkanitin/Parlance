@@ -169,13 +169,17 @@ def write_subsets(
 
 
 def subset_info(test_set: Path) -> dict[str, Any] | None:
-    """What subsets.json says about ``test_set``; None when it is not a recorded subset.
+    """What subsets.json (or split.json, PAR-199) says about ``test_set``; None when it is
+    not a recorded subset or split set.
 
     ``matches_record`` is False when the file was changed after it was generated.
     """
+    # Imported here: `corpus.split` builds on this module.
+    from parlance.corpus.split import split_info  # noqa: PLC0415
+
     record_path = test_set.parent / SUBSETS_NAME
     if not record_path.exists():
-        return None
+        return split_info(test_set)
     record = json.loads(record_path.read_text(encoding="utf-8"))
     for name, entry in record.get("subsets", {}).items():
         if entry.get("file") == test_set.name:
@@ -188,4 +192,4 @@ def subset_info(test_set: Path) -> dict[str, Any] | None:
                 "strata": record["strata"],
                 "matches_record": _sha256(test_set) == entry["sha256"],
             }
-    return None
+    return split_info(test_set)
