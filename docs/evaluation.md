@@ -122,7 +122,7 @@ after it finishes, so an old run can be scored again and a paid critic call can 
 without translating again:
 
 ```bash
-uv run parlance eval-score runs/<id>                 # L1-L4 + overall per item (critic: paid)
+uv run parlance eval-score runs/<id>                 # L1-L4 + overall per item (critic x3: paid)
 uv run parlance eval-score runs/<id> --no-critic     # no model call: no L4 MQM
 uv run parlance experiments record runs/<id>         # configuration + scores into Postgres
 uv run parlance experiments list
@@ -150,6 +150,41 @@ Each summary has:
   denominator.
 
 The two directions are always reported apart, never averaged.
+
+**The LLM judge is run several times.** L4 comes from an LLM critic, and its score varies
+between calls. `eval-score` therefore calls the critic `--judge-repeats` times per item
+(default 3; each repeat is a paid call). The item's MQM score, overall score, error
+counts and translationese count are the **means** over the repeats. The row also records
+their spread (low, high, standard deviation), and each summary gives the mean standard
+deviation (`mqm_repeat_stdev`). The gates, terms and metric don't vary, so they are
+computed once. Each repeat's overall score is the scorer's own; averaging the repeats is
+the only rule added on top. The repeat count goes into `scorecard.json` and the
+experiment record. (ADR 0014's one critic call per request still holds for `POST /score`.)
+
+**Comparing two runs.** Use `eval-compare` when two runs differ in one thing (prompt,
+glossary, model):
+
+```bash
+uv run parlance eval-compare runs/<baseline> runs/<changed> --variant full --out compare.json
+```
+
+It pairs the two scored runs item by item (B minus A) and refuses runs that used
+different test sets (sha256) or different items. For each direction and each scorecard
+layer it reports the difference on the items both runs scored, with a paired bootstrap
+interval and a randomization p-value. These are the seeded statistics from the section
+above, with `--seed`, `--bootstrap-resamples` and `--permutation-trials`. The layers are:
+
+- L1 failure rate
+- adherence
+- metric
+- MQM
+- major and minor errors per 500 English-side words
+- overall
+
+Consistency is measured per document, so it gets a difference but no test. A difference
+on a 0-100 metric below `--noise` (default 3 points) is marked **noise**. With ~50 items
+per direction one item is ~2 points, so count it as a gain only if it repeats. Directions
+are reported apart, never averaged. The command makes no model calls.
 
 `experiments record` stores each variant of a scored run as one experiment in Postgres
 (`experiment`, `experiment_score`, migration 0006). It stores configuration and scores
