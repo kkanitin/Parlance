@@ -107,6 +107,62 @@ def export_sheet(items: list[EvalItem], glossary: list[GlossaryTerm], path: Path
             )
 
 
+def write_relabel_sheet(
+    items: list[EvalItem],
+    labels: dict[str, list[str]],
+    glossary: list[GlossaryTerm],
+    path: Path,
+    *,
+    reviewer: str,
+    rule: str,
+) -> int:
+    """Write a review sheet that relabels expected terms (PAR-200); returns its row count.
+
+    One ``fix`` row per item whose labels in ``labels`` differ from its current ones,
+    with ``corrected_expected_terms`` set (``-`` for none) and a comment naming the
+    rule and the terms added and removed, so the change goes in through
+    ``review-import`` and stays reviewable. Items whose labels do not change get no row.
+    ``expected_terms_text`` shows the new labels, for the person checking the sheet.
+    """
+    by_id = {t.term_id: t for t in glossary}
+    written = 0
+    with path.open("w", encoding="utf-8-sig", newline="") as handle:  # BOM: Excel opens Thai
+        writer = csv.DictWriter(handle, fieldnames=list(SHEET_COLUMNS), lineterminator="\n")
+        writer.writeheader()
+        for item in items:
+            new = labels[item.id]
+            if new == item.expected_terms:
+                continue
+            added = [t for t in new if t not in item.expected_terms]
+            removed = [t for t in item.expected_terms if t not in new]
+            changes = [
+                f"added {'|'.join(added)}" if added else "",
+                f"removed {'|'.join(removed)}" if removed else "",
+            ]
+            writer.writerow(
+                {
+                    "id": item.id,
+                    "direction": item.pair_label,
+                    "doc_id": item.doc_id,
+                    "context_before": item.context_before,
+                    "source": item.source,
+                    "reference": item.reference,
+                    "expected_terms": "|".join(item.expected_terms),
+                    "expected_terms_text": "; ".join(
+                        f"{by_id[tid].source_term} → {by_id[tid].target_term}"
+                        for tid in new
+                        if tid in by_id
+                    ),
+                    "decision": "fix",
+                    "corrected_expected_terms": "|".join(new) or "-",
+                    "reviewer": reviewer,
+                    "comment": f"rule {rule}: " + "; ".join(c for c in changes if c),
+                }
+            )
+            written += 1
+    return written
+
+
 def read_sheet(path: Path) -> list[ReviewRow]:
     rows: list[ReviewRow] = []
     with path.open(encoding="utf-8-sig", newline="") as handle:

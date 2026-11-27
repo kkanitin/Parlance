@@ -13,7 +13,7 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from parlance.corpus.alignment import (
     FORMATS,
@@ -184,16 +184,31 @@ def _align_sentence_pairs(
     return kept, report
 
 
-class _TermLabeller:
-    """Labels expected_terms: the source term is in the source *and* the target
-    term is in the reference. Otherwise term accuracy would score a term the
-    human translator did not use. Exact matching only (no fuzzy pass). The
-    reference is checked by the eval's own post-check (`check_terms_detailed`), so
-    a target term inside a longer glossary term (保険者 in 被保険者) does not count."""
+TermRule = Literal["source-and-reference", "source"]
+TERM_RULES: tuple[TermRule, ...] = ("source-and-reference", "source")
 
-    def __init__(self, terms: list[GlossaryTerm], domain: str) -> None:
+
+class TermLabeller:
+    """Labels expected_terms from a glossary. Exact matching only (no fuzzy pass).
+
+    ``source-and-reference`` (the build's rule up to v0.2): the source term is in the
+    source *and* the target term is in the reference, so term accuracy never scores a
+    term the human translator did not use. The reference is checked by the eval's own
+    post-check (`check_terms_detailed`), so a target term inside a longer glossary term
+    (保険者 in 被保険者) does not count. It makes accuracy partly true by construction:
+    an item is labelled only where the reference already agrees with the glossary.
+
+    ``source`` (PAR-200, v0.3): the source term is in the source, whatever the reference
+    says. Adherence then measures whether a translation uses the glossary term where
+    the source has the concept, independently of the reference's wording.
+    """
+
+    def __init__(
+        self, terms: list[GlossaryTerm], domain: str, rule: TermRule = "source-and-reference"
+    ) -> None:
         self._terms = terms + reverse_terms(terms)
         self._domain = domain
+        self._rule = rule
         self._matchers: dict[tuple[str, str], GlossaryMatcher] = {}
         self._directions: dict[tuple[str, str], list[GlossaryTerm]] = {}
 
@@ -211,6 +226,8 @@ class _TermLabeller:
             )
             self._directions[key] = direction
         found = self._matchers[key].find_terms(source)
+        if self._rule == "source":
+            return [t.term_id for t in found]
         hits = set(
             check_terms_detailed(
                 found, reference, get_profile(target_lang), glossary=self._directions[key]
@@ -226,7 +243,7 @@ def build_corpus(
     read_lines: LineReader = read_pdf,
 ) -> BuildResult:
     first, second = manifest.languages
-    labeller = _TermLabeller(glossary, manifest.domain)
+    labeller = TermLabeller(glossary, manifest.domain)
     items: list[EvalItem] = []
     memory_pairs: list[AlignedSegment] = []
     reports: list[DocumentReport] = []

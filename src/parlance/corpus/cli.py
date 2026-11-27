@@ -9,6 +9,8 @@ import typer
 
 from parlance.config import PROJECT_ROOT, get_settings
 from parlance.corpus.build import (
+    TERM_RULES,
+    TermLabeller,
     build_corpus,
     reviewed_item_ids,
     write_memory_csv,
@@ -23,6 +25,7 @@ from parlance.corpus.review import (
     export_sheet,
     read_sheet,
     sample_items,
+    write_relabel_sheet,
 )
 from parlance.corpus.split import (
     DEFAULT_HELD_OUT_PER_DIRECTION,
@@ -291,6 +294,60 @@ def review_export(
     glossary = _glossary(glossary_csv)
     export_sheet(items, glossary + reverse_terms(glossary), out)
     typer.echo(f"Wrote {len(items)} rows to {out}{note}")
+
+
+@dataset_app.command("relabel-terms")
+def relabel_terms(
+    test_set: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    glossary_csv: Annotated[
+        Path,
+        typer.Option("--glossary-csv", exists=True, dir_okay=False, help="Glossary to label from."),
+    ],
+    out: Annotated[Path, typer.Option("--out", dir_okay=False, help="Review sheet (CSV).")],
+    reviewer: Annotated[
+        str, typer.Option(help="Reviewer column for the rows: who or what labelled them.")
+    ],
+    rule: Annotated[
+        str,
+        typer.Option(
+            help="source: a term is expected wherever its source term is in the source, "
+            "whatever the reference says. source-and-reference: also needs the target term "
+            "in the reference (the build's rule up to v0.2)."
+        ),
+    ] = "source",
+    force: Annotated[bool, typer.Option(help="Overwrite --out if it exists.")] = False,
+) -> None:
+    """Write a review sheet that relabels expected terms by a rule (offline).
+
+    One `fix` row per item whose labels change. Check the sheet, edit rows if needed,
+    then apply it with `dataset review-import`. Fixed items get review_status `fixed`.
+    """
+    if rule not in TERM_RULES:
+        raise _fail(f"--rule must be one of {TERM_RULES}, got {rule!r}")
+    if out.exists() and not force:
+        raise _fail(f"{out} exists; pass --force to overwrite it (a checked sheet would be lost)")
+    try:
+        items = load_dataset(test_set)
+    except DatasetError as exc:
+        raise _fail(str(exc)) from exc
+    glossary = _glossary(glossary_csv)
+    labellers: dict[str, TermLabeller] = {}
+    labels: dict[str, list[str]] = {}
+    for item in items:
+        domain = item.domain or ""
+        if domain not in labellers:
+            labellers[domain] = TermLabeller(glossary, domain, rule)
+        labels[item.id] = labellers[domain].label(
+            item.source_lang, item.target_lang, item.source, item.reference
+        )
+    written = write_relabel_sheet(
+        items, labels, glossary + reverse_terms(glossary), out, reviewer=reviewer, rule=rule
+    )
+    labelled = sum(1 for terms in labels.values() if terms)
+    typer.echo(
+        f"Wrote {written} rows to {out}: items whose labels change under rule {rule!r} "
+        f"({labelled} of {len(items)} items have at least one expected term under it)"
+    )
 
 
 @dataset_app.command("review-import")
