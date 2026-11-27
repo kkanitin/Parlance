@@ -126,6 +126,8 @@ def test_accept_and_gate_through_the_cli(tmp_path: Path, monkeypatch: pytest.Mon
     accepted = tmp_path / "accepted-runs.json"
     result = CliRunner().invoke(cli.app, ["eval-accept", str(base), "--accepted", str(accepted)])
     assert result.exit_code == 0, result.output
+    [entry] = json.loads(accepted.read_text(encoding="utf-8")).values()
+    assert entry["run"] == base.name  # the folder name only, never a local path
 
     same = tmp_path / "same"
     shutil.copytree(base, same)

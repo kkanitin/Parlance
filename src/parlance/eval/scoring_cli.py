@@ -325,7 +325,7 @@ def evaluate_accept(
     scorecard = load_scorecard(run_dir)
     entry = accept(
         run,
-        run_name=run_dir.as_posix(),
+        run_name=run_dir.name,  # the folder name only: the file is committed
         variant=run.rows[0].variant,
         dataset=Path(manifest["dataset"]).name,
         dataset_version=manifest.get("dataset_version"),
