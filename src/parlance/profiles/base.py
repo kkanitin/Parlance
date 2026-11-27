@@ -114,6 +114,27 @@ class LanguageProfile(Protocol):
         """
         ...
 
+    def find_references(self, text: str) -> list[Fact]:
+        """Clause references and words kept as written, for translation scoring (PAR-191).
+
+        Each profile describes them in its `FactRules` (`clause_patterns`, `kept_words`)
+        and calls `parlance.profiles.facts.find_references`. Not part of `find_facts`.
+        """
+        ...
+
+    def negations(self) -> tuple[re.Pattern[str], ...]:
+        """Patterns for a negation in this language ("not", ไม่, 〜ない, không; PAR-191).
+
+        The scoring negation gate fails a segment whose source has a negation and whose
+        translation has none, so a pattern should not match words that only look
+        negative (Japanese なければならない is "must"; Thai ไม่ว่า is "regardless").
+        A pattern with named groups counts only the matches where one took part: ``neg``
+        is a negation, ``weak`` a word that renders one without being one ("fails to",
+        ไม่น้อยกว่า "at least"), counted only on the translation's side. Its other
+        alternatives consume look-alikes so they cannot match.
+        """
+        ...
+
     def find_definitions(self, text: str) -> list[str]:
         """Terms that ``text`` defines in this language's legal style (PAR-172).
 

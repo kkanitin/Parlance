@@ -19,7 +19,11 @@ from decimal import Decimal
 from functools import cache
 from typing import Literal
 
-FactKind = Literal["number", "amount", "percent", "date", "year", "time", "id"]
+FactKind = Literal[
+    "number", "amount", "percent", "date", "year", "time", "id",
+    # Found by `find_references` only (translation scoring, PAR-191), never by `find_facts`.
+    "clause", "name",
+]  # fmt: skip
 # ("n", "200000") a number, ("d", "2024-01-15") a date, ("d", "2024-01") a month,
 # ("dm", "01-15") a day without a year, ("id", "pol-2024-000123") an identifier,
 # ("y", "1992") a Common Era year (of a date, or a number that may be one). A year key
@@ -27,6 +31,9 @@ FactKind = Literal["number", "amount", "percent", "date", "year", "time", "id"]
 # lets a number match the year of a date ("(1992)" and a Thai date in 2535); a date
 # itself only matches another date.
 FactKey = tuple[str, str]
+# `FactRules.kept_words` for a non-Latin script: a capitalised Latin-script word of two
+# or more characters (ABC, Allianz, Wi-Fi), with no Latin letter or digit around it.
+LATIN_NAME = r"(?<![A-Za-z0-9])[A-Z][A-Za-z0-9&'.-]*[A-Za-z0-9](?![A-Za-z0-9])"
 
 # Symbols and ISO codes every language writes the same way.
 COMMON_CURRENCIES: Mapping[str, str] = {
@@ -170,6 +177,19 @@ class FactRules:
     # inside it is soft. English translations of Japanese statutes add "(1)" to an
     # article's first paragraph, which the Japanese leaves unnumbered.
     soft_labels: tuple[str, ...] = ()
+    # Translation scoring only (PAR-191), read by `find_references`, never by
+    # `find_facts`, so the fact check and the needs-review flag do not change.
+    # Clause references ("Section 5", "มาตรา ๕", "第五条", "Điều 5"): regexes whose group
+    # "number" is digits or this language's number words; the key is the number alone, so
+    # "Section 5" matches "มาตรา ๕". Matched case-insensitively.
+    clause_patterns: tuple[str, ...] = ()
+    # What may follow a clause reference to name more clauses ("sections 66 and 67",
+    # "Articles 1 through 4"): a regex with a group "number", tried again after each match.
+    clause_list: str | None = None
+    # Words a translation keeps exactly as written, e.g. Latin-script names in a Thai or
+    # Japanese text ("ABC Insurance"). None: this language has no such rule (in English
+    # a capitalised word may just start a sentence).
+    kept_words: str | None = None
 
 
 # --- text preparation ------------------------------------------------------------------
@@ -847,3 +867,49 @@ def find_facts(text: str, rules: FactRules) -> list[Fact]:
         else fact
         for fact in facts
     ]
+
+
+# --- references (translation scoring, PAR-191) ---------------------------------------------
+
+
+def find_references(text: str, rules: FactRules) -> list[Fact]:
+    """Clause references and kept words in ``text``; offsets are into ``prepare(text)``.
+
+    Separate from `find_facts` on purpose: the facts it finds feed the needs-review flag
+    and a committed measurement (`docs/results/2026-11-25-fact-check-public/`), which
+    these must not change. A clause's key is ``("c", number)``; a kept word's is
+    ``("name", word casefolded)``.
+    """
+    prepared = prepare(text)
+    found: list[Fact] = []
+    more = re.compile(rules.clause_list, re.IGNORECASE) if rules.clause_list else None
+    for pattern in rules.clause_patterns:
+        for first in re.finditer(pattern, prepared, flags=re.IGNORECASE):
+            if any(fact.start <= first.start() < fact.end for fact in found):
+                continue  # already read as part of a list ("sections 66 and 67")
+            match: re.Match[str] | None = first
+            while match is not None:
+                value = _numeral_value(match.group("number"), rules)
+                if value is not None:
+                    found.append(
+                        Fact(
+                            kind="clause",
+                            text=match.group(0).strip(),
+                            start=match.start(),
+                            end=match.end(),
+                            keys=frozenset({("c", str(value))}),
+                        )
+                    )
+                match = more.match(prepared, match.end()) if more is not None else None
+    if rules.kept_words is not None:
+        found.extend(
+            Fact(
+                kind="name",
+                text=match.group(0),
+                start=match.start(),
+                end=match.end(),
+                keys=frozenset({("name", match.group(0).casefold())}),
+            )
+            for match in re.finditer(rules.kept_words, prepared)
+        )
+    return sorted(found, key=lambda fact: (fact.start, fact.end))

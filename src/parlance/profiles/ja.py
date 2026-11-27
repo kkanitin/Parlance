@@ -20,7 +20,14 @@ from types import MappingProxyType
 
 from parlance.profiles.base import RegisterOption
 from parlance.profiles.common import base_normalize, find_definitions, space_breaks
-from parlance.profiles.facts import Fact, FactRules, NumeralWords, find_facts
+from parlance.profiles.facts import (
+    LATIN_NAME,
+    Fact,
+    FactRules,
+    NumeralWords,
+    find_facts,
+    find_references,
+)
 
 _KANJI = "㐀-䶿一-鿿豈-﫿々〆〇ヶ"
 _HIRAGANA = "ぁ-ゟ"
@@ -143,6 +150,27 @@ _FACT_RULES = FactRules(
         # Not hard_before 第: 第三者 is "third party". 第三条 is hard through 条.
         hard_after=_COUNTERS,
         hard_at_start=True,
+    ),
+    # Articles, chapters and sections (第五条, 第2章, 第一節); not 項/号, which translations
+    # often leave implicit ("Article 5 (2)").
+    clause_patterns=(rf"第(?P<number>\d+|[{_KANJI_NUMERAL}]+)(?:条|章|節)",),
+    kept_words=LATIN_NAME,
+)
+# Negations (PAR-191): verbal endings only (group `neg`). Obligations that contain ない
+# (しなければならない "must") are consumed first by `_NOT_NEGATIONS`, and so are words that
+# only contain the characters: 少ない "few", 損ない "impair", ないし "to/or" (ranges), 必ず
+# "always", まず "first", ずつ "each", 問わず "regardless", 準ずる-type verbs (ずる/ずれ).
+# Group `weak`: bounds (満たない "less than") and kanji that render a negation (不実 "false",
+# 無効 "void", 未払 "unpaid", 以外 "other than", 除く "except"), counted in a translation only.
+_NOT_NEGATIONS = (
+    "なければならない|なければならず|なくてはならない|なければいけない|ねばならない"
+    "|ざるを得ない|少な|損な|ないし|必ず|まず|ずつ|はず|問わず|ずる|ずれ|ずべき"
+)
+_NEGATIONS = (
+    re.compile(
+        rf"(?:{_NOT_NEGATIONS})"
+        r"|(?P<weak>満たない|超えない|下らない|不|非|無|未|禁止|拒|欠|以外|除)"
+        r"|(?P<neg>ない|なかっ|なく|ません|ず|ぬ|ざる)"
     ),
 )
 # BCP-47 calendar extension asking for era years, e.g. "ja-JP-u-ca-japanese".
@@ -349,6 +377,12 @@ class JapaneseProfile:
 
     def find_facts(self, text: str) -> list[Fact]:
         return find_facts(text, _FACT_RULES)
+
+    def find_references(self, text: str) -> list[Fact]:
+        return find_references(text, _FACT_RULES)
+
+    def negations(self) -> tuple[re.Pattern[str], ...]:
+        return _NEGATIONS
 
     def find_definitions(self, text: str) -> list[str]:
         return find_definitions(text, _DEFINITIONS)

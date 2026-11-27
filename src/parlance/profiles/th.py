@@ -17,12 +17,14 @@ from parlance.profiles.base import RegisterOption
 from parlance.profiles.common import base_normalize, find_definitions, space_breaks
 from parlance.profiles.facts import (
     CLOCK,
+    LATIN_NAME,
     DateCalendar,
     Fact,
     FactRules,
     NumeralWords,
     OtherCalendarYears,
     find_facts,
+    find_references,
 )
 
 SENTENCE_ENGINE = "crfcut"
@@ -193,6 +195,23 @@ _FACT_RULES = FactRules(
         point=frozenset({"จุด"}),
         spaced=False,
     ),
+    clause_patterns=(r"(?:มาตรา|ข้อ|หมวด)\s*(?P<number>\d+)",),
+    clause_list=r"\s*(?:,|และ|หรือ|ถึง)\s*(?P<number>\d+)",
+    # Latin-script words in Thai text are names and codes kept as written (ABC Insurance).
+    kept_words=LATIN_NAME,
+)
+# Negations (PAR-191): ไม่ (not ไม่ว่า "regardless"), มิ- before a verb, ห้าม (prohibited),
+# ปราศจาก (without).
+# Group `weak`: bounds (ไม่เกิน "not more than", ไม่น้อยกว่า "at least") and words that
+# render a negation (เว้นแต่ "unless", ขาด "lacks"), which only count in a translation.
+# ไม่ว่า "regardless" and หรือไม่ "whether or not" are neither.
+_NEGATIONS = (
+    re.compile(
+        r"ไม่ว่า|หรือไม่"
+        r"|(?P<weak>ไม่(?:เกิน|น้อยกว่า|ต่ำกว่า|ถึง|ช้ากว่า|มากกว่า|สูงกว่า)"
+        r"|นอกจาก|เว้นแต่|ยกเว้น|ปฏิเสธ|ขาด|ฝ่าฝืน|เพิกถอน|ต้องห้าม|ไร้)"
+        r"|(?P<neg>ไม่|มิ(?:ได้|ให้|ใช่|อาจ|ต้อง|ควร|พัก)|ห้าม|ปราศจาก)"
+    ),
 )
 
 
@@ -278,6 +297,12 @@ class ThaiProfile:
 
     def find_facts(self, text: str) -> list[Fact]:
         return find_facts(text, _FACT_RULES)
+
+    def find_references(self, text: str) -> list[Fact]:
+        return find_references(text, _FACT_RULES)
+
+    def negations(self) -> tuple[re.Pattern[str], ...]:
+        return _NEGATIONS
 
     def find_definitions(self, text: str) -> list[str]:
         return find_definitions(text, _DEFINITIONS)
