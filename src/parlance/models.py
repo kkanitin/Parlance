@@ -168,8 +168,13 @@ class TranslationMemoryMatch(BaseModel):
     score: float  # 0..1, higher is more similar
 
 
-MqmCategory = Literal["accuracy", "terminology", "fluency", "style"]
+# `locale` (number, date and address formats, punctuation and spacing conventions of the
+# target locale) exists from critique.v2 on (PAR-194); `refine.critic` keeps v1 to its four.
+MqmCategory = Literal["accuracy", "terminology", "fluency", "style", "locale"]
 MqmSeverity = Literal["minor", "major", "critical"]
+# A subtype of a fluency or style error (critique.v2): translationese, wording that copies
+# the source's structure instead of reading as written in the target language.
+MqmSubtype = Literal["translationese"]
 
 
 # Which segments the refine pass reviews (PAR-166): every one, or only those the
@@ -186,6 +191,8 @@ class MqmError(BaseModel):
     category: MqmCategory
     severity: MqmSeverity
     explanation: str = ""
+    # Left out of dumps when None, so annotations from critique.v1 serialise as before.
+    subtype: MqmSubtype | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class TermReport(BaseModel):

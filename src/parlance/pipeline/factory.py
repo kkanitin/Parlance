@@ -19,6 +19,8 @@ from parlance.quality.estimator import QualityEstimator
 from parlance.quality.llm_judge import LLMJudgeEstimator
 from parlance.refine.critic import MqmCritic
 from parlance.refine.refiner import Refiner
+from parlance.scoring.metrics import build_metrics
+from parlance.scoring.scorer import Scorer
 from parlance.tracing import Tracer, build_tracer
 from parlance.translation_memory.embedder import build_embedder
 from parlance.translation_memory.importer import read_memory_file, reverse_entries
@@ -157,10 +159,31 @@ def build_quality_estimator(settings: Settings) -> QualityEstimator:
     )
 
 
-def build_critic(settings: Settings) -> MqmCritic:
-    """The MQM critic on `Settings.critic_model` (PAR-164).
+def build_scorer(settings: Settings, tracer: Tracer | None = None) -> Scorer:
+    """The translation scorer (PAR-188): Postgres glossary, critique.v2 critic, metrics.
+
+    Nothing connects or downloads here: the glossary is read, the critic called and COMET
+    loaded on the first request that needs them.
+    """
+    return Scorer(
+        glossary=build_glossary(None),
+        critic=build_critic(settings, "v2"),
+        metrics=build_metrics(settings),
+        weights=settings.scoring_weights,
+        severity_weights=settings.mqm_severity_weights,
+        terminology_weights=settings.scoring_terminology_weights,
+        critical_cap=settings.scoring_critical_cap,
+        tracer=tracer,
+    )
+
+
+def build_critic(settings: Settings, version: str = "v1") -> MqmCritic:
+    """The MQM critic on `Settings.critic_model` (PAR-164), with critique.<version>.
 
     Built here with its own chat model, not looked up through the pipeline's models, so
     the pipeline never refuses it (`UnknownModelError`) for not being a translation model.
+    The refine pass uses v1; translation scoring uses v2 (PAR-194).
     """
-    return MqmCritic(build_chat_model(settings, settings.critic_model), settings.prompt_templates)
+    return MqmCritic(
+        build_chat_model(settings, settings.critic_model), settings.prompt_templates, version
+    )

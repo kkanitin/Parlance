@@ -10,10 +10,14 @@ from functools import lru_cache
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     Column,
     DateTime,
     Engine,
+    Float,
+    ForeignKey,
     Index,
+    Integer,
     MetaData,
     String,
     Table,
@@ -95,6 +99,72 @@ translation_memory_segment = Table(
         unique=True,
         postgresql_where=text("review_key IS NOT NULL"),
     ),
+)
+
+# Translation scoring (PAR-189, migration 0005). Scores, gate results and error metadata
+# only: no customer text (no spans, explanations or segment text), so the columns are
+# numbers, flags and short names. `tests/unit/test_scorecard_tables.py` pins them and fails
+# on a Text column.
+scorecard = Table(
+    "scorecard",
+    metadata,
+    Column("id", BigInteger, primary_key=True, autoincrement=True),
+    Column("created_at", DateTime(timezone=True), server_default=func.now(), nullable=False),
+    Column("source_lang", String(8), nullable=False),  # profile codes
+    Column("target_lang", String(8), nullable=False),
+    Column("domain", String(64)),  # NULL = no domain
+    Column("has_reference", Boolean, nullable=False),
+    Column("segment_count", Integer, nullable=False),
+    Column("source_words", Integer, nullable=False),
+    # Scores 0-100; NULL = the layer did not run.
+    Column("overall", Float),
+    Column("capped", Boolean, nullable=False),
+    Column("mqm", Float),
+    Column("terminology", Float),
+    Column("terminology_adherence", Float),
+    Column("terminology_consistency", Float),
+    Column("metric", Float),
+    Column("metric_name", String(64)),
+    Column("chrf", Float),
+    Column("comet", Float),
+    Column("comet_model", String(128)),
+    # Gate results; NULL = the gate did not run.
+    Column("gate_facts", Boolean),
+    Column("gate_negation", Boolean),
+    Column("gate_identifiers", Boolean),
+    Column("gate_omission", Boolean),
+    Column("gate_format", Boolean),
+    Column("translationese_count", Integer),
+    Column("dropped_annotations", Integer, nullable=False),
+    Column("critic_model", String(128)),
+    Column("critique_template", String(64)),
+    # The fixed weights the overall score used.
+    Column("weight_mqm", Float, nullable=False),
+    Column("weight_terminology", Float, nullable=False),
+    Column("weight_metric", Float, nullable=False),
+    Column("critical_cap", Float, nullable=False),
+    Column("input_tokens", Integer, nullable=False),
+    Column("output_tokens", Integer, nullable=False),
+    Column("cost_usd", Float),
+    Index("ix_scorecard_pair_created", "source_lang", "target_lang", "created_at"),
+)
+
+scorecard_error = Table(
+    "scorecard_error",
+    metadata,
+    Column("id", BigInteger, primary_key=True, autoincrement=True),
+    Column(
+        "scorecard_id",
+        BigInteger,
+        ForeignKey("scorecard.id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    Column("segment_index", Integer),  # NULL = the document as a whole
+    Column("layer", String(8), nullable=False),  # gate | mqm
+    Column("category", String(32), nullable=False),  # gate name or MQM category
+    Column("subtype", String(32)),  # e.g. translationese
+    Column("severity", String(16), nullable=False),  # minor | major | critical
+    Index("ix_scorecard_error_scorecard_id", "scorecard_id"),
 )
 
 

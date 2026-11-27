@@ -15,6 +15,7 @@ from fastapi import Depends, Form, HTTPException, Request
 from sqlalchemy.exc import OperationalError
 
 from parlance.config import get_settings
+from parlance.db import get_engine
 from parlance.documents.service import (
     DocumentLimits,
     DocumentTooLargeError,
@@ -29,8 +30,16 @@ from parlance.errors import RequestError
 from parlance.eval.runs import RunNotFoundError, RunStore
 from parlance.glossary.repository import GlossaryRepository
 from parlance.models import ReviewDecision, ReviewOutcome, TranslationRequest, TranslationResult
-from parlance.pipeline.factory import build_glossary, build_pipeline, build_writable_memory
+from parlance.pipeline.factory import (
+    build_glossary,
+    build_pipeline,
+    build_scorer,
+    build_writable_memory,
+)
 from parlance.pipeline.runner import ModelCallError, PipelineConfigError, TranslationPipeline
+from parlance.scoring.models import ScoreResponse, ScoringRequest
+from parlance.scoring.scorer import Scorer
+from parlance.scoring.storage import PostgresScorecardRepository, ScorecardRepository
 from parlance.sources.audio import (
     FfmpegMissingError,
     MediaSourceError,
@@ -351,6 +360,64 @@ def qa_or_http_error(
     except Exception as exc:
         raise internal_error(exc, "Terminology QA") from exc
     return reports
+
+
+# Characters per text (source, translation, reference) of a `POST /score` request: the
+# whole text goes to the critic in one call.
+MAX_SCORE_CHARS = 20_000
+
+
+class ScoreInputTooLongError(RequestError):
+    """A text of a scoring request is longer than `MAX_SCORE_CHARS`."""
+
+
+@lru_cache
+def get_scorer() -> Scorer:
+    """One scorer per process, tracing through the pipeline's tracer (flushed at shutdown)."""
+    return build_scorer(get_settings(), tracer=get_pipeline().tracer)
+
+
+ScorerDep = Annotated[Scorer, Depends(get_scorer)]
+
+
+@lru_cache
+def get_scorecard_repository() -> ScorecardRepository:
+    """Where `POST /score` keeps scorecards: Postgres, scores and metadata only (PAR-189)."""
+    return PostgresScorecardRepository(get_engine())
+
+
+ScorecardRepositoryDep = Annotated[ScorecardRepository, Depends(get_scorecard_repository)]
+
+
+def score_or_http_error(
+    scorer: Scorer, repository: ScorecardRepository, request: ScoringRequest
+) -> ScoreResponse:
+    """Score and store: request error 422, database or back-end failure 503, else 500.
+
+    The stored row has scores, gate results and error metadata only; spans and
+    explanations are in the response. Only error types are logged, never request text.
+    """
+    try:
+        for name in ("source_text", "translation_text", "reference_text"):
+            text = getattr(request, name)
+            if text is not None and len(text) > MAX_SCORE_CHARS:
+                raise ScoreInputTooLongError(f"{name} is longer than {MAX_SCORE_CHARS} characters")
+        card = scorer.score(request)
+        scorecard_id = repository.save(card)
+    except RequestError as exc:  # unknown language, too long
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except OperationalError as exc:
+        logger.error("Scoring database failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Scoring database unavailable") from exc
+    except ModelCallError as exc:
+        cause = type(exc.__cause__).__name__ if exc.__cause__ else "unknown"
+        logger.error("Scoring model call failed: %s", cause)
+        raise HTTPException(
+            status_code=503, detail=f"Scoring back-end unavailable ({cause})"
+        ) from exc
+    except Exception as exc:
+        raise internal_error(exc, "Scoring") from exc
+    return ScoreResponse(id=scorecard_id, scorecard=card)
 
 
 @lru_cache

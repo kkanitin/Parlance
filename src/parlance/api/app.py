@@ -18,12 +18,15 @@ from parlance import __version__
 from parlance.api.dependencies import (
     MAX_QA_PAIRS,
     MAX_REVIEW_SEGMENTS,
+    MAX_SCORE_CHARS,
     DocumentDomainDep,
     DocumentOptionsDep,
     GlossaryDep,
     PipelineDep,
     ReviewMemoryDep,
     RunStoreDep,
+    ScorecardRepositoryDep,
+    ScorerDep,
     document_or_http_error,
     feature_list,
     get_document_options,
@@ -32,9 +35,12 @@ from parlance.api.dependencies import (
     get_pipeline,
     get_review_memory,
     get_run_store,
+    get_scorecard_repository,
+    get_scorer,
     qa_or_http_error,
     review_or_http_error,
     run_or_http_error,
+    score_or_http_error,
     translate_or_http_error,
 )
 from parlance.api.upload_limit import UploadLimitMiddleware
@@ -51,6 +57,7 @@ from parlance.models import (
 )
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles import available_languages, get_profile
+from parlance.scoring.models import ScoreResponse, ScoringRequest
 from parlance.terminology_qa import PairReport, TerminologyQaRequest
 from parlance.terminology_qa.summary import BatchSummary, summarize
 from parlance.ui import media as ui_media
@@ -63,6 +70,7 @@ from parlance.ui.media_store import get_media_jobs
 __all__ = [
     "MAX_QA_PAIRS",
     "MAX_REVIEW_SEGMENTS",
+    "MAX_SCORE_CHARS",
     "app",
     "get_document_options",
     "get_glossary",
@@ -70,6 +78,8 @@ __all__ = [
     "get_pipeline",
     "get_review_memory",
     "get_run_store",
+    "get_scorecard_repository",
+    "get_scorer",
 ]
 
 logger = logging.getLogger(__name__)
@@ -303,6 +313,23 @@ def terminology_qa(
         results = qa_or_http_error(glossary, request.pairs, batch=True)
         return QaBatchResponse(results=results, summary=summarize(results))
     return qa_or_http_error(glossary, [request], batch=False)[0]
+
+
+@app.post("/score", response_model=ScoreResponse)
+def score(
+    request: ScoringRequest, scorer: ScorerDep, repository: ScorecardRepositoryDep
+) -> ScoreResponse:
+    """Score an existing translation (PAR-188): a scorecard per segment and document.
+
+    Send `source_text`, `translation_text`, the languages and optionally a
+    `reference_text`, a `domain` and an inline `glossary`. Layers: hard gates (facts,
+    dates, identifiers, omission, negation, formatting; a failure caps the score),
+    terminology, an automatic metric (COMET or chrF) and an MQM score from an LLM judge,
+    combined with fixed weights. Measures only: nothing is translated or tuned. The
+    stored scorecard keeps scores and error metadata only; spans and explanations are in
+    this response alone. One critic call per request; each text up to 20,000 characters.
+    """
+    return score_or_http_error(scorer, repository, request)
 
 
 # Eval results (PAR-102): read-only views of finished runs. Nothing here starts a run.

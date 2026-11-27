@@ -321,6 +321,45 @@ synonym in the target shows up as a miss. See
 [Terminology QA on the human references](results.md#terminology-qa-on-the-human-references)
 for a run on the public test set.
 
+## Score a translation
+
+`POST /score` scores a translation you already have, from any source, and returns a
+scorecard per segment and for the whole document. It measures only: nothing is
+translated, tuned or changed ([ADR 0014](adr/0014-translation-scoring-method.md)).
+
+```bash
+curl -X POST localhost:8000/score -H 'content-type: application/json' \
+  -d '{"source_text": "กรมธรรม์นี้ไม่คุ้มครองความเสียหายที่เกิดจากสงคราม",
+       "translation_text": "This policy covers damage caused by war.",
+       "source_lang": "th", "target_lang": "en", "domain": "insurance"}'
+# scorecard.gates: negation failed (critical) -> scorecard.overall.score == 0
+```
+
+Send `source_text`, `translation_text` and the languages; optionally a
+`reference_text`, a `domain` (its glossary is read from Postgres) or an inline
+`glossary` (`[{"source_term", "target_term", "forbidden_variants"}]`, which replaces
+the stored one). The translation's sentences are aligned to the source's first, so
+each segment's scores refer to the source sentences in its `source_indices`.
+
+| Layer | Field | Score |
+|---|---|---|
+| L1 hard gates | `gates` | facts (numbers, amounts, %, currency, IDs, dates incl. Buddhist Era ↔ CE), negation, identifiers (clause references; Latin-script names in a Thai or Japanese source), omission, format (placeholders, tags, links, tables, code). Any failure is critical and caps `overall` at 0 (`PARLANCE_SCORING_CRITICAL_CAP`). |
+| L2 terminology | `terminology`, `terminology_adherence`, `terminology_consistency` | correct ÷ expected glossary terms; share of repeated terms rendered one way |
+| L3 metric | `metric` (`metric_name`), `chrf`, `comet` | COMET with a reference, COMET-QE without, with the `comet` extra; otherwise chrF (reference only) |
+| L4 MQM | `mqm`, `translationese_count`, `errors` | an LLM critic (`PARLANCE_CRITIC_MODEL`, `critique.v2`): 100 − penalty per 100 target words |
+
+`overall` = 0.5 MQM + 0.3 terminology + 0.2 metric over the layers that ran (a missing
+layer's weight is spread over the others); the document is the word-weighted mean of
+its segments. A layer that did not run is `{"score": null, "reason": "..."}`, never 0.
+Reference-based metrics favour literal output, so a natural translation can score lower
+on L3: read `translationese_count` and `mqm` for fluency.
+
+One critic call per request (its cost is in `usage`); each text may have up to 20,000
+characters. The response has the spans and explanations; the database keeps only the
+scores and error metadata (segment, layer, category, severity), under the returned
+`id`. An unknown language or a text over the limit is 422; a database or critic outage
+(including a rate limit) is 503. Error details and logs never contain request text.
+
 ## Check numbers, amounts, IDs and dates
 
 The fact check finds the errors that matter most in insurance and that metrics and LLM

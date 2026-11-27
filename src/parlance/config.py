@@ -6,7 +6,14 @@ from importlib.resources.abc import Traversable
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
+from pydantic import (
+    AliasChoices,
+    Field,
+    SecretStr,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
@@ -21,6 +28,16 @@ PACKAGED_PROMPTS: Traversable = files("parlance") / "prompts"
 RESERVED_COMPLETION_PARAMS = frozenset(
     {"model", "messages", "temperature", "timeout", "num_retries", "api_base", "drop_params"}
 )
+
+# Translation scoring defaults (PAR-189, ADR 0014). Fixed, never tuned.
+DEFAULT_SCORING_WEIGHTS = {"mqm": 0.5, "terminology": 0.3, "metric": 0.2}
+DEFAULT_MQM_SEVERITY_WEIGHTS = {"minor": 1.0, "major": 5.0, "critical": 25.0}
+DEFAULT_TERMINOLOGY_WEIGHTS = {"adherence": 0.7, "consistency": 0.3}
+WEIGHT_KEYS = {
+    "scoring_weights": frozenset(DEFAULT_SCORING_WEIGHTS),
+    "mqm_severity_weights": frozenset(DEFAULT_MQM_SEVERITY_WEIGHTS),
+    "scoring_terminology_weights": frozenset(DEFAULT_TERMINOLOGY_WEIGHTS),
+}
 
 
 class Settings(BaseSettings):
@@ -157,6 +174,36 @@ class Settings(BaseSettings):
     # A segment whose confidence is below this needs review (PAR-66); a request may
     # name its own. Hard rules (missed term, forbidden variant...) always flag.
     review_threshold: float = Field(default=0.7, ge=0.0, le=1.0)
+
+    # Translation scoring (PAR-188, ADR 0014). Fixed defaults: nothing here is tuned. The
+    # overall score weighs the layers that ran (a missing layer's weight is spread over the
+    # others in proportion); any failed critical gate caps it at `scoring_critical_cap`.
+    scoring_weights: dict[str, float] = Field(default_factory=lambda: dict(DEFAULT_SCORING_WEIGHTS))
+    scoring_critical_cap: float = Field(default=0.0, ge=0.0, le=100.0)
+    # MQM penalty points per annotation severity (MQM = 100 - penalty x 100 / target words).
+    mqm_severity_weights: dict[str, float] = Field(
+        default_factory=lambda: dict(DEFAULT_MQM_SEVERITY_WEIGHTS)
+    )
+    # The terminology layer: glossary adherence and consistency across the document.
+    scoring_terminology_weights: dict[str, float] = Field(
+        default_factory=lambda: dict(DEFAULT_TERMINOLOGY_WEIGHTS)
+    )
+    # The metric layer (PAR-193): COMET with a reference, COMET-QE without one, when the
+    # `comet` extra is installed and this is on (it downloads and runs the models, on CPU).
+    # Not CometKiwi: non-commercial licence (PAR-65). chrF needs neither.
+    scoring_comet: bool = True
+    scoring_comet_model: str = "Unbabel/wmt22-comet-da"
+    scoring_comet_qe_model: str = "Unbabel/wmt20-comet-qe-da"
+
+    @field_validator("scoring_weights", "mqm_severity_weights", "scoring_terminology_weights")
+    @classmethod
+    def _fixed_weight_keys(cls, value: dict[str, float], info: ValidationInfo) -> dict[str, float]:
+        expected = WEIGHT_KEYS[info.field_name or ""]
+        if set(value) != expected:
+            raise ValueError(f"{info.field_name} needs exactly the keys {sorted(expected)}")
+        if any(weight < 0 for weight in value.values()) or sum(value.values()) <= 0:
+            raise ValueError(f"{info.field_name}: weights must be >= 0 with a positive sum")
+        return value
 
     # Langfuse tracing (`uv sync --extra langfuse`). Unprefixed, as the Langfuse SDK names
     # them; read from the environment or `.env`. Tracing is on only when both keys are set.

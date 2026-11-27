@@ -21,7 +21,7 @@ from types import MappingProxyType
 
 from parlance.profiles.base import RegisterOption
 from parlance.profiles.common import base_normalize, find_definitions, space_breaks
-from parlance.profiles.facts import Fact, FactRules, NumeralWords, find_facts
+from parlance.profiles.facts import Fact, FactRules, NumeralWords, find_facts, find_references
 
 # Abbreviations that end with a period but do not end a sentence.
 _ABBREVIATIONS = ("v.v.", "tp.", "tr.", "ths.", "ts.", "gs.", "pgs.", "nxb.", "e.g.", "i.e.")
@@ -176,6 +176,23 @@ _FACT_RULES = FactRules(
         fillers=frozenset({"linh", "lẻ"}),
         point=frozenset({"phẩy"}),
     ),
+    clause_patterns=(r"\b(?:điều|khoản|chương)\s+(?P<number>\d+)\b",),
+    clause_list=r"\s*(?:,|và|hoặc|đến)\s*(?P<number>\d+)\b",
+)
+# Negations (PAR-191). Not the không of hàng không (aviation), không gian (space), không
+# khí (air), không trung (sky), tĩnh không (clearance), hay/hoặc không "whether or not",
+# không phân biệt "regardless" or không lâu sau "shortly after". Group `weak`: bounds
+# (không quá "not more than") and words that render a negation (trừ "except", thiếu
+# "lacks"), which only count in a translation.
+_NEGATIONS = (
+    re.compile(
+        r"\b(?:hàng|tĩnh)\s+không\b|\b(?:hay|hoặc)\s+không\b"
+        r"|\bkhông\s+(?:gian|khí|trung|phân\s+biệt|lâu\s+sau)\b"
+        r"|(?P<weak>\bkhông\s+(?:quá|vượt\s+quá|ít\s+hơn|dưới|thấp\s+hơn|chậm\s+hơn"
+        r"|sớm\s+hơn|nhiều\s+hơn)\b|\b(?:ngoài|trừ|miễn|từ\s+chối|thiếu|vi\s+phạm)\b)"
+        r"|(?P<neg>\b(?:không|chưa|chẳng|chả|đừng|chớ|cấm)\b)",
+        re.IGNORECASE,
+    ),
 )
 
 
@@ -264,6 +281,12 @@ class VietnameseProfile:
 
     def find_facts(self, text: str) -> list[Fact]:
         return find_facts(text, _FACT_RULES)
+
+    def find_references(self, text: str) -> list[Fact]:
+        return find_references(text, _FACT_RULES)
+
+    def negations(self) -> tuple[re.Pattern[str], ...]:
+        return _NEGATIONS
 
     def find_definitions(self, text: str) -> list[str]:
         return find_definitions(text, _DEFINITIONS)

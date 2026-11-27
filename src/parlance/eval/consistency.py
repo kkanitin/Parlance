@@ -19,21 +19,16 @@ from pydantic import BaseModel
 
 from parlance.eval.document_state import DocumentKey
 from parlance.eval.runner import ItemResult
+from parlance.glossary.consistency import (
+    UNRECOGNISED,
+    TermRenderings,
+    candidates,
+    term_renderings,
+)
 from parlance.models import DefinedTerm, GlossaryTerm
 from parlance.profiles import LanguageProfile, get_profile
 
-UNRECOGNISED = ""
-
-
-class TermRenderings(BaseModel):
-    """One term in one document: how each occurrence was rendered."""
-
-    source_term: str
-    renderings: list[str]  # one per occurrence, in item order; "" = unrecognised
-
-    @property
-    def one_way(self) -> bool:
-        return len(set(self.renderings)) == 1 and UNRECOGNISED not in self.renderings
+__all__ = ["UNRECOGNISED", "ConsistencyRow", "TermRenderings", "consistency_rows"]
 
 
 class ConsistencyRow(BaseModel):
@@ -57,23 +52,6 @@ def _languages(pair: str) -> tuple[LanguageProfile, LanguageProfile]:
     return get_profile(source), get_profile(target)
 
 
-def _found(term: str, text: str, profile: LanguageProfile) -> bool:
-    return bool(profile.term_pattern(profile.normalize(term)).search(profile.normalize(text)))
-
-
-def _candidates(
-    pair: str, doc_glossary: Sequence[GlossaryTerm], defined: Sequence[DefinedTerm]
-) -> dict[str, list[str]]:
-    """Source term → candidate renderings (glossary first, then proposals), deduplicated."""
-    out: dict[str, list[str]] = {}
-    for term in doc_glossary:
-        values = [term.target_term, *term.forbidden_variants]
-        out.setdefault(term.source_term, []).extend(v for v in values if v.strip())
-    for defined_term in defined:
-        out.setdefault(defined_term.source_term, []).append(defined_term.target_term)
-    return {k: list(dict.fromkeys(v)) for k, v in out.items()}
-
-
 def consistency_rows(
     results: Sequence[ItemResult],
     glossary: Sequence[GlossaryTerm],
@@ -87,21 +65,8 @@ def consistency_rows(
     for (variant, doc_id, pair), group in groups.items():
         source, target = _languages(pair)
         direction = [t for t in glossary if f"{t.source_lang}->{t.target_lang}" == pair]
-        candidates = _candidates(pair, direction, defined.get((doc_id, pair), ()))
-        detail: list[TermRenderings] = []
-        for source_term, options in candidates.items():
-            occurrences = [r for r in group if _found(source_term, r.source, source)]
-            if len(occurrences) < 2:
-                continue
-            ordered = sorted(options, key=len, reverse=True)
-            renderings = [
-                next(
-                    (o for o in ordered if r.hypothesis and _found(o, r.hypothesis, target)),
-                    UNRECOGNISED,
-                )
-                for r in occurrences
-            ]
-            detail.append(TermRenderings(source_term=source_term, renderings=renderings))
+        options = candidates(direction, defined.get((doc_id, pair), ()))
+        detail = term_renderings([(r.source, r.hypothesis) for r in group], options, source, target)
         if not detail:
             continue
         rows.append(

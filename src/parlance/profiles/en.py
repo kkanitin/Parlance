@@ -13,6 +13,7 @@ from parlance.profiles.facts import (
     NumeralWords,
     OtherCalendarYears,
     find_facts,
+    find_references,
 )
 
 # Abbreviations that end with a period but do not end a sentence.
@@ -201,6 +202,35 @@ _FACT_RULES = FactRules(
     # A paragraph label opening the text, after an optional article heading:
     # "Article 44  (1) A beneficiary ..." (the Japanese leaves paragraph 1 unnumbered).
     soft_labels=(r"^\s*(?:(?:Article|Section)\s+\d+\s+)?(?P<label>\(\d+\))",),
+    # Top-level units only: "paragraph (2)" is often left implicit in translations.
+    clause_patterns=(r"\b(?:section|article|clause|chapter)s?\s+(?:no\.\s*)?(?P<number>\d+)\b",),
+    clause_list=(
+        r"\s*(?:,|,?\s*and|,?\s*or|to|through)\s*(?:(?:section|article|clause|chapter)s?\s+)?"
+        r"(?P<number>\d+)\b"
+    ),
+)
+# Negations (PAR-191). "No." before a number is "number", not a negation.
+# Group `neg`: a negation. Group `weak`: words a translation renders a negation with
+# ("fails to" for ไม่ปฏิบัติ, "unable", "at least" for ไม่น้อยกว่า), which only count in a
+# translation; bounds such as "not more than" are `weak`, not negations of the source.
+_NEGATIONS = (
+    re.compile(
+        r"\bwhether\s+or\s+not\b|\bnot\s+only\b"
+        r"|(?P<weak>\b(?:not|no)\s+(?:more|less|later|earlier|fewer|greater|longer|shorter"
+        r"|lower|higher)\s+than\b|\bnot\s+(?:exceeding|to\s+exceed)\b"
+        r"|\b(?:other\s+than|fail(?:s|ed|ing|ure)?|unable|inability|impossible"
+        r"|prohibit\w*|forbid\w*|forbade|bann?(?:ed|s)?|refus\w*|reject\w*|deny|denie[sd]"
+        r"|denial|lack\w*|free\s+(?:from|of)|exclud\w*|exclusion|except\w*|unless|absen\w*"
+        r"|contraven\w*|contrary|violat\w*|non-?\w+|neglect\w*|void|ceas\w*|revok\w*"
+        r"|revocation|at\s+least|at\s+most|up\s+to|maximum|minimum|exceed\w*"
+        r"|un(?:able|claimed|contested|fair|paid|stable|authori[sz]ed|lawful|known|true"
+        r"|sound|inhabited|interrupted|insured|covered|less|reasonabl\w*)"
+        r"|in(?:correct|complete|valid|sufficient|adequate|capable|competent|eligible"
+        r"|accurate)\w*|dis(?:agree|qualif|allow|continu|approv)\w*)\b)"
+        r"|(?P<neg>\b(?:not|never|none|nothing|nobody|neither|nor|cannot|without)\b"
+        r"|\bno\b(?!\.?\s*\d)|n't\b)",
+        re.IGNORECASE,
+    ),
 )
 
 
@@ -273,6 +303,12 @@ class EnglishProfile:
 
     def find_facts(self, text: str) -> list[Fact]:
         return find_facts(text, _FACT_RULES)
+
+    def find_references(self, text: str) -> list[Fact]:
+        return find_references(text, _FACT_RULES)
+
+    def negations(self) -> tuple[re.Pattern[str], ...]:
+        return _NEGATIONS
 
     def find_definitions(self, text: str) -> list[str]:
         return find_definitions(text, _DEFINITIONS)
