@@ -1,6 +1,6 @@
 """Builds a `TranslationPipeline` from settings (shared by CLI, API and eval)."""
 
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from pathlib import Path
 
 from pydantic import SecretStr
@@ -31,7 +31,8 @@ from parlance.translation_memory.repository import (
     TranslationMemoryRepository,
     WritableTranslationMemoryRepository,
 )
-from parlance.translators.base import ChatModel
+from parlance.translators.base import ChatModel, SegmentTranslator
+from parlance.translators.deepl import DeepLTranslator
 from parlance.translators.google_translate import GoogleTranslator
 from parlance.translators.litellm_chat import LiteLLMChatModel
 
@@ -102,7 +103,7 @@ def build_chat_model(settings: Settings, model: str) -> ChatModel:
 def build_pipeline(
     settings: Settings,
     glossary_csv: Path | None = None,
-    with_google: bool = False,
+    machines: Collection[str] = (),
     memory_file: Path | None = None,
     memory: TranslationMemoryRepository | None = None,
     *,
@@ -110,7 +111,8 @@ def build_pipeline(
     tracer: Tracer | None = None,
     quality_estimate: bool | None = None,
 ) -> TranslationPipeline:
-    """Wire real back-ends. Google is created only when asked for (needs a key).
+    """Wire real back-ends. A machine translator (``machines``: google, deepl) is created
+    only when asked for, since each needs a key.
 
     One chat model is built per distinct model: the default, the configured
     `llm_models`/`llm_api_bases`, and ``models`` (what an eval run's variants
@@ -130,9 +132,7 @@ def build_pipeline(
         prompt_builder=PromptBuilder(settings.prompt_templates),
         chat_model=build_chat_model(settings, settings.llm_model),
         chat_models={model: build_chat_model(settings, model) for model in extra},
-        machine_translator=GoogleTranslator(_secret(settings.google_translate_api_key))
-        if with_google
-        else None,
+        machine_translators={name: build_machine_translator(settings, name) for name in machines},
         tracer=tracer or build_tracer(settings),
         memory_limit=settings.memory_limit,
         quality_estimator=build_quality_estimator(settings)
@@ -145,6 +145,26 @@ def build_pipeline(
         refine_scope=settings.refine_scope,
         refine_min_severity=settings.refine_min_severity,
     )
+
+
+def build_machine_translator(settings: Settings, name: str) -> SegmentTranslator:
+    """The machine translator ``name`` (``ModeFeatures.machine``); raises its error when
+    its key is not set."""
+    if name == "google":
+        return GoogleTranslator(_secret(settings.google_translate_api_key))
+    if name == "deepl":
+        return DeepLTranslator(
+            _secret(settings.deepl_api_key),
+            model_type=settings.deepl_model_type,
+            usd_per_million_characters=settings.deepl_usd_per_million_characters,
+        )
+    raise ValueError(f"unknown machine translator {name!r}")
+
+
+def configured_machines(settings: Settings) -> set[str]:
+    """The machine translators whose key is set (what the API server builds)."""
+    keys = {"google": settings.google_translate_api_key, "deepl": settings.deepl_api_key}
+    return {name for name, key in keys.items() if key is not None}
 
 
 def _secret(value: SecretStr | None) -> str | None:

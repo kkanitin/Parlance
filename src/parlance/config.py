@@ -129,6 +129,12 @@ class Settings(BaseSettings):
         return list(dict.fromkeys(names))
 
     google_translate_api_key: SecretStr | None = None  # blank = unset
+    # DeepL API baseline (PAR-203). A key ending in ":fx" uses the free endpoint. The price
+    # is DeepL API Pro's per-character usage price (the monthly base fee is left out);
+    # check https://www.deepl.com/pro-api before quoting costs.
+    deepl_api_key: SecretStr | None = None  # blank = unset
+    deepl_model_type: Literal["latency_optimized", "quality_optimized"] = "quality_optimized"
+    deepl_usd_per_million_characters: float = Field(default=25.0, ge=0)
 
     # Translation memory. "hashing" is a torch-free character-trigram embedder (a
     # fuzzy-match stand-in); "bge-m3" gives semantic vectors and needs the `embed` extra.
@@ -226,6 +232,7 @@ class Settings(BaseSettings):
     # (`.env.example` ships PARLANCE_GOOGLE_TRANSLATE_API_KEY= empty).
     @field_validator(
         "google_translate_api_key",
+        "deepl_api_key",
         "langfuse_public_key",
         "langfuse_secret_key",
         "langfuse_host",

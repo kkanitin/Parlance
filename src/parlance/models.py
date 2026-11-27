@@ -44,6 +44,7 @@ class Mode(StrEnum):
     GLOSSARY = "glossary"  # + glossary terms injected into the prompt
     FULL = "full"  # + register, document context, translation-memory examples
     GOOGLE = "google"  # Google Cloud Translation baseline (no LLM)
+    DEEPL = "deepl"  # DeepL API baseline (no LLM, PAR-203)
     # Leave-one-out ablations: `full` with exactly one feature switched off. Their
     # feature sets are derived from `full` in `pipeline/modes.py`, never hand-copied.
     FULL_MINUS_DOMAIN = "full-minus-domain"

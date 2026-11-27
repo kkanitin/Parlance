@@ -63,6 +63,7 @@ from parlance.pipeline.modes import (
     ABLATION_MODES,
     Variant,
     feature_variant,
+    machines_for,
     mode_variant,
     parse_mode_variant,
     with_model,
@@ -391,7 +392,7 @@ def evaluate(
     pipeline = build_or_exit(
         settings,
         glossary_csv,
-        with_google=any(v.features.engine == "machine" for v in variants),
+        machines=machines_for(variants),
         memory=memory,
         models=[v.model for v in variants if v.model],
         quality_estimate=quality_estimate,
@@ -512,6 +513,8 @@ def evaluate(
         "refine": _refine_manifest(settings, pipeline.refine_info)
         if any(v.features.refine for v in variants)
         else None,
+        # Google / DeepL baselines (PAR-203): model and endpoint host only.
+        "machine_translators": pipeline.machine_translators_info,
         "glossary_source": glossary_csv.as_posix() if glossary_csv else "postgres",
         "translation_memory": {
             "source": memory_source(memory_file, glossary_csv) if uses_memory else "none",
@@ -534,7 +537,8 @@ def evaluate(
     write_run(run_dir, results, manifest, significance)
     typer.echo((run_dir / "summary.md").read_text(encoding="utf-8"))
     typer.echo(f"Wrote {run_dir}")
-    if all(r.error for r in results):
+    failed = [r for r in results if r.error and not r.unsupported]
+    if failed and len(failed) == len([r for r in results if not r.unsupported]):
         typer.secho("Every item failed; see results.jsonl", fg=typer.colors.RED, err=True)
         raise typer.Exit(1)
 
@@ -578,10 +582,7 @@ def evaluate_write_back(
     baseline_memory, write_back_memory = memories
     if not isinstance(write_back_memory, InMemoryTranslationMemoryRepository):
         raise typer.BadParameter("needs a memory file", param_hint="--memory-file")
-    pipelines = [
-        build_or_exit(settings, glossary_csv, with_google=False, memory=memory)
-        for memory in memories
-    ]
+    pipelines = [build_or_exit(settings, glossary_csv, memory=memory) for memory in memories]
     snapshot_before = write_back_memory.snapshot()
     significance = SignificanceConfig(seed=seed)
     reporter = ProgressReporter(total=2 * len(items))  # an upper bound: one part is translated

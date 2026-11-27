@@ -30,6 +30,7 @@ class GoogleTranslator:
     """Context-free NMT baseline."""
 
     name = "google/translate-v2-nmt"
+    endpoint = ENDPOINT
 
     def __init__(self, api_key: str | None, client: httpx.Client | None = None) -> None:
         if not api_key:

@@ -3,7 +3,7 @@
 It imports no command module, so every one of them can import it.
 """
 
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -19,6 +19,7 @@ from parlance.tracing import Tracer, TracingConfigError
 from parlance.translation_memory.embedder import EmbedderUnavailableError
 from parlance.translation_memory.importer import TranslationMemoryImportError
 from parlance.translation_memory.repository import TranslationMemoryRepository
+from parlance.translators.deepl import DeepLError
 from parlance.translators.google_translate import GoogleTranslateError
 
 GlossaryCsvOption = Annotated[
@@ -66,7 +67,7 @@ def build_or_exit(
     settings: Settings,
     glossary_csv: Path | None,
     *,
-    with_google: bool,
+    machines: Collection[str] = (),
     memory_file: Path | None = None,
     memory: TranslationMemoryRepository | None = None,
     models: list[str] | None = None,
@@ -77,14 +78,19 @@ def build_or_exit(
         return build_pipeline(
             settings,
             glossary_csv=glossary_csv,
-            with_google=with_google,
+            machines=machines,
             memory_file=memory_file,
             memory=memory,
             models=models or [],
             tracer=tracer,
             quality_estimate=quality_estimate,
         )
-    except (GoogleTranslateError, EmbedderUnavailableError, TracingConfigError) as exc:
+    except (
+        GoogleTranslateError,
+        DeepLError,
+        EmbedderUnavailableError,
+        TracingConfigError,
+    ) as exc:
         typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
         raise typer.Exit(2) from exc
     except TranslationMemoryImportError as exc:

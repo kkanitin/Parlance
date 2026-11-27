@@ -29,7 +29,12 @@ from parlance.fact_check.cli import evaluate_facts, facts
 from parlance.glossary.cli import glossary_app
 from parlance.markdown_translation.cli import markdown_app
 from parlance.models import Mode, RefineScope, TranslationRequest, TranslationResult
-from parlance.pipeline.modes import document_context_notes, mode_variant, with_model
+from parlance.pipeline.modes import (
+    document_context_notes,
+    machines_for,
+    mode_variant,
+    with_model,
+)
 from parlance.pipeline.runner import ModelCallError, PipelineConfigError, UnknownModelError
 from parlance.sources.base import DocumentSourceError, Source
 from parlance.sources.document import DocumentSource
@@ -65,7 +70,7 @@ def translate(
     source_lang: Annotated[str, typer.Option("--from", help="Source language, e.g. en")] = "en",
     target_lang: Annotated[str, typer.Option("--to", help="Target language, e.g. th")] = "th",
     mode: Annotated[
-        Mode, typer.Option(help="plain | glossary | full | google | full-minus-<feature>")
+        Mode, typer.Option(help="plain | glossary | full | google | deepl | full-minus-<feature>")
     ] = Mode.GLOSSARY,
     domain: DomainOption = DEFAULT_DOMAIN,
     register: Annotated[str | None, typer.Option(help="Target register id (see profile).")] = None,
@@ -141,7 +146,7 @@ def translate(
     pipeline = build_or_exit(
         get_settings(),
         glossary_csv,
-        with_google=variant.features.engine == "machine" and not dry_run,
+        machines=set() if dry_run else machines_for([variant]),
         memory_file=memory_file,
         models=[variant.model] if variant.model else [],
         tracer=NoopTracer() if dry_run else None,  # a local preview, nothing to trace

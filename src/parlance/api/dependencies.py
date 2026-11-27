@@ -35,6 +35,7 @@ from parlance.pipeline.factory import (
     build_pipeline,
     build_scorer,
     build_writable_memory,
+    configured_machines,
 )
 from parlance.pipeline.runner import ModelCallError, PipelineConfigError, TranslationPipeline
 from parlance.scoring.models import ScoreResponse, ScoringRequest
@@ -75,7 +76,7 @@ INTERNAL_ERROR_DETAIL = "Something went wrong. See the server log."
 def get_pipeline() -> TranslationPipeline:
     """One pipeline per process; Google is enabled only when a key is configured."""
     settings = get_settings()
-    return build_pipeline(settings, with_google=settings.google_translate_api_key is not None)
+    return build_pipeline(settings, machines=configured_machines(settings))
 
 
 PipelineDep = Annotated[TranslationPipeline, Depends(get_pipeline)]

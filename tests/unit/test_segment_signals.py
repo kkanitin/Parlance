@@ -149,7 +149,7 @@ def test_broken_numbering_flags_every_segment_without_a_term_check(
 
 def test_machine_translation_has_segment_signals(glossary_terms: list[GlossaryTerm]) -> None:
     result = _translate(
-        glossary_terms, TEXT, Mode.GOOGLE, machine_translator=FakeSegmentTranslator()
+        glossary_terms, TEXT, Mode.GOOGLE, machine_translators={"google": FakeSegmentTranslator()}
     )
     assert [s.translation for s in result.segment_signals] == [
         s.source[::-1] for s in result.segment_signals

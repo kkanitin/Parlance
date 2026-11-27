@@ -16,7 +16,7 @@ from parlance.cli_common import (
 from parlance.config import get_settings
 from parlance.documents.service import DocumentLimits, OcrOptions, translate_file
 from parlance.models import Mode, TranslationRequest
-from parlance.pipeline.modes import mode_variant, with_model
+from parlance.pipeline.modes import machines_for, mode_variant, with_model
 from parlance.pipeline.runner import PipelineConfigError
 from parlance.sources.base import DocumentSourceError
 from parlance.sources.ocr import OcrUnavailableError, RapidOcrEngine, build_ocr_engine
@@ -105,7 +105,7 @@ def translate_document_command(
     pipeline = build_or_exit(
         settings,
         glossary_csv,
-        with_google=variant.features.engine == "machine",
+        machines=machines_for([variant]),
         memory_file=memory_file,
         models=[variant.model] if variant.model else [],
     )

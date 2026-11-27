@@ -52,7 +52,7 @@ def _run(
         memory=EmptyTranslationMemoryRepository(),
         prompt_builder=PromptBuilder(PROMPTS_DIR),
         chat_model=chat or FakeChatModel(),  # type: ignore[arg-type]
-        machine_translator=FakeSegmentTranslator(),
+        machine_translators={"google": FakeSegmentTranslator()},
         tracer=LangfuseTracer(client, client.propagate_attributes, content=content),
     )
     request = TranslationRequest(

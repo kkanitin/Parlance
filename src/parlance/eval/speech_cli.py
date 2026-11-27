@@ -26,7 +26,7 @@ from parlance.eval.speech import (
 )
 from parlance.eval.speech_sample import prepare_sample
 from parlance.models import Mode, TranslationRequest
-from parlance.pipeline.modes import mode_variant, with_model
+from parlance.pipeline.modes import machines_for, mode_variant, with_model
 from parlance.pipeline.runner import PipelineConfigError, UnknownModelError
 from parlance.profiles import get_profile
 from parlance.sources.audio import MediaSourceError, build_transcriber
@@ -85,7 +85,7 @@ def speech_run(
     pipeline = build_or_exit(
         settings,
         glossary_csv,
-        with_google=variant.features.engine == "machine",
+        machines=machines_for([variant]),
         memory_file=memory_file,
         models=[variant.model] if variant.model else [],
     )
