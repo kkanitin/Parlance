@@ -10,6 +10,14 @@ import typer
 
 from parlance.config import Settings, get_settings
 from parlance.eval.dataset import DatasetError, EvalItem, dataset_sha256, load_dataset
+from parlance.eval.gate import (
+    ACCEPTED_RUNS,
+    GateRefusedError,
+    accept,
+    check,
+    load_accepted,
+    render_outcome,
+)
 from parlance.eval.run_compare import (
     DEFAULT_NOISE_POINTS,
     RunMismatchError,
@@ -294,3 +302,68 @@ def evaluate_compare(
             encoding="utf-8",
         )
         typer.echo(f"Wrote {out}")
+
+
+AcceptedOption = Annotated[
+    Path,
+    typer.Option("--accepted", dir_okay=False, help="The committed accepted-runs file."),
+]
+
+
+def evaluate_accept(
+    run_dir: Annotated[Path, typer.Argument(exists=True, file_okay=False, help="A scored run.")],
+    variant: VariantOption = None,
+    accepted: AcceptedOption = ACCEPTED_RUNS,
+) -> None:
+    """Accept a scored run as the version the regression gate compares with (PAR-211).
+
+    Writes the run's per-item scores (ids and numbers, no text) to the accepted-runs file,
+    replacing the earlier accepted run for the same test set. Commit the file.
+    """
+    run = load_scored_run(run_dir, variant)
+    manifest = read_manifest(run_dir)
+    scorecard = load_scorecard(run_dir)
+    entry = accept(
+        run,
+        run_name=run_dir.as_posix(),
+        variant=run.rows[0].variant,
+        dataset=Path(manifest["dataset"]).name,
+        dataset_version=manifest.get("dataset_version"),
+        judge_repeats=int(scorecard.get("judge_repeats", 0)),
+        weights=dict(scorecard["weights"]),
+        path=accepted,
+    )
+    typer.echo(
+        f"Accepted {entry.run}:{entry.variant} for {entry.dataset} "
+        f"({len(entry.rows)} items) in {accepted}"
+    )
+
+
+def evaluate_gate(
+    run_dir: Annotated[Path, typer.Argument(exists=True, file_okay=False, help="A scored run.")],
+    variant: VariantOption = None,
+    noise: Annotated[
+        float, typer.Option(min=0.0, help="Overall may drop at most this much (points).")
+    ] = DEFAULT_NOISE_POINTS,
+    accepted: AcceptedOption = ACCEPTED_RUNS,
+) -> None:
+    """Fail on a new critical error or an overall drop beyond noise vs the accepted run.
+
+    Exit 0 pass, 1 fail (the items and gates are named by id), 2 refused (no accepted run
+    for this test set, other items, or other scoring weights). Offline: no model call.
+    """
+    run = load_scored_run(run_dir, variant)
+    entry = load_accepted(accepted).get(run.dataset_sha256)
+    if entry is None:
+        raise fail(
+            f"no accepted run for this test set (sha256 {run.dataset_sha256[:12]}) in "
+            f"{accepted}; accept one with `parlance eval-accept`",
+            code=2,
+        )
+    try:
+        outcome = check(entry, run, weights=dict(load_scorecard(run_dir)["weights"]), noise=noise)
+    except GateRefusedError as exc:
+        raise fail(str(exc), code=2) from exc
+    typer.echo(render_outcome(outcome, noise))
+    if not outcome.passed:
+        raise typer.Exit(1)

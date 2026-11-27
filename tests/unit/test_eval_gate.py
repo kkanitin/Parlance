@@ -1,0 +1,158 @@
+"""`parlance eval-gate` / `eval-accept` (PAR-211): no new critical error, no drop beyond noise."""
+
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from parlance import cli
+from parlance.eval.gate import GateRefusedError, accept, check, load_accepted
+from parlance.eval.run_compare import ScoredRun
+from parlance.eval.scorecard import SCORECARDS_NAME, ItemScores, load_scores
+from parlance.eval.significance import SignificanceConfig
+from tests.eval_runs import eval_run, score
+
+FAST = SignificanceConfig(bootstrap_resamples=100, permutation_trials=200)
+WEIGHTS = {"mqm": 0.5, "terminology": 0.3, "metric": 0.2}
+
+
+def _row(n: int, pair: str, overall: float, gates: tuple[str, ...] = ()) -> ItemScores:
+    return ItemScores(
+        item_id=f"item-{n:03d}-{pair.replace('->', '-')}",
+        variant="full",
+        pair=pair,
+        doc_id="doc",
+        source_words=20,
+        english_words=20,
+        failed_gates=list(gates),
+        capped=bool(gates),
+        overall=0.0 if gates else overall,
+        mqm=overall,
+    )
+
+
+def _rows(shift: dict[str, float] | None = None) -> list[ItemScores]:
+    shift = shift or {}
+    return [
+        _row(n, pair, 80.0 + shift.get(pair, 0.0) + n % 3)
+        for pair in ("en->th", "th->en")
+        for n in range(30)
+    ]
+
+
+def _accepted(tmp_path: Path, rows: list[ItemScores], sha: str = "a" * 64) -> Path:
+    path = tmp_path / "accepted-runs.json"
+    accept(
+        ScoredRun(label="runs/base:full", dataset_sha256=sha, rows=rows),
+        run_name="runs/base",
+        variant="full",
+        dataset="test_set.tuning.jsonl",
+        dataset_version="oic-insurance-acts@0.2",
+        judge_repeats=3,
+        weights=WEIGHTS,
+        path=path,
+    )
+    return path
+
+
+def _check(path: Path, rows: list[ItemScores], sha: str = "a" * 64, noise: float = 3.0):  # type: ignore[no-untyped-def]
+    entry = load_accepted(path)[sha]
+    run = ScoredRun(label="runs/new:full", dataset_sha256=sha, rows=rows)
+    return check(entry, run, weights=WEIGHTS, noise=noise, config=FAST)
+
+
+def test_the_same_quality_passes(tmp_path: Path) -> None:
+    outcome = _check(_accepted(tmp_path, _rows()), _rows())
+    assert outcome.passed
+    assert outcome.new_failures == []
+    assert {c.pair for c in outcome.overall} == {"en->th", "th->en"}
+
+
+def test_a_new_critical_error_fails_and_names_the_item_and_gate(tmp_path: Path) -> None:
+    rows = _rows()
+    rows[3] = _row(3, "en->th", 80.0, gates=("negation",))
+    outcome = _check(_accepted(tmp_path, _rows()), rows)
+    assert not outcome.passed
+    [failure] = outcome.new_failures
+    assert (failure.item_id, failure.gates) == ("item-003-en-th", ["negation"])
+
+
+def test_a_failure_the_accepted_run_had_already_is_not_new(tmp_path: Path) -> None:
+    rows = _rows()
+    rows[3] = _row(3, "en->th", 80.0, gates=("facts",))
+    outcome = _check(_accepted(tmp_path, rows), rows)
+    assert outcome.passed
+
+
+def test_a_drop_beyond_noise_fails_in_either_direction(tmp_path: Path) -> None:
+    outcome = _check(_accepted(tmp_path, _rows()), _rows({"th->en": -5.0}))
+    assert not outcome.passed
+    [drop] = outcome.drops
+    assert drop.pair == "th->en"
+    assert drop.delta == pytest.approx(-5.0)
+
+
+def test_a_drop_within_noise_passes(tmp_path: Path) -> None:
+    outcome = _check(_accepted(tmp_path, _rows()), _rows({"en->th": -2.0}))
+    assert outcome.passed
+    assert outcome.drops == []
+
+
+def test_mismatched_datasets_items_or_weights_are_refused(tmp_path: Path) -> None:
+    path = _accepted(tmp_path, _rows())
+    assert "b" * 64 not in load_accepted(path)  # no accepted run for another test set
+    with pytest.raises(GateRefusedError, match="different items"):
+        _check(path, _rows()[1:])
+    entry = load_accepted(path)["a" * 64]
+    run = ScoredRun(label="new", dataset_sha256="a" * 64, rows=_rows())
+    with pytest.raises(GateRefusedError, match="weights"):
+        check(entry, run, weights={"mqm": 0.6, "terminology": 0.2, "metric": 0.2})
+
+
+def test_the_accepted_file_holds_no_text_and_one_entry_per_test_set(tmp_path: Path) -> None:
+    path = _accepted(tmp_path, _rows())
+    _accepted(tmp_path, _rows({"en->th": 1.0}))  # replaces the entry for the same test set
+    _accepted(tmp_path, _rows(), sha="b" * 64)
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    assert sorted(raw) == ["a" * 64, "b" * 64]
+    assert set(raw["a" * 64]["rows"][0]) == set(ItemScores.model_fields)
+
+
+def test_accept_and_gate_through_the_cli(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    base = eval_run(tmp_path, monkeypatch, modes="plain")
+    score(base, monkeypatch)
+    accepted = tmp_path / "accepted-runs.json"
+    result = CliRunner().invoke(cli.app, ["eval-accept", str(base), "--accepted", str(accepted)])
+    assert result.exit_code == 0, result.output
+
+    same = tmp_path / "same"
+    shutil.copytree(base, same)
+    gate = ["eval-gate", str(same), "--accepted", str(accepted)]
+    result = CliRunner().invoke(cli.app, gate)
+    assert result.exit_code == 0, result.output
+    assert result.output.startswith("PASS")
+
+    # A new critical error on one item: the gate fails and names it.
+    rows = load_scores(same)
+    rows[0] = rows[0].model_copy(update={"failed_gates": ["omission"], "capped": True})
+    (same / SCORECARDS_NAME).write_text(
+        "".join(r.model_dump_json() + "\n" for r in rows), encoding="utf-8"
+    )
+    result = CliRunner().invoke(cli.app, gate)
+    assert result.exit_code == 1
+    assert f"{rows[0].item_id} ({rows[0].pair}): omission" in result.output
+    for line in (same / "results.jsonl").read_text(encoding="utf-8").splitlines():
+        assert json.loads(line)["source"] not in accepted.read_text(encoding="utf-8")
+
+
+def test_the_gate_refuses_a_test_set_with_no_accepted_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(tmp_path, monkeypatch, modes="plain")
+    score(run_dir, monkeypatch)
+    missing = tmp_path / "none.json"
+    result = CliRunner().invoke(cli.app, ["eval-gate", str(run_dir), "--accepted", str(missing)])
+    assert result.exit_code == 2
+    assert "eval-accept" in result.output
