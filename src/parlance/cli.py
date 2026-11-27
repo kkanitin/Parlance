@@ -24,6 +24,7 @@ from parlance.corpus.cli import dataset_app
 from parlance.documents.cli import download_ocr_models, translate_document_command
 from parlance.domains import DEFAULT_DOMAIN
 from parlance.eval.cli import evaluate, evaluate_flagging, evaluate_write_back
+from parlance.eval.experiments_cli import experiments_app
 from parlance.eval.scoring_cli import evaluate_score
 from parlance.eval.speech_cli import speech_app
 from parlance.fact_check.cli import evaluate_facts, facts
@@ -240,6 +241,7 @@ app.command("eval-facts")(evaluate_facts)
 app.command("eval-score")(evaluate_score)
 app.command("download-speech-models")(download_speech_models)
 app.add_typer(speech_app, name="speech-eval")
+app.add_typer(experiments_app, name="experiments")
 
 
 @app.command("ui")

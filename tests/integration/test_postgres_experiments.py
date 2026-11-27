@@ -1,0 +1,83 @@
+"""Experiment records on Postgres (migration 0006). Run with: uv run pytest -m integration"""
+
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import delete, inspect, select
+
+from parlance.config import PROJECT_ROOT
+from parlance.db import experiment, experiment_score, get_engine
+from parlance.eval.experiments import PostgresExperimentRepository, experiment_records
+from parlance.eval.runner import ItemResult
+from parlance.eval.scorecard import load_scorecard
+from parlance.eval.scoring_cli import read_manifest
+from tests.eval_runs import eval_run, score
+
+pytestmark = pytest.mark.integration
+
+
+def _alembic() -> Config:
+    return Config(str(PROJECT_ROOT / "alembic.ini"))
+
+
+@pytest.fixture
+def repository() -> Iterator[PostgresExperimentRepository]:
+    engine = get_engine()
+    try:
+        yield PostgresExperimentRepository(engine)
+    finally:
+        with engine.begin() as conn:
+            conn.execute(delete(experiment).where(experiment.c.run_id.like("integration-%")))
+
+
+def test_migration_downgrades_and_upgrades_cleanly() -> None:
+    engine = get_engine()
+    command.downgrade(_alembic(), "0005")
+    try:
+        tables = inspect(engine).get_table_names()
+        assert "experiment" not in tables
+        assert "experiment_score" not in tables
+    finally:
+        command.upgrade(_alembic(), "head")
+    inspector = inspect(engine)
+    assert {"experiment", "experiment_score"} <= set(inspector.get_table_names())
+    for table in (experiment, experiment_score):
+        columns = {column["name"] for column in inspector.get_columns(table.name)}
+        assert columns == set(table.c.keys())
+
+
+def test_a_scored_fixture_run_is_recorded_and_read_back(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, repository: PostgresExperimentRepository
+) -> None:
+    run_dir = eval_run(tmp_path, monkeypatch)
+    score(run_dir, monkeypatch)
+    renamed = run_dir.rename(run_dir.with_name(f"integration-{run_dir.name}"))
+    records = experiment_records(renamed, read_manifest(renamed), load_scorecard(renamed))
+    for record in records:
+        repository.save(record)
+    repository.save(records[0])  # recording again replaces the row
+
+    read = repository.find(renamed.name)
+    assert len(read) == len(records)
+    by_variant = {r.experiment.variant: r for r in read}
+    for record in records:
+        stored = by_variant[record.experiment.variant]
+        assert stored.experiment == record.experiment
+        assert stored.scores == sorted(record.scores, key=lambda s: s.pair)
+        assert stored.id is not None
+        assert stored.recorded_at is not None
+
+    with get_engine().connect() as conn:
+        rows = conn.execute(
+            select(experiment, experiment_score)
+            .join(experiment_score, experiment_score.c.experiment_id == experiment.c.id)
+            .where(experiment.c.run_id == renamed.name)
+        ).all()
+    stored_text = repr(rows)
+    for line in (renamed / "results.jsonl").read_text(encoding="utf-8").splitlines():
+        result = ItemResult.model_validate_json(line)
+        for text in (result.source, result.reference, result.hypothesis or ""):
+            assert text not in stored_text

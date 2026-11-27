@@ -1,0 +1,435 @@
+"""Quality tuning experiments in Postgres (PAR-201): find and compare runs by what changed.
+
+A tuning experiment is one variant of a scored eval run (`eval-score`). Its record joins
+what the run's manifest says it was configured with (dataset, prompt template, model,
+features, translation memory, glossary) with how it was scored (`scorecard.json`: judge
+model and repeats, weights) and its scorecard summary per direction. Recording is an
+explicit step (`parlance experiments record RUN`): an eval never needs a database.
+
+Only configuration and scores are stored, never source or translated text.
+"""
+
+import threading
+from collections.abc import Mapping, Sequence
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Protocol
+
+from pydantic import BaseModel
+from sqlalchemy import Engine, delete, insert, select
+
+from parlance.db import experiment, experiment_score
+from parlance.scoring.models import GATE_NAMES
+
+# The configuration fields `experiments show` compares, in display order.
+CONFIG_FIELDS: tuple[str, ...] = (
+    "dataset_version",
+    "dataset_file",
+    "dataset_sha256",
+    "subset",
+    "items",
+    "engine",
+    "machine",
+    "model",
+    "temperature",
+    "prompt_template",
+    "features",
+    "memory_limit",
+    "memory_min_score",
+    "memory_embedder",
+    "memory_sha256",
+    "glossary_source",
+    "glossary_sha256",
+    "critic_model",
+    "critique_template",
+    "judge_repeats",
+    "metric_name",
+    "weight_mqm",
+    "weight_terminology",
+    "weight_metric",
+    "critical_cap",
+    "git_sha",
+)
+SCORE_FIELDS: tuple[str, ...] = (
+    "scored",
+    "l1_failed_items",
+    "terminology_adherence",
+    "terminology_consistency",
+    "metric",
+    "mqm",
+    "mqm_major_per_500_words",
+    "mqm_minor_per_500_words",
+    "overall",
+    "cost_usd",
+)
+
+
+class Experiment(BaseModel):
+    """One (run, variant): its configuration."""
+
+    run_id: str
+    variant: str
+    started_at: datetime | None = None
+    dataset_version: str | None = None
+    dataset_file: str
+    dataset_sha256: str
+    subset: str | None = None
+    items: int
+    git_sha: str | None = None
+    engine: str
+    machine: str | None = None
+    model: str | None = None
+    temperature: float | None = None
+    prompt_template: str | None = None
+    features: str
+    memory_limit: int | None = None
+    memory_min_score: float | None = None
+    memory_embedder: str | None = None
+    memory_sha256: str | None = None
+    glossary_source: str | None = None
+    glossary_sha256: str | None = None
+    critic_model: str | None = None
+    critique_template: str | None = None
+    judge_repeats: int
+    metric_name: str | None = None
+    weight_mqm: float
+    weight_terminology: float
+    weight_metric: float
+    critical_cap: float
+
+
+class ExperimentScore(BaseModel):
+    """The scorecard summary of an experiment in one direction."""
+
+    pair: str
+    items: int
+    scored: int
+    l1_failed_items: int
+    gate_facts: int
+    gate_negation: int
+    gate_identifiers: int
+    gate_omission: int
+    gate_format: int
+    terminology_adherence: float | None = None
+    terminology_consistency: float | None = None
+    metric: float | None = None
+    mqm: float | None = None
+    mqm_major_per_500_words: float | None = None
+    mqm_minor_per_500_words: float | None = None
+    english_words: int
+    overall: float | None = None
+    cost_usd: float | None = None
+
+
+class ExperimentRecord(BaseModel):
+    """An experiment and its scores, as stored."""
+
+    experiment: Experiment
+    scores: list[ExperimentScore]
+    id: int | None = None
+    recorded_at: datetime | None = None
+
+    @property
+    def label(self) -> str:
+        return f"{self.experiment.run_id}:{self.experiment.variant}"
+
+
+def _prompt_template(manifest: Mapping[str, Any], variant: str, engine: str) -> str | None:
+    if engine != "llm":
+        return None
+    document = manifest.get("document_context") or {}
+    if variant in document.get("variants", []):
+        template: str | None = document.get("prompt_template")
+        return template
+    template = manifest.get("prompt_template")
+    return template
+
+
+def _model(manifest: Mapping[str, Any], variant: str, machine: str | None) -> str | None:
+    if machine is not None:
+        model: str | None = (
+            (manifest.get("machine_translators") or {}).get(machine, {}).get("model")
+        )
+        return model
+    model = (manifest.get("variant_models") or {}).get(variant) or manifest.get("llm_model")
+    return model
+
+
+def _started_at(value: object) -> datetime | None:
+    return datetime.fromisoformat(value) if isinstance(value, str) else None
+
+
+def experiment_records(
+    run_dir: Path, manifest: Mapping[str, Any], scorecard: Mapping[str, Any]
+) -> list[ExperimentRecord]:
+    """One record per variant of a scored run, from its manifest and scorecard.json."""
+    memory = manifest.get("translation_memory") or {}
+    snapshot = memory.get("snapshot") or {}
+    weights = scorecard["weights"]
+    summaries: dict[str, list[Mapping[str, Any]]] = {}
+    for summary in scorecard["summary"]:
+        summaries.setdefault(summary["variant"], []).append(summary)
+    records = []
+    for variant, rows in summaries.items():
+        features = (manifest.get("feature_sets") or {}).get(variant, {})
+        engine = features.get("engine", "llm")
+        machine = features.get("machine")
+        uses_memory = bool(features.get("memory"))
+        enabled = [name for name, on in features.items() if on is True]
+        subset = manifest.get("subset") or {}
+        records.append(
+            ExperimentRecord(
+                experiment=Experiment(
+                    run_id=run_dir.name,
+                    variant=variant,
+                    started_at=_started_at(manifest.get("started_at")),
+                    dataset_version=manifest.get("dataset_version"),
+                    dataset_file=Path(manifest["dataset"]).name,
+                    dataset_sha256=manifest["dataset_sha256"],
+                    subset=subset.get("name"),
+                    items=int(manifest["items"]),
+                    git_sha=manifest.get("git_sha"),
+                    engine=engine,
+                    machine=machine,
+                    model=_model(manifest, variant, machine),
+                    temperature=manifest.get("llm_temperature") if engine == "llm" else None,
+                    prompt_template=_prompt_template(manifest, variant, engine),
+                    features="+".join(enabled),
+                    memory_limit=memory.get("limit") if uses_memory else None,
+                    memory_min_score=memory.get("min_score") if uses_memory else None,
+                    memory_embedder=snapshot.get("embedder") if uses_memory else None,
+                    memory_sha256=snapshot.get("sha256") if uses_memory else None,
+                    glossary_source=manifest.get("glossary_source"),
+                    glossary_sha256=manifest.get("glossary_sha256"),
+                    critic_model=scorecard.get("critic_model"),
+                    critique_template=scorecard.get("critique_template"),
+                    judge_repeats=int(scorecard.get("judge_repeats", 0)),
+                    metric_name=next(
+                        (r["metric_name"] for r in rows if r.get("metric_name")), None
+                    ),
+                    weight_mqm=weights["mqm"],
+                    weight_terminology=weights["terminology"],
+                    weight_metric=weights["metric"],
+                    critical_cap=scorecard["critical_cap"],
+                ),
+                scores=[_score(row) for row in rows],
+            )
+        )
+    return records
+
+
+def _score(summary: Mapping[str, Any]) -> ExperimentScore:
+    gates = summary["gate_failures"]
+    return ExperimentScore(
+        pair=summary["pair"],
+        items=summary["items"],
+        scored=summary["scored"],
+        l1_failed_items=summary["l1_failed_items"],
+        **{f"gate_{gate}": int(gates.get(gate, 0)) for gate in GATE_NAMES},
+        terminology_adherence=summary.get("terminology_adherence"),
+        terminology_consistency=summary.get("terminology_consistency"),
+        metric=summary.get("metric"),
+        mqm=summary.get("mqm"),
+        mqm_major_per_500_words=summary.get("mqm_major_per_500_words"),
+        mqm_minor_per_500_words=summary.get("mqm_minor_per_500_words"),
+        english_words=summary.get("english_words", 0),
+        overall=summary.get("overall"),
+        cost_usd=summary.get("cost_usd"),
+    )
+
+
+class ExperimentRepository(Protocol):
+    """Where experiment records live."""
+
+    def save(self, record: ExperimentRecord) -> int:
+        """Store ``record``, replacing an earlier record of the same run and variant."""
+        ...
+
+    def all(self) -> list[ExperimentRecord]:
+        """Every record, oldest run first."""
+        ...
+
+    def find(self, run_id: str) -> list[ExperimentRecord]:
+        """The records of one run (one per variant)."""
+        ...
+
+
+class InMemoryExperimentRepository:
+    """Keeps records in a dict (tests)."""
+
+    def __init__(self) -> None:
+        self._records: dict[tuple[str, str], ExperimentRecord] = {}
+        self._lock = threading.Lock()
+        self._next = 1
+
+    def save(self, record: ExperimentRecord) -> int:
+        with self._lock:
+            key = (record.experiment.run_id, record.experiment.variant)
+            stored = record.model_copy(update={"id": self._next})
+            self._next += 1
+            self._records[key] = stored
+            return self._next - 1
+
+    def all(self) -> list[ExperimentRecord]:
+        return sorted(self._records.values(), key=_order)
+
+    def find(self, run_id: str) -> list[ExperimentRecord]:
+        return [r for r in self.all() if r.experiment.run_id == run_id]
+
+
+def _order(record: ExperimentRecord) -> tuple[str, str]:
+    started = record.experiment.started_at
+    return (started.isoformat() if started else "", record.label)
+
+
+class PostgresExperimentRepository:
+    """`experiment` and `experiment_score` rows, written in one transaction."""
+
+    def __init__(self, engine: Engine) -> None:
+        self._engine = engine
+
+    def save(self, record: ExperimentRecord) -> int:
+        row = record.experiment.model_dump()
+        with self._engine.begin() as conn:
+            conn.execute(
+                delete(experiment).where(
+                    experiment.c.run_id == row["run_id"], experiment.c.variant == row["variant"]
+                )
+            )
+            experiment_id = int(
+                conn.execute(
+                    insert(experiment).values(**row).returning(experiment.c.id)
+                ).scalar_one()
+            )
+            scores = [{"experiment_id": experiment_id, **s.model_dump()} for s in record.scores]
+            if scores:
+                conn.execute(insert(experiment_score), scores)
+        return experiment_id
+
+    def all(self) -> list[ExperimentRecord]:
+        return self._select(None)
+
+    def find(self, run_id: str) -> list[ExperimentRecord]:
+        return self._select(run_id)
+
+    def _select(self, run_id: str | None) -> list[ExperimentRecord]:
+        query = select(experiment)
+        if run_id is not None:
+            query = query.where(experiment.c.run_id == run_id)
+        with self._engine.connect() as conn:
+            rows = conn.execute(query).mappings().all()
+            ids = [row["id"] for row in rows]
+            scores: dict[int, list[ExperimentScore]] = {}
+            if ids:
+                score_rows = conn.execute(
+                    select(experiment_score)
+                    .where(experiment_score.c.experiment_id.in_(ids))
+                    .order_by(experiment_score.c.pair)
+                ).mappings()
+                for s in score_rows:
+                    scores.setdefault(s["experiment_id"], []).append(
+                        ExperimentScore.model_validate(dict(s))
+                    )
+        records = [
+            ExperimentRecord(
+                experiment=Experiment.model_validate(dict(row)),
+                scores=scores.get(row["id"], []),
+                id=row["id"],
+                recorded_at=row["recorded_at"],
+            )
+            for row in rows
+        ]
+        return sorted(records, key=_order)
+
+
+class AmbiguousVariantError(LookupError):
+    """A run has several variants and the reference named none (or an unknown one)."""
+
+
+def split_reference(reference: str) -> tuple[str, str | None]:
+    """``RUN`` or ``RUN:variant`` -> (run id, variant or None). A run id has no colon."""
+    run_id, _, variant = reference.partition(":")
+    return run_id, variant or None
+
+
+def pick(records: Sequence[ExperimentRecord], reference: str) -> ExperimentRecord:
+    """The record ``reference`` (``RUN`` or ``RUN:variant``) names among a run's records."""
+    _, variant = split_reference(reference)
+    if variant is not None:
+        for record in records:
+            if record.experiment.variant == variant:
+                return record
+        raise AmbiguousVariantError(
+            f"{reference}: no such variant; choose from {[r.experiment.variant for r in records]}"
+        )
+    if len(records) != 1:
+        raise AmbiguousVariantError(
+            f"{reference} has {len(records)} variants; name one as RUN:variant, from "
+            f"{[r.experiment.variant for r in records]}"
+        )
+    return records[0]
+
+
+def changed_fields(a: Experiment, b: Experiment) -> list[str]:
+    """The configuration fields whose values differ, in display order."""
+    return [name for name in CONFIG_FIELDS if getattr(a, name) != getattr(b, name)]
+
+
+def _cell(value: object) -> str:
+    if value is None or value == "":
+        return "–"
+    if isinstance(value, float):
+        return f"{value:.2f}" if abs(value) < 10 else f"{value:.1f}"
+    return str(value)
+
+
+def render_show(a: ExperimentRecord, b: ExperimentRecord) -> str:
+    """Two experiments side by side: changed configuration marked, then results per direction."""
+    changed = set(changed_fields(a.experiment, b.experiment))
+    lines = [
+        f"| Configuration | {a.label} | {b.label} | Changed |",
+        "|---|---|---|---|",
+    ]
+    lines += [
+        f"| {name} | {_cell(getattr(a.experiment, name))} | {_cell(getattr(b.experiment, name))} "
+        f"| {'**changed**' if name in changed else ''} |"
+        for name in CONFIG_FIELDS
+    ]
+    scores_a = {s.pair: s for s in a.scores}
+    scores_b = {s.pair: s for s in b.scores}
+    for pair in sorted(set(scores_a) | set(scores_b)):
+        sa, sb = scores_a.get(pair), scores_b.get(pair)
+        lines += ["", f"**{pair}**", "", f"| Result | {a.label} | {b.label} |", "|---|---|---|"]
+        lines += [
+            f"| {name} | {_cell(getattr(sa, name) if sa else None)} "
+            f"| {_cell(getattr(sb, name) if sb else None)} |"
+            for name in SCORE_FIELDS
+        ]
+    if a.experiment.dataset_sha256 != b.experiment.dataset_sha256:
+        lines += ["", "> The two runs used different test sets; their results do not compare."]
+    if (a.experiment.weight_mqm, a.experiment.weight_terminology, a.experiment.weight_metric) != (
+        b.experiment.weight_mqm,
+        b.experiment.weight_terminology,
+        b.experiment.weight_metric,
+    ):
+        lines += ["", "> The scoring weights differ, so the overall scores do not compare."]
+    return "\n".join(lines)
+
+
+def render_list(records: Sequence[ExperimentRecord]) -> str:
+    """One line per experiment and direction: what it ran on and its overall score."""
+    lines = [
+        "| Experiment | Started | Dataset | Model | Features | Pair | L1 failed | Overall |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for record in records:
+        e = record.experiment
+        started = e.started_at.strftime("%Y-%m-%d %H:%M") if e.started_at else "–"
+        dataset = e.subset or e.dataset_file
+        lines += [
+            f"| {record.label} | {started} | {dataset} | {e.model or '–'} | "
+            f"{e.features or '–'} | {s.pair} | {s.l1_failed_items}/{s.scored} | "
+            f"{_cell(s.overall)} |"
+            for s in record.scores
+        ]
+    return "\n".join(lines)
