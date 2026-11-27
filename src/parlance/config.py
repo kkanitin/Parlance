@@ -188,6 +188,12 @@ class Settings(BaseSettings):
     scoring_terminology_weights: dict[str, float] = Field(
         default_factory=lambda: dict(DEFAULT_TERMINOLOGY_WEIGHTS)
     )
+    # The metric layer (PAR-193): COMET with a reference, COMET-QE without one, when the
+    # `comet` extra is installed and this is on (it downloads and runs the models, on CPU).
+    # Not CometKiwi: non-commercial licence (PAR-65). chrF needs neither.
+    scoring_comet: bool = True
+    scoring_comet_model: str = "Unbabel/wmt22-comet-da"
+    scoring_comet_qe_model: str = "Unbabel/wmt20-comet-qe-da"
 
     @field_validator("scoring_weights", "mqm_severity_weights", "scoring_terminology_weights")
     @classmethod
