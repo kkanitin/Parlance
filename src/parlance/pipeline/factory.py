@@ -19,6 +19,8 @@ from parlance.quality.estimator import QualityEstimator
 from parlance.quality.llm_judge import LLMJudgeEstimator
 from parlance.refine.critic import MqmCritic
 from parlance.refine.refiner import Refiner
+from parlance.scoring.metrics import build_metrics
+from parlance.scoring.scorer import Scorer
 from parlance.tracing import Tracer, build_tracer
 from parlance.translation_memory.embedder import build_embedder
 from parlance.translation_memory.importer import read_memory_file, reverse_entries
@@ -154,6 +156,24 @@ def build_quality_estimator(settings: Settings) -> QualityEstimator:
     return LLMJudgeEstimator(
         build_chat_model(settings, settings.judge_model or settings.llm_model),
         settings.prompt_templates,
+    )
+
+
+def build_scorer(settings: Settings, tracer: Tracer | None = None) -> Scorer:
+    """The translation scorer (PAR-188): Postgres glossary, critique.v2 critic, metrics.
+
+    Nothing connects or downloads here: the glossary is read, the critic called and COMET
+    loaded on the first request that needs them.
+    """
+    return Scorer(
+        glossary=build_glossary(None),
+        critic=build_critic(settings, "v2"),
+        metrics=build_metrics(settings),
+        weights=settings.scoring_weights,
+        severity_weights=settings.mqm_severity_weights,
+        terminology_weights=settings.scoring_terminology_weights,
+        critical_cap=settings.scoring_critical_cap,
+        tracer=tracer,
     )
 
 
