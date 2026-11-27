@@ -5,7 +5,7 @@
 >
 > **Contents:** pipeline flow, domains (no domain, the default, adding one), runner and
 > factory, modes and variants, prompt template, language profiles, glossary, translation
-> memory, terminology QA, fact check, refine (MQM critique), document context (summary,
+> memory, terminology QA, fact check, translation scoring, refine (MQM critique), document context (summary,
 > defined terms, window, `translate.v2`, the `document` mode), translators, sources (including
 > OCR and audio), documents (whole-document translation and DOCX output), Markdown translations
 > (the README's), subtitles, eval, corpus, config, CLI modules, tracing, API (which errors are
@@ -178,7 +178,10 @@ neutral wording is used.
   `critic.py` (PAR-164): `MqmCritic`, one `ChatModel` call per translation with
   `src/parlance/prompts/critique.v1.md` (pairs numbered by `llm_judge.format_pairs`; JSON
   `{"segments": [{"n", "errors": [{span, category, severity, explanation}]}]}`, categories
-  accuracy/terminology/fluency/style, severities minor/major/critical). `parse_critique`
+  accuracy/terminology/fluency/style, severities minor/major/critical; `critique.v2`, used
+  by translation scoring only, adds `locale` and a `translationese` subtype, and
+  `TEMPLATE_CATEGORIES` makes each version read only its own, so v1 parses as before
+  PAR-194 and `MqmError.subtype` is left out of dumps when None). `parse_critique`
   never guesses: invalid JSON, the wrong shape or numbering other than 1..n once each keeps
   no annotations (`parsed=False`, `CRITIQUE_FAILED_WARNING`); an annotation whose span is
   not verbatim in **its own** segment's flattened draft, or with an unknown category or
@@ -257,6 +260,10 @@ neutral wording is used.
   kanji 千九百九十二, English, Vietnamese), word boundaries, 12/24-hour clock) and calls the
   shared `find_facts`. Keys are language-neutral (`("n", "200000")`, `("d", "1992-04-14")`).
   `prepare` folds Thai and full-width digits one for one, never NFKC (it decomposes ำ).
+  For translation scoring only (PAR-191), `FactRules.clause_patterns`/`clause_list` and
+  `kept_words` feed a separate `find_references` (`LanguageProfile.find_references`), and
+  `LanguageProfile.negations()` gives negation patterns; neither changes `find_facts`, so
+  the fact check, the needs-review flag and the committed fact-check run are untouched.
 - `glossary/` — CSV importer, matcher (normalized match + rapidfuzz) and
   repositories (`PostgresGlossaryRepository`, `InMemoryGlossaryRepository`).
   Thai terms are matched on normalized text, not tokens. `extraction.py` (PAR-68):
@@ -352,6 +359,38 @@ neutral wording is used.
   is a separate, older check that stays separate on purpose: it decides which README
   prose is kept out or flagged, and the committed README records depend on its exact
   behaviour, so switching it to `check_facts` would change those records.
+- `scoring/` (PAR-188, ADR 0014) — scores a translation someone else made; measures
+  only, never changes a prompt, model, weight or translation. `Scorer.score(ScoringRequest)
+  -> DocumentScorecard` (`scorer.py`), back-ends injected (glossary, critic, metrics,
+  tracer); `factory.build_scorer` wires them from `Settings`.
+  - `alignment.py`: both texts through `PlainTextSource` -> `stages.segment`, then a
+    Gale–Church DP (1:1, 1:0, 0:1, 2:2, n:1/1:n up to 6; length scaled by
+    `relative_length`; `find_facts` keys as anchors; paragraphs as anchors when both sides
+    have as many). 0:1 beads join a neighbour. `scoring_units` merges the translation's
+    and a reference's groups where they differ. Calibrated on the public references; a
+    bead cost change needs that check again (ADR 0014).
+  - `gates.py` (L1, critical): facts (`check_facts` per unit, a unit's missing/extra value
+    counting only if the document has it too, plus a date year copied from the other
+    calendar), negation (`LanguageProfile.negations`: group `neg` a negation, `weak` a
+    word that renders one, counted on the translation's side only; neighbours' real
+    negations count), identifiers (`LanguageProfile.find_references`: clause references
+    and, in th/ja sources, Latin-script names), omission (a 1:0 group fails only when a
+    short paragraph/document or a lost fact confirms it), format (`format_gate.py`:
+    placeholders, tags, emphasis, code, link URLs, Markdown tables).
+  - `terminology.py` (L2): adherence is `TerminologyChecker`'s (equals `PairReport`),
+    per unit with `check_terms_detailed`; consistency over the whole text with
+    `glossary/consistency.py` (shared with `eval/consistency.py`, PAR-176).
+  - `metrics.py` (L3): `QualityMetric` protocol; chrF, and COMET / COMET-QE
+    (`wmt22-comet-da` / `wmt20-comet-qe-da`, not CometKiwi) with the `comet` extra, loaded
+    lazily once per process (`eval/metrics.comet_predict`), x100 and clamped.
+  - `mqm.py` (L4): `critique.v2` annotations -> MQM = max(0, 100 − penalty x 100 / target
+    words), `translationese_count`. `parsed=False` is None, never 100.
+  - `aggregate.py`: fixed weights, a missing layer's weight spread in proportion, document
+    = source-word-weighted mean of segments, a failed gate caps at `scoring_critical_cap`.
+  - `storage.py`: `scorecard_row`/`error_rows` are the only path to the `scorecard` and
+    `scorecard_error` tables (migration 0005): scores and metadata, **no customer text**
+    (`tests/unit/test_scorecard_tables.py` fails on a `Text` column).
+  - Fixtures: `tests/fixtures/scoring/pairs.jsonl` with each pair's expected outcome.
 - `sources/` — adapters that turn input (plain text, PDF via Docling or
   PyMuPDF fallback, DOCX via python-docx) into `Document` blocks.
   `docx_source.py` (PAR-79): each block carries `metadata["locator"]` (story,
@@ -571,7 +610,8 @@ neutral wording is used.
     each document's summary and defined terms.
   - `consistency.py` scores every run: per glossary or defined term found in two or
     more items of a document, the rendering each output uses; stored as
-    `manifest["consistency"]` and rendered by `render_consistency`.
+    `manifest["consistency"]` and rendered by `render_consistency`. The candidate and
+    rendering helpers live in `glossary/consistency.py`, shared with translation scoring.
   `flagging.py` (PAR-67): how well the needs-review flag finds bad items. Unit is
   the eval item (flagged if any segment needs review); bad = sentence chrF below
   `BAD_CHRF_BELOW` or a labelled term missed/forbidden, reported apart (the term
@@ -670,15 +710,22 @@ neutral wording is used.
   the UI (`dependencies.py`). **Only `errors.RequestError` is a 422 with its message**
   (PAR-138): `UnknownLanguageError`, `UnknownRegisterError` (`profiles/registry.py`),
   `UnknownModeError` (`pipeline/modes.py`: mode, feature set, `@model` label),
-  `UnknownModelError` and `EmptyInputError` (`pipeline/runner.py`). Its message is shown
+  `UnknownModelError` and `EmptyInputError` (`pipeline/runner.py`), `ScoreInputTooLongError`
+  (`api/dependencies.py`, over `MAX_SCORE_CHARS`). Its message is shown
   to the caller, so it may name a bad short field (language, register, model) but never
   request text. Any other exception in `translate_or_http_error`,
-  `document_or_http_error` or `qa_or_http_error` is a 500 with the fixed
+  `document_or_http_error`, `qa_or_http_error` or `score_or_http_error` is a 500 with the
+  fixed
   `INTERNAL_ERROR_DETAIL`, and only its type is logged (`internal_error`): an internal
   `ValueError` or pydantic `ValidationError` can carry request text. A new request
   error subclasses `RequestError`; never catch bare `ValueError` for a 422.
   `app.py`'s lifespan builds the pipeline at start-up (a config error stops the server)
   and flushes traces and disposes the engine at shutdown (PAR-142).
+  `POST /score` (PAR-196) goes through `get_scorer` (`factory.build_scorer`, on the
+  pipeline's tracer), `get_scorecard_repository` (Postgres) and `score_or_http_error`:
+  422 request error, 503 database (`OperationalError`) or critic (`ModelCallError`, a
+  rate limit included), 500 anything else; it saves the stored fields and returns the
+  scorecard with spans and explanations.
   `upload_limit.py: UploadLimitMiddleware` refuses an upload route's request by its
   `Content-Length` (413 over the path's limit + `ENVELOPE_BYTES`, 411 with none) before
   the body is read (PAR-143); a new route taking an `UploadFile` goes in

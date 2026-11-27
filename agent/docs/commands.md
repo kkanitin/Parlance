@@ -26,6 +26,8 @@ uv run pytest -m docling                  # needs --extra docs; Docling fetches 
 uv run pytest -m ocr                      # needs --extra ocr; RapidOCR fetches its models on
                                           # first use (or set PARLANCE_OCR_MODELS_DIR)
 uv run --extra audio pytest -m audio      # real ffmpeg + faster-whisper (downloads Whisper tiny)
+uv run --extra comet pytest -m comet      # real COMET + COMET-QE on one pair (downloads both models)
+uv run pytest -m live_llm -s              # paid: critique.v2 on the translationese fixtures; by hand only
 uv run ruff check . && uv run ruff format --check .
 uv run mypy                               # strict, covers src/ and tests/
 ```
@@ -67,7 +69,7 @@ uv run --extra audio parlance translate-media call.mp4 --from th --to en --forma
 uv run --extra audio parlance download-speech-models   # th,en models (into PARLANCE_SPEECH_TO_TEXT_MODELS_DIR)
 uv run parlance speech-eval prepare                    # FLEURS audio for data/public/speech-v0.1 → data/raw/fleurs/
 uv run --extra audio parlance speech-eval run --limit 2   # CER/WER + chrF on human vs model transcript → runs/<id>-speech/
-uv run uvicorn parlance.api.app:app --reload          # POST /translate, /translate/document, /review, /qa
+uv run uvicorn parlance.api.app:app --reload          # POST /translate, /translate/document, /review, /qa, /score
 uv run parlance serve                                 # API + UI at http://127.0.0.1:8000/ui
 uv sync --extra ui && uv run parlance ui              # UI in a desktop window (pywebview)
 uv run parlance dataset download data/public/v0.1/sources.json   # public sources → data/raw/
