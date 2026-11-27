@@ -202,6 +202,32 @@ the configuration fields that differ and lists each direction's results. It warn
 the two runs used different test sets or different weights, since their results do not
 compare.
 
+**Regression gate.** No change ships that brings back a critical error or lowers quality
+beyond noise compared with the last accepted version (PAR-211):
+
+```bash
+uv run parlance eval-accept runs/<id> --variant full   # explicit; writes docs/results/accepted-runs.json
+uv run parlance eval-gate runs/<new> --variant full    # 0 pass, 1 fail, 2 refused
+```
+
+The accepted-runs file is committed. It has one entry per test set (dataset sha256),
+holding the accepted run's per-item scores (ids and numbers, no text), so the gate works
+without the git-ignored `runs/` folder.
+
+The gate **fails** when either of these holds:
+
+- An item has an L1 gate failure the accepted run did not have, or the accepted run
+  scored an item this run could not.
+- The overall score drops by more than `--noise` (3 points) in either direction.
+
+It **refuses** (exit 2) when there is no accepted run for the test set, the items differ,
+or the scoring weights differ. The output names the failing items and gates by id.
+
+Run the gate after every eval that tests a change to prompts, context, glossary or model.
+Accept a new run only after reviewing it with `eval-compare`. See
+[commands](../agent/docs/commands.md#quality-regression-gate-par-211) for where the gate
+sits among the local checks.
+
 ## Document context
 
 `--modes document`, or a feature set with `summary`, `defined_terms` or `window`

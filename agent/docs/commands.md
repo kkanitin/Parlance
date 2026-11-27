@@ -5,7 +5,7 @@
 >
 > **Contents:** dev tooling (`uv`, pytest, parallel runs, coverage, ruff, mypy), running the
 > CLI/API/eval and dataset build, running without Postgres, Alembic migrations, CI, the
-> dependency audit and `uv.lock`.
+> quality regression gate, the dependency audit and `uv.lock`.
 
 ## Development
 
@@ -56,6 +56,8 @@ uv run parlance translate --features glossary,refine --refine-scope needs_review
 uv run parlance eval-flagging runs/<id> --tune-set data/public/v0.2/test_set.s.jsonl   # flag rate vs bad caught, offline
 uv run parlance eval-score runs/<id>             # PAR-188 scorecard per item -> scorecards.jsonl, scorecard.json (critic x --judge-repeats 3: paid; --no-critic)
 uv run parlance eval-compare runs/<a> runs/<b> --variant full   # B - A per direction and layer, paired, offline
+uv run parlance eval-accept runs/<id> --variant full   # record the accepted run (docs/results/accepted-runs.json; commit it)
+uv run parlance eval-gate runs/<id> --variant full     # exit 1 on a new critical error or an overall drop > 3 points; offline
 uv run parlance experiments record runs/<id>     # Postgres: configuration + scores per variant (list, show A B)
 uv run parlance eval-facts --out docs/results/2026-11-25-fact-check-public --labels docs/results/2026-11-25-fact-check-public/labels.csv   # fact check false positives + seeded errors, offline
 uv run parlance eval-write-back --set data/public/v0.2/test_set.jsonl --memory-file data/public/v0.2/translation_memory.csv --glossary-csv data/public/v0.2/glossary.csv   # PAR-63 experiment
@@ -104,6 +106,27 @@ with `UV_FROZEN=1`, so `uv.lock` must be committed in sync with
   `tests/unit/test_deploy_files.py` checks the image stays pinned, torch-free and non-root.
 - Every action in `.github/workflows/` is pinned by commit SHA with a `# vX.Y.Z` comment
   (`tests/unit/test_ci_workflows.py`); update both together.
+
+### Quality regression gate (PAR-211)
+
+`parlance eval-gate` is offline (it reads stored, scored runs and makes no model call), so
+it belongs in the local checks before a push whenever a change can move translation
+quality: a prompt template, the pipeline, a glossary, the translation memory settings, or
+the model. Run it after the change's eval and `eval-score`. The paid eval itself is a
+separate, manual step; paid model calls never run in CI.
+
+```bash
+uv run parlance eval --set data/public/v0.2/test_set.tuning.jsonl --modes full ...   # paid, by hand
+uv run parlance eval-score runs/<id>                                                 # paid critic
+uv run parlance eval-gate runs/<id> --variant full    # 0 pass, 1 fail, 2 refused
+```
+
+The gate compares the run with the **accepted run** for the same test set in
+`docs/results/accepted-runs.json`. It fails on any item with an L1 gate failure the
+accepted run did not have, or on an overall drop of more than `--noise` (3) points in
+either direction, and names the items and gates by id. Accept a run only on purpose,
+after reviewing it (`eval-compare`): `uv run parlance eval-accept runs/<id> --variant
+full`, then commit the file. It holds per-item scores and ids, never text.
 
 `dependency-audit.yml` runs `pip-audit` on the versions in `uv.lock` (the core install, and
 every extra with comet or with langfuse) weekly, after a `uv.lock` change on main, and by

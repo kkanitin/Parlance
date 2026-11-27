@@ -412,6 +412,10 @@ neutral wording is used.
     id (refusing another dataset sha256 or item set) and reuses
     `significance.bootstrap_interval` / `randomization_p_value` on per-item statistics
     (`Stats` may be float); 0-100 metrics below the noise threshold are marked noise.
+    `eval/gate.py` (PAR-211) keeps one `AcceptedRun` per dataset sha256 in the committed
+    `docs/results/accepted-runs.json` (per-item `ItemScores`, no text) and fails a run on a
+    new gate failure per item or an overall drop beyond noise per direction
+    (`run_compare`); other items or weights are refused.
 - `sources/` — adapters that turn input (plain text, PDF via Docling or
   PyMuPDF fallback, DOCX via python-docx) into `Document` blocks.
   `docx_source.py` (PAR-79): each block carries `metadata["locator"]` (story,
@@ -701,7 +705,7 @@ neutral wording is used.
   Each command group lives next to its feature: `glossary/cli.py`, `translation_memory/cli.py`
   (`memory import`, `review`), `documents/cli.py` (`translate-document`,
   `download-ocr-models`), `eval/cli.py` (`eval`, `eval-write-back`, `eval-flagging`),
-  `eval/scoring_cli.py` (`eval-score`, `eval-compare`), `eval/experiments_cli.py` (`experiments`),
+  `eval/scoring_cli.py` (`eval-score`, `eval-compare`, `eval-accept`, `eval-gate`), `eval/experiments_cli.py` (`experiments`),
   `eval/speech_cli.py`, `subtitles/cli.py`, `corpus/cli.py`, `terminology_qa/cli.py`,
   `fact_check/cli.py` (`facts`, `eval-facts`), `markdown_translation/cli.py`. `cli_common.py` holds the shared options and helpers
   (`build_or_exit`, `new_run_dir`, `flushing_traces`...) and imports no command module.
