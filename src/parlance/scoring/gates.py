@@ -21,6 +21,7 @@ sentences, `scoring/alignment.py`) and for the whole document, and returns
   document at 0: its paragraph or the whole translation is too short, or one of its
   facts is missing from the whole translation. A paragraph or document that is too short
   fails on its own.
+- **format**: placeholders, markup, links, tables and code (`scoring/format_gate.py`).
 """
 
 from collections.abc import Callable, Sequence
@@ -36,9 +37,10 @@ from parlance.fact_check.check import (
 from parlance.profiles import LanguageProfile
 from parlance.profiles.facts import Fact, prepare
 from parlance.scoring.alignment import Alignment, ScoringUnit, align, scoring_units
+from parlance.scoring.format_gate import format_evidence
 from parlance.scoring.models import GATE_NAMES, GateEvidence, GateName, GateResult
 
-NOT_RUN_FORMAT = "not checked"
+NOT_RUN = "not run"
 
 
 @dataclass(frozen=True)
@@ -162,11 +164,18 @@ def omission_gate(data: GateInput) -> list[GateEvidence]:
     return evidence
 
 
+def format_gate(data: GateInput) -> list[GateEvidence]:
+    """Placeholders, markup, links, tables and code (`scoring/format_gate.py`, PAR-223)."""
+    units = [(data.unit_source(unit), data.unit_target(unit)) for unit in data.units]
+    return format_evidence(data.source_text, data.target_text, units)
+
+
 GATES: dict[GateName, Gate] = {
     "facts": facts_gate,
     "negation": negation_gate,
     "identifiers": identifiers_gate,
     "omission": omission_gate,
+    "format": format_gate,
 }
 
 
@@ -178,7 +187,7 @@ def run_gates(data: GateInput, gates: dict[GateName, Gate] | None = None) -> Gat
     for name in GATE_NAMES:
         gate = chosen.get(name)
         if gate is None:
-            document.append(GateResult(gate=name, passed=None, reason=NOT_RUN_FORMAT))
+            document.append(GateResult(gate=name, passed=None, reason=NOT_RUN))
             continue
         evidence = gate(data)
         document.append(GateResult(gate=name, passed=not evidence, evidence=evidence))

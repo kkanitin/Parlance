@@ -12,7 +12,11 @@ dataset: each pair exists to make one gate or layer pass or fail.
 `expect` keys, each read by the tests of one story:
 
 - `alignment` (PAR-190): `omitted_source`, the source sentences no translation text is
-  aligned to; optionally `groups`, the exact `[source indices, target indices]` groups.
+  aligned to, or `omitted_count` where lengths alone cannot say which sentence was
+  dropped; optionally `groups`, the exact `[source indices, target indices]` groups.
+- `gates` (PAR-191): each L1 gate's outcome (`true` passes, `false` fails);
+  `gate_evidence` the evidence kinds a failing gate must give.
+- `format` (PAR-223): the evidence kinds of the format gate (`[]` = passes).
 
 The tests that read this file (`tests/unit/test_scoring_alignment.py` and the other
 `test_scoring_*.py`) assert every `expect` entry; change a pair and its `expect` together.

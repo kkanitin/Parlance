@@ -30,7 +30,7 @@ def test_fixture_fails_the_right_gates(pair: dict[str, Any]) -> None:
     run = run_gates(_gates(pair))
     got = {result.gate: result.passed for result in run.document}
     assert {gate: got[gate] for gate in pair["expect"]["gates"]} == pair["expect"]["gates"]
-    assert got["format"] is None  # not checked by these gates (PAR-223)
+    assert got["format"] is True  # no markup in these pairs (PAR-223)
     for gate, kinds in pair["expect"].get("gate_evidence", {}).items():
         result = next(r for r in run.document if r.gate == gate)
         assert sorted(e.kind for e in result.evidence) == sorted(kinds)
