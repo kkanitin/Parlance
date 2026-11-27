@@ -24,6 +24,7 @@ TEMPLATE_IDS = {
     "summarize_document.v1.md": "summarize_document.v1@5f22c920",
     "propose_terms.v1.md": "propose_terms.v1@18ff188d",
     "translate.v2.md": "translate.v2@95448e2c",
+    "critique.v2.md": "critique.v2@675b0386",
 }
 
 

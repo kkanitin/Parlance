@@ -157,10 +157,13 @@ def build_quality_estimator(settings: Settings) -> QualityEstimator:
     )
 
 
-def build_critic(settings: Settings) -> MqmCritic:
-    """The MQM critic on `Settings.critic_model` (PAR-164).
+def build_critic(settings: Settings, version: str = "v1") -> MqmCritic:
+    """The MQM critic on `Settings.critic_model` (PAR-164), with critique.<version>.
 
     Built here with its own chat model, not looked up through the pipeline's models, so
     the pipeline never refuses it (`UnknownModelError`) for not being a translation model.
+    The refine pass uses v1; translation scoring uses v2 (PAR-194).
     """
-    return MqmCritic(build_chat_model(settings, settings.critic_model), settings.prompt_templates)
+    return MqmCritic(
+        build_chat_model(settings, settings.critic_model), settings.prompt_templates, version
+    )
