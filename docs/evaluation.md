@@ -114,6 +114,59 @@ Resampling is deterministic. `--seed` (fixed default), `--bootstrap-resamples`
 (1000) and `--permutation-trials` (10,000) are recorded in the manifest under
 `significance`. See [ADR 0006](adr/0006-paired-significance-for-eval.md).
 
+## Scorecards and experiments (quality tuning)
+
+Quality tuning (PAR-198) compares runs on the translation scorecard
+([ADR 0014](adr/0014-translation-scoring-method.md)), not on chrF alone. A run is scored
+after it finishes, so an old run can be scored again and a paid critic call can be retried
+without translating again:
+
+```bash
+uv run parlance eval-score runs/<id>                 # L1-L4 + overall per item (critic: paid)
+uv run parlance eval-score runs/<id> --no-critic     # no model call: no L4 MQM
+uv run parlance experiments record runs/<id>         # configuration + scores into Postgres
+uv run parlance experiments list
+uv run parlance experiments show <run-a> <run-b>:full   # side by side, changed fields marked
+```
+
+`eval-score` runs the existing scorer, unchanged, on every (item, variant) output: L1
+gates, L2 terminology against the glossary the run used, L3 metric against the reference
+(COMET with the `comet` extra, else chrF), L4 MQM (critique.v2), and the overall score with
+the configured weights. It writes two files into the run folder, holding scores only and
+no text:
+
+- `scorecards.jsonl`: one row per item.
+- `scorecard.json`: the scoring configuration (weights, critic model, template, judge
+  repeats) and one summary per variant and direction.
+
+Each summary has:
+
+- **L1**: items with a failed gate, and failures per gate.
+- **L2**: mean glossary adherence over items with a glossary term, and consistency (from
+  the eval manifest: repeated terms rendered one way).
+- **L3, MQM and overall**: means over the items where each layer ran.
+- **MQM error rates**: major and minor errors per 500 English-side words. The English side
+  is the source of en→th and the reference of th→en, so every run has the same
+  denominator.
+
+The two directions are always reported apart, never averaged.
+
+`experiments record` stores each variant of a scored run as one experiment in Postgres
+(`experiment`, `experiment_score`, migration 0006). It stores configuration and scores
+only:
+
+- dataset version and sha256, subset
+- prompt template, model, temperature, features
+- translation memory limit, minimum score, embedder and snapshot hash
+- glossary source and content hash (`glossary_sha256` in the manifest)
+- critic model, judge repeats, weights, git sha
+
+An eval never needs the database; recording is a separate step. `experiments show A B`
+takes `RUN` or `RUN:variant` (a run with several variants needs the variant). It marks
+the configuration fields that differ and lists each direction's results. It warns when
+the two runs used different test sets or different weights, since their results do not
+compare.
+
 ## Document context
 
 `--modes document`, or a feature set with `summary`, `defined_terms` or `window`

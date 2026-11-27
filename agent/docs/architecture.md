@@ -397,6 +397,15 @@ neutral wording is used.
     `scorecard_error` tables (migration 0005): scores and metadata, **no customer text**
     (`tests/unit/test_scorecard_tables.py` fails on a `Text` column).
   - Fixtures: `tests/fixtures/scoring/pairs.jsonl` with each pair's expected outcome.
+  - Eval runs are scored afterwards, never inside `eval` (PAR-201): `eval/scorecard.py`
+    sends each (item, variant) output through the `Scorer` unchanged
+    (`build_scorer(settings, glossary=<the run's glossary>)`) and writes text-free
+    `ItemScores` rows (`scorecards.jsonl`) and per-(variant, direction) `ScoreSummary`
+    (`scorecard.json`). Run-level numbers are plain means over scored items, so runs pair
+    item by item; MQM error rates are per 500 English-side words (source of en→x,
+    reference of x→en). `eval/experiments.py` maps a scored run to `experiment` /
+    `experiment_score` rows (migration 0006, no `Text` column,
+    `tests/unit/test_experiments.py`); `experiments show` diffs `CONFIG_FIELDS`.
 - `sources/` — adapters that turn input (plain text, PDF via Docling or
   PyMuPDF fallback, DOCX via python-docx) into `Document` blocks.
   `docx_source.py` (PAR-79): each block carries `metadata["locator"]` (story,
@@ -686,6 +695,7 @@ neutral wording is used.
   Each command group lives next to its feature: `glossary/cli.py`, `translation_memory/cli.py`
   (`memory import`, `review`), `documents/cli.py` (`translate-document`,
   `download-ocr-models`), `eval/cli.py` (`eval`, `eval-write-back`, `eval-flagging`),
+  `eval/scoring_cli.py` (`eval-score`), `eval/experiments_cli.py` (`experiments`),
   `eval/speech_cli.py`, `subtitles/cli.py`, `corpus/cli.py`, `terminology_qa/cli.py`,
   `fact_check/cli.py` (`facts`, `eval-facts`), `markdown_translation/cli.py`. `cli_common.py` holds the shared options and helpers
   (`build_or_exit`, `new_run_dir`, `flushing_traces`...) and imports no command module.
