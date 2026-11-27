@@ -25,3 +25,8 @@ dataset: each pair exists to make one gate or layer pass or fail.
 
 The tests that read this file (`tests/unit/test_scoring_alignment.py` and the other
 `test_scoring_*.py`) assert every `expect` entry; change a pair and its `expect` together.
+`tests/unit/test_scoring_end_to_end.py` (PAR-197) sends every pair with an `alignment`,
+`gates`, `format` or `terminology` entry through `POST /score` (fake critique.v2 critic,
+fake COMET-QE, offline and torch-free) and asserts that entry on the returned scorecard.
+It also fails when a pair has an `expect` key no test reads. `translationese` is asserted
+only by the paid live test, never offline or in CI.

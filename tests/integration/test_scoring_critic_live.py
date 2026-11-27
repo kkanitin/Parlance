@@ -14,9 +14,20 @@ from parlance.config import get_settings
 from parlance.pipeline.factory import build_critic
 from parlance.profiles.registry import get_profile
 from parlance.scoring.alignment import align, scoring_units
-from tests.scoring_fixtures import pair
+from tests.scoring_fixtures import pair, pairs_expecting
 
 pytestmark = pytest.mark.live_llm
+
+
+def _fixture(kind: str) -> str:
+    """The id of the fixture whose `expect.translationese` is ``kind``."""
+    return str(
+        next(
+            p["id"]
+            for p in pairs_expecting("translationese")
+            if p["expect"]["translationese"] == kind
+        )
+    )
 
 
 def _translationese(pair_id: str) -> int:
@@ -44,7 +55,7 @@ def _translationese(pair_id: str) -> int:
 
 
 def test_literal_translation_gets_more_translationese_than_a_natural_one() -> None:
-    literal = _translationese("translationese-literal-th-en")
-    natural = _translationese("translationese-natural-th-en")
+    literal = _translationese(_fixture("literal"))
+    natural = _translationese(_fixture("natural"))
     assert literal > 0
     assert literal > natural
