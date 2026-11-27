@@ -271,6 +271,28 @@ critiquing: [results](results.md#critique-and-refine-is-a-second-pass-worth-its-
   Comparisons row against the same features without `refine`, plus a Refine pass
   table.
 
+## Machine translation baselines
+
+Two external machine translation services run as modes, so Parlance can be compared with
+them on the same items. Neither uses an LLM or any context; terms are still checked.
+
+| Mode | Service | Setting | Notes |
+|---|---|---|---|
+| `google` | Google Cloud Translation v2 (Basic) | `PARLANCE_GOOGLE_TRANSLATE_API_KEY` | USD 20 per million characters (list price) |
+| `deepl` | DeepL API `/v2/translate` (PAR-203) | `PARLANCE_DEEPL_API_KEY` | a key ending in `:fx` uses the free endpoint; `PARLANCE_DEEPL_MODEL_TYPE` (default `quality_optimized`); cost = characters × `PARLANCE_DEEPL_USD_PER_MILLION_CHARACTERS` (default 25.0, the Pro usage price without the base fee) |
+
+```bash
+uv run parlance translate --mode deepl --from th --to en "ผู้เอาประกันภัยต้องชำระเบี้ยประกันภัย"
+uv run parlance eval --set data/public/v0.2/test_set.tuning.jsonl --modes google,deepl,full   --glossary-csv data/public/v0.2/glossary.csv --memory-file data/public/v0.2/translation_memory.csv
+```
+
+Keys are sent in a header, never in a URL; a run's manifest records each service's model
+and endpoint host only. A rate limit (429) is retried like an LLM's; DeepL's 456 (character
+quota used up) is not. English targets are sent as `EN-US`. If a service does not offer a
+direction, its items are reported as **unsupported** in the summary's Errors column
+(`0 (+25 unsupported)`), not as errors, and the run carries on; the API answers 422. A
+mode whose key is not set is refused at start (CLI) or with a 503 (API).
+
 ## Check existing translations
 
 Terminology QA checks translations you already have, human or machine, against

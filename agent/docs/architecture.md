@@ -63,8 +63,11 @@ neutral wording is used.
   The pipeline refuses (`UnknownModelError`, HTTP 422) a model it was not
   built with, so an API caller cannot pick an arbitrary model.
 - `pipeline/modes.py` — a mode is a set of feature flags (`plain` → `glossary`
-  → `full`, plus `google` as an external MT baseline). The runner branches on
-  features, never on mode names. Term **checking** runs in every mode so modes
+  → `full`, plus `google` and `deepl` as external MT baselines). The runner branches on
+  features, never on mode names. A `machine` engine names its translator in
+  `ModeFeatures.machine`; the pipeline holds one `SegmentTranslator` per name
+  (`machine_translators`), and callers build only what their variants need
+  (`machines_for`, `build_pipeline(machines=...)`; the API: every one whose key is set). Term **checking** runs in every mode so modes
   stay comparable. `full-minus-<feature>` modes are generated from `full`
   (adding a flag to `full` needs a matching `Mode` member). `refine` (PAR-166) is a
   flag but adds no prompt section and is **not** in `full` (it would change every `full`
@@ -312,7 +315,10 @@ neutral wording is used.
   `write_reviews` into an in-process copy of `--memory-file`, and compares
   `full` with and without them on the rest. It never writes to Postgres.
 - `translators/` — `ChatModel` (LiteLLM, the only LLM client) and
-  `SegmentTranslator` (Google Translate v2) protocols. `local.py` holds facts
+  `SegmentTranslator` (Google Translate v2, DeepL `deepl.py`, PAR-203) protocols. A
+  translator that does not offer a language pair raises `UnsupportedDirectionError` (a
+  `RequestError`) before any call; the pipeline passes it through unwrapped and eval marks
+  the item `unsupported`, counted apart from errors. `local.py` holds facts
   about self-hosted models for manifests: `endpoint_host()` (scheme, host and
   port only; never write credentials or paths to a manifest),
   `model_endpoint()` (Ollama's default for an Ollama model without one),
@@ -593,7 +599,8 @@ neutral wording is used.
   A call whose error (or the error it wraps) has `status_code == 429` is
   retried per `RateLimitBackoff` and counted in `ItemResult.rate_limit_retries`;
   a back-end that can be rate limited should set `status_code` on its error
-  (as `GoogleTranslateError` does).
+  (as `GoogleTranslateError` and `DeepLError` do; DeepL's 456, quota used up, is not
+  retried).
   **Document context (PAR-176, `document_state.py`).**
   - `EvalDocuments` orders each (`doc_id`, direction) by the **full** test set's line
     order, so `--limit` keeps the neighbours.
@@ -662,9 +669,11 @@ neutral wording is used.
 - `config.py` — `Settings` from env/`.env`, prefix `PARLANCE_` (see
   `.env.example`). Default model is a LiteLLM model string. Secrets (`database_url`,
   which carries the password, `database_password`, `google_translate_api_key`,
-  `langfuse_secret_key`) are `SecretStr`, so `repr`/`model_dump` show `**********`;
+  `deepl_api_key`, `langfuse_secret_key`) are `SecretStr`, so `repr`/`model_dump` show `**********`;
   call `.get_secret_value()` only at the point of use (PAR-141). A blank key is None.
-  The Google key goes in the `X-goog-api-key` header, never a URL (URLs get logged).
+  The Google key goes in the `X-goog-api-key` header and the DeepL key in
+  `Authorization: DeepL-Auth-Key`, never a URL (URLs get logged). An eval manifest records
+  each machine translator's model and endpoint host only (`machine_translators`).
   `database_connect_timeout_seconds` (default 3, libpq `connect_timeout` in
   `db.get_engine`) makes a down database fail in seconds (PAR-149).
   `runs_dir` (`runs`) and `results_dir` (`docs/results`) are working directories,

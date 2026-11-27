@@ -16,7 +16,8 @@ sets with their sizes and run times. The measured numbers are in [Results](resul
 ## Modes and translation memory retrieval
 
 - **Modes** turn context features on one at a time: `plain` → `glossary` → `full`,
-  with `google` as an external baseline. Terms are checked in **every** mode,
+  with `google` and `deepl` as external baselines (see
+  [usage](usage.md#machine-translation-baselines)). Terms are checked in **every** mode,
   so the modes can be compared directly. For ablation there are leave-one-out
   modes (`full-minus-domain`, `-glossary`, `-register`, `-context`, `-memory`)
   and custom feature sets (`--features glossary,memory`, labelled
