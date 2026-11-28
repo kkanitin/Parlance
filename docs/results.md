@@ -5,7 +5,8 @@ manifest, summary and comparisons are committed under [`results/`](results/). Ho
 numbers are produced is in [Evaluating translations](evaluation.md).
 
 > **Review status of the test sets.** `oic-insurance-acts` v0.2 was **reviewed by an
-> LLM, not a native speaker** (two ChatGPT reviewers, Cohen's κ 0.76; PAR-42). v0.1,
+> LLM, not a native speaker** (two ChatGPT reviewers, Cohen's κ 0.76; PAR-42). v0.3 has
+> the same references, with glossary v2 and expected terms set by rule (PAR-200). v0.1,
 > `jlt-insurance-acts` v0.1 (ja), `fleurs-vi-en` v0.1 (vi) and `fleurs-th-en` v0.1
 > (th-fleurs) are **unreviewed**. No result here is native-reviewed.
 
@@ -22,6 +23,8 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [Speech: transcription vs translation](#speech-transcription-vs-translation)
 - [Needs-review flagging: can a reviewer skip most segments?](#needs-review-flagging-can-a-reviewer-skip-most-segments)
 - [Critique and refine: is a second pass worth its cost?](#critique-and-refine-is-a-second-pass-worth-its-cost)
+- [Document-level context: summary, defined terms, neighbouring segments](#document-level-context-summary-defined-terms-neighbouring-segments)
+- [Tuning baseline: Google, DeepL, plain LLM and Parlance on the tuning set](#tuning-baseline-google-deepl-plain-llm-and-parlance-on-the-tuning-set)
 
 ## Baseline: Sonnet 5.5 on the insurance test set
 
@@ -983,3 +986,66 @@ The baselines are reference points, not candidates.
 
 The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
 statute text only. With 50 items per direction, one item is about 2 points.
+
+**Result (2026-11-28)** ([write-up and run files](results/2026-11-28-tuning-baseline-oic-v0.3/README.md); about $14):
+
+| Pair | Target | google | deepl | plain | **full** | Met by `full` |
+|---|---|---|---|---|---|---|
+| en→th | L1 failed items: 0 | 3 | 0 | 0 | **0** | yes |
+| en→th | L2 adherence ≥ 95% | 80.5 | 76.4 | 87.7 | **92.7** | no (−2.3) |
+| en→th | L2 consistency ≥ 95% | 48.0 | 48.0 | 80.0 | **96.0** | yes |
+| en→th | Major ≤ 1.0 /500w | 7.34 | 8.51 | 3.05 | **1.75** | no (+0.75) |
+| en→th | Minor ≤ 5 /500w | 12.22 | 17.61 | 4.55 | **3.51** | yes |
+| en→th | COMET ≥ best external | 89.0 | 89.5 | 92.0 | **92.5** | yes (+3.0) |
+| en→th | Overall | 78.5 | 82.1 | 89.5 | **93.3** | first record |
+| th→en | L1 failed items: 0 | 1 | 1 | 1 | **1** | no (likely a gate false positive) |
+| th→en | L2 adherence ≥ 95% | 79.3 | 73.9 | 78.7 | **95.7** | yes |
+| th→en | L2 consistency ≥ 95% | 60.0 | 48.6 | 60.0 | **100.0** | yes (stretch too) |
+| th→en | Major ≤ 1.0 /500w | 4.46 | 4.52 | 1.06 | **0.78** | yes |
+| th→en | Minor ≤ 5 /500w | 15.01 | 14.84 | 3.35 | **8.54** | no (+3.54) |
+| th→en | COMET ≥ best external | 85.6 | 85.5 | 87.0 | **87.4** | yes (+1.8) |
+| th→en | Overall | 84.6 | 81.5 | 87.8 | **93.0** | first record |
+
+- **Against the external systems,** `full` is significantly better on terminology, MQM
+  and overall in both directions. It is +8 to +15 overall.
+  - COMET is +1.8 to +3.5, with every interval above 0.
+  - L1 is tied into English: one failed item each.
+- **Against `plain`,** context lifts adherence by +5 (en→th) and +17 (th→en), and
+  consistency by +16 and +40. COMET does not move (+0.5 and +0.4).
+- **Context's one cost:** into English, `full` makes significantly more minor errors
+  than `plain`: 8.54 against 3.35 per 500 words.
+- **The single th→en L1 failure** is the same item in deepl, plain and full. A BE 2510
+  date is kept as "2510 B.E." by `plain` and `full`, which the unconverted-date check
+  still flags. DeepL wrote a bare "2510", which is a real error. PAR-206 confirms the
+  false positive and reports it to the scoring epic.
+- **The L4 numbers are provisional.** The judge was run 3 times per item and averaged.
+  Its mean per-item spread is 0.8–2.5 MQM points. It is not yet calibrated against a
+  human reviewer (PAR-205).
+
+The v0.3 references are LLM-reviewed, not native-reviewed, and the set is statute text
+only.
+
+**Targets revisited after the baseline (2026-11-28).** One change:
+
+- **COMET stretch:** "more than 3 points above `plain`" becomes "above `plain` with a 95%
+  paired interval that excludes 0, in both directions". The 3-point noise threshold was
+  set for scores that move about 2 points per item, such as MQM, adherence and overall.
+  COMET ×100 moves far less:
+  - All four systems lie within 3.5 points of each other.
+  - The `full` − `plain` intervals are about ±0.6 wide.
+  - A 3-point bar would ask `full` to beat `plain` by more than it beats Google.
+
+  `full` does not meet the new stretch either: its intervals against `plain` are
+  [−0.2, +1.1] and [−0.1, +1.0].
+
+Kept as they were, with the reason:
+
+- **L1 = 0.** The one failure looks like a gate false positive. That is the gate's
+  problem, not the target's.
+- **Adherence ≥ 95%.** en→th is 2.3 points short, which is within reach of round 2, and
+  th→en already meets it.
+- **Major ≤ 1.0 per 500 words.** en→th is 0.75 over, and th→en meets it.
+- **Minor ≤ 5 per 500 words.** th→en at 8.54 is a real gap: `plain` meets the target at
+  3.35, so the target is achievable.
+- **Consistency ≥ 95%.** Both directions meet it. The stretch stays as a check on later
+  rounds, because consistency here covers only 50 items per direction.
