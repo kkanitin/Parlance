@@ -933,3 +933,53 @@ against `full`:
 - The prompt cache read nothing: its stable prefix is under 512 tokens.
 
 `defined_terms` stays opt-in. Prompt caching is on by default.
+
+## Tuning baseline: Google, DeepL, plain LLM and Parlance on the tuning set
+
+PAR-204 (epic PAR-198). The starting point for quality tuning: every target, and each
+baseline's value against it, before anything is changed.
+
+**Targets, set before the run (2026-11-28).** These are the PAR-198 starting targets,
+each pinned to the field of `scorecard.json` (`eval-score`, ADR 0014) that measures it.
+They apply to Parlance's `full` mode, per direction (en→th and th→en, never averaged).
+The baselines are reference points, not candidates.
+
+| Target | Field | Starting target | Stretch target |
+| --- | --- | --- | --- |
+| L1 critical gate failures | `l1_failed_items` | 0 | 0, holding across every version |
+| L2 glossary adherence | `terminology_adherence` | ≥ 95% | ≥ 99% |
+| L2 term consistency | `terminology_consistency` | ≥ 95% | ~100% |
+| L4 MQM major errors | `mqm_major_per_500_words` | ≤ 1 per 500 English-side words | ≤ 0.5 per 500 (1 per 1,000) |
+| L4 MQM minor errors | `mqm_minor_per_500_words` | ≤ 5 per 500 English-side words ("a few per page", a page taken as ~250 words) | — |
+| L3 COMET | `metric` (`Unbabel/wmt22-comet-da`, with the reference) | ≥ the best external baseline (Google, DeepL) | more than 3 points (the noise threshold) above `plain` |
+| Overall | `overall` | no absolute target: recorded here, and must rise against the previous accepted version | — |
+
+- **L3 is reference-based COMET.** The test set has references, so `eval-score` uses
+  `wmt22-comet-da` with the reference. COMET-QE is used only for items without one, and
+  there are none here.
+- **L2 is measured on the v0.3 labels.** These are set by a source-only rule against
+  glossary v2 (PAR-200), not by whether the reference uses the glossary's term. `google`,
+  `deepl` and `plain` get no glossary. Their adherence shows how often an unguided
+  translation lands on the glossary's term anyway.
+- **Consistency covers the 50 tuning items per direction**, not the whole statute. A
+  term counts only if it repeats inside those items.
+- **The minor-error target** turns "a few per page" into a number: about two or three per
+  250-word page, so ≤ 5 per 500 words. That number is a judgement made here, not a
+  measured fact.
+- **Reviewer acceptance** ("no edits needed", ~80%, stretch ≥ 90%) is measured by PAR-205
+  with a bilingual reviewer, not in this run.
+- **The L4 judge is not calibrated yet.** It is an LLM critic (Opus 5.5, `critique.v2`),
+  run 3 times per item and averaged. Read its error rates as provisional until PAR-205.
+
+**Run.**
+
+- **Test set:** `oic-insurance-acts@0.3` tuning set, 100 items, 50 per direction
+  (PAR-199).
+- **Modes:** `google`, `deepl`, `plain` (Sonnet 5.5, no context) and `full` (Sonnet 5.5,
+  with glossary v2 and the v0.3 translation memory).
+- **Not run:** the held-out set.
+- **Recorded:** the run's configuration and scores, in Postgres (`experiments record`) and
+  in its manifest.
+
+The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
+statute text only. With 50 items per direction, one item is about 2 points.
