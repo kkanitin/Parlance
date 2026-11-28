@@ -24,7 +24,7 @@ from parlance.eval.document_state import DocumentFeatureError, check_window_allo
 from parlance.eval.report import _subset_line
 from parlance.pipeline.factory import build_pipeline
 
-V02 = PROJECT_ROOT / "data" / "public" / "v0.2"
+SPLIT_FOLDERS = ["v0.2", "v0.3"]  # the published tuning/held-out splits
 
 
 def _item(n: int, pair: str, terms: bool) -> EvalItem:
@@ -140,10 +140,12 @@ def test_written_split_is_recognised_and_edits_are_flagged(tmp_path: Path) -> No
     assert "split.json" in "".join(_subset_line(edited))
 
 
-def test_published_split_matches_a_fresh_draw() -> None:
+@pytest.mark.parametrize("folder", SPLIT_FOLDERS)
+def test_published_split_matches_a_fresh_draw(folder: str) -> None:
     """The committed tuning and held-out sets are what `dataset split` generates."""
-    full = load_dataset(V02 / "test_set.jsonl")
-    record = json.loads((V02 / SPLIT_NAME).read_text(encoding="utf-8"))
+    dataset = PROJECT_ROOT / "data" / "public" / folder
+    full = load_dataset(dataset / "test_set.jsonl")
+    record = json.loads((dataset / SPLIT_NAME).read_text(encoding="utf-8"))
     memory = record["translation_memory"]
     settings = Settings.model_validate(
         {
@@ -153,11 +155,11 @@ def test_published_split_matches_a_fresh_draw() -> None:
         }
     )
     pipeline = build_pipeline(
-        settings, glossary_csv=V02 / "glossary.csv", memory_file=V02 / memory["file"]
+        settings, glossary_csv=dataset / "glossary.csv", memory_file=dataset / memory["file"]
     )
     hits = find_memory_hits(full, pipeline.prepare)
     assert len(hits) == memory["items_with_a_match"]
-    m_set = V02 / record["drawn_from"][TUNING]["file"]
+    m_set = dataset / record["drawn_from"][TUNING]["file"]
     expected = tuning_split(
         full,
         load_dataset(m_set),
@@ -168,25 +170,27 @@ def test_published_split_matches_a_fresh_draw() -> None:
     )
     for name in (TUNING, HELD_OUT):
         entry = record["sets"][name]
-        published = load_dataset(V02 / entry["file"])
+        published = load_dataset(dataset / entry["file"])
         assert [i.id for i in published] == [i.id for i in expected[name]]
         assert [i for ids in entry["ids"].values() for i in ids] == [i.id for i in published]
-        info = subset_info(V02 / entry["file"])
+        info = subset_info(dataset / entry["file"])
         assert info is not None
         assert info["matches_record"] is True
 
 
-def test_published_held_out_shares_nothing_with_tuning_s_or_m() -> None:
-    tuning = load_dataset(V02 / "test_set.tuning.jsonl")
-    held_out = load_dataset(V02 / "test_set.held_out.jsonl")
+@pytest.mark.parametrize("folder", SPLIT_FOLDERS)
+def test_published_held_out_shares_nothing_with_tuning_s_or_m(folder: str) -> None:
+    dataset = PROJECT_ROOT / "data" / "public" / folder
+    tuning = load_dataset(dataset / "test_set.tuning.jsonl")
+    held_out = load_dataset(dataset / "test_set.held_out.jsonl")
     assert Counter(i.pair_label for i in tuning) == {"en->th": 50, "th->en": 50}
     assert Counter(i.pair_label for i in held_out) == {"en->th": 25, "th->en": 25}
     for name in ("test_set.s.jsonl", "test_set.m.jsonl", "test_set.tuning.jsonl"):
-        other = load_dataset(V02 / name)
+        other = load_dataset(dataset / name)
         assert not {i.id for i in held_out} & {i.id for i in other}, name
         assert not {base_id(i.id) for i in held_out} & {base_id(i.id) for i in other}, name
         assert not _texts(held_out) & _texts(other), name
-    assert {i.id for i in tuning} <= {i.id for i in load_dataset(V02 / "test_set.m.jsonl")}
+    assert {i.id for i in tuning} <= {i.id for i in load_dataset(dataset / "test_set.m.jsonl")}
 
 
 def test_split_command_needs_the_m_subset(tmp_path: Path) -> None:
