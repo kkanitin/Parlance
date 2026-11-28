@@ -1,6 +1,6 @@
 {
   "source": "test_set.jsonl",
-  "source_sha256": "1b13b7115171b280d5c5027357dfeace0897ea2612485f3a4751b4e569ec63bc",
+  "source_sha256": "cc46e9f465381a37c86897ad2a444185db4b540acdb0574116c5ff3991038115",
   "source_items": 622,
   "seed": 20261108,
   "strata": "direction, document, has expected terms, has a translation memory match",
@@ -15,12 +15,12 @@
     "s": {
       "file": "test_set.s.jsonl",
       "items": 50,
-      "sha256": "83d37b36a1bd6dc0639eb102b64df8739117d623c03a51d52a0989e074a89ca8"
+      "sha256": "02ffd09c5d8f7ba74a0559af338342590048f1b6ed42d73c1339fc57da54d989"
     },
     "m": {
       "file": "test_set.m.jsonl",
       "items": 150,
-      "sha256": "2ef0eeaee0d5bb0be1eddd8b347fcdcab1bc3f303b4d50d77de535484c40ced5"
+      "sha256": "7212530921b3464bcabcfc6c6c7d13110c8ff3b56f5a06ef3ec5ee6eefa4fce0"
     }
   }
 }

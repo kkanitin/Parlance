@@ -68,10 +68,9 @@ life-act-s34-intro-en-th,en->th,fix,,pub-029|pub-038|pub-045,rule:source (glossa
 life-act-s34-i01-en-th,en->th,fix,,pub-038|pub-029|pub-070,rule:source (glossary v2),rule source: added pub-038|pub-029|pub-070
 life-act-s34-i02-en-th,en->th,fix,,pub-038|pub-029|pub-070|pub-009|pub-030,rule:source (glossary v2),rule source: added pub-038|pub-029|pub-070|pub-030
 life-act-s35-intro-en-th,en->th,fix,,pub-029|pub-038|pub-045|pub-060,rule:source (glossary v2),rule source: added pub-029|pub-038|pub-045|pub-060
-life-act-s35-i03-en-th,en->th,fix,,pub-038|pub-010|pub-007|pub-009|pub-030|pub-059,rule:source (glossary v2),rule source: added pub-038|pub-030|pub-059
+life-act-s35-i03-en-th,en->th,fix,,pub-038|pub-010|pub-007|pub-009|pub-030,"rule:source (glossary v2), checked by Claude","rule source: added pub-038|pub-030|pub-059; pub-059 not added: ""office"" here is a post (ตำแหน่ง), not สำนักงาน"
 life-act-s35-i04-en-th,en->th,fix,,pub-038|pub-007|pub-030,rule:source (glossary v2),rule source: added pub-038|pub-030
 life-act-s35-i05-en-th,en->th,fix,,pub-038|pub-029,rule:source (glossary v2),rule source: added pub-038|pub-029
-life-act-s35-i06-en-th,en->th,fix,,pub-059,rule:source (glossary v2),rule source: added pub-059
 life-act-s35-i07-en-th,en->th,fix,,pub-095|pub-038|pub-030|pub-133|pub-029,rule:source (glossary v2),rule source: added pub-095|pub-038|pub-030|pub-133|pub-029
 life-act-s36-en-th,en->th,fix,,pub-029|pub-038|pub-003|pub-009,rule:source (glossary v2),rule source: added pub-029|pub-038
 life-act-s37-en-th,en->th,fix,,pub-029|pub-038|pub-004|pub-001|pub-002|pub-003|pub-035|pub-030,rule:source (glossary v2),rule source: added pub-029|pub-038|pub-035|pub-030
@@ -105,7 +104,7 @@ life-act-s51-i05-en-th,en->th,fix,,pub-030|pub-038|pub-007|pub-019|pub-028|pub-0
 life-act-s51.1-en-th,en->th,fix,,pub-029|pub-038|pub-007|pub-009|pub-010|pub-011|pub-033,rule:source (glossary v2),rule source: added pub-029|pub-038|pub-033
 life-act-s52-en-th,en->th,fix,,pub-029|pub-001|pub-002|pub-003|pub-038,rule:source (glossary v2),rule source: added pub-029|pub-038
 life-act-s53-en-th,en->th,fix,,pub-029|pub-009|pub-038|pub-039|pub-001|pub-030|pub-133|pub-033|pub-014|pub-019,rule:source (glossary v2),rule source: added pub-029|pub-038|pub-039|pub-030|pub-133|pub-033
-life-act-s54-en-th,en->th,fix,,pub-029|pub-009|pub-038|pub-039|pub-001|pub-133|pub-035|pub-033|pub-030|pub-074|pub-059|pub-014,rule:source (glossary v2),rule source: added pub-029|pub-038|pub-039|pub-133|pub-035|pub-033|pub-030|pub-074|pub-059
+life-act-s54-en-th,en->th,fix,,pub-029|pub-009|pub-038|pub-039|pub-001|pub-133|pub-035|pub-033|pub-030|pub-074|pub-014,"rule:source (glossary v2), checked by Claude","rule source: added pub-029|pub-038|pub-039|pub-133|pub-035|pub-033|pub-030|pub-074|pub-059; pub-059 not added: ""office"" here is a post (ตำแหน่ง), not สำนักงาน"
 life-act-s55-en-th,en->th,fix,,pub-029|pub-009|pub-133|pub-038|pub-010|pub-007,rule:source (glossary v2),rule source: added pub-029|pub-133|pub-038|pub-007
 life-act-s56-en-th,en->th,fix,,pub-029|pub-038|pub-009|pub-024,rule:source (glossary v2),rule source: added pub-029|pub-038
 life-act-s57-en-th,en->th,fix,,pub-029|pub-038|pub-018|pub-046,rule:source (glossary v2),rule source: added pub-029|pub-038|pub-046
@@ -177,9 +176,8 @@ life-act-s85.5-en-th,en->th,fix,,pub-029|pub-038|pub-010|pub-007|pub-030|pub-033
 life-act-s85.6-en-th,en->th,fix,,pub-029|pub-030|pub-008,rule:source (glossary v2),rule source: added pub-029|pub-030
 life-act-s85.7-en-th,en->th,fix,,pub-029,rule:source (glossary v2),rule source: added pub-029
 life-act-s86-en-th,en->th,fix,,pub-029|pub-027|pub-095,rule:source (glossary v2),rule source: added pub-029|pub-095
-life-act-s86.1-en-th,en->th,fix,,pub-029|pub-059|pub-074|pub-035,rule:source (glossary v2),rule source: added pub-029|pub-059|pub-074|pub-035
-life-act-s86.2-intro-en-th,en->th,fix,,pub-029|pub-059,rule:source (glossary v2),rule source: added pub-029|pub-059
-life-act-s86.2-i07-en-th,en->th,fix,,pub-059,rule:source (glossary v2),rule source: added pub-059
+life-act-s86.1-en-th,en->th,fix,,pub-029|pub-074|pub-035,"rule:source (glossary v2), checked by Claude","rule source: added pub-029|pub-059|pub-074|pub-035; pub-059 not added: ""office"" here is a post (ตำแหน่ง), not สำนักงาน"
+life-act-s86.2-intro-en-th,en->th,fix,,pub-029,"rule:source (glossary v2), checked by Claude","rule source: added pub-029|pub-059; pub-059 not added: ""office"" here is a post (ตำแหน่ง), not สำนักงาน"
 life-act-s86.3-intro-en-th,en->th,fix,,pub-029,rule:source (glossary v2),rule source: added pub-029
 life-act-s86.3-i03-en-th,en->th,fix,,pub-038|pub-029,rule:source (glossary v2),rule source: added pub-038|pub-029
 life-act-s86.3-i04-en-th,en->th,fix,,pub-029,rule:source (glossary v2),rule source: added pub-029
@@ -189,14 +187,13 @@ life-act-s86.3-i09-en-th,en->th,fix,,pub-030|pub-035|pub-009|pub-038,rule:source
 life-act-s86.4-en-th,en->th,fix,,pub-029,rule:source (glossary v2),rule source: added pub-029
 life-act-s86.5-en-th,en->th,fix,,pub-029,rule:source (glossary v2),rule source: added pub-029
 life-act-s86.6-en-th,en->th,fix,,pub-029,rule:source (glossary v2),rule source: added pub-029
-life-act-s87-en-th,en->th,fix,,pub-029|pub-059|pub-074,rule:source (glossary v2),rule source: added pub-029|pub-059|pub-074
+life-act-s87-en-th,en->th,fix,,pub-029|pub-074,"rule:source (glossary v2), checked by Claude","rule source: added pub-029|pub-059|pub-074; pub-059 not added: ""office"" here is a post (ตำแหน่ง), not สำนักงาน"
 life-act-s87.1-intro-en-th,en->th,fix,,pub-029,rule:source (glossary v2),rule source: added pub-029
 life-act-s87.1-i02-en-th,en->th,fix,,pub-074,rule:source (glossary v2),rule source: added pub-074
 life-act-s87.2-intro-en-th,en->th,fix,,pub-029|pub-061|pub-045|pub-060,rule:source (glossary v2),rule source: added pub-029|pub-061|pub-045|pub-060
-life-act-s87.2-i04-en-th,en->th,fix,,pub-059,rule:source (glossary v2),rule source: added pub-059
 life-act-s87.2-i05-en-th,en->th,fix,,pub-055,rule:source (glossary v2),rule source: added pub-055
 life-act-s87.2-i06-en-th,en->th,fix,,pub-038,rule:source (glossary v2),rule source: added pub-038
-life-act-s87.3-intro-en-th,en->th,fix,,pub-029|pub-059,rule:source (glossary v2),rule source: added pub-029|pub-059
+life-act-s87.3-intro-en-th,en->th,fix,,pub-029,"rule:source (glossary v2), checked by Claude","rule source: added pub-029|pub-059; pub-059 not added: ""office"" here is a post (ตำแหน่ง), not สำนักงาน"
 life-act-s87.3-i03-en-th,en->th,fix,,pub-061|pub-060|pub-029,rule:source (glossary v2),rule source: added pub-061|pub-060|pub-029
 life-act-s87.4-en-th,en->th,fix,,pub-029|pub-033,rule:source (glossary v2),rule source: added pub-029|pub-033
 life-act-s88-intro-en-th,en->th,fix,,pub-029,rule:source (glossary v2),rule source: added pub-029
