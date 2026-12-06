@@ -23,6 +23,7 @@ from parlance.eval.judge_calibration import (
     calibration_report,
     load_grades,
     read_grades,
+    rejected_without_errors,
     render_report,
     sample_segments,
     write_grades,
@@ -79,13 +80,23 @@ def sample_command(
     ] = DEFAULT_FOCUS_VARIANT,
     focus_per_direction: Annotated[int, typer.Option(min=1)] = DEFAULT_FOCUS_PER_DIRECTION,
     others_per_direction: Annotated[int, typer.Option(min=0)] = DEFAULT_OTHERS_PER_DIRECTION,
+    force: Annotated[
+        bool, typer.Option(help="Replace an existing sample.json and sheet (a graded one too).")
+    ] = False,
 ) -> None:
     """Draw a seeded sample of a scored run and write the blind grading sheet.
 
     Writes sample.json (ids, variants and the judge's scores, no text) to the results
     folder, to commit, and the sheet with source and translation to a git-ignored path.
-    Offline: no model call.
+    Offline: no model call. Refuses to replace an existing sample or sheet without --force.
     """
+    sheet_path = sheet or run_dir / SHEET_NAME
+    existing = [p for p in (results_dir / SAMPLE_NAME, sheet_path) if p.exists()]
+    if existing and not force:
+        raise _fail(
+            f"{', '.join(map(str, existing))} already exist; a new draw would replace them "
+            "(and any grades). Pass --force to do so."
+        )
     manifest = read_manifest(run_dir)
     path = test_set or Path(manifest["dataset"])
     if not path.is_file():
@@ -127,7 +138,6 @@ def sample_command(
     (results_dir / SAMPLE_NAME).write_text(
         sample.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
-    sheet_path = sheet or run_dir / SHEET_NAME
     write_sheet(sample, results, items, sheet_path)
     typer.echo(
         f"Sampled {len(sample.segments)} segments (seed {seed}) into "
@@ -160,14 +170,17 @@ def import_command(
         f"Imported {len(grades)} grades ({accepted} accepted with no edits) into "
         f"{results_dir / GRADES_NAME}"
     )
-    suspicious = accepted_with_serious_errors(grades)
-    if suspicious:
-        typer.secho(
-            "warning: accepted with no edits but graded with a major or critical error: "
-            + ", ".join(suspicious),
-            fg=typer.colors.YELLOW,
-            err=True,
-        )
+    for message, segments in (
+        (
+            "accepted with no edits but graded with a major or critical error",
+            accepted_with_serious_errors(grades),
+        ),
+        ("not accepted but graded with no error", rejected_without_errors(grades)),
+    ):
+        if segments:
+            typer.secho(
+                f"warning: {message}: {', '.join(segments)}", fg=typer.colors.YELLOW, err=True
+            )
 
 
 @judge_calibration_app.command("report")

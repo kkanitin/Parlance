@@ -420,6 +420,7 @@ def test_sample_import_and_report_round_trip(
     )  # fmt: skip
     assert imported.exit_code == 0, imported.output
     assert "Imported 6 grades (3 accepted with no edits)" in imported.output
+    assert "warning" not in imported.output
     grades = (results_dir / "annotations.jsonl").read_text(encoding="utf-8")
     assert all(row["translation"] not in grades for row in rows)
 
@@ -444,3 +445,49 @@ def test_import_refuses_a_bad_date(tmp_path: Path) -> None:
     )  # fmt: skip
     assert result.exit_code == 1
     assert "--date must be YYYY-MM-DD" in result.output
+
+
+def test_sample_refuses_to_replace_a_sample_or_a_sheet(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(tmp_path / "runs", monkeypatch)
+    score(run_dir, monkeypatch)
+    args = [
+        "judge-calibration", "sample", str(run_dir), str(tmp_path / "results"),
+        "--focus-variant", "glossary", "--focus-per-direction", "2",
+        "--others-per-direction", "1",
+    ]  # fmt: skip
+    runner = CliRunner()
+    assert runner.invoke(cli.app, args).exit_code == 0
+    sheet = run_dir / "judge-calibration-sheet.csv"
+    sheet.write_text("graded", encoding="utf-8")
+    again = runner.invoke(cli.app, args)
+    assert again.exit_code == 1
+    assert "already exist" in again.output
+    assert sheet.read_text(encoding="utf-8") == "graded"
+    assert runner.invoke(cli.app, [*args, "--force"]).exit_code == 0
+    assert sheet.read_text(encoding="utf-8-sig").startswith("segment,")
+
+
+def test_import_warns_on_grades_that_contradict_themselves(tmp_path: Path) -> None:
+    sample = _segments(2)
+    results_dir = tmp_path / "results"
+    results_dir.mkdir()
+    (results_dir / "sample.json").write_text(sample.model_dump_json(), encoding="utf-8")
+    sheet = _sheet(
+        tmp_path / "sheet.csv",
+        [
+            {"segment": "s01", "errors": "accuracy/critical", "accept": "yes"},
+            {"segment": "s02", "errors": "none", "accept": "no"},
+        ],
+    )
+    result = CliRunner().invoke(
+        cli.app,
+        [
+            "judge-calibration", "import", str(sheet), str(results_dir),
+            "--reviewer", "A", "--date", "2026-12-07",
+        ],
+    )  # fmt: skip
+    assert result.exit_code == 0, result.output
+    assert "major or critical error: s01" in result.output
+    assert "graded with no error: s02" in result.output

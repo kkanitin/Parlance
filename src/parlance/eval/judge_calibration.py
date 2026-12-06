@@ -372,6 +372,11 @@ def accepted_with_serious_errors(grades: Sequence[SegmentGrade]) -> list[str]:
     ]
 
 
+def rejected_without_errors(grades: Sequence[SegmentGrade]) -> list[str]:
+    """Segments that need an edit by ``accept`` but have no error by ``errors``."""
+    return [grade.segment for grade in grades if not grade.accept and not grade.errors]
+
+
 def write_grades(grades: Sequence[SegmentGrade], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
