@@ -5,8 +5,10 @@ the URL, PAR-141). Free-plan keys end in ``:fx`` and use ``api-free.deepl.com``;
 use ``api.deepl.com``. Up to 50 texts go in one request. A 429 is a rate limit (eval
 retries it); 456 means the account's character quota is used up, which is not retried.
 
-English as a target must name a variant (``EN-US`` or ``EN-GB``); Parlance asks for
-``EN-US``. A language pair DeepL does not offer raises `UnsupportedDirectionError` before
+English as a target must name a variant (``EN-US`` or ``EN-GB``): Parlance asks for the
+item's target locale, ``EN-US`` for en-US and ``EN-GB`` for any other (en-GB is English's
+default locale), so the gates and the critic judge DeepL in the spelling it was asked
+for. A language pair DeepL does not offer raises `UnsupportedDirectionError` before
 any call, so an eval run reports the direction as unsupported instead of failing.
 """
 
@@ -24,7 +26,15 @@ MODEL_TYPES = ("latency_optimized", "quality_optimized")
 # Parlance language code -> DeepL source and target codes. Every Parlance profile (en, th,
 # ja, vi) is offered for text translation (DeepL release notes, 2025).
 SOURCE_CODES = {"en": "EN", "th": "TH", "ja": "JA", "vi": "VI"}
-TARGET_CODES = {"en": "EN-US", "th": "TH", "ja": "JA", "vi": "VI"}
+TARGET_CODES = {"en": "EN-GB", "th": "TH", "ja": "JA", "vi": "VI"}
+US_ENGLISH = "en-US"
+
+
+def target_code(target_lang: str, target_locale: str | None) -> str:
+    """DeepL's target code: English names its variant, from the locale (en-GB by default)."""
+    if target_lang == "en" and (target_locale or "").lower() == US_ENGLISH.lower():
+        return "EN-US"
+    return TARGET_CODES[target_lang]
 
 
 class DeepLError(RuntimeError):
@@ -67,7 +77,11 @@ class DeepLTranslator:
         return source_lang in SOURCE_CODES and target_lang in TARGET_CODES
 
     def translate(
-        self, segments: list[str], source_lang: str, target_lang: str
+        self,
+        segments: list[str],
+        source_lang: str,
+        target_lang: str,
+        target_locale: str | None = None,
     ) -> SegmentTranslation:
         if not self.supports(source_lang, target_lang):
             raise UnsupportedDirectionError(
@@ -83,7 +97,7 @@ class DeepLTranslator:
                 json={
                     "text": batch,
                     "source_lang": SOURCE_CODES[source_lang],
-                    "target_lang": TARGET_CODES[target_lang],
+                    "target_lang": target_code(target_lang, target_locale),
                     "model_type": self._model_type,
                 },
             )

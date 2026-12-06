@@ -288,7 +288,8 @@ uv run parlance eval --set data/public/v0.2/test_set.tuning.jsonl --modes google
 
 Keys are sent in a header, never in a URL; a run's manifest records each service's model
 and endpoint host only. A rate limit (429) is retried like an LLM's; DeepL's 456 (character
-quota used up) is not. English targets are sent as `EN-US`. If a service does not offer a
+quota used up) is not. DeepL writes English in the item's target locale: `EN-US` for
+en-US (`eval --target-locale en-US`), `EN-GB` otherwise; Google has no variant to choose. If a service does not offer a
 direction, its items are reported as **unsupported** in the summary's Errors column
 (`0 (+25 unsupported)`), not as errors, and the run carries on; the API answers 422. A
 mode whose key is not set is refused at start (CLI) or with a 503 (API).

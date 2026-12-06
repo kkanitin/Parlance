@@ -39,7 +39,11 @@ class GoogleTranslator:
         self._client = client or httpx.Client(timeout=30.0)
 
     def translate(
-        self, segments: list[str], source_lang: str, target_lang: str
+        self,
+        segments: list[str],
+        source_lang: str,
+        target_lang: str,
+        target_locale: str | None = None,  # Google offers no English variant to choose
     ) -> SegmentTranslation:
         texts: list[str] = []
         for start in range(0, len(segments), MAX_SEGMENTS_PER_REQUEST):

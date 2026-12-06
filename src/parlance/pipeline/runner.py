@@ -1020,6 +1020,7 @@ class TranslationPipeline:
             [s.text for s in prepared.segments],
             prepared.pair.source_lang,
             prepared.pair.target_lang,
+            prepared.pair.target_locale,
         )
         return ModelCallOutput(
             text=stages.assemble(prepared.segments, output.texts, prepared.target),

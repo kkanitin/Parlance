@@ -53,9 +53,9 @@ def _echo(seen: list[httpx.Request]) -> httpx.MockTransport:
     return httpx.MockTransport(handler)
 
 
-def test_sends_the_key_in_a_header_and_asks_for_en_us() -> None:
+def test_sends_the_key_in_a_header_and_asks_for_the_target_locale() -> None:
     seen: list[httpx.Request] = []
-    output = _translator(_echo(seen)).translate(["ผู้เอาประกันภัย", "two"], "th", "en")
+    output = _translator(_echo(seen)).translate(["ผู้เอาประกันภัย", "two"], "th", "en", "en-US")
     assert output.texts == ["ผู้เอาประกันภัย", "TWO"]
     [request] = seen
     assert request.headers["Authorization"] == "DeepL-Auth-Key k123"  # a header (PAR-141) ...
@@ -134,7 +134,11 @@ class EnglishOnlyTranslator:
     name = "fake/en-th-only"
 
     def translate(
-        self, segments: list[str], source_lang: str, target_lang: str
+        self,
+        segments: list[str],
+        source_lang: str,
+        target_lang: str,
+        target_locale: str | None = None,
     ) -> SegmentTranslation:
         if target_lang != "th":
             raise UnsupportedDirectionError(f"no {source_lang}->{target_lang}")
@@ -201,3 +205,57 @@ def test_eval_records_the_machine_translator_endpoint_host(
         "deepl": {"model": "deepl/quality_optimized", "endpoint": "https://api-free.deepl.com"}
     }
     assert "secret" not in text
+
+
+@pytest.mark.parametrize(
+    ("target_lang", "locale", "code"),
+    [
+        ("en", "en-US", "EN-US"),
+        ("en", "en-GB", "EN-GB"),
+        ("en", None, "EN-GB"),  # English's default locale
+        ("en", "en-AU", "EN-GB"),
+        ("th", "th-TH", "TH"),
+    ],
+)
+def test_english_asks_for_the_variant_of_the_target_locale(
+    target_lang: str, locale: str | None, code: str
+) -> None:
+    seen: list[httpx.Request] = []
+    source = "en" if target_lang != "en" else "th"
+    _translator(_echo(seen)).translate(["x"], source, target_lang, locale)
+    assert json.loads(seen[0].content)["target_lang"] == code
+
+
+class LocaleRecorder:
+    name = "fake/locale"
+
+    def __init__(self) -> None:
+        self.locales: list[str | None] = []
+
+    def translate(
+        self,
+        segments: list[str],
+        source_lang: str,
+        target_lang: str,
+        target_locale: str | None = None,
+    ) -> SegmentTranslation:
+        self.locales.append(target_locale)
+        return SegmentTranslation(texts=segments, model=self.name, usage=Usage())
+
+
+@pytest.mark.parametrize(("locale", "passed"), [(None, "en-GB"), ("en-US", "en-US")])
+def test_the_pipeline_passes_the_requests_target_locale(locale: str | None, passed: str) -> None:
+    recorder = LocaleRecorder()
+    pipeline = TranslationPipeline(
+        glossary=InMemoryGlossaryRepository([]),
+        memory=EmptyTranslationMemoryRepository(),
+        prompt_builder=PromptBuilder(PROMPTS),
+        chat_model=FakeChatModel(),
+        machine_translators={"deepl": recorder},
+    )
+    pipeline.translate(
+        TranslationRequest(
+            text="สวัสดี", source_lang="th", target_lang="en", target_locale=locale, mode="deepl"
+        )
+    )
+    assert recorder.locales == [passed]

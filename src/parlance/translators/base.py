@@ -56,9 +56,17 @@ class SegmentTranslator(Protocol):
     name: str
 
     def translate(
-        self, segments: list[str], source_lang: str, target_lang: str
+        self,
+        segments: list[str],
+        source_lang: str,
+        target_lang: str,
+        target_locale: str | None = None,
     ) -> SegmentTranslation:
-        """Translate each segment independently, preserving order."""
+        """Translate each segment independently, preserving order.
+
+        ``target_locale`` is the locale the output is judged in (e.g. en-GB); a translator
+        that offers no regional variants for ``target_lang`` ignores it.
+        """
         ...
 
 

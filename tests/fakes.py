@@ -67,7 +67,11 @@ class FakeSegmentTranslator:
     name = "fake/mt"
 
     def translate(
-        self, segments: list[str], source_lang: str, target_lang: str
+        self,
+        segments: list[str],
+        source_lang: str,
+        target_lang: str,
+        target_locale: str | None = None,
     ) -> SegmentTranslation:
         return SegmentTranslation(texts=[s[::-1] for s in segments], model=self.name, usage=Usage())
 
