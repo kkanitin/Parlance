@@ -34,8 +34,14 @@ translation with no edits?
 - **Blind sheet:** the reviewer sees the segment number, direction, document, the
   preceding provision (`context_before`), the source and the translation. The sheet
   doesn't show the variant, the reference (LLM-reviewed, PAR-21) or the judge's score.
-  `sample.json` holds the variant and the judge's numbers per segment. **Grade the sheet
-  before opening `sample.json`.**
+  `sample.json` holds the variant and the judge's numbers per segment. **The reviewer
+  reads only [`grading-guide.md`](grading-guide.md) before grading, not this README or
+  `sample.json`.**
+- **Limitation:** the reviewer is the project's author, not an independent reviewer.
+  The sheet is not fully blind to the variant either. Some outputs give theirs away:
+  Google writes Arabic digits where Parlance follows the Thai digits of the statute.
+  The result is a self-review. It is never to be described as independent or
+  native-verified.
 
 ## How the result will be read (fixed before grading)
 
@@ -75,7 +81,9 @@ Everything is measured per segment. Spans are not aligned.
 | Poor | ρ < 0.4, or recall < 0.5, or quadratic κ < 0.4 | Decide on L1 and L2; report L4 but never act on it |
 
 Recall is judged only if the reviewer flags at least 4 segments. Below that, the result
-says recall could not be measured.
+says recall could not be measured, and the verdict rests on ρ and quadratic κ alone. It
+can then be at most Advisory. Precision is reported but plays no part in the verdict,
+because it rests on the judge's 3 flags (below).
 
 **30 segments give wide intervals.** One segment moves a direction's no-edits rate by 10
 points. At 8 of 10 accepted, the Wilson interval is 49% to 94%. A ρ of 0.6 on 30
@@ -92,68 +100,23 @@ judge is not far off, not as a precise measurement.
 So precision rests on 3 judge flags, all th→en, and en→th has none. 11 of the 30
 segments score MQM 100. Both limit what the result can show.
 
-## Grading guide
-
-The sheet is `runs/20261128T030631Z/judge-calibration-sheet.csv` (UTF-8, git-ignored).
-For each row, fill in two columns:
-
-- **`errors`:** every error in the **translation**, separated by `;`. Write each as
-  `category/severity`, or `category/severity/translationese`. Write `none` if there
-  is none. Example: `accuracy/major; fluency/minor/translationese`.
-- **`accept`:** `yes` if you would ship the translation as it is, with no edits; `no`
-  if it needs any edit.
-
-`comment` is for your notes. It is not committed.
-
-The categories and severities are the judge's own (`critique.v2`), so a disagreement
-means a different judgement, not a different rubric:
-
-| Category | Covers |
-|---|---|
-| `accuracy` | meaning changed, added or left out; wrong number, date, amount, name or negation |
-| `terminology` | a term translated inconsistently or not as the approved glossary says |
-| `fluency` | grammar, spelling, punctuation or wording that is wrong in the target language |
-| `style` | wrong register or unnatural wording for the document type, meaning intact |
-| `locale` | a target-locale convention not followed: number, date, time, currency or address format, punctuation and spacing, or text left in the source language |
-
-`translationese` is a subtype of fluency or style only. It covers wording that follows
-the source language instead of reading as if written in the target:
-
-- copied clause structure or word order;
-- nominalisations or passives kept where the target would change them;
-- pronouns or references the target would leave out;
-- connectors or idioms translated word for word;
-- literal headers;
-- register that doesn't fit the genre.
-
-It is minor unless it makes the text hard to understand.
-
-| Severity | Meaning |
-|---|---|
-| `critical` | a reader would act wrongly, or the legal or financial meaning changes |
-| `major` | the meaning is unclear or partly wrong; a reviewer must fix it |
-| `minor` | a small flaw that does not change the meaning |
-
-Give one entry per error. Report errors, not preferences. Judge each row with its
-`context_before`.
-
-In Excel, save as **CSV UTF-8**. Google Sheets' CSV download is fine as it is.
-
 ## Reproduce
 
 ```bash
 uv run parlance judge-calibration sample runs/20261128T030631Z docs/results/2026-12-06-judge-calibration-oic-v0.3
-# grade runs/20261128T030631Z/judge-calibration-sheet.csv
+# grade runs/20261128T030631Z/judge-calibration-sheet.csv, following grading-guide.md
 uv run parlance judge-calibration import runs/20261128T030631Z/judge-calibration-sheet.csv \
   docs/results/2026-12-06-judge-calibration-oic-v0.3 --reviewer "<name>" --date <YYYY-MM-DD>
 uv run parlance judge-calibration report docs/results/2026-12-06-judge-calibration-oic-v0.3
 ```
 
-The sampling needs the git-ignored run folder. Once `sample.json` and
+The sampling needs the git-ignored run folder. Don't run `sample` again: it would replace
+the sample and the sheet, so it refuses without `--force`. Once `sample.json` and
 `annotations.jsonl` are committed, `report` needs neither the run nor the network.
 
 ## Files
 
+- **`grading-guide.md`:** what the reviewer reads before grading.
 - **`sample.json`:** the key to the sheet. Per segment: the segment number, item id,
   variant, direction, target word count and the judge's MQM and mean error counts. Also
   the run id, dataset sha256, critic, template, severity weights and seed. No text.
