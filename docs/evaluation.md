@@ -151,6 +151,15 @@ Each summary has:
 
 The two directions are always reported apart, never averaged.
 
+**Locale.** An item with no target locale of its own gets the target language's default,
+en-GB for English. When a test set's references follow another convention, run
+`eval --target-locale en-US`. The OIC references and glossary v2 spell "license" the US
+way, and PAR-208 found the critic marking every "license" as a British-English locale
+error. The translator, the gates and the critic all see the locale. It is recorded in the
+manifest as `target_locale_overrides`, and `eval-score` applies it again. Only targets
+change: telling Sonnet that the English source of en→th was en-US made it write Arabic
+digits in the Thai. The test set's own locales always win.
+
 **The LLM judge is run several times.** L4 comes from an LLM critic, and its score varies
 between calls. `eval-score` therefore calls the critic `--judge-repeats` times per item
 (default 3; each repeat is a paid call). The item's MQM score, overall score, error

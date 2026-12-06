@@ -24,16 +24,23 @@ def eval_run(
     monkeypatch: pytest.MonkeyPatch,
     modes: str = "plain,glossary",
     reply: Callable[[str], str] | None = None,
+    *,
+    extra: tuple[str, ...] = (),
+    chat: FakeChatModel | None = None,
 ) -> Path:
-    """A real `parlance eval` run on the synthetic smoke set with a fake model."""
+    """A real `parlance eval` run on the synthetic smoke set with a fake model.
+
+    ``extra`` adds eval options; ``chat`` is the fake model, to read its prompts after.
+    """
     settings = Settings.model_validate({"embedder": "hashing"})
     monkeypatch.setattr(eval_cli, "get_settings", lambda: settings)
-    chat = FakeChatModel(reply=reply) if reply else FakeChatModel()
+    chat = chat or (FakeChatModel(reply=reply) if reply else FakeChatModel())
     monkeypatch.setattr("parlance.pipeline.factory.LiteLLMChatModel", lambda **_: chat)
     out.mkdir(parents=True, exist_ok=True)
     before = set(out.iterdir())
     args = ["eval", "--set", str(SMOKE), "--modes", modes, "--quiet"]
     args += ["--glossary-csv", str(GLOSSARY_CSV), "--out", str(out)]
+    args += list(extra)
     result = CliRunner().invoke(cli.app, args)
     assert result.exit_code == 0, result.output
     [run_dir] = set(out.iterdir()) - before

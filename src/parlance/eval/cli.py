@@ -35,6 +35,8 @@ from parlance.eval.dataset import (
     dataset_sha256,
     label_problems,
     load_dataset,
+    parse_locales,
+    with_target_locales,
 )
 from parlance.eval.document_state import (
     DocumentFeatureError,
@@ -180,6 +182,21 @@ def _compare_pairs(values: list[str], variants: list[Variant]) -> list[tuple[str
             (v.label, w.label) for w in variants if (w.features, w.model, w.no_domain) == single
         )
     return list(dict.fromkeys(pairs))
+
+
+def _load_items(
+    test_set: Path, limit: int | None, locale: list[str]
+) -> tuple[list[EvalItem], dict[str, str]]:
+    """The test set's first ``limit`` items with the `--target-locale` overrides, and those."""
+    try:
+        locales = parse_locales(locale)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc), param_hint="--target-locale") from exc
+    try:
+        return with_target_locales(load_dataset(test_set)[:limit], locales), locales
+    except DatasetError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(1) from exc
 
 
 def _eval_glossary(items: list[EvalItem], glossary_csv: Path | None) -> list[GlossaryTerm]:
@@ -360,6 +377,16 @@ def evaluate(
         ),
     ] = 1,
     quality_estimate: QualityEstimateOption = None,
+    target_locale: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--target-locale",
+            help="A locale for every item whose target is in its language and sets none, "
+            "e.g. en-US (the default is the language's own, en-GB for English). The "
+            "translator, the gates and eval-score's critic all use it; it is recorded in the "
+            "manifest. Repeat for several languages.",
+        ),
+    ] = None,
 ) -> None:
     """Translate a test set in each mode; write results, summary table and manifest."""
     model_list = [m.strip() for m in models.split(",") if m.strip()] if models else None
@@ -373,11 +400,7 @@ def evaluate(
         )
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
-    try:
-        items = load_dataset(test_set)[:limit]
-    except DatasetError as exc:
-        typer.secho(str(exc), fg=typer.colors.RED, err=True)
-        raise typer.Exit(1) from exc
+    items, locales = _load_items(test_set, limit, target_locale or [])
 
     settings = get_settings()
     glossary = _eval_glossary(items, glossary_csv)
@@ -454,6 +477,9 @@ def evaluate(
         # A smaller fixed test set (`dataset subset`): name, size, source, seed; else None.
         "subset": subset_info(test_set),
         "items": len(items),
+        # `--target-locale` (PAR-208): {language: locale} for item targets that set none;
+        # eval-score applies the same, so its critic and gates see what the translator saw.
+        "target_locale_overrides": locales,
         "review_status": dict(Counter(i.review_status or "none" for i in items)),
         "origins": sorted({i.origin for i in items}),
         "modes": [v.label for v in variants],

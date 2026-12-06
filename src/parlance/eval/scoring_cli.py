@@ -9,7 +9,13 @@ from typing import Annotated, Any
 import typer
 
 from parlance.config import Settings, get_settings
-from parlance.eval.dataset import DatasetError, EvalItem, dataset_sha256, load_dataset
+from parlance.eval.dataset import (
+    DatasetError,
+    EvalItem,
+    dataset_sha256,
+    load_dataset,
+    with_target_locales,
+)
 from parlance.eval.gate import (
     ACCEPTED_RUNS,
     GateRefusedError,
@@ -71,16 +77,22 @@ def read_results(run_dir: Path) -> list[ItemResult]:
 
 
 def _items(manifest: dict[str, Any], test_set: Path | None) -> dict[str, EvalItem]:
-    """The run's test items (for their domain and locales), checked against its sha256."""
+    """The run's test items (for their domain and locales), checked against its sha256.
+
+    The run's `--target-locale` overrides apply, as they did when it was translated.
+    """
     path = test_set or Path(manifest["dataset"])
     if not path.is_file():
         raise fail(f"the run's test set {path} is not here; pass it with --set")
     if dataset_sha256(path) != manifest["dataset_sha256"]:
         raise fail(f"{path} is not the test set the run used (sha256 differs)", code=2)
     try:
-        return {item.id: item for item in load_dataset(path)}
+        items = with_target_locales(
+            load_dataset(path), manifest.get("target_locale_overrides") or {}
+        )
     except DatasetError as exc:
         raise fail(str(exc)) from exc
+    return {item.id: item for item in items}
 
 
 def _glossary_csv(manifest: dict[str, Any], glossary_csv: Path | None) -> Path | None:
@@ -111,6 +123,7 @@ def scoring_config(
         "scored_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "dataset_sha256": manifest["dataset_sha256"],
         "dataset_version": manifest.get("dataset_version"),
+        "target_locale_overrides": manifest.get("target_locale_overrides") or {},
         "weights": dict(settings.scoring_weights),
         "mqm_severity_weights": dict(settings.mqm_severity_weights),
         "terminology_weights": dict(settings.scoring_terminology_weights),
