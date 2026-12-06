@@ -76,6 +76,44 @@ the term in `expected_terms`.
 - **One label is wrong:** `power` on "power of attorney" (`life-act-s71-en-th`). It is
   left in v0.3 and can be fixed in the next dataset version.
 
+## Re-scored after the scorer fix (PAR-225)
+
+PAR-225 changed L2 in two ways:
+
+- It counts each item's labelled `expected_terms` instead of re-matching the glossary.
+- When the source has only the shorter of two nested terms, it credits a target span
+  inside the longer glossary term to the shorter one. A longer term counts only if its
+  source term contains the shorter one's, so 被保険者 is still never a hit for 保険者.
+
+Both runs were re-scored on copies of their run folders, with the deterministic layers
+only (`eval-score --no-critic`, no model call). The committed scorecards and
+`docs/results/accepted-runs.json` are left as they were, so the accepted run's L2 still
+uses the old rule.
+
+| Pair | Run | Scorer before (item mean) | Scorer after (item mean) | Scorer after (terms) | On the labels (eval Term acc.) |
+|---|---|---|---|---|---|
+| en→th | 1: PAR-204 `20261128T030631Z` | 92.7 | **100.0** | 169 / 169 | 97.6 (165 / 169) |
+| en→th | 2: PAR-206 `20261206T030225Z` | 92.5 | **99.8** | 168 / 169 | 97.0 (164 / 169) |
+| th→en | 1 | 95.7 | **99.5** | 206 / 208 | 99.0 (206 / 208) |
+| th→en | 2 | 95.7 | **99.5** | 206 / 208 | 99.0 (206 / 208) |
+
+- **On every item, the scorer now gives the same adherence as the eval's check on its
+  labels, except where the nested-term rule applies.** This was checked item by item, in
+  every variant of both runs. The only items that differ are s77, s98 and s115-i03 en→th,
+  in every variant, and the nested-term rule accounts for the difference. With it, the scorer stops
+  missing the cause 2 and cause 3 terms, so en→th rises above Term acc.
+- **These misses are left, and none is a model error:**
+  - `power` on "power of attorney" (s71 en→th, run 2) is the wrong-sense label noted
+    above.
+  - `office` in s17 th→en: the item is labelled with "head office" and "branch office"
+    too, so the source has the longer terms, and the output's spans count for them.
+  - `years` in s77 th→en: the Thai ปี appears twice. "หนึ่งปี" is rendered "one year", in
+    the singular, which the glossary's "years" doesn't match. "ห้าปี" is rendered "five
+    years", and that span counts for the labelled longer term `five years`. This was the
+    unexplained miss above.
+- **On the scorer, `full` now meets the ≥ 95% adherence target and the ≥ 99% stretch
+  target in both directions.** Consistency and L1 are unchanged.
+
 ## Method
 
 - **Runs:** no new run. The analysis uses the outputs of the PAR-204 baseline
