@@ -25,6 +25,7 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [Critique and refine: is a second pass worth its cost?](#critique-and-refine-is-a-second-pass-worth-its-cost)
 - [Document-level context: summary, defined terms, neighbouring segments](#document-level-context-summary-defined-terms-neighbouring-segments)
 - [Tuning baseline: Google, DeepL, plain LLM and Parlance on the tuning set](#tuning-baseline-google-deepl-plain-llm-and-parlance-on-the-tuning-set)
+- [Exploratory: Hy-MT2-7B as a local translator on the tuning set](#exploratory-hy-mt2-7b-as-a-local-translator-on-the-tuning-set)
 
 ## Baseline: Sonnet 5.5 on the insurance test set
 
@@ -1049,3 +1050,40 @@ Kept as they were, with the reason:
   3.35, so the target is achievable.
 - **Consistency ≥ 95%.** Both directions meet it. The stretch stays as a check on later
   rounds, because consistency here covers only 50 items per direction.
+
+## Exploratory: Hy-MT2-7B as a local translator on the tuning set
+
+An early read for model selection (PAR-209, epic PAR-198), not its result. PAR-209
+compares models on the configuration tuned in rounds 1–3. This run uses the untuned
+baseline configuration.
+
+Tencent's translation model Hy-MT2-7B (4-bit GGUF, Ollama, one RTX 3070 8 GB) ran
+`plain` and `full` on the 100-item tuning set. It was scored with the baseline's
+scorecard settings and paired item by item with Sonnet 5.5 in the same mode
+([write-up and run files](results/2026-12-06-hy-mt2-exploratory-oic-v0.3/README.md);
+$7.39 for the critic, no API fee for translation).
+
+| Pair | Variant | L1 failed | Adherence | Consistency | COMET | Major /500w | Minor /500w | Overall |
+|---|---|---|---|---|---|---|---|---|
+| en→th | full (Sonnet) | 0 | 92.7 | 96.0 | 92.5 | 1.75 | 3.51 | 93.3 |
+| en→th | **full@Hy-MT2** | 0 | **97.6** | **100.0** | 90.0 | 5.00 | 14.36 | 89.7 |
+| th→en | full (Sonnet) | 1 | 95.7 | 100.0 | 87.4 | 0.78 | 8.54 | 93.0 |
+| th→en | **full@Hy-MT2** | **0** | 94.1 | 94.3 | 85.9 | 4.58 | 13.34 | 89.3 |
+
+- **Terminology holds up; the translations do not.** With context, Hy-MT2 meets the
+  adherence target en→th (97.6; +4.9 against Sonnet, not significant). Against Sonnet it
+  has about 3 to 4 more major errors per 500 words and 5 to 11 more minor ones, all
+  significant. Overall is −3.6 en→th (significant) and −3.7 th→en (interval
+  [−7.5, +1.1]).
+- **Context matters more for it than for Sonnet:** +24 and +27 adherence points and
+  +12.7 and +10.9 overall over its own `plain`. Without context it is −12.5 and −9.4
+  overall against Sonnet `plain`.
+- **It is ahead of Google and DeepL overall** (89.7 and 89.3 against 78.5–84.6), and its
+  major-error rate is about theirs or lower. This uses the baseline's numbers, not a
+  paired comparison.
+- **Fast and well-formed:** 1.6–4.1 s per item, no errors in 200 calls, 1 numbering
+  failure and 1 extra-text flag in `full`.
+
+The v0.3 references are LLM-reviewed, not native-reviewed, and the set is statute text
+only. The L4 critic is not calibrated against a human reviewer yet (PAR-205), and it
+varied more on Hy-MT2's output (MQM spread 2.9–3.8 in `full`) than on Sonnet's.

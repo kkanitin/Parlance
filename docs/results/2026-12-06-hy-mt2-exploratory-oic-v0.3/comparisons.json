@@ -1,0 +1,88 @@
+{
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "comparisons": [],
+  "scores": [
+    {
+      "pair": "en->th",
+      "mode": "full@ollama_chat/hf.co/tencent/Hy-MT2-7B-GGUF:Q4_K_M",
+      "metric": "chrf",
+      "n": 50,
+      "score": 65.23329759854605,
+      "ci_low": 62.45255709353709,
+      "ci_high": 67.99691445114789
+    },
+    {
+      "pair": "en->th",
+      "mode": "full@ollama_chat/hf.co/tencent/Hy-MT2-7B-GGUF:Q4_K_M",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 98.22485207100591,
+      "ci_low": 95.40163444289416,
+      "ci_high": 100.0
+    },
+    {
+      "pair": "en->th",
+      "mode": "plain@ollama_chat/hf.co/tencent/Hy-MT2-7B-GGUF:Q4_K_M",
+      "metric": "chrf",
+      "n": 50,
+      "score": 58.274597279515675,
+      "ci_low": 55.975775636487164,
+      "ci_high": 60.68221230011776
+    },
+    {
+      "pair": "en->th",
+      "mode": "plain@ollama_chat/hf.co/tencent/Hy-MT2-7B-GGUF:Q4_K_M",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 72.7810650887574,
+      "ci_low": 66.87472263313609,
+      "ci_high": 79.02219873150106
+    },
+    {
+      "pair": "th->en",
+      "mode": "full@ollama_chat/hf.co/tencent/Hy-MT2-7B-GGUF:Q4_K_M",
+      "metric": "chrf",
+      "n": 50,
+      "score": 63.424643844439785,
+      "ci_low": 60.456199462392384,
+      "ci_high": 65.9078477984087
+    },
+    {
+      "pair": "th->en",
+      "mode": "full@ollama_chat/hf.co/tencent/Hy-MT2-7B-GGUF:Q4_K_M",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 97.11538461538461,
+      "ci_low": 94.3317628131464,
+      "ci_high": 99.42934362934363
+    },
+    {
+      "pair": "th->en",
+      "mode": "plain@ollama_chat/hf.co/tencent/Hy-MT2-7B-GGUF:Q4_K_M",
+      "metric": "chrf",
+      "n": 50,
+      "score": 60.697051082720854,
+      "ci_low": 58.08893245534362,
+      "ci_high": 62.95763185030371
+    },
+    {
+      "pair": "th->en",
+      "mode": "plain@ollama_chat/hf.co/tencent/Hy-MT2-7B-GGUF:Q4_K_M",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 70.1923076923077,
+      "ci_low": 62.760864845661956,
+      "ci_high": 77.42312330419053
+    }
+  ]
+}

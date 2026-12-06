@@ -3,11 +3,17 @@
 How to run Parlance on a model hosted on your own machine or server instead of
 a cloud API, and how to measure what that costs in quality.
 
-> **One model measured so far.** `qwen3:8b` on Ollama (RTX 3070, thinking
-> off) was compared with the cloud model on the public v0.2 test set; see
-> [Local model vs cloud model](results.md#local-model-vs-cloud-model) in the
-> README. Other models in this guide are untested. Treat them as candidates
-> to measure, not recommendations.
+> **Two models measured so far, both on an RTX 3070.**
+>
+> - **`qwen3:8b` on Ollama, thinking off:** compared with the cloud model on the
+>   public v0.2 test set. See
+>   [Local model vs cloud model](results.md#local-model-vs-cloud-model).
+> - **Tencent's Hy-MT2-7B** (`hf.co/tencent/Hy-MT2-7B-GGUF:Q4_K_M`): scored on the v0.3
+>   tuning set. See
+>   [Exploratory: Hy-MT2-7B](results.md#exploratory-hy-mt2-7b-as-a-local-translator-on-the-tuning-set).
+>
+> Other models in this guide are untested. Treat them as candidates to measure, not
+> recommendations.
 
 ## Contents
 
