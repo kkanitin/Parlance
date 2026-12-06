@@ -17,7 +17,7 @@ prompt, model, weight or translation.
 | Layer | What | Built on |
 |---|---|---|
 | L1 hard gates | facts (numbers, amounts, %, currency, IDs, dates incl. BE = CE + 543), negation, identifiers (clause references, Latin-script names in th/ja sources), omission, format (placeholders, tags, links, tables, code). Deterministic; a failure is critical. | `fact_check` (PAR-156), `LanguageProfile.negations` and `find_references` (new), the aligner |
-| L2 terminology | glossary adherence (correct ÷ expected terms) per segment and document; consistency (share of repeated terms rendered one way) per document | `TerminologyChecker`, `check_terms_detailed`, `glossary/consistency.py` (shared with PAR-176) |
+| L2 terminology | glossary adherence (correct ÷ expected terms) per segment and document; consistency (share of repeated terms rendered one way) per document. Expected terms are the request's labels when it has them (an eval item), else the glossary terms found in the source (PAR-225) | `TerminologyChecker`, `check_terms_detailed`, `glossary/consistency.py` (shared with PAR-176) |
 | L3 metric | COMET `wmt22-comet-da` with a reference, COMET-QE `wmt20-comet-qe-da` (Apache-2.0) without; chrF reported whenever there is a reference | `eval/metrics.py`, optional `comet` extra |
 | L4 MQM | `critique.v2`: accuracy, terminology, fluency, style, locale; minor 1, major 5, critical 25; MQM = max(0, 100 − penalty × 100 ÷ target words); `translationese` subtype counted on its own | `MqmCritic` (PAR-164) |
 

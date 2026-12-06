@@ -152,6 +152,7 @@ class Scorer:
             source=source,
             target=target,
             weights=self._terminology_weights,
+            labels=request.expected_terms,
         )
         references = (
             [
@@ -228,7 +229,7 @@ class Scorer:
             weights=self._weights,
             critical_cap=self._cap,
             usage=mqm.usage,
-            warnings=_warnings(metrics, mqm),
+            warnings=_warnings(terminology.warnings, metrics, mqm),
         )
 
     def _mqm(
@@ -294,5 +295,5 @@ def _gate_errors(gates: Sequence[GateResult], *, document_only: bool = False) ->
     ]
 
 
-def _warnings(metrics: MetricScores, mqm: MqmScores) -> list[str]:
-    return list(dict.fromkeys([*metrics.warnings, *mqm.warnings]))
+def _warnings(terminology: Sequence[str], metrics: MetricScores, mqm: MqmScores) -> list[str]:
+    return list(dict.fromkeys([*terminology, *metrics.warnings, *mqm.warnings]))

@@ -971,7 +971,8 @@ The baselines are reference points, not candidates.
 
   **Correction (PAR-207):** the scorer does not use the labels. It re-matches glossary v2
   against the source, so its adherence also counts terms the labels leave out on purpose.
-  See [round 2](#tuning-round-2-terminology) and PAR-225.
+  See [round 2](#tuning-round-2-terminology) and PAR-225. The L2 numbers in this table
+  are from the old scorer. PAR-225 fixed it, and the re-score is in round 2.
 - **Consistency covers the 50 tuning items per direction**, not the whole statute. A
   term counts only if it repeats inside those items.
 - **The minor-error target** turns "a few per page" into a number: about two or three per
@@ -1111,6 +1112,14 @@ positive of the facts gate:
   ("B.E. 2510").
 - The false positive is reported as PAR-224, under the scoring epic. The gate is not
   changed here.
+- **Fixed later by PAR-224.** English dates now accept the era after the year
+  ("2510 B.E.") and a Common Era year in brackets ("2510 (1967)"). Re-checked on every
+  scored v0.3 tuning run: the baseline `20261128T030631Z`, round 1 `20261206T030225Z`
+  (round 2 made no run), round 3 `20261206T034335Z` and `20261206T035630Z`, and the
+  Hy-MT2 run `20261206T022721Z`. `life-act-s124-th-en` now passes for every variant that
+  wrote one of those forms (baseline `plain` and `full`, round 1 `full`, round 3 run 1
+  `full` and `full+summary`), DeepL's bare "April 14, 2510" still fails, and no other
+  facts gate verdict changes. The fact check measurement (PAR-159) is unchanged.
 
 Without it, `full` has 0 L1 failures in both directions in both runs.
 
@@ -1159,6 +1168,19 @@ The scorer's lower en→th number has no terminology error by the model behind i
 The scorer re-matches the glossary instead of using the labels. That is reported as
 PAR-225 under the scoring epic. The tuning baseline's statement that L2 was "on the v0.3
 labels" is corrected above.
+
+**Re-scored after PAR-225.** The scorer now counts the labels. A target span inside a
+longer glossary term counts for the shorter term when the source has only the shorter
+one. The deterministic layers were re-scored on copies of both runs, without the critic.
+`full` adherence is now:
+
+- en→th: 100.0 in run 1 and 99.8 in run 2 (169 / 169 and 168 / 169 terms; it was 92.7
+  and 92.5).
+- th→en: 99.5 in both runs (206 / 208; it was 95.7).
+
+Every item's adherence equals the eval's check on its labels, except s77, s98 and
+s115-i03 en→th, where the nested-term rule applies. The committed scorecards and the
+accepted run keep the old L2 ([details](results/2026-12-06-tuning-r2-oic-v0.3/README.md#re-scored-after-the-scorer-fix-par-225)).
 
 The v0.3 references and labels were checked by an LLM, not a native speaker, and the set
 is statute text only.

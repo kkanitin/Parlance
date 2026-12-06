@@ -142,7 +142,7 @@ no text:
 Each summary has:
 
 - **L1**: items with a failed gate, and failures per gate.
-- **L2**: mean glossary adherence over items with a glossary term, and consistency (from
+- **L2**: mean glossary adherence over items with a labelled term, and consistency (from
   the eval manifest: repeated terms rendered one way).
 - **L3, MQM and overall**: means over the items where each layer ran.
 - **MQM error rates**: major and minor errors per 500 English-side words. The English side
@@ -178,6 +178,15 @@ of whose repeats was scored is written unscored, with the error's type as its re
 (never its message, which can quote the text). `eval-score` still writes the rest of the
 run, records the counts in `scorecard.json` (`scoring_failures`) and warns; it writes
 nothing only when every item failed. The critic calls already paid for are never lost.
+
+**Labels.** L2 counts each item's labelled `expected_terms`, the terms eval's term
+accuracy is scored on, not every glossary term the scorer would match in the source
+(PAR-225). An item with no label has no L2 score. The two still differ in one case: the
+scorer credits a target span inside a longer glossary term to the shorter term when the
+source has only the shorter one (ใบอนุญาตเป็นตัวแทนประกันชีวิต for "a life insurance
+agent" with no "life insurance agent license"); term accuracy does not. Runs scored before
+PAR-225 matched the glossary instead; re-score them with `eval-score --no-critic` on a
+copy of the run folder to compare L2 (it overwrites the scorecard files, MQM included).
 
 **Glossary.** `eval-score` scores L2 against the glossary the run used. It hashes the
 terms it loads for the run's items, as eval did, and refuses (exit 2) when the hash is not
