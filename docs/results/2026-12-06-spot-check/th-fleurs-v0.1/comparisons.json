@@ -1,0 +1,52 @@
+{
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "comparisons": [],
+  "scores": [
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "metric": "chrf",
+      "n": 25,
+      "score": 59.74551367423441,
+      "ci_low": 55.72755777884146,
+      "ci_high": 64.16513241071652
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "metric": "term_accuracy",
+      "n": 6,
+      "score": 100.0,
+      "ci_low": 100.0,
+      "ci_high": 100.0
+    },
+    {
+      "pair": "th->en",
+      "mode": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "metric": "chrf",
+      "n": 25,
+      "score": 61.07786808145184,
+      "ci_low": 57.56380387602633,
+      "ci_high": 64.59368125728413
+    },
+    {
+      "pair": "th->en",
+      "mode": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "metric": "term_accuracy",
+      "n": 6,
+      "score": 100.0,
+      "ci_low": 100.0,
+      "ci_high": 100.0
+    }
+  ]
+}

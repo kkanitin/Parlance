@@ -1,0 +1,52 @@
+{
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "comparisons": [],
+  "scores": [
+    {
+      "pair": "en->th",
+      "mode": "full",
+      "metric": "chrf",
+      "n": 25,
+      "score": 73.49130511348217,
+      "ci_low": 69.59629381924745,
+      "ci_high": 76.98430949905274
+    },
+    {
+      "pair": "en->th",
+      "mode": "full",
+      "metric": "term_accuracy",
+      "n": 22,
+      "score": 89.0625,
+      "ci_low": 77.19298245614036,
+      "ci_high": 97.14386317907444
+    },
+    {
+      "pair": "th->en",
+      "mode": "full",
+      "metric": "chrf",
+      "n": 25,
+      "score": 69.7626305007495,
+      "ci_low": 65.73520965063543,
+      "ci_high": 73.11982578050456
+    },
+    {
+      "pair": "th->en",
+      "mode": "full",
+      "metric": "term_accuracy",
+      "n": 22,
+      "score": 96.84210526315789,
+      "ci_low": 93.33333333333333,
+      "ci_high": 100.0
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "run": "20261206T072257Z",
+  "scored_at": "2026-12-06T07:30:36+00:00",
+  "dataset_sha256": "9c98a4cf5cf9576d560adf73de8877a31fe53ae7e646743cab859d18b665a55d",
+  "dataset_version": "fleurs-vi-en@0.1",
+  "target_locale_overrides": {
+    "en": "en-US"
+  },
+  "weights": {
+    "mqm": 0.5,
+    "terminology": 0.3,
+    "metric": 0.2
+  },
+  "mqm_severity_weights": {
+    "minor": 1.0,
+    "major": 5.0,
+    "critical": 25.0
+  },
+  "terminology_weights": {
+    "adherence": 0.7,
+    "consistency": 0.3
+  },
+  "critical_cap": 0.0,
+  "critic_model": null,
+  "critique_template": null,
+  "judge_repeats": 0,
+  "comet": {
+    "enabled": true,
+    "model": "Unbabel/wmt22-comet-da",
+    "qe_model": "Unbabel/wmt20-comet-qe-da"
+  },
+  "glossary_source": "data/public/vi-v0.1/glossary.csv",
+  "glossary_sha256": "2b340a2d88b859a9f96876cba768b1052ae88f7b418885ae3860311d4d58d1cc",
+  "words_per_rate": 500,
+  "scoring_failures": {
+    "items": 0,
+    "repeats": 0
+  },
+  "summary": [
+    {
+      "variant": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "pair": "en->vi",
+      "items": 25,
+      "scored": 25,
+      "l1_failed_items": 1,
+      "gate_failures": {
+        "facts": 1,
+        "negation": 0,
+        "identifiers": 0,
+        "omission": 0,
+        "format": 0
+      },
+      "terminology_adherence": 100.0,
+      "terminology_items": 7,
+      "terminology_consistency": null,
+      "metric": 89.6900680065155,
+      "metric_name": "comet:Unbabel/wmt22-comet-da",
+      "mqm": null,
+      "mqm_items": 0,
+      "mqm_major_per_500_words": null,
+      "mqm_minor_per_500_words": null,
+      "english_words": 0,
+      "overall": 87.28056357143534,
+      "cost_usd": null,
+      "mqm_repeat_stdev": null,
+      "overall_repeat_stdev": null
+    },
+    {
+      "variant": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "pair": "vi->en",
+      "items": 25,
+      "scored": 25,
+      "l1_failed_items": 1,
+      "gate_failures": {
+        "facts": 0,
+        "negation": 1,
+        "identifiers": 0,
+        "omission": 0,
+        "format": 0
+      },
+      "terminology_adherence": 100.0,
+      "terminology_items": 7,
+      "terminology_consistency": 100.0,
+      "metric": 87.84618580341339,
+      "metric_name": "comet:Unbabel/wmt22-comet-da",
+      "mqm": null,
+      "mqm_items": 0,
+      "mqm_major_per_500_words": null,
+      "mqm_minor_per_500_words": null,
+      "english_words": 0,
+      "overall": 86.2098810936552,
+      "cost_usd": null,
+      "mqm_repeat_stdev": null,
+      "overall_repeat_stdev": null
+    }
+  ]
+}

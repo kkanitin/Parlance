@@ -30,6 +30,8 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [Tuning round 2: terminology](#tuning-round-2-terminology)
 - [Tuning round 3: MQM major errors, fluency and style](#tuning-round-3-mqm-major-errors-fluency-and-style)
 - [Model selection: Sonnet 5.5 vs Hy-MT2-7B on the tuned configuration](#model-selection-sonnet-55-vs-hy-mt2-7b-on-the-tuned-configuration)
+- [Held-out validation at the tuning milestones](#held-out-validation-at-the-tuning-milestones)
+- [Spot check: critical errors on other domains and languages](#spot-check-critical-errors-on-other-domains-and-languages)
 
 ## Baseline: Sonnet 5.5 on the insurance test set
 
@@ -1276,3 +1278,64 @@ about $12.80).
 The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
 statute text only. The critic has not been calibrated against a human reviewer yet
 (PAR-205).
+
+## Held-out validation at the tuning milestones
+
+PAR-212 (epic PAR-198). The 50-item held-out set (25 per direction) was not used in
+tuning. Here it is translated once per milestone and compared with the same
+configuration's tuning-set results, on the fixed scorer (PAR-224 and PAR-225)
+([write-up and run files](results/2026-12-06-held-out-oic-v0.3/README.md); about $2.10).
+Round 3's candidate and PAR-209's choice are the same configuration, so one run covers
+both milestones. The round 1 milestone was run after the fact, with round 1's
+configuration.
+
+| Milestone | Pair | Overall: tuning → held-out | Gap [95% interval] | L1 held-out | Major /500w held-out |
+|---|---|---|---|---|---|
+| Round 1 (`full`, v1, en-GB) | en→th | 95.1 → 90.8 | −4.3 [−13.4, +2.1] | 1 (s129, real) | 0.75 |
+| Round 1 | th→en | 95.8 → 95.6 | −0.2 [−1.7, +1.2] | 0 | 0.39 |
+| Round 3 and model selection (Sonnet, v3 + `stable_prefix`, en-US) | en→th | 96.5 → 95.5 | −1.0 [−3.6, +1.3] | 0 | 0.45 |
+| Round 3 and model selection | th→en | 96.1 → 96.7 | +0.5 [−0.4, +1.5] | 0 | 0.00 |
+
+- **No sign of overfitting.** No layer is significantly worse on the held-out set at
+  either milestone. The interval is an unpaired bootstrap, because the sets have
+  different items.
+- **The final configuration meets its targets on the held-out set,** except consistency
+  as scored:
+  - No critical error: no L1 failure and no MQM critical.
+  - Adherence 96.8 and 96.5.
+  - Major errors 0.45 and 0.00 per 500 words. Minor errors 3.16 and 3.93.
+- **The consistency and terminology gaps are checker artefacts, read item by item:**
+  - nested terms: "paragraph one" read as "first paragraph";
+  - labels in another sense: "insured amount", "office" meaning a post, "annual report";
+  - คณะกรรมการ counted inside the names of other committees;
+  - "one year" against the plural "years".
+- **The round 1 failure is real:** a year written with U+0E60, an unassigned character,
+  in place of a Thai digit, as in round 3's s122. The final configuration doesn't have
+  it on this item, but one run doesn't show it is fixed.
+- The held-out outputs were read only to diagnose these misses. No configuration was
+  changed, and later work must not tune on them.
+
+The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
+statute text only. The critic has not been calibrated against a human reviewer yet
+(PAR-205).
+
+## Spot check: critical errors on other domains and languages
+
+PAR-212 (epic PAR-198). The final configuration ran on the seeded S subsets of
+`jlt-insurance-acts` v0.1 (ja), `fleurs-vi-en` v0.1 (vi) and `fleurs-th-en` v0.1
+(th-fleurs). It was checked with the L1 gates only
+([write-up and run files](results/2026-12-06-spot-check/README.md); $0.29).
+
+> **Unreviewed sets, critical errors only, no quality claims.** These results are never
+> averaged with the in-domain insurance results. The failures were classified by Claude,
+> not a native reviewer.
+
+| Set | L1 failed (to English / from English) | Real errors |
+|---|---|---|
+| ja-v0.1 (insurance) | 2 / 2 | 2 Roman item numbers kept in Japanese (value right); 1 added "Article 30" (correct, not in the source) |
+| vi-v0.1 (general) | 1 / 1 | none: time format and negation gate false positives |
+| th-fleurs-v0.1 (general) | 1 / 0 | none: negation gate false positive |
+
+The gates fired on 7 of 150 items. None of them is a wrong value or a reversed meaning.
+4 of the 7 are gate false positives: idioms read as negation ("unique", "unlike",
+"refrain"), and a 24-hour time.
