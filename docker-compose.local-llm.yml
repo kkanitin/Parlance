@@ -47,13 +47,14 @@ services:
       PARLANCE_LLM_TIMEOUT_SECONDS: "300"
       PARLANCE_LLM_NUM_RETRIES: "0"
       # Nothing else may send text out. Blank = unset: the quality-estimate judge falls
-      # back to the local model; no tracing, no Google baseline, no cloud provider key.
+      # back to the local model; no tracing, no Google or DeepL baseline, no cloud provider key.
       PARLANCE_JUDGE_MODEL: ""
       PARLANCE_LLM_MODELS: "[]"
       PARLANCE_LLM_API_BASES: "{}"
       LANGFUSE_PUBLIC_KEY: ""
       LANGFUSE_SECRET_KEY: ""
       PARLANCE_GOOGLE_TRANSLATE_API_KEY: ""
+      PARLANCE_DEEPL_API_KEY: ""
       ANTHROPIC_API_KEY: ""
       OPENAI_API_KEY: ""
     depends_on:

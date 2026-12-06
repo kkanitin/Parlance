@@ -22,6 +22,7 @@ from sqlalchemy import (
     String,
     Table,
     Text,
+    UniqueConstraint,
     create_engine,
     func,
     text,
@@ -165,6 +166,80 @@ scorecard_error = Table(
     Column("subtype", String(32)),  # e.g. translationese
     Column("severity", String(16), nullable=False),  # minor | major | critical
     Index("ix_scorecard_error_scorecard_id", "scorecard_id"),
+)
+
+# Quality tuning experiments (PAR-201, migration 0006): what an eval run's variant was
+# configured with and its scorecard summary per direction. Configuration and scores only,
+# never source or translated text (`tests/unit/test_experiment_tables.py`).
+experiment = Table(
+    "experiment",
+    metadata,
+    Column("id", BigInteger, primary_key=True, autoincrement=True),
+    Column("recorded_at", DateTime(timezone=True), server_default=func.now(), nullable=False),
+    Column("run_id", String(64), nullable=False),  # the run folder's name
+    Column("variant", String(128), nullable=False),  # a mode, `full@model` or `llm[...]`
+    Column("started_at", DateTime(timezone=True)),
+    Column("dataset_version", String(64)),
+    Column("dataset_file", String(128), nullable=False),  # file name, e.g. test_set.tuning.jsonl
+    Column("dataset_sha256", String(64), nullable=False),
+    Column("subset", String(32)),  # s, m, tuning, held_out; NULL = the full set
+    Column("items", Integer, nullable=False),
+    Column("git_sha", String(64)),
+    Column("engine", String(16), nullable=False),  # llm | machine
+    Column("machine", String(16)),  # google | deepl
+    Column("model", String(128)),
+    Column("temperature", Float),
+    Column("prompt_template", String(64)),  # e.g. translate.v1@8efe4b52; NULL for machine
+    Column("features", String(128), nullable=False),  # enabled context features, "+"-joined
+    Column("memory_limit", Integer),
+    Column("memory_min_score", Float),
+    Column("memory_embedder", String(64)),
+    Column("memory_sha256", String(64)),
+    Column("glossary_source", String(128)),
+    Column("glossary_sha256", String(64)),
+    Column("critic_model", String(128)),
+    Column("critique_template", String(64)),
+    Column("judge_repeats", Integer, nullable=False),
+    Column("metric_name", String(128)),
+    Column("weight_mqm", Float, nullable=False),
+    Column("weight_terminology", Float, nullable=False),
+    Column("weight_metric", Float, nullable=False),
+    Column("critical_cap", Float, nullable=False),
+    # `eval --target-locale` overrides, as "en=en-US" (comma-separated); NULL = none (0007).
+    Column("target_locales", String(64)),
+    UniqueConstraint("run_id", "variant", name="uq_experiment_run_variant"),
+)
+
+experiment_score = Table(
+    "experiment_score",
+    metadata,
+    Column("id", BigInteger, primary_key=True, autoincrement=True),
+    Column(
+        "experiment_id",
+        BigInteger,
+        ForeignKey("experiment.id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    Column("pair", String(16), nullable=False),  # en->th
+    Column("items", Integer, nullable=False),
+    Column("scored", Integer, nullable=False),
+    Column("l1_failed_items", Integer, nullable=False),
+    Column("gate_facts", Integer, nullable=False),  # failed items per gate
+    Column("gate_negation", Integer, nullable=False),
+    Column("gate_identifiers", Integer, nullable=False),
+    Column("gate_omission", Integer, nullable=False),
+    Column("gate_format", Integer, nullable=False),
+    # Scores 0-100; NULL = the layer did not run on any item.
+    Column("terminology_adherence", Float),
+    Column("terminology_consistency", Float),
+    Column("metric", Float),
+    Column("mqm", Float),
+    Column("mqm_major_per_500_words", Float),
+    Column("mqm_minor_per_500_words", Float),
+    Column("english_words", Integer, nullable=False),
+    Column("overall", Float),
+    Column("cost_usd", Float),
+    UniqueConstraint("experiment_id", "pair", name="uq_experiment_score_pair"),
 )
 
 

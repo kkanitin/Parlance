@@ -30,13 +30,14 @@ MODES = [
     Choice(Mode.GLOSSARY.value, "glossary"),
     Choice(Mode.FULL.value, "full (all context)"),
     Choice(Mode.GOOGLE.value, "Google Translate (baseline)"),
+    Choice(Mode.DEEPL.value, "DeepL (baseline)"),
 ]
 DEFAULT_MODE = Mode.FULL.value
 
 ERROR_TITLES = {
     422: "The request could not be translated",
     502: "The translation back-end failed",
-    503: "A service is not available",  # Google not configured, or the database is down
+    503: "A service is not available",  # Google/DeepL not configured, or the database is down
 }
 
 

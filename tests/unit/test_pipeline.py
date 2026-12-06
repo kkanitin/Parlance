@@ -39,7 +39,9 @@ def test_modes_without_memory_feature_never_query_it(
     glossary_terms: list[GlossaryTerm], mode: Mode
 ) -> None:
     memory = RecordingMemory()
-    pipeline = _pipeline(glossary_terms, memory=memory, machine_translator=FakeSegmentTranslator())
+    pipeline = _pipeline(
+        glossary_terms, memory=memory, machine_translators={"google": FakeSegmentTranslator()}
+    )
     pipeline.translate(_request("Read your policy.", mode))
     assert memory.queries == []
 
@@ -134,7 +136,9 @@ def test_google_mode_uses_machine_translator_without_prompt(
     glossary_terms: list[GlossaryTerm],
 ) -> None:
     chat = FakeChatModel()
-    pipeline = _pipeline(glossary_terms, chat, machine_translator=FakeSegmentTranslator())
+    pipeline = _pipeline(
+        glossary_terms, chat, machine_translators={"google": FakeSegmentTranslator()}
+    )
     result = pipeline.translate(_request("abc.", Mode.GOOGLE))
     assert result.text == ".cba"
     assert result.prompt_version is None

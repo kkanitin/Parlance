@@ -24,12 +24,24 @@ from parlance.corpus.cli import dataset_app
 from parlance.documents.cli import download_ocr_models, translate_document_command
 from parlance.domains import DEFAULT_DOMAIN
 from parlance.eval.cli import evaluate, evaluate_flagging, evaluate_write_back
+from parlance.eval.experiments_cli import experiments_app
+from parlance.eval.scoring_cli import (
+    evaluate_accept,
+    evaluate_compare,
+    evaluate_gate,
+    evaluate_score,
+)
 from parlance.eval.speech_cli import speech_app
 from parlance.fact_check.cli import evaluate_facts, facts
 from parlance.glossary.cli import glossary_app
 from parlance.markdown_translation.cli import markdown_app
 from parlance.models import Mode, RefineScope, TranslationRequest, TranslationResult
-from parlance.pipeline.modes import document_context_notes, mode_variant, with_model
+from parlance.pipeline.modes import (
+    document_context_notes,
+    machines_for,
+    mode_variant,
+    with_model,
+)
 from parlance.pipeline.runner import ModelCallError, PipelineConfigError, UnknownModelError
 from parlance.sources.base import DocumentSourceError, Source
 from parlance.sources.document import DocumentSource
@@ -65,7 +77,7 @@ def translate(
     source_lang: Annotated[str, typer.Option("--from", help="Source language, e.g. en")] = "en",
     target_lang: Annotated[str, typer.Option("--to", help="Target language, e.g. th")] = "th",
     mode: Annotated[
-        Mode, typer.Option(help="plain | glossary | full | google | full-minus-<feature>")
+        Mode, typer.Option(help="plain | glossary | full | google | deepl | full-minus-<feature>")
     ] = Mode.GLOSSARY,
     domain: DomainOption = DEFAULT_DOMAIN,
     register: Annotated[str | None, typer.Option(help="Target register id (see profile).")] = None,
@@ -141,7 +153,7 @@ def translate(
     pipeline = build_or_exit(
         get_settings(),
         glossary_csv,
-        with_google=variant.features.engine == "machine" and not dry_run,
+        machines=set() if dry_run else machines_for([variant]),
         memory_file=memory_file,
         models=[variant.model] if variant.model else [],
         tracer=NoopTracer() if dry_run else None,  # a local preview, nothing to trace
@@ -231,8 +243,13 @@ app.command("eval-write-back")(evaluate_write_back)
 app.command("translate-media")(translate_media)
 app.command("eval-flagging")(evaluate_flagging)
 app.command("eval-facts")(evaluate_facts)
+app.command("eval-score")(evaluate_score)
+app.command("eval-compare")(evaluate_compare)
+app.command("eval-accept")(evaluate_accept)
+app.command("eval-gate")(evaluate_gate)
 app.command("download-speech-models")(download_speech_models)
 app.add_typer(speech_app, name="speech-eval")
+app.add_typer(experiments_app, name="experiments")
 
 
 @app.command("ui")

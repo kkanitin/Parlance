@@ -1,0 +1,160 @@
+{
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "comparisons": [],
+  "scores": [
+    {
+      "pair": "en->th",
+      "mode": "deepl",
+      "metric": "chrf",
+      "n": 50,
+      "score": 60.65554959191361,
+      "ci_low": 58.40645893706632,
+      "ci_high": 63.06963688636305
+    },
+    {
+      "pair": "en->th",
+      "mode": "deepl",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 76.92307692307692,
+      "ci_low": 71.92845394736842,
+      "ci_high": 82.896836506159
+    },
+    {
+      "pair": "en->th",
+      "mode": "full",
+      "metric": "chrf",
+      "n": 50,
+      "score": 77.77638068602225,
+      "ci_low": 75.20032246499916,
+      "ci_high": 80.27772545309602
+    },
+    {
+      "pair": "en->th",
+      "mode": "full",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 97.63313609467455,
+      "ci_low": 94.53514484617112,
+      "ci_high": 100.0
+    },
+    {
+      "pair": "en->th",
+      "mode": "google",
+      "metric": "chrf",
+      "n": 50,
+      "score": 63.038062592857926,
+      "ci_low": 61.03098389852968,
+      "ci_high": 65.59952921842971
+    },
+    {
+      "pair": "en->th",
+      "mode": "google",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 81.65680473372781,
+      "ci_low": 76.07568281499204,
+      "ci_high": 87.74263170109073
+    },
+    {
+      "pair": "en->th",
+      "mode": "plain",
+      "metric": "chrf",
+      "n": 50,
+      "score": 74.74172773017976,
+      "ci_low": 72.32738271875579,
+      "ci_high": 77.20209723695693
+    },
+    {
+      "pair": "en->th",
+      "mode": "plain",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 92.89940828402366,
+      "ci_low": 89.61693357339146,
+      "ci_high": 95.91905681191396
+    },
+    {
+      "pair": "th->en",
+      "mode": "deepl",
+      "metric": "chrf",
+      "n": 50,
+      "score": 62.57831492539516,
+      "ci_low": 60.666589664218,
+      "ci_high": 64.18272571570962
+    },
+    {
+      "pair": "th->en",
+      "mode": "deepl",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 72.59615384615384,
+      "ci_low": 66.50220514275398,
+      "ci_high": 79.35097254004576
+    },
+    {
+      "pair": "th->en",
+      "mode": "full",
+      "metric": "chrf",
+      "n": 50,
+      "score": 70.33193153534013,
+      "ci_low": 68.10068413048877,
+      "ci_high": 72.30269782091791
+    },
+    {
+      "pair": "th->en",
+      "mode": "full",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 99.03846153846153,
+      "ci_low": 97.68491602067184,
+      "ci_high": 100.0
+    },
+    {
+      "pair": "th->en",
+      "mode": "google",
+      "metric": "chrf",
+      "n": 50,
+      "score": 62.55824061251274,
+      "ci_low": 60.25361928832322,
+      "ci_high": 64.46552224341323
+    },
+    {
+      "pair": "th->en",
+      "mode": "google",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 78.36538461538461,
+      "ci_low": 72.68286396781494,
+      "ci_high": 85.0271221532091
+    },
+    {
+      "pair": "th->en",
+      "mode": "plain",
+      "metric": "chrf",
+      "n": 50,
+      "score": 67.23158969614367,
+      "ci_low": 65.53236945243538,
+      "ci_high": 68.63683747656776
+    },
+    {
+      "pair": "th->en",
+      "mode": "plain",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 75.96153846153847,
+      "ci_low": 68.82526315789474,
+      "ci_high": 83.33333333333333
+    }
+  ]
+}

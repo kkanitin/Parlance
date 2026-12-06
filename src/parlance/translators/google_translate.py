@@ -30,6 +30,7 @@ class GoogleTranslator:
     """Context-free NMT baseline."""
 
     name = "google/translate-v2-nmt"
+    endpoint = ENDPOINT
 
     def __init__(self, api_key: str | None, client: httpx.Client | None = None) -> None:
         if not api_key:
@@ -38,7 +39,11 @@ class GoogleTranslator:
         self._client = client or httpx.Client(timeout=30.0)
 
     def translate(
-        self, segments: list[str], source_lang: str, target_lang: str
+        self,
+        segments: list[str],
+        source_lang: str,
+        target_lang: str,
+        target_locale: str | None = None,  # Google offers no English variant to choose
     ) -> SegmentTranslation:
         texts: list[str] = []
         for start in range(0, len(segments), MAX_SEGMENTS_PER_REQUEST):

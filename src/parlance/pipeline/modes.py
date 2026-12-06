@@ -16,6 +16,7 @@ class ModeFeatures:
     """Feature flags for one mode. Term *checking* runs in every mode."""
 
     engine: str  # "llm" or "machine"
+    machine: str | None = None  # the machine translator of a "machine" engine: google, deepl
     domain: bool = False
     glossary: bool = False
     register: bool = False
@@ -80,7 +81,8 @@ FEATURES: dict[Mode, ModeFeatures] = {
     Mode.GLOSSARY: ModeFeatures(engine="llm", glossary=True),
     Mode.FULL: _FULL,
     Mode.DOCUMENT: _DOCUMENT,
-    Mode.GOOGLE: ModeFeatures(engine="machine"),
+    Mode.GOOGLE: ModeFeatures(engine="machine", machine="google"),
+    Mode.DEEPL: ModeFeatures(engine="machine", machine="deepl"),
     **_leave_one_out_features(),
 }
 
@@ -202,12 +204,18 @@ def parse_features(names: Iterable[str]) -> ModeFeatures:
     unknown = sorted(wanted - set(FEATURE_NAMES))
     if unknown:
         raise UnknownModeError(f"unknown feature(s) {unknown}; choose from {list(FEATURE_NAMES)}")
-    return ModeFeatures(engine="llm", **dict.fromkeys(wanted, True))
+    flags: dict[str, bool] = dict.fromkeys(wanted, True)
+    return ModeFeatures("llm", None, **flags)
 
 
 def custom_label(features: ModeFeatures) -> str:
     """Stable label for a custom set, in field order: ``llm[glossary+memory]``."""
     return f"{features.engine}[{'+'.join(features.enabled)}]"
+
+
+def machines_for(variants: Iterable[Variant]) -> set[str]:
+    """The machine translators (google, deepl) the ``variants`` need."""
+    return {v.features.machine for v in variants if v.features.machine is not None}
 
 
 def mode_variant(mode: Mode) -> Variant:

@@ -55,7 +55,13 @@ from parlance.sources.base import Document, Source
 from parlance.sources.plain_text import PlainTextSource
 from parlance.tracing import NoopTracer, Tracer
 from parlance.translation_memory.repository import TranslationMemoryRepository
-from parlance.translators.base import ChatModel, SegmentTranslator, is_rate_limit
+from parlance.translators.base import (
+    ChatModel,
+    SegmentTranslator,
+    UnsupportedDirectionError,
+    is_rate_limit,
+)
+from parlance.translators.local import endpoint_host
 
 # Warning on a result whose model broke the `[n]` numbering; the eval summary counts it.
 NUMBERING_WARNING = "segment numbering not preserved"
@@ -193,7 +199,7 @@ class TranslationPipeline:
         prompt_builder: PromptBuilder,
         chat_model: ChatModel | None = None,
         chat_models: Mapping[str, ChatModel] | None = None,
-        machine_translator: SegmentTranslator | None = None,
+        machine_translators: Mapping[str, SegmentTranslator] | None = None,
         tracer: Tracer | None = None,
         memory_limit: int = 3,
         quality_estimator: QualityEstimator | None = None,
@@ -210,7 +216,8 @@ class TranslationPipeline:
         # Models a request may name besides the default (keyed by LiteLLM model string).
         # Never built on demand: a request cannot make the server call an arbitrary model.
         self._chat_models = dict(chat_models or {})
-        self._machine = machine_translator
+        # Keyed by `ModeFeatures.machine` (google, deepl); built only when a caller asks.
+        self._machines = dict(machine_translators or {})
         self._tracer = tracer or NoopTracer()
         self._memory_limit = memory_limit
         # Reference-free quality estimate (PAR-65); None = off: no extra call, no cost.
@@ -254,6 +261,17 @@ class TranslationPipeline:
     def flush_traces(self) -> None:
         """Send buffered trace spans (call at the end of a CLI command or eval run)."""
         self._tracer.flush()
+
+    @property
+    def machine_translators_info(self) -> dict[str, dict[str, str | None]]:
+        """Each machine translator's model and endpoint host (no path or key), for manifests."""
+        return {
+            name: {
+                "model": machine.name,
+                "endpoint": endpoint_host(getattr(machine, "endpoint", None)),
+            }
+            for name, machine in sorted(self._machines.items())
+        }
 
     @property
     def quality_estimator_info(self) -> dict[str, str | None] | None:
@@ -485,10 +503,10 @@ class TranslationPipeline:
         ) as span:
             try:
                 if prepared.prompt is None or chat is None:
-                    output = self._call_machine(prepared)
+                    output = self._call_machine(prepared, variant.features.machine)
                 else:
                     output = self._call_llm(prepared, prepared.prompt, chat)
-            except PipelineConfigError:
+            except (PipelineConfigError, UnsupportedDirectionError):
                 raise
             except Exception as exc:  # provider SDKs raise many types; normalize them
                 raise ModelCallError(f"{type(exc).__name__}: {exc}") from exc
@@ -994,13 +1012,15 @@ class TranslationPipeline:
             raw=completion.text,
         )
 
-    def _call_machine(self, prepared: PreparedTranslation) -> ModelCallOutput:
-        if self._machine is None:
-            raise PipelineConfigError("No machine translator configured for this mode")
-        output = self._machine.translate(
+    def _call_machine(self, prepared: PreparedTranslation, name: str | None) -> ModelCallOutput:
+        machine = self._machines.get(name or "")
+        if machine is None:
+            raise PipelineConfigError(f"No machine translator configured for this mode ({name})")
+        output = machine.translate(
             [s.text for s in prepared.segments],
             prepared.pair.source_lang,
             prepared.pair.target_lang,
+            prepared.pair.target_locale,
         )
         return ModelCallOutput(
             text=stages.assemble(prepared.segments, output.texts, prepared.target),

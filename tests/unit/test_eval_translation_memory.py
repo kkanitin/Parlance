@@ -219,6 +219,7 @@ def test_eval_cli_custom_feature_sets_recorded_in_manifest(
     assert manifest["modes"] == ["glossary", "llm[glossary+memory]"]
     assert manifest["feature_sets"]["llm[glossary+memory]"] == {
         "engine": "llm",
+        "machine": None,
         "domain": False,
         "glossary": True,
         "register": False,

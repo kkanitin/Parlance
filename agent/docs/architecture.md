@@ -63,8 +63,11 @@ neutral wording is used.
   The pipeline refuses (`UnknownModelError`, HTTP 422) a model it was not
   built with, so an API caller cannot pick an arbitrary model.
 - `pipeline/modes.py` — a mode is a set of feature flags (`plain` → `glossary`
-  → `full`, plus `google` as an external MT baseline). The runner branches on
-  features, never on mode names. Term **checking** runs in every mode so modes
+  → `full`, plus `google` and `deepl` as external MT baselines). The runner branches on
+  features, never on mode names. A `machine` engine names its translator in
+  `ModeFeatures.machine`; the pipeline holds one `SegmentTranslator` per name
+  (`machine_translators`), and callers build only what their variants need
+  (`machines_for`, `build_pipeline(machines=...)`; the API: every one whose key is set). Term **checking** runs in every mode so modes
   stay comparable. `full-minus-<feature>` modes are generated from `full`
   (adding a flag to `full` needs a matching `Mode` member). `refine` (PAR-166) is a
   flag but adds no prompt section and is **not** in `full` (it would change every `full`
@@ -100,7 +103,12 @@ neutral wording is used.
   the user message: glossary matches, memory, then `window` (preceding and following
   source and preceding targets, each side capped at `MAX_WINDOW_CHARS`) or else
   `context`, then the segments. `PromptBuilder` loads v2 lazily
-  (`document_template`) and builds it with `build(..., document_template=True)`. The
+  (`document_template`) and builds it with `build(..., document_template=True)`.
+  `translate.v3` (PAR-208) is v2 with four tuning-round-3 rules: no notes, no full stop
+  on a partial segment, natural target word order, and term capitalisation. It has the
+  same sections and placeholders. `PARLANCE_DOCUMENT_TEMPLATE_VERSION=v3`
+  (`Settings.document_template_version`, passed as `PromptBuilder(document_version=)`)
+  uses it in place of v2. The default stays v2. The
   caller supplies the document's context in the `TranslationRequest` fields
   `document_summary`, `defined_terms`, `preceding_source`, `following_source` and
   `preceding_target`; the pipeline keeps no document state. With `defined_terms`, the
@@ -312,7 +320,10 @@ neutral wording is used.
   `write_reviews` into an in-process copy of `--memory-file`, and compares
   `full` with and without them on the rest. It never writes to Postgres.
 - `translators/` — `ChatModel` (LiteLLM, the only LLM client) and
-  `SegmentTranslator` (Google Translate v2) protocols. `local.py` holds facts
+  `SegmentTranslator` (Google Translate v2, DeepL `deepl.py`, PAR-203) protocols. A
+  translator that does not offer a language pair raises `UnsupportedDirectionError` (a
+  `RequestError`) before any call; the pipeline passes it through unwrapped and eval marks
+  the item `unsupported`, counted apart from errors. `local.py` holds facts
   about self-hosted models for manifests: `endpoint_host()` (scheme, host and
   port only; never write credentials or paths to a manifest),
   `model_endpoint()` (Ollama's default for an Ollama model without one),
@@ -391,6 +402,30 @@ neutral wording is used.
     `scorecard_error` tables (migration 0005): scores and metadata, **no customer text**
     (`tests/unit/test_scorecard_tables.py` fails on a `Text` column).
   - Fixtures: `tests/fixtures/scoring/pairs.jsonl` with each pair's expected outcome.
+  - Eval runs are scored afterwards, never inside `eval` (PAR-201): `eval/scorecard.py`
+    sends each (item, variant) output through the `Scorer` unchanged
+    (`build_scorer(settings, glossary=<the run's glossary>)`) and writes text-free
+    `ItemScores` rows (`scorecards.jsonl`) and per-(variant, direction) `ScoreSummary`
+    (`scorecard.json`). Run-level numbers are plain means over scored items, so runs pair
+    item by item; MQM error rates are per 500 English-side words (source of en→x,
+    reference of x→en). `eval/experiments.py` maps a scored run to `experiment` /
+    `experiment_score` rows (migration 0006, no `Text` column,
+    `tests/unit/test_experiments.py`); `experiments show` diffs `CONFIG_FIELDS`.
+    Judge repeats (PAR-202): `score_run(repeats=N)` calls `Scorer.score` N times with
+    `cached_metrics` (the metric runs once) and `averaged` takes the mean MQM / overall /
+    error counts with their `Spread`. `eval/run_compare.py` pairs two scored runs by item
+    id (refusing another dataset sha256 or item set) and reuses
+    `significance.bootstrap_interval` / `randomization_p_value` on per-item statistics
+    (`Stats` may be float); 0-100 metrics below the noise threshold are marked noise.
+    `eval/gate.py` (PAR-211) keeps one `AcceptedRun` per dataset sha256 in the committed
+    `docs/results/accepted-runs.json` (per-item `ItemScores`, no text) and fails a run on a
+    new gate failure per item or an overall drop beyond noise per direction
+    (`run_compare`); other items, or a run scored differently (`gate.SCORING_FIELDS`, also
+    an `eval-compare` warning), are refused. `score_run` keeps a failing repeat or item
+    out of the mean (`failed_repeats`, unscored with a text-free reason) instead of
+    raising, and `averaged` takes overall over the judged repeats. `eval-score` checks the
+    glossary hash (`scorecard.run_glossary`, shared with eval). Experiments are keyed by
+    `experiments.recorded_run_id` (the manifest's `run_id`), never the folder name.
 - `sources/` — adapters that turn input (plain text, PDF via Docling or
   PyMuPDF fallback, DOCX via python-docx) into `Document` blocks.
   `docx_source.py` (PAR-79): each block carries `metadata["locator"]` (story,
@@ -593,7 +628,8 @@ neutral wording is used.
   A call whose error (or the error it wraps) has `status_code == 429` is
   retried per `RateLimitBackoff` and counted in `ItemResult.rate_limit_retries`;
   a back-end that can be rate limited should set `status_code` on its error
-  (as `GoogleTranslateError` does).
+  (as `GoogleTranslateError` and `DeepLError` do; DeepL's 456, quota used up, is not
+  retried).
   **Document context (PAR-176, `document_state.py`).**
   - `EvalDocuments` orders each (`doc_id`, direction) by the **full** test set's line
     order, so `--limit` keeps the neighbours.
@@ -603,7 +639,7 @@ neutral wording is used.
   - The summary and defined terms come from `pipeline.document_context`. Their
     `call_usage` is charged to the first item of each (variant, document, direction)
     in item order (`charged_items`), so every variant pays for its own.
-  - `check_window_allowed` refuses `window` on a `.s`/`.m` subset (`subset_info`) and on
+  - `check_window_allowed` refuses `window` on a `.s`/`.m` subset or a tuning/held-out set (`subset_info`) and on
     test sets whose `sources.json` format has no document order
     (`has_document_context`, e.g. FLEURS).
   - The manifest records `document_context`: template, window size, the cost rule,
@@ -651,16 +687,22 @@ neutral wording is used.
   `review.py` (review sheet round trip, Cohen's kappa) and `subset.py` (S/M
   test sets: seeded, stratified by direction, document, expected terms and
   translation memory match, each inside the next; `subset_info()` lets the
-  eval manifest and summary name the subset). Memory matches come from
+  eval manifest and summary name the subset) and `split.py` (PAR-199: tuning set
+  from M and held-out set from the full set minus M, 50/25 per direction, stratified
+  within each direction; the held-out pool drops M items' mirrored twins by base id and
+  any item sharing M's text; `split.json` records ids, seed and hashes, and
+  `subset_info()` falls back to it). Memory matches come from
   `TranslationPipeline.prepare` with the eval's own request
   (`eval/runner.py: eval_request`), so they are what a run retrieves. CLI:
   `parlance dataset ...` in `corpus/cli.py`.
 - `config.py` — `Settings` from env/`.env`, prefix `PARLANCE_` (see
   `.env.example`). Default model is a LiteLLM model string. Secrets (`database_url`,
   which carries the password, `database_password`, `google_translate_api_key`,
-  `langfuse_secret_key`) are `SecretStr`, so `repr`/`model_dump` show `**********`;
+  `deepl_api_key`, `langfuse_secret_key`) are `SecretStr`, so `repr`/`model_dump` show `**********`;
   call `.get_secret_value()` only at the point of use (PAR-141). A blank key is None.
-  The Google key goes in the `X-goog-api-key` header, never a URL (URLs get logged).
+  The Google key goes in the `X-goog-api-key` header and the DeepL key in
+  `Authorization: DeepL-Auth-Key`, never a URL (URLs get logged). An eval manifest records
+  each machine translator's model and endpoint host only (`machine_translators`).
   `database_connect_timeout_seconds` (default 3, libpq `connect_timeout` in
   `db.get_engine`) makes a down database fail in seconds (PAR-149).
   `runs_dir` (`runs`) and `results_dir` (`docs/results`) are working directories,
@@ -673,6 +715,7 @@ neutral wording is used.
   Each command group lives next to its feature: `glossary/cli.py`, `translation_memory/cli.py`
   (`memory import`, `review`), `documents/cli.py` (`translate-document`,
   `download-ocr-models`), `eval/cli.py` (`eval`, `eval-write-back`, `eval-flagging`),
+  `eval/scoring_cli.py` (`eval-score`, `eval-compare`, `eval-accept`, `eval-gate`), `eval/experiments_cli.py` (`experiments`),
   `eval/speech_cli.py`, `subtitles/cli.py`, `corpus/cli.py`, `terminology_qa/cli.py`,
   `fact_check/cli.py` (`facts`, `eval-facts`), `markdown_translation/cli.py`. `cli_common.py` holds the shared options and helpers
   (`build_or_exit`, `new_run_dir`, `flushing_traces`...) and imports no command module.

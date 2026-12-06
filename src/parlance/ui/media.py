@@ -225,7 +225,7 @@ def _page(
             "default_source": DEFAULT_SOURCE,
             "default_target": DEFAULT_TARGET,
             "formats": FORMATS,
-            "modes": [m for m in MODES if m.value != Mode.GOOGLE.value],
+            "modes": [m for m in MODES if m.value not in (Mode.GOOGLE.value, Mode.DEEPL.value)],
             "default_mode": DEFAULT_MODE,
             "domains": FALLBACK_DOMAINS,
             "selected_domain": DEFAULT_DOMAIN,

@@ -1,0 +1,147 @@
+{
+  "dataset": "oic-insurance-acts",
+  "version": "0.3",
+  "domain": "insurance",
+  "languages": [
+    "en",
+    "th"
+  ],
+  "documents": [
+    {
+      "doc_id": "life-act",
+      "title": "Life Insurance Act B.E. 2535 (1992), as amended",
+      "publisher": "Office of Insurance Commission (OIC), Thailand",
+      "published": "1992-04-04; English consolidated to Amendment No. 3 B.E. 2558, Thai to No. 4 B.E. 2562 (compilation of 11 July 2566)",
+      "licence": "Not a copyright work under the Thai Copyright Act B.E. 2537, section 7(2) (legislation) and 7(5) (translations made by a government unit). The English text is OIC's own translation.",
+      "split": "test",
+      "retrieved": "2026-11-07",
+      "format": "act",
+      "files": [
+        {
+          "lang": "en",
+          "url": "https://oiceservice.oic.or.th/document/File/Law/366/27a49546-cecc-447c-b9d1-f2df6e6793b1.%203%202558).pdf",
+          "raw_path": "oic/life_insurance_act_en.pdf",
+          "sha256": "6e5b4938c9968f3acb6a748db41091ca00debdbd367f81798099c4a1d4b66eac",
+          "official": false,
+          "note": "Marked 'Unofficial Translation, pending review and approval by the Office of the Council of State or the Office of Insurance Commission'. The Thai text governs.",
+          "pages": null,
+          "min_font_size": 10.5,
+          "text_colors": [
+            0
+          ]
+        },
+        {
+          "lang": "th",
+          "url": "https://oiceservice.oic.or.th/document/File/Law/457/a4366279-0d54-4a2c-9cf4-b1086a1fa26f.pdf",
+          "raw_path": "oic/life_insurance_compilation_th.pdf",
+          "sha256": "cbc6e5524c9cd60b52325f319569ace39901550107d8d3a7a0c245e7b97ec371",
+          "official": true,
+          "note": "OIC compilation (ฉบับประมวล) of the Act with links to subordinate legislation. Only black body text is used: footnotes (12 pt) and the blue links between sections are dropped.",
+          "pages": null,
+          "min_font_size": 14.0,
+          "text_colors": [
+            0
+          ]
+        }
+      ],
+      "exclude_units": {
+        "preamble": "Thai side starts with the compilation's own title page",
+        "s30.1": "amended by Amendment No. 4 B.E. 2562; the English predates it",
+        "s69": "amended by Amendment No. 4 B.E. 2562; the English predates it",
+        "s70.2": "repealed by Amendment No. 4 B.E. 2562; the English predates it",
+        "s71.1": "repealed by Amendment No. 4 B.E. 2562; the English predates it",
+        "s71.2": "repealed by Amendment No. 4 B.E. 2562; the English predates it",
+        "s72": "amended by Amendment No. 4 B.E. 2562; the English predates it",
+        "s80": "amended by Amendment No. 4 B.E. 2562; the English predates it",
+        "s81": "amended by Amendment No. 4 B.E. 2562; the English predates it",
+        "s82": "amended by Amendment No. 4 B.E. 2562; the English predates it",
+        "s106.1": "amended by Amendment No. 4 B.E. 2562; the English predates it",
+        "s111": "amended by Amendment No. 4 B.E. 2562; the English predates it",
+        "s112": "amended by Amendment No. 4 B.E. 2562; the English predates it",
+        "s114": "amended by Amendment No. 4 B.E. 2562; the English predates it"
+      }
+    },
+    {
+      "doc_id": "life-act-amendment-4",
+      "title": "Life Insurance Act (No. 4) B.E. 2562 (2019): sections it inserts or replaces",
+      "publisher": "Office of Insurance Commission (OIC), Thailand",
+      "published": "2019-05-24",
+      "licence": "Not a copyright work under the Thai Copyright Act B.E. 2537, section 7(2) and 7(5). The English text is OIC's own translation.",
+      "split": "memory",
+      "retrieved": "2026-11-07",
+      "format": "amendment",
+      "files": [
+        {
+          "lang": "en",
+          "url": "https://oiceservice.oic.or.th/document/File/Law/367/3493b0b4-d401-4a5e-8308-a84c6a065752.4%20B.E.%202562.pdf",
+          "raw_path": "oic/life_insurance_act_amendment_4_en.pdf",
+          "sha256": "e94f1f675098b8dd115242976907fd225d77a92ee61ea233d56206c69f82be70",
+          "official": false,
+          "note": "OIC English text of the amending Act. Only the sections it quotes are used; they align with the same sections of the Thai consolidated Act.",
+          "pages": null,
+          "min_font_size": null,
+          "text_colors": null
+        },
+        {
+          "lang": "th",
+          "url": "https://oiceservice.oic.or.th/document/File/Law/457/a4366279-0d54-4a2c-9cf4-b1086a1fa26f.pdf",
+          "raw_path": "oic/life_insurance_compilation_th.pdf",
+          "sha256": "cbc6e5524c9cd60b52325f319569ace39901550107d8d3a7a0c245e7b97ec371",
+          "official": true,
+          "note": "Same compilation as life-act; here only the sections Amendment No. 4 inserted or replaced, which life-act excludes.",
+          "pages": null,
+          "min_font_size": 14.0,
+          "text_colors": [
+            0
+          ]
+        }
+      ],
+      "exclude_units": {
+        "preamble": "the amending Act's preamble does not correspond to the compilation's title page"
+      }
+    },
+    {
+      "doc_id": "non-life-act-amendment-4",
+      "title": "Non-Life Insurance Act (No. 4) B.E. 2562 (2019): sections it inserts or replaces",
+      "publisher": "Office of Insurance Commission (OIC), Thailand",
+      "published": "2019-05-24",
+      "licence": "Not a copyright work under the Thai Copyright Act B.E. 2537, section 7(2) and 7(5). The English text is OIC's own translation.",
+      "split": "memory",
+      "retrieved": "2026-11-07",
+      "format": "amendment",
+      "files": [
+        {
+          "lang": "en",
+          "url": "https://oiceservice.oic.or.th/document/File/Law/365/da1a5bba-db5c-48b1-b332-9f9338b6d13a.4%20B.E.%202562.pdf",
+          "raw_path": "oic/non_life_insurance_act_amendment_4_en.pdf",
+          "sha256": "0114bcdac7b5b83dcc44af886f7abdd8ec7f3f1268e68ba8ecfabc60298198c8",
+          "official": false,
+          "note": "OIC English text of the amending Act. Only the sections it quotes are used.",
+          "pages": null,
+          "min_font_size": null,
+          "text_colors": null
+        },
+        {
+          "lang": "th",
+          "url": "https://oiceservice.oic.or.th/document/File/Law/516/98c1ce9a-dd17-4c26-9ac3-1833e349792d.pdf",
+          "raw_path": "oic/non_life_insurance_compilation_th.pdf",
+          "sha256": "4356f8a471dcd495cd57ae90fa09c77183fb340fb990104590011d5cdc8eee7a",
+          "official": true,
+          "note": "OIC compilation (ฉบับประมวล) of the Non-Life Insurance Act as of 4 September 2566. Some lines carry extra spaces from justified layout.",
+          "pages": null,
+          "min_font_size": 14.0,
+          "text_colors": [
+            0
+          ]
+        }
+      ],
+      "exclude_units": {
+        "preamble": "the amending Act's preamble does not correspond to the compilation's title page"
+      }
+    }
+  ],
+  "review": {
+    "level": "llm-reviewed",
+    "note": "References were reviewed by an LLM (two ChatGPT sessions, v0.2), not by a native speaker. Glossary v2 terms were accepted or rejected by the dataset owner, with Claude's suggestions as advice; expected terms were relabelled by rule (source term in the source) and wrong-sense matches removed by Claude (an LLM)."
+  }
+}

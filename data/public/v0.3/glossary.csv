@@ -1,0 +1,58 @@
+term_id,source_lang,target_lang,source_locale,target_locale,domain,source_term,target_term,forbidden_variants,notes
+pub-001,en,th,,th-TH,insurance,insured,ผู้เอาประกันภัย,ผู้ประกันตน|ผู้ถูกประกัน,Draft from the OIC Life Insurance Act translation; pending native review. ผู้ประกันตน is the social-security term.
+pub-002,en,th,,th-TH,insurance,beneficiary,ผู้รับประโยชน์,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-003,en,th,,th-TH,insurance,insurance policy,กรมธรรม์ประกันภัย,นโยบายประกันภัย,Draft from the OIC Life Insurance Act translation; pending native review. นโยบาย is government policy.
+pub-004,en,th,,th-TH,insurance,premium,เบี้ยประกันภัย,ค่าพรีเมียม,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-005,en,th,,th-TH,insurance,life insurance agent,ตัวแทนประกันชีวิต,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-006,en,th,,th-TH,insurance,life insurance broker,นายหน้าประกันชีวิต,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-007,en,th,,th-TH,insurance,life insurance business,ธุรกิจประกันชีวิต,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-008,en,th,,th-TH,insurance,life insurance contract,สัญญาประกันชีวิต,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-009,en,th,,th-TH,insurance,Registrar,นายทะเบียน,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-010,en,th,,th-TH,insurance,license,ใบอนุญาต,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-011,en,th,,th-TH,insurance,security deposit,หลักทรัพย์ประกัน,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-012,en,th,,th-TH,insurance,reserves,เงินสำรอง,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-013,en,th,,th-TH,insurance,capital fund,เงินกองทุน,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-014,en,th,,th-TH,insurance,shareholder,ผู้ถือหุ้น,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-015,en,th,,th-TH,insurance,dividend,เงินปันผล,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-016,en,th,,th-TH,insurance,imprisonment,จำคุก,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-017,en,th,,th-TH,insurance,actuary,นักคณิตศาสตร์ประกันภัย,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-018,en,th,,th-TH,insurance,control committee,คณะกรรมการควบคุมบริษัท,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-019,en,th,,th-TH,insurance,public limited company,บริษัทมหาชนจำกัด,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-020,en,th,,th-TH,insurance,Ministerial Regulation,กฎกระทรวง,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-021,en,th,,th-TH,insurance,financial statement,งบการเงิน,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-022,en,th,,th-TH,insurance,auditor,ผู้สอบบัญชี,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-023,en,th,,th-TH,insurance,liquid assets,สินทรัพย์สภาพคล่อง,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-024,en,th,,th-TH,insurance,head office,สำนักงานใหญ่,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-025,en,th,,th-TH,insurance,foreign life insurance company,บริษัทประกันชีวิตต่างประเทศ,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-026,en,th,,th-TH,insurance,bankrupt,ล้มละลาย,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-027,en,th,,th-TH,insurance,Secretary-General,เลขาธิการ,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-028,en,th,,th-TH,insurance,branch office,สาขา,,Draft from the OIC Life Insurance Act translation; pending native review.
+pub-029,en,th,,th-TH,insurance,section,มาตรา,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document. Kept by the dataset owner against Claude's suggestion to reject."
+pub-030,en,th,,th-TH,insurance,commission,คณะกรรมการ,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document."
+pub-031,en,th,,th-TH,insurance,non-life insurance broker,นายหน้าประกันวินาศภัย,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document."
+pub-032,en,th,,th-TH,insurance,non-life insurance agent,ตัวแทนประกันวินาศภัย,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document."
+pub-033,en,th,,th-TH,insurance,paragraph,วรรค,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document. Kept by the dataset owner against Claude's suggestion to reject."
+pub-034,en,th,,th-TH,insurance,violating,ฝ่าฝืน,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document. Kept by the dataset owner against Claude's suggestion to reject."
+pub-035,en,th,,th-TH,insurance,first paragraph,วรรคหนึ่ง,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document. Kept by the dataset owner against Claude's suggestion to reject."
+pub-037,en,th,,th-TH,insurance,violating or failing to comply,ฝ่าฝืนหรือไม่ปฏิบัติตาม,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document. Kept by the dataset owner against Claude's suggestion to reject."
+pub-038,en,th,,th-TH,insurance,company,บริษัท,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document. Kept by the dataset owner against Claude's suggestion to reject."
+pub-039,en,th,,th-TH,insurance,damage,ความเสียหาย,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document. Kept by the dataset owner against Claude's suggestion to reject."
+pub-041,en,th,,th-TH,insurance,life insurance broker license,ใบอนุญาตเป็นนายหน้าประกันชีวิต,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document."
+pub-042,en,th,,th-TH,insurance,non-life insurance broker license,ใบอนุญาตเป็นนายหน้าประกันวินาศภัย,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document."
+pub-044,en,th,,th-TH,insurance,registrar or an officer,นายทะเบียนหรือพนักงานเจ้าหน้าที่,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document. Kept by the dataset owner against Claude's suggestion to reject."
+pub-045,en,th,,th-TH,insurance,following,ดังต่อไปนี้,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document. Kept by the dataset owner against Claude's suggestion to reject."
+pub-046,en,th,,th-TH,insurance,power,มีอำนาจ,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document. Kept by the dataset owner against Claude's suggestion to reject."
+pub-055,en,th,,th-TH,insurance,juristic person,นิติบุคคล,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document."
+pub-059,en,th,,th-TH,insurance,office,สำนักงาน,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document. Kept by the dataset owner against Claude's suggestion to reject."
+pub-060,en,th,,th-TH,insurance,prohibited characteristics,ลักษณะต้องห้าม,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document."
+pub-061,en,th,,th-TH,insurance,qualifications,คุณสมบัติ,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document."
+pub-070,en,th,,th-TH,insurance,five years,ห้าปี,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document. Kept by the dataset owner against Claude's suggestion to reject."
+pub-071,en,th,,th-TH,insurance,life insurance agent license,ใบอนุญาตเป็นตัวแทนประกันชีวิต,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document."
+pub-072,en,th,,th-TH,insurance,non-life insurance agent license,ใบอนุญาตเป็นตัวแทนประกันวินาศภัย,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document."
+pub-074,en,th,,th-TH,insurance,years,ปี,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document. Kept by the dataset owner against Claude's suggestion to reject."
+pub-085,en,th,,th-TH,insurance,following qualifications,มีคุณสมบัติ ดังต่อไปนี้,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document. Kept by the dataset owner against Claude's suggestion to reject."
+pub-095,en,th,,th-TH,insurance,Office of Insurance Commission,สำนักงานคณะกรรมการกำกับและส่งเสริมการประกอบธุรกิจประกันภัย,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document."
+pub-120,en,th,,th-TH,insurance,penalized with a fine,ระวางโทษปรับไม่เกิน,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document. Kept by the dataset owner against Claude's suggestion to reject."
+pub-124,en,th,,th-TH,insurance,"rules, procedures, and conditions",หลักเกณฑ์ วิธีการ และเงื่อนไข,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document."
+pub-133,en,th,,th-TH,insurance,operation,การดำเนินงาน,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document. Kept by the dataset owner against Claude's suggestion to reject."
+pub-143,en,th,,th-TH,insurance,suspension,ถูกพักใช้,,"Glossary v2 (PAR-200): extracted from the oic-insurance-acts translation memory documents (No. 4 amending Acts), never the test document. Kept by the dataset owner against Claude's suggestion to reject."

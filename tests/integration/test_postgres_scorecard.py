@@ -10,6 +10,7 @@ from sqlalchemy import delete, inspect, select
 from parlance.config import PROJECT_ROOT
 from parlance.db import get_engine, scorecard, scorecard_error
 from parlance.scoring.storage import PostgresScorecardRepository
+from tests.integration.downgrades import drops_tables
 from tests.scoring_samples import SECRET_SPAN, sample_scorecard
 
 pytestmark = pytest.mark.integration
@@ -31,6 +32,7 @@ def repository() -> Iterator[PostgresScorecardRepository]:
             conn.execute(delete(scorecard).where(scorecard.c.domain == DOMAIN))
 
 
+@drops_tables
 def test_migration_downgrades_and_upgrades_cleanly() -> None:
     engine = get_engine()
     command.downgrade(_alembic(), "0004")

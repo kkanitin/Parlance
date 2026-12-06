@@ -1,0 +1,94 @@
+"""``parlance experiments ...``: record scored eval runs in Postgres and compare them (PAR-201)."""
+
+from pathlib import Path
+from typing import Annotated
+
+import typer
+from sqlalchemy.exc import SQLAlchemyError
+
+from parlance.db import get_engine
+from parlance.eval.experiments import (
+    AmbiguousVariantError,
+    ExperimentRecord,
+    ExperimentRepository,
+    PostgresExperimentRepository,
+    experiment_records,
+    pick,
+    render_list,
+    render_show,
+    split_reference,
+)
+from parlance.eval.scorecard import SCORECARD_NAME, load_scorecard
+from parlance.eval.scoring_cli import fail, read_manifest
+
+experiments_app = typer.Typer(
+    help="Record scored eval runs in Postgres and compare their configurations and results.",
+    no_args_is_help=True,
+)
+
+
+def build_repository() -> ExperimentRepository:
+    """The Postgres experiment store (tests replace this)."""
+    return PostgresExperimentRepository(get_engine())
+
+
+def _database_down(exc: SQLAlchemyError) -> typer.Exit:
+    return fail(f"database unavailable ({type(exc).__name__}); is Postgres running?", code=2)
+
+
+@experiments_app.command("record")
+def record(
+    run_dir: Annotated[
+        Path, typer.Argument(exists=True, file_okay=False, help="A run scored with eval-score.")
+    ],
+) -> None:
+    """Store a scored run's configuration and scorecard summary, one row per variant.
+
+    Recording again replaces the run's earlier rows. No text is stored.
+    """
+    if not (run_dir / SCORECARD_NAME).is_file():
+        raise fail(f"no {SCORECARD_NAME} in {run_dir}; run `parlance eval-score {run_dir}` first")
+    records = experiment_records(run_dir, read_manifest(run_dir), load_scorecard(run_dir))
+    repository = build_repository()
+    try:
+        for item in records:
+            repository.save(item)
+    except SQLAlchemyError as exc:
+        raise _database_down(exc) from exc
+    for item in records:
+        typer.echo(f"Recorded {item.label}")
+
+
+@experiments_app.command("list")
+def list_experiments() -> None:
+    """Every recorded experiment and direction, oldest first."""
+    try:
+        records = build_repository().all()
+    except SQLAlchemyError as exc:
+        raise _database_down(exc) from exc
+    typer.echo(render_list(records) if records else "No experiments recorded yet.")
+
+
+def _find(repository: ExperimentRepository, reference: str) -> ExperimentRecord:
+    run_id, _ = split_reference(reference)
+    records = repository.find(run_id)
+    if not records:
+        raise fail(f"no recorded experiment for run {run_id}")
+    try:
+        return pick(records, reference)
+    except AmbiguousVariantError as exc:
+        raise fail(str(exc), code=2) from exc
+
+
+@experiments_app.command("show")
+def show(
+    first: Annotated[str, typer.Argument(help="RUN or RUN:variant")],
+    second: Annotated[str, typer.Argument(help="RUN or RUN:variant")],
+) -> None:
+    """Two experiments side by side: what changed, and their results per direction."""
+    repository = build_repository()
+    try:
+        a, b = _find(repository, first), _find(repository, second)
+    except SQLAlchemyError as exc:
+        raise _database_down(exc) from exc
+    typer.echo(render_show(a, b))

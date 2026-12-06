@@ -129,6 +129,12 @@ class Settings(BaseSettings):
         return list(dict.fromkeys(names))
 
     google_translate_api_key: SecretStr | None = None  # blank = unset
+    # DeepL API baseline (PAR-203). A key ending in ":fx" uses the free endpoint. The price
+    # is DeepL API Pro's per-character usage price (the monthly base fee is left out);
+    # check https://www.deepl.com/pro-api before quoting costs.
+    deepl_api_key: SecretStr | None = None  # blank = unset
+    deepl_model_type: Literal["latency_optimized", "quality_optimized"] = "quality_optimized"
+    deepl_usd_per_million_characters: float = Field(default=25.0, ge=0)
 
     # Translation memory. "hashing" is a torch-free character-trigram embedder (a
     # fuzzy-match stand-in); "bge-m3" gives semantic vectors and needs the `embed` extra.
@@ -166,6 +172,9 @@ class Settings(BaseSettings):
     # With the `window` feature (PAR-173): how many neighbouring blocks or items before and
     # after are shown, and how many of the model's own previous translations.
     window_size: int = Field(default=2, ge=1)
+    # The document-ordered translate template (PAR-208): "v2", or "v3" (v2 plus the tuning
+    # round 3 rules). Used by `stable_prefix` and every document-context feature.
+    document_template_version: Literal["v2", "v3"] = "v2"
     # PAR-175: mark each system message as a prompt-cache breakpoint (Anthropic models
     # only). translate.v2's stable document prefix is 617-665 tokens on the public test
     # sets, over the 512-token minimum; translate.v1's is far under it and never caches.
@@ -226,6 +235,7 @@ class Settings(BaseSettings):
     # (`.env.example` ships PARLANCE_GOOGLE_TRANSLATE_API_KEY= empty).
     @field_validator(
         "google_translate_api_key",
+        "deepl_api_key",
         "langfuse_public_key",
         "langfuse_secret_key",
         "langfuse_host",

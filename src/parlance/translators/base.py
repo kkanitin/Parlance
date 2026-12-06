@@ -3,13 +3,14 @@
 Two shapes, because they take different inputs:
 - `ChatModel`: an LLM that receives a built prompt (plain / glossary / full modes).
 - `SegmentTranslator`: a machine-translation API that receives raw segments and
-  no context (the Google baseline).
+  no context (the Google and DeepL baselines).
 """
 
 from typing import Protocol
 
 from pydantic import BaseModel
 
+from parlance.errors import RequestError
 from parlance.models import Usage
 
 RATE_LIMIT_STATUS = 429
@@ -41,22 +42,38 @@ class SegmentTranslation(BaseModel):
     usage: Usage
 
 
+class UnsupportedDirectionError(RequestError):
+    """A machine translator does not offer this language pair (PAR-203).
+
+    Raised before any call. The pipeline passes it through unwrapped (an API 422), and an
+    eval run records the item as unsupported rather than as an error.
+    """
+
+
 class SegmentTranslator(Protocol):
     """A context-free machine-translation API."""
 
     name: str
 
     def translate(
-        self, segments: list[str], source_lang: str, target_lang: str
+        self,
+        segments: list[str],
+        source_lang: str,
+        target_lang: str,
+        target_locale: str | None = None,
     ) -> SegmentTranslation:
-        """Translate each segment independently, preserving order."""
+        """Translate each segment independently, preserving order.
+
+        ``target_locale`` is the locale the output is judged in (e.g. en-GB); a translator
+        that offers no regional variants for ``target_lang`` ignores it.
+        """
         ...
 
 
 def is_rate_limit(exc: BaseException) -> bool:
     """True when ``exc`` or an exception it wraps carries HTTP status 429.
 
-    LiteLLM's ``RateLimitError`` and ``GoogleTranslateError`` both set
+    LiteLLM's ``RateLimitError``, ``GoogleTranslateError`` and ``DeepLError`` set
     ``status_code``; the pipeline wraps them in ``ModelCallError``.
     """
     seen: set[int] = set()

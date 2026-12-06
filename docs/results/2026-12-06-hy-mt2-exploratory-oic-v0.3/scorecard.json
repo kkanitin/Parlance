@@ -1,0 +1,146 @@
+{
+  "run": "20261206T022721Z",
+  "scored_at": "2026-12-06T02:49:36+00:00",
+  "dataset_sha256": "dd5caa261058a4fa91a69bd47ab145905282756cc1ac70e3dba0cb919f0bdec5",
+  "dataset_version": "oic-insurance-acts@0.3",
+  "weights": {
+    "mqm": 0.5,
+    "terminology": 0.3,
+    "metric": 0.2
+  },
+  "mqm_severity_weights": {
+    "minor": 1.0,
+    "major": 5.0,
+    "critical": 25.0
+  },
+  "terminology_weights": {
+    "adherence": 0.7,
+    "consistency": 0.3
+  },
+  "critical_cap": 0.0,
+  "critic_model": "anthropic/claude-opus-5-5",
+  "critique_template": "critique.v2@675b0386",
+  "judge_repeats": 3,
+  "comet": {
+    "enabled": true,
+    "model": "Unbabel/wmt22-comet-da",
+    "qe_model": "Unbabel/wmt20-comet-qe-da"
+  },
+  "glossary_source": "data/public/v0.3/glossary.csv",
+  "glossary_sha256": "7cbd91675b2e02df15441721a9b941ec30440bb44a0190a3de973c80b374ffc4",
+  "words_per_rate": 500,
+  "summary": [
+    {
+      "variant": "full@ollama_chat/hf.co/tencent/Hy-MT2-7B-GGUF:Q4_K_M",
+      "pair": "en->th",
+      "items": 50,
+      "scored": 50,
+      "l1_failed_items": 0,
+      "gate_failures": {
+        "facts": 0,
+        "negation": 0,
+        "identifiers": 0,
+        "omission": 0,
+        "format": 0
+      },
+      "terminology_adherence": 97.58024691358025,
+      "terminology_items": 45,
+      "terminology_consistency": 100.0,
+      "metric": 89.98865413665771,
+      "metric_name": "comet:Unbabel/wmt22-comet-da",
+      "mqm": 86.07317759387773,
+      "mqm_items": 50,
+      "mqm_major_per_500_words": 5.003248862897986,
+      "mqm_minor_per_500_words": 14.359974009096817,
+      "english_words": 2565,
+      "overall": 89.68688697705073,
+      "cost_usd": 1.9594520000000002,
+      "mqm_repeat_stdev": 2.8638230926643677,
+      "overall_repeat_stdev": 1.4396855694723993
+    },
+    {
+      "variant": "plain@ollama_chat/hf.co/tencent/Hy-MT2-7B-GGUF:Q4_K_M",
+      "pair": "en->th",
+      "items": 50,
+      "scored": 50,
+      "l1_failed_items": 0,
+      "gate_failures": {
+        "facts": 0,
+        "negation": 0,
+        "identifiers": 0,
+        "omission": 0,
+        "format": 0
+      },
+      "terminology_adherence": 73.68670835337502,
+      "terminology_items": 45,
+      "terminology_consistency": 48.0,
+      "metric": 88.73901669752031,
+      "metric_name": "comet:Unbabel/wmt22-comet-da",
+      "mqm": 74.65701090757678,
+      "mqm_items": 50,
+      "mqm_major_per_500_words": 11.500974658869396,
+      "mqm_minor_per_500_words": 15.009746588693957,
+      "english_words": 2565,
+      "overall": 77.0221914052712,
+      "cost_usd": 2.147128,
+      "mqm_repeat_stdev": 5.835064829307368,
+      "overall_repeat_stdev": 3.1719219727585863
+    },
+    {
+      "variant": "full@ollama_chat/hf.co/tencent/Hy-MT2-7B-GGUF:Q4_K_M",
+      "pair": "th->en",
+      "items": 50,
+      "scored": 50,
+      "l1_failed_items": 0,
+      "gate_failures": {
+        "facts": 0,
+        "negation": 0,
+        "identifiers": 0,
+        "omission": 0,
+        "format": 0
+      },
+      "terminology_adherence": 94.10750360750362,
+      "terminology_items": 45,
+      "terminology_consistency": 94.28571428571429,
+      "metric": 85.91727941234907,
+      "metric_name": "comet:Unbabel/wmt22-comet-da",
+      "mqm": 87.98884318202279,
+      "mqm_items": 50,
+      "mqm_major_per_500_words": 4.575382211806718,
+      "mqm_minor_per_500_words": 13.335565227095191,
+      "english_words": 2987,
+      "overall": 89.33372957618523,
+      "cost_usd": 1.66096,
+      "mqm_repeat_stdev": 3.807410192503446,
+      "overall_repeat_stdev": 1.901713509525012
+    },
+    {
+      "variant": "plain@ollama_chat/hf.co/tencent/Hy-MT2-7B-GGUF:Q4_K_M",
+      "pair": "th->en",
+      "items": 50,
+      "scored": 50,
+      "l1_failed_items": 2,
+      "gate_failures": {
+        "facts": 2,
+        "negation": 0,
+        "identifiers": 1,
+        "omission": 0,
+        "format": 0
+      },
+      "terminology_adherence": 67.4738656405323,
+      "terminology_items": 45,
+      "terminology_consistency": 37.142857142857146,
+      "metric": 85.26254973808923,
+      "metric_name": "comet:Unbabel/wmt22-comet-da",
+      "mqm": 88.06237297915933,
+      "mqm_items": 50,
+      "mqm_major_per_500_words": 5.412342372503069,
+      "mqm_minor_per_500_words": 10.54569802477402,
+      "english_words": 2987,
+      "overall": 78.411094916498,
+      "cost_usd": 1.6197488,
+      "mqm_repeat_stdev": 1.8355300680024969,
+      "overall_repeat_stdev": 1.0167245317377616
+    }
+  ]
+}

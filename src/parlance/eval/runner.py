@@ -29,7 +29,7 @@ from parlance.pipeline.modes import Variant, as_variant
 from parlance.pipeline.term_checker import check_terms
 from parlance.profiles import get_profile
 from parlance.tracing import NoopTracer, Tracer
-from parlance.translators.base import is_rate_limit
+from parlance.translators.base import UnsupportedDirectionError, is_rate_limit
 
 Translate = Callable[[TranslationRequest], TranslationResult]
 
@@ -58,6 +58,9 @@ class ItemResult(BaseModel):
     error: str | None = None
     comet: float | None = None
     rate_limit_retries: int = 0  # times the call was retried after a rate limit (PAR-54)
+    # The variant's machine translator does not offer this direction (PAR-203): not
+    # translated, and counted apart from errors.
+    unsupported: bool = False
 
 
 @dataclass(frozen=True)
@@ -149,6 +152,7 @@ def _evaluate(
     base = eval_request(item, variant).model_copy(update=window or {})
     expected = [call.by_id[tid] for tid in item.expected_terms if tid in call.by_id]
     retries = 0
+    unsupported = False
     while True:
         try:
             with _trace_attributes(call, item, variant):  # inside the worker thread
@@ -169,6 +173,7 @@ def _evaluate(
                 retries += 1
                 continue
             result, hypothesis, error = None, None, f"{type(exc).__name__}: {exc}"
+            unsupported = isinstance(exc, UnsupportedDirectionError)
         break
     report = (
         check_terms(
@@ -201,6 +206,7 @@ def _evaluate(
         memory_scores=[m.score for m in result.memory] if result else [],
         error=error,
         rate_limit_retries=retries,
+        unsupported=unsupported,
     )
 
 

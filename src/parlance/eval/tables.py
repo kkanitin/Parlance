@@ -81,6 +81,8 @@ class SummaryRow(BaseModel):
     mode: str
     n: int
     errors: int
+    # Items the machine translator does not offer the direction for (PAR-203); not errors.
+    unsupported: int = 0
     chrf: float | None
     term_accuracy: float | None
     forbidden: int
@@ -121,7 +123,8 @@ def summarize(results: list[ItemResult]) -> list[SummaryRow]:
 
     Errored items count toward n and errors only: quality metrics (chrF, term
     accuracy, forbidden) are over successful translations, so an outage never
-    looks like a terminology failure.
+    looks like a terminology failure. Items in a direction the machine translator does
+    not offer count toward n and ``unsupported``, not errors.
     """
     groups: dict[tuple[str, str], list[ItemResult]] = defaultdict(list)
     for r in results:
@@ -150,7 +153,8 @@ def summarize(results: list[ItemResult]) -> list[SummaryRow]:
                 pair=pair,
                 mode=mode,
                 n=len(group),
-                errors=len(group) - len(ok),
+                errors=len(group) - len(ok) - sum(r.unsupported for r in group),
+                unsupported=sum(r.unsupported for r in group),
                 chrf=chrf([r.hypothesis or "" for r in ok], [r.reference for r in ok])
                 if ok
                 else None,
@@ -240,7 +244,7 @@ def summary_table(rows: Sequence[SummaryRow]) -> Table:
             _fmt(r.term_accuracy, "{:.0%}"),
             _fmt(r.memory_hit_rate, "{:.0%}"),
             str(r.forbidden),
-            str(r.errors),
+            str(r.errors) + (f" (+{r.unsupported} unsupported)" if r.unsupported else ""),
             _numbering_cell(r),
             _count_cell(r.extra_text, r.extra_text_rate),
         ]
@@ -579,7 +583,7 @@ def per_segment(row: SummaryRow) -> tuple[float | None, float | None]:
     """Cost (USD) and model latency (ms) per segment over the row's successful items."""
     if not row.segments:
         return None, None
-    ok = row.n - row.errors
+    ok = row.n - row.errors - row.unsupported
     cost = None if row.cost_usd is None else row.cost_usd / row.segments
     latency = None if row.avg_latency_ms is None else row.avg_latency_ms * ok / row.segments
     return cost, latency

@@ -102,7 +102,6 @@ def translate(
         pipeline = build_pipeline(
             settings,
             glossary_csv=glossary_csv,
-            with_google=False,
             memory_file=memory_file,
             models=[model] if model else [],
         )

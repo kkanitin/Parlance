@@ -1,6 +1,7 @@
 """``parlance dataset ...``: download sources, build a public test set, review it."""
 
 import json
+from collections import Counter
 from pathlib import Path
 from typing import Annotated
 
@@ -8,6 +9,8 @@ import typer
 
 from parlance.config import PROJECT_ROOT, get_settings
 from parlance.corpus.build import (
+    TERM_RULES,
+    TermLabeller,
     build_corpus,
     reviewed_item_ids,
     write_memory_csv,
@@ -22,9 +25,16 @@ from parlance.corpus.review import (
     export_sheet,
     read_sheet,
     sample_items,
+    write_relabel_sheet,
 )
-from parlance.corpus.subset import find_memory_hits, write_subsets
-from parlance.eval.dataset import DatasetError, label_problems, load_dataset
+from parlance.corpus.split import (
+    DEFAULT_HELD_OUT_PER_DIRECTION,
+    DEFAULT_SPLIT_SEED,
+    DEFAULT_TUNING_PER_DIRECTION,
+    write_split,
+)
+from parlance.corpus.subset import find_memory_hits, subset_path, write_subsets
+from parlance.eval.dataset import DatasetError, EvalItem, label_problems, load_dataset
 from parlance.glossary.importer import GlossaryImportError, read_glossary_csv, reverse_terms
 from parlance.models import GlossaryTerm
 from parlance.pipeline.factory import build_pipeline
@@ -139,6 +149,29 @@ def _parse_sizes(text: str) -> dict[str, int]:
     return sizes
 
 
+def _memory_hits(test_set: Path, items: list[EvalItem]) -> tuple[set[str], dict[str, object]]:
+    """Items whose `full` prompt gets a translation memory example, using glossary.csv and
+    translation_memory.csv next to ``test_set`` and the current memory settings (no model
+    is called), and how they were found."""
+    glossary_csv = test_set.parent / GLOSSARY_NAME
+    memory_csv = test_set.parent / MEMORY_NAME
+    if not memory_csv.exists():
+        return set(), {"file": None}
+    settings = get_settings()
+    pipeline = build_pipeline(
+        settings,
+        glossary_csv=glossary_csv if glossary_csv.exists() else None,
+        memory_file=memory_csv,
+    )
+    memory = {
+        "file": MEMORY_NAME,
+        "embedder": settings.embedder,
+        "limit": settings.memory_limit,
+        "min_score": settings.memory_min_score,
+    }
+    return find_memory_hits(items, pipeline.prepare), memory
+
+
 @dataset_app.command("subset")
 def subset(
     test_set: Annotated[
@@ -161,28 +194,11 @@ def subset(
     the full set for published numbers. Regenerate them rather than editing by hand.
     """
     size_map = _parse_sizes(sizes)
-    glossary_csv = test_set.parent / GLOSSARY_NAME
-    memory_csv = test_set.parent / MEMORY_NAME
     try:
         items = load_dataset(test_set)
     except DatasetError as exc:
         raise _fail(str(exc)) from exc
-    memory_hits: set[str] = set()
-    memory: dict[str, object] = {"file": None}
-    if memory_csv.exists():
-        settings = get_settings()
-        pipeline = build_pipeline(
-            settings,
-            glossary_csv=glossary_csv if glossary_csv.exists() else None,
-            memory_file=memory_csv,
-        )
-        memory_hits = find_memory_hits(items, pipeline.prepare)
-        memory = {
-            "file": MEMORY_NAME,
-            "embedder": settings.embedder,
-            "limit": settings.memory_limit,
-            "min_score": settings.memory_min_score,
-        }
+    memory_hits, memory = _memory_hits(test_set, items)
     try:
         written = write_subsets(test_set, size_map, seed, memory_hits, memory)
     except (DatasetError, ValueError) as exc:
@@ -191,6 +207,59 @@ def subset(
         items = load_dataset(path)
         with_terms = sum(bool(i.expected_terms) for i in items)
         typer.echo(f"{path}: {len(items)} items, {with_terms} with expected terms")
+
+
+@dataset_app.command("split")
+def split(
+    test_set: Annotated[
+        Path, typer.Argument(exists=True, dir_okay=False, help="The full test set (JSONL).")
+    ],
+    tuning: Annotated[
+        int, typer.Option(help="Tuning items per direction, drawn from the M subset.")
+    ] = DEFAULT_TUNING_PER_DIRECTION,
+    held_out: Annotated[
+        int, typer.Option(help="Held-out items per direction, drawn from the full set minus M.")
+    ] = DEFAULT_HELD_OUT_PER_DIRECTION,
+    seed: Annotated[int, typer.Option(help="Seed for the draw; recorded in split.json.")] = (
+        DEFAULT_SPLIT_SEED
+    ),
+) -> None:
+    """Write a tuning set and a held-out set next to TEST_SET (PAR-199).
+
+    The tuning set (test_set.tuning.jsonl) is drawn from the M subset; the held-out set
+    (test_set.held_out.jsonl) from the full set minus M, sharing no item, mirrored twin or
+    text with S, M or the tuning set. Both are stratified within each direction like S/M
+    and recorded by item id, seed and sha256 in split.json. Tune on the tuning set; run the
+    held-out set only at milestones. Run `dataset subset` first; regenerate rather than
+    editing by hand.
+    """
+    m_set = subset_path(test_set, "m")
+    if not m_set.exists():
+        raise _fail(f"{m_set} not found; run `parlance dataset subset {test_set}` first")
+    try:
+        items = load_dataset(test_set)
+    except DatasetError as exc:
+        raise _fail(str(exc)) from exc
+    memory_hits, memory = _memory_hits(test_set, items)
+    try:
+        written = write_split(
+            test_set,
+            m_set,
+            tuning=tuning,
+            held_out=held_out,
+            seed=seed,
+            memory_hits=memory_hits,
+            memory=memory,
+        )
+    except (DatasetError, ValueError) as exc:
+        raise _fail(str(exc)) from exc
+    for path in written:
+        chosen = load_dataset(path)
+        directions = ", ".join(
+            f"{direction}: {n}"
+            for direction, n in Counter(item.pair_label for item in chosen).items()
+        )
+        typer.echo(f"{path}: {len(chosen)} items ({directions})")
 
 
 @dataset_app.command("review-export")
@@ -225,6 +294,60 @@ def review_export(
     glossary = _glossary(glossary_csv)
     export_sheet(items, glossary + reverse_terms(glossary), out)
     typer.echo(f"Wrote {len(items)} rows to {out}{note}")
+
+
+@dataset_app.command("relabel-terms")
+def relabel_terms(
+    test_set: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    glossary_csv: Annotated[
+        Path,
+        typer.Option("--glossary-csv", exists=True, dir_okay=False, help="Glossary to label from."),
+    ],
+    out: Annotated[Path, typer.Option("--out", dir_okay=False, help="Review sheet (CSV).")],
+    reviewer: Annotated[
+        str, typer.Option(help="Reviewer column for the rows: who or what labelled them.")
+    ],
+    rule: Annotated[
+        str,
+        typer.Option(
+            help="source: a term is expected wherever its source term is in the source, "
+            "whatever the reference says. source-and-reference: also needs the target term "
+            "in the reference (the build's rule up to v0.2)."
+        ),
+    ] = "source",
+    force: Annotated[bool, typer.Option(help="Overwrite --out if it exists.")] = False,
+) -> None:
+    """Write a review sheet that relabels expected terms by a rule (offline).
+
+    One `fix` row per item whose labels change. Check the sheet, edit rows if needed,
+    then apply it with `dataset review-import`. Fixed items get review_status `fixed`.
+    """
+    if rule not in TERM_RULES:
+        raise _fail(f"--rule must be one of {TERM_RULES}, got {rule!r}")
+    if out.exists() and not force:
+        raise _fail(f"{out} exists; pass --force to overwrite it (a checked sheet would be lost)")
+    try:
+        items = load_dataset(test_set)
+    except DatasetError as exc:
+        raise _fail(str(exc)) from exc
+    glossary = _glossary(glossary_csv)
+    labellers: dict[str, TermLabeller] = {}
+    labels: dict[str, list[str]] = {}
+    for item in items:
+        domain = item.domain or ""
+        if domain not in labellers:
+            labellers[domain] = TermLabeller(glossary, domain, rule)
+        labels[item.id] = labellers[domain].label(
+            item.source_lang, item.target_lang, item.source, item.reference
+        )
+    written = write_relabel_sheet(
+        items, labels, glossary + reverse_terms(glossary), out, reviewer=reviewer, rule=rule
+    )
+    labelled = sum(1 for terms in labels.values() if terms)
+    typer.echo(
+        f"Wrote {written} rows to {out}: items whose labels change under rule {rule!r} "
+        f"({labelled} of {len(items)} items have at least one expected term under it)"
+    )
 
 
 @dataset_app.command("review-import")

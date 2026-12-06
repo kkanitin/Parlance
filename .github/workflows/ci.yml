@@ -81,6 +81,7 @@ jobs:
           --health-interval 2s --health-timeout 3s --health-retries 30
     env:
       PARLANCE_DATABASE_URL: postgresql+psycopg://parlance:parlance@localhost:5432/parlance
+      PARLANCE_TEST_DOWNGRADES: "1"  # a throwaway database: run the downgrade tests too
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: astral-sh/setup-uv@18d369b23da25a81e9458561248e1aafff6a70fa # v10.3.1

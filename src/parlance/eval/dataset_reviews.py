@@ -22,6 +22,13 @@ DATASET_REVIEWS: dict[str, tuple[ReviewLevel, str]] = {
         "sessions, not by a native speaker (data/public/v0.2/README.md). Treat references "
         "and expected terms as LLM-checked.",
     ),
+    "oic-insurance-acts@0.3": (
+        "llm-reviewed",
+        "LLM-reviewed, not native-reviewed: references are v0.2's (checked by two ChatGPT "
+        "sessions); glossary v2 was reviewed by the dataset owner; expected terms were "
+        "labelled by rule and checked by Claude (data/public/v0.3/README.md). Treat "
+        "references and expected terms as LLM-checked.",
+    ),
     "jlt-insurance-acts@0.1": (
         "unreviewed",
         "Unreviewed: references are the Ministry of Justice's published (unofficial) English "

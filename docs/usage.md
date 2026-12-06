@@ -271,6 +271,29 @@ critiquing: [results](results.md#critique-and-refine-is-a-second-pass-worth-its-
   Comparisons row against the same features without `refine`, plus a Refine pass
   table.
 
+## Machine translation baselines
+
+Two external machine translation services run as modes, so Parlance can be compared with
+them on the same items. Neither uses an LLM or any context; terms are still checked.
+
+| Mode | Service | Setting | Notes |
+|---|---|---|---|
+| `google` | Google Cloud Translation v2 (Basic) | `PARLANCE_GOOGLE_TRANSLATE_API_KEY` | USD 20 per million characters (list price) |
+| `deepl` | DeepL API `/v2/translate` (PAR-203) | `PARLANCE_DEEPL_API_KEY` | a key ending in `:fx` uses the free endpoint; `PARLANCE_DEEPL_MODEL_TYPE` (default `quality_optimized`); cost = characters × `PARLANCE_DEEPL_USD_PER_MILLION_CHARACTERS` (default 25.0, the Pro usage price without the base fee) |
+
+```bash
+uv run parlance translate --mode deepl --from th --to en "ผู้เอาประกันภัยต้องชำระเบี้ยประกันภัย"
+uv run parlance eval --set data/public/v0.2/test_set.tuning.jsonl --modes google,deepl,full   --glossary-csv data/public/v0.2/glossary.csv --memory-file data/public/v0.2/translation_memory.csv
+```
+
+Keys are sent in a header, never in a URL; a run's manifest records each service's model
+and endpoint host only. A rate limit (429) is retried like an LLM's; DeepL's 456 (character
+quota used up) is not. DeepL writes English in the item's target locale: `EN-US` for
+en-US (`eval --target-locale en-US`), `EN-GB` otherwise; Google has no variant to choose. If a service does not offer a
+direction, its items are reported as **unsupported** in the summary's Errors column
+(`0 (+25 unsupported)`), not as errors, and the run carries on; the API answers 422. A
+mode whose key is not set is refused at start (CLI) or with a 503 (API).
+
 ## Check existing translations
 
 Terminology QA checks translations you already have, human or machine, against
@@ -524,7 +547,9 @@ on its own with `--features`, as can a third, `defined_terms`:
 | `stable_prefix` | Nothing new: `translate.v2`'s order only, for measuring | no |
 
 All of them use the prompt template `translate.v2`, which puts the part that stays the
-same for a whole document first, in the system message. With
+same for a whole document first, in the system message.
+(`PARLANCE_DOCUMENT_TEMPLATE_VERSION=v3` uses `translate.v3` instead. That is v2 plus the
+rules tried in tuning round 3, PAR-208.) With
 `PARLANCE_PROMPT_CACHE=true` (the default), Anthropic models read that part from the
 prompt cache after the first block, but only once it is 512 tokens or more. On the
 public test sets that took `defined_terms` as well (19–34% cheaper). The `document`

@@ -5,7 +5,8 @@ manifest, summary and comparisons are committed under [`results/`](results/). Ho
 numbers are produced is in [Evaluating translations](evaluation.md).
 
 > **Review status of the test sets.** `oic-insurance-acts` v0.2 was **reviewed by an
-> LLM, not a native speaker** (two ChatGPT reviewers, Cohen's κ 0.76; PAR-42). v0.1,
+> LLM, not a native speaker** (two ChatGPT reviewers, Cohen's κ 0.76; PAR-42). v0.3 has
+> the same references, with glossary v2 and expected terms set by rule (PAR-200). v0.1,
 > `jlt-insurance-acts` v0.1 (ja), `fleurs-vi-en` v0.1 (vi) and `fleurs-th-en` v0.1
 > (th-fleurs) are **unreviewed**. No result here is native-reviewed.
 
@@ -22,6 +23,12 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [Speech: transcription vs translation](#speech-transcription-vs-translation)
 - [Needs-review flagging: can a reviewer skip most segments?](#needs-review-flagging-can-a-reviewer-skip-most-segments)
 - [Critique and refine: is a second pass worth its cost?](#critique-and-refine-is-a-second-pass-worth-its-cost)
+- [Document-level context: summary, defined terms, neighbouring segments](#document-level-context-summary-defined-terms-neighbouring-segments)
+- [Tuning baseline: Google, DeepL, plain LLM and Parlance on the tuning set](#tuning-baseline-google-deepl-plain-llm-and-parlance-on-the-tuning-set)
+- [Exploratory: Hy-MT2-7B as a local translator on the tuning set](#exploratory-hy-mt2-7b-as-a-local-translator-on-the-tuning-set)
+- [Tuning round 1: critical gate failures](#tuning-round-1-critical-gate-failures)
+- [Tuning round 2: terminology](#tuning-round-2-terminology)
+- [Tuning round 3: MQM major errors, fluency and style](#tuning-round-3-mqm-major-errors-fluency-and-style)
 
 ## Baseline: Sonnet 5.5 on the insurance test set
 
@@ -933,3 +940,274 @@ against `full`:
 - The prompt cache read nothing: its stable prefix is under 512 tokens.
 
 `defined_terms` stays opt-in. Prompt caching is on by default.
+
+## Tuning baseline: Google, DeepL, plain LLM and Parlance on the tuning set
+
+PAR-204 (epic PAR-198). The starting point for quality tuning: every target, and each
+baseline's value against it, before anything is changed.
+
+**Targets, set before the run (2026-11-28).** These are the PAR-198 starting targets,
+each pinned to the field of `scorecard.json` (`eval-score`, ADR 0014) that measures it.
+They apply to Parlance's `full` mode, per direction (en→th and th→en, never averaged).
+The baselines are reference points, not candidates.
+
+| Target | Field | Starting target | Stretch target |
+| --- | --- | --- | --- |
+| L1 critical gate failures | `l1_failed_items` | 0 | 0, holding across every version |
+| L2 glossary adherence | `terminology_adherence` | ≥ 95% | ≥ 99% |
+| L2 term consistency | `terminology_consistency` | ≥ 95% | ~100% |
+| L4 MQM major errors | `mqm_major_per_500_words` | ≤ 1 per 500 English-side words | ≤ 0.5 per 500 (1 per 1,000) |
+| L4 MQM minor errors | `mqm_minor_per_500_words` | ≤ 5 per 500 English-side words ("a few per page", a page taken as ~250 words) | — |
+| L3 COMET | `metric` (`Unbabel/wmt22-comet-da`, with the reference) | ≥ the best external baseline (Google, DeepL) | more than 3 points (the noise threshold) above `plain` |
+| Overall | `overall` | no absolute target: recorded here, and must rise against the previous accepted version | — |
+
+- **L3 is reference-based COMET.** The test set has references, so `eval-score` uses
+  `wmt22-comet-da` with the reference. COMET-QE is used only for items without one, and
+  there are none here.
+- **L2 was meant to be measured on the v0.3 labels.** These are set by a source-only rule
+  against glossary v2 (PAR-200), not by whether the reference uses the glossary's term.
+  `google`, `deepl` and `plain` get no glossary. Their adherence shows how often an
+  unguided translation lands on the glossary's term anyway.
+
+  **Correction (PAR-207):** the scorer does not use the labels. It re-matches glossary v2
+  against the source, so its adherence also counts terms the labels leave out on purpose.
+  See [round 2](#tuning-round-2-terminology) and PAR-225.
+- **Consistency covers the 50 tuning items per direction**, not the whole statute. A
+  term counts only if it repeats inside those items.
+- **The minor-error target** turns "a few per page" into a number: about two or three per
+  250-word page, so ≤ 5 per 500 words. That number is a judgement made here, not a
+  measured fact.
+- **Reviewer acceptance** ("no edits needed", ~80%, stretch ≥ 90%) is measured by PAR-205
+  with a bilingual reviewer, not in this run.
+- **The L4 judge is not calibrated yet.** It is an LLM critic (Opus 5.5, `critique.v2`),
+  run 3 times per item and averaged. Read its error rates as provisional until PAR-205.
+
+**Run.**
+
+- **Test set:** `oic-insurance-acts@0.3` tuning set, 100 items, 50 per direction
+  (PAR-199).
+- **Modes:** `google`, `deepl`, `plain` (Sonnet 5.5, no context) and `full` (Sonnet 5.5,
+  with glossary v2 and the v0.3 translation memory).
+- **Not run:** the held-out set.
+- **Recorded:** the run's configuration and scores, in Postgres (`experiments record`) and
+  in its manifest.
+
+The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
+statute text only. With 50 items per direction, one item is about 2 points.
+
+**Result (2026-11-28)** ([write-up and run files](results/2026-11-28-tuning-baseline-oic-v0.3/README.md); about $14):
+
+| Pair | Target | google | deepl | plain | **full** | Met by `full` |
+|---|---|---|---|---|---|---|
+| en→th | L1 failed items: 0 | 3 | 0 | 0 | **0** | yes |
+| en→th | L2 adherence ≥ 95% | 80.5 | 76.4 | 87.7 | **92.7** | no (−2.3) |
+| en→th | L2 consistency ≥ 95% | 48.0 | 48.0 | 80.0 | **96.0** | yes |
+| en→th | Major ≤ 1.0 /500w | 7.34 | 8.51 | 3.05 | **1.75** | no (+0.75) |
+| en→th | Minor ≤ 5 /500w | 12.22 | 17.61 | 4.55 | **3.51** | yes |
+| en→th | COMET ≥ best external | 89.0 | 89.5 | 92.0 | **92.5** | yes (+3.0) |
+| en→th | Overall | 78.5 | 82.1 | 89.5 | **93.3** | first record |
+| th→en | L1 failed items: 0 | 1 | 1 | 1 | **1** | no (likely a gate false positive) |
+| th→en | L2 adherence ≥ 95% | 79.3 | 73.9 | 78.7 | **95.7** | yes |
+| th→en | L2 consistency ≥ 95% | 60.0 | 48.6 | 60.0 | **100.0** | yes (stretch too) |
+| th→en | Major ≤ 1.0 /500w | 4.46 | 4.52 | 1.06 | **0.78** | yes |
+| th→en | Minor ≤ 5 /500w | 15.01 | 14.84 | 3.35 | **8.54** | no (+3.54) |
+| th→en | COMET ≥ best external | 85.6 | 85.5 | 87.0 | **87.4** | yes (+1.8) |
+| th→en | Overall | 84.6 | 81.5 | 87.8 | **93.0** | first record |
+
+- **Against the external systems,** `full` is significantly better on terminology, MQM
+  and overall in both directions. It is +8 to +15 overall.
+  - COMET is +1.8 to +3.5, with every interval above 0.
+  - L1 is tied into English: one failed item each.
+- **Against `plain`,** context lifts adherence by +5 (en→th) and +17 (th→en), and
+  consistency by +16 and +40. COMET does not move (+0.5 and +0.4).
+- **Context's one cost:** into English, `full` makes significantly more minor errors
+  than `plain`: 8.54 against 3.35 per 500 words.
+- **The single th→en L1 failure** is the same item in deepl, plain and full. A BE 2510
+  date is kept as "2510 B.E." by `plain` and `full`, which the unconverted-date check
+  still flags. DeepL wrote a bare "2510", which is a real error. PAR-206 confirms the
+  false positive and reports it to the scoring epic.
+- **The L4 numbers are provisional.** The judge was run 3 times per item and averaged.
+  Its mean per-item spread is 0.8–2.5 MQM points. It is not yet calibrated against a
+  human reviewer (PAR-205).
+
+The v0.3 references are LLM-reviewed, not native-reviewed, and the set is statute text
+only.
+
+**Targets revisited after the baseline (2026-11-28).** One change:
+
+- **COMET stretch:** "more than 3 points above `plain`" becomes "above `plain` with a 95%
+  paired interval that excludes 0, in both directions". The 3-point noise threshold was
+  set for scores that move about 2 points per item, such as MQM, adherence and overall.
+  COMET ×100 moves far less:
+  - All four systems lie within 3.5 points of each other.
+  - The `full` − `plain` intervals are about ±0.6 wide.
+  - A 3-point bar would ask `full` to beat `plain` by more than it beats Google.
+
+  `full` does not meet the new stretch either: its intervals against `plain` are
+  [−0.2, +1.1] and [−0.1, +1.0].
+
+Kept as they were, with the reason:
+
+- **L1 = 0.** The one failure looks like a gate false positive. That is the gate's
+  problem, not the target's.
+- **Adherence ≥ 95%.** en→th is 2.3 points short, which is within reach of round 2, and
+  th→en already meets it.
+- **Major ≤ 1.0 per 500 words.** en→th is 0.75 over, and th→en meets it.
+- **Minor ≤ 5 per 500 words.** th→en at 8.54 is a real gap: `plain` meets the target at
+  3.35, so the target is achievable.
+- **Consistency ≥ 95%.** Both directions meet it. The stretch stays as a check on later
+  rounds, because consistency here covers only 50 items per direction.
+
+## Exploratory: Hy-MT2-7B as a local translator on the tuning set
+
+An early read for model selection (PAR-209, epic PAR-198), not its result. PAR-209
+compares models on the configuration tuned in rounds 1–3. This run uses the untuned
+baseline configuration.
+
+Tencent's translation model Hy-MT2-7B (4-bit GGUF, Ollama, one RTX 3070 8 GB) ran
+`plain` and `full` on the 100-item tuning set. It was scored with the baseline's
+scorecard settings and paired item by item with Sonnet 5.5 in the same mode
+([write-up and run files](results/2026-12-06-hy-mt2-exploratory-oic-v0.3/README.md);
+$7.39 for the critic, no API fee for translation).
+
+| Pair | Variant | L1 failed | Adherence | Consistency | COMET | Major /500w | Minor /500w | Overall |
+|---|---|---|---|---|---|---|---|---|
+| en→th | full (Sonnet) | 0 | 92.7 | 96.0 | 92.5 | 1.75 | 3.51 | 93.3 |
+| en→th | **full@Hy-MT2** | 0 | **97.6** | **100.0** | 90.0 | 5.00 | 14.36 | 89.7 |
+| th→en | full (Sonnet) | 1 | 95.7 | 100.0 | 87.4 | 0.78 | 8.54 | 93.0 |
+| th→en | **full@Hy-MT2** | **0** | 94.1 | 94.3 | 85.9 | 4.58 | 13.34 | 89.3 |
+
+- **Terminology holds up; the translations do not.** With context, Hy-MT2 meets the
+  adherence target en→th (97.6; +4.9 against Sonnet, not significant). Against Sonnet it
+  has about 3 to 4 more major errors per 500 words and 5 to 11 more minor ones, all
+  significant. Overall is −3.6 en→th (significant) and −3.7 th→en (interval
+  [−7.5, +1.1]).
+- **Context matters more for it than for Sonnet:** +24 and +27 adherence points and
+  +12.7 and +10.9 overall over its own `plain`. Without context it is −12.5 and −9.4
+  overall against Sonnet `plain`.
+- **It is ahead of Google and DeepL overall** (89.7 and 89.3 against 78.5–84.6), and its
+  major-error rate is about theirs or lower. This uses the baseline's numbers, not a
+  paired comparison.
+- **Fast and well-formed:** 1.6–4.1 s per item, no errors in 200 calls, 1 numbering
+  failure and 1 extra-text flag in `full`.
+
+The v0.3 references are LLM-reviewed, not native-reviewed, and the set is statute text
+only. The L4 critic is not calibrated against a human reviewer yet (PAR-205), and it
+varied more on Hy-MT2's output (MQM spread 2.9–3.8 in `full`) than on Sonnet's.
+
+## Tuning round 1: critical gate failures
+
+PAR-206 (epic PAR-198). Target: 0 L1 failures per direction for `full` on the tuning set,
+in two runs in a row, with no L2 or composite drop beyond noise
+([write-up and run files](results/2026-12-06-tuning-r1-oic-v0.3/README.md); about $2.66).
+
+**No change was needed.** The baseline counts as run 1, and an unchanged re-run is run 2.
+In both runs, en→th has 0 L1 failures. th→en has 1, `life-act-s124`, which is a false
+positive of the facts gate:
+
+- `full` writes "14 April 2510 B.E.", which is correct.
+- The gate's unconverted-date check fails it, and it fails the reference ("14 April 2510
+  (1967)") in the same way. English dates are parsed with the era only before the year
+  ("B.E. 2510").
+- The false positive is reported as PAR-224, under the scoring epic. The gate is not
+  changed here.
+
+Without it, `full` has 0 L1 failures in both directions in both runs.
+
+Run 2 against run 1, paired: no layer moves beyond noise. Overall is −0.4 en→th and −0.2
+th→en, and every p ≥ 0.098. The gaps left for rounds 2 and 3 are as in the baseline:
+
+- **en→th adherence:** 92.5.
+- **en→th major errors:** 1.82 per 500 words.
+- **th→en minor errors:** 7.53 per 500 words.
+
+th→en major errors were 0.78 in run 1 and 1.17 in run 2, either side of the ≤ 1.0 target,
+with no significant difference. Round 3 should judge that target over more than one run.
+
+The v0.3 references are LLM-reviewed, not native-reviewed, and the set is statute text
+only. The L4 critic is not calibrated against a human reviewer yet (PAR-205).
+
+## Tuning round 2: terminology
+
+PAR-207 (epic PAR-198). Target: L2 adherence ≥ 95% and consistency ≥ 95% per direction,
+measured on the labelled v0.3 terms
+([write-up](results/2026-12-06-tuning-r2-oic-v0.3/README.md); no new run, nothing spent).
+
+**No change was needed.** On the labels, Sonnet `full` meets both targets in both
+directions, in both runs (the PAR-204 baseline and the PAR-206 re-run):
+
+| Pair | Adherence on the labels | Adherence as the scorer counts it | Consistency |
+|---|---|---|---|
+| en→th | 97.6 / 97.0 | 92.7 / 92.5 | 96.0 / 96.0 |
+| th→en | 99.0 / 99.0 | 95.7 / 95.7 | 100.0 / 100.0 |
+
+The scorer's lower en→th number has no terminology error by the model behind it.
+
+- **It counts terms the labels leave out on purpose:**
+  - "office" matched inside "officers", and in "removed from his office", which means
+    a post.
+  - A fuzzy "Registrar" match.
+  - "qualification" in the sense of a degree.
+- **It doesn't credit correct renderings** whose target span it gives to a longer nested
+  glossary term:
+  - "ใบอนุญาตเป็นตัวแทนประกันชีวิต" for "life insurance agent".
+  - "วรรคหนึ่ง" for "paragraph".
+
+  The label misses left are of this kind too, plus one wrong-sense label: "power" on
+  "power of attorney".
+
+The scorer re-matches the glossary instead of using the labels. That is reported as
+PAR-225 under the scoring epic. The tuning baseline's statement that L2 was "on the v0.3
+labels" is corrected above.
+
+The v0.3 references and labels were checked by an LLM, not a native speaker, and the set
+is statute text only.
+
+## Tuning round 3: MQM major errors, fluency and style
+
+PAR-208 (epic PAR-198). Target: MQM major errors ≤ 1.0 per 500 English-side words
+(stretch ≤ 0.5), then minor errors ≤ 5, with L1 = 0 and L2 ≥ 95% held
+([write-up](results/2026-12-06-tuning-r3-oic-v0.3/README.md); 2 runs, about $16).
+
+Two changes:
+
+- **A measurement fix, `eval --target-locale en-US`.** The v0.3 references and glossary
+  spell "license" the US way, but English targets defaulted to en-GB. The critic counted
+  each "license" as a locale error: 18 of the 45 th→en minor errors in the PAR-206 re-run.
+  **Earlier th→en minor-error rates were scored as en-GB and can't be compared with this
+  round's.**
+- **A prompt change, `translate.v3`.** It is v2 plus four rules: no notes, no full stop on
+  a partial segment, natural target word order, and term capitalisation. It is used with
+  `stable_prefix` behind `PARLANCE_DOCUMENT_TEMPLATE_VERSION=v3`. The default stays v2.
+
+Each run had three variants on the same items: `full` (v1) as the control,
+`full+stable_prefix` (v3) and `full+summary` (v3). `window` can't run on the tuning
+split, so `document` mode was not tested.
+
+| Pair | Variant | Major /500w (run 1 / 2) | Minor /500w | L1 |
+|---|---|---|---|---|
+| th→en | `full` (v1) | 0.73 / 1.17 | 4.41 / 3.96 | 1 (PAR-224) / 0 |
+| th→en | `full+stable_prefix` (v3) | **0.17 / 0.22** | 3.52 / 2.96 | 0 / 0 |
+| en→th | `full` (v1) | 1.23 / 2.27 | 3.64 / 3.44 | 0 / 1 |
+| en→th | `full+stable_prefix` (v3) | 1.43 / 1.36 | 3.18 / 1.62 | 0 / 0 |
+
+- **th→en meets the major-error target**, and the stretch, with v3 in both runs. The
+  drop against v1 goes the same way twice, but is not significant in either run.
+- **The minor-error target is met by every variant.** For th→en, the locale fix did it,
+  not the prompt.
+- **en→th is not met as scored.** Most of its major errors are a scorer artefact,
+  PAR-226: a misaligned Thai boundary turns one moved clause into an omission plus an
+  addition. The reference gets the same errors. A conservative single-pass estimate
+  without them is 0.19–0.78.
+- **The stop criteria are not reached.**
+  - v3 had two real critical errors in run 1 that no gate caught: a dropped "officer" and
+    an invented exception clause.
+  - The v1 control had a corrupted section number in run 2.
+  - `full+summary` cut minor errors further, but lost its segment numbering once and
+    truncated an output.
+- **Candidate for PAR-209:** `full+stable_prefix` on `translate.v3`, with en-US targets
+  for this corpus.
+
+The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
+statute text only. The critic has not been calibrated against a human reviewer yet
+(PAR-205).

@@ -1,6 +1,8 @@
 """Evaluation test sets (JSONL, one item per line)."""
 
 import hashlib
+import re
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Literal
 
@@ -11,6 +13,8 @@ from parlance.models import GlossaryTerm
 from parlance.profiles import get_profile, resolve_register
 
 ReviewStatus = Literal["pending", "approved", "fixed"]
+# A BCP-47 locale with a region or other subtag: `en-US`, `pt-BR`, `zh-Hant-TW`.
+_LOCALE = re.compile(r"[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})+")
 
 
 class EvalItem(BaseModel):
@@ -62,6 +66,39 @@ def load_dataset(path: Path) -> list[EvalItem]:
         seen.add(item.id)
         items.append(item)
     return items
+
+
+def parse_locales(values: Sequence[str]) -> dict[str, str]:
+    """``eval --target-locale`` values (``en-US``) as {language: locale}; ValueError when bad.
+
+    Each value must be a known language's code plus at least one subtag, at most one per
+    language: the language is what an item's target has to match for the locale to apply.
+    """
+    locales: dict[str, str] = {}
+    for value in values:
+        language, _, rest = value.strip().partition("-")
+        if not rest or not _LOCALE.fullmatch(value.strip()):
+            raise ValueError(f"{value!r} is not a locale such as en-US")
+        code = get_profile(language).code  # UnknownLanguageError (a ValueError) if unknown
+        if code in locales:
+            raise ValueError(f"two locales for {code}: {locales[code]} and {value.strip()}")
+        locales[code] = value.strip()
+    return locales
+
+
+def with_target_locales(items: Sequence[EvalItem], locales: Mapping[str, str]) -> list[EvalItem]:
+    """``items`` whose target is in a language of ``locales`` and sets no locale, given it.
+
+    Only the target: a locale is a convention of the output. (Telling Sonnet the English
+    source of en→th is en-US made it write Arabic digits in the Thai, PAR-208.) The test
+    set's own locales win, so a set that names its locales is run as written.
+    """
+    return [
+        item.model_copy(
+            update={"target_locale": item.target_locale or locales.get(item.target_lang)}
+        )
+        for item in items
+    ]
 
 
 def dataset_sha256(path: Path) -> str:

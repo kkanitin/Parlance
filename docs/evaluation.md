@@ -16,7 +16,8 @@ sets with their sizes and run times. The measured numbers are in [Results](resul
 ## Modes and translation memory retrieval
 
 - **Modes** turn context features on one at a time: `plain` → `glossary` → `full`,
-  with `google` as an external baseline. Terms are checked in **every** mode,
+  with `google` and `deepl` as external baselines (see
+  [usage](usage.md#machine-translation-baselines)). Terms are checked in **every** mode,
   so the modes can be compared directly. For ablation there are leave-one-out
   modes (`full-minus-domain`, `-glossary`, `-register`, `-context`, `-memory`)
   and custom feature sets (`--features glossary,memory`, labelled
@@ -112,6 +113,153 @@ baseline, metric, paired N, difference, interval, and raw and adjusted p-values.
 Resampling is deterministic. `--seed` (fixed default), `--bootstrap-resamples`
 (1000) and `--permutation-trials` (10,000) are recorded in the manifest under
 `significance`. See [ADR 0006](adr/0006-paired-significance-for-eval.md).
+
+## Scorecards and experiments (quality tuning)
+
+Quality tuning (PAR-198) compares runs on the translation scorecard
+([ADR 0014](adr/0014-translation-scoring-method.md)), not on chrF alone. A run is scored
+after it finishes, so an old run can be scored again and a paid critic call can be retried
+without translating again:
+
+```bash
+uv run parlance eval-score runs/<id>                 # L1-L4 + overall per item (critic x3: paid)
+uv run parlance eval-score runs/<id> --no-critic     # no model call: no L4 MQM
+uv run parlance experiments record runs/<id>         # configuration + scores into Postgres
+uv run parlance experiments list
+uv run parlance experiments show <run-a> <run-b>:full   # side by side, changed fields marked
+```
+
+`eval-score` runs the existing scorer, unchanged, on every (item, variant) output: L1
+gates, L2 terminology against the glossary the run used, L3 metric against the reference
+(COMET with the `comet` extra, else chrF), L4 MQM (critique.v2), and the overall score with
+the configured weights. It writes two files into the run folder, holding scores only and
+no text:
+
+- `scorecards.jsonl`: one row per item.
+- `scorecard.json`: the scoring configuration (weights, critic model, template, judge
+  repeats) and one summary per variant and direction.
+
+Each summary has:
+
+- **L1**: items with a failed gate, and failures per gate.
+- **L2**: mean glossary adherence over items with a glossary term, and consistency (from
+  the eval manifest: repeated terms rendered one way).
+- **L3, MQM and overall**: means over the items where each layer ran.
+- **MQM error rates**: major and minor errors per 500 English-side words. The English side
+  is the source of en→th and the reference of th→en, so every run has the same
+  denominator.
+
+The two directions are always reported apart, never averaged.
+
+**Locale.** An item with no target locale of its own gets the target language's default,
+en-GB for English. When a test set's references follow another convention, run
+`eval --target-locale en-US`. The OIC references and glossary v2 spell "license" the US
+way, and PAR-208 found the critic marking every "license" as a British-English locale
+error. The translator, the gates and the critic all see the locale. It is recorded in the
+manifest as `target_locale_overrides`, and `eval-score` applies it again. Only targets
+change: telling Sonnet that the English source of en→th was en-US made it write Arabic
+digits in the Thai. The test set's own locales always win.
+
+**The LLM judge is run several times.** L4 comes from an LLM critic, and its score varies
+between calls. `eval-score` therefore calls the critic `--judge-repeats` times per item
+(default 3; each repeat is a paid call). The item's MQM score, overall score, error
+counts and translationese count are the **means** over the repeats. The row also records
+their spread (low, high, standard deviation), and each summary gives the mean standard
+deviation (`mqm_repeat_stdev`). The gates, terms and metric don't vary, so they are
+computed once. Each repeat's overall score is the scorer's own; averaging the repeats is
+the only rule added on top. Overall is averaged over the repeats where the critic ran: a
+repeat without MQM reweights overall to terminology and metric alone, so the two never
+mix. The repeat count goes into `scorecard.json` and the experiment record. (ADR 0014's
+one critic call per request still holds for `POST /score`.)
+
+**Failed scoring.** A repeat whose scoring fails (a rate limit past its retries, or any
+other error) is left out of its item's mean and counted in `failed_repeats`. An item none
+of whose repeats was scored is written unscored, with the error's type as its reason
+(never its message, which can quote the text). `eval-score` still writes the rest of the
+run, records the counts in `scorecard.json` (`scoring_failures`) and warns; it writes
+nothing only when every item failed. The critic calls already paid for are never lost.
+
+**Glossary.** `eval-score` scores L2 against the glossary the run used. It hashes the
+terms it loads for the run's items, as eval did, and refuses (exit 2) when the hash is not
+the manifest's `glossary_sha256`; pass the run's glossary with `--glossary-csv`.
+`scorecard.json` records the hash it scored against.
+
+**Comparing two runs.** Use `eval-compare` when two runs differ in one thing (prompt,
+glossary, model):
+
+```bash
+uv run parlance eval-compare runs/<baseline> runs/<changed> --variant full --out compare.json
+```
+
+It pairs the two scored runs item by item (B minus A) and refuses runs that used
+different test sets (sha256) or different items. It warns, naming each setting, when the
+runs were scored differently (weights, MQM severity or terminology weights, critical cap,
+critic model or template, target locales, COMET): their MQM and overall scores do not
+compare. For each direction and each scorecard
+layer it reports the difference on the items both runs scored, with a paired bootstrap
+interval and a randomization p-value. These are the seeded statistics from the section
+above, with `--seed`, `--bootstrap-resamples` and `--permutation-trials`. The layers are:
+
+- L1 failure rate
+- adherence
+- metric
+- MQM
+- major and minor errors per 500 English-side words
+- overall
+
+Consistency is measured per document, so it gets a difference but no test. A difference
+on a 0-100 metric below `--noise` (default 3 points) is marked **noise**. With ~50 items
+per direction one item is ~2 points, so count it as a gain only if it repeats. Directions
+are reported apart, never averaged. The command makes no model calls.
+
+`experiments record` stores each variant of a scored run as one experiment in Postgres
+(`experiment`, `experiment_score`, migrations 0006 and 0007). It stores configuration and
+scores only:
+
+- run id: the name eval gave the run's folder (`run_id` in the manifest; a run made before
+  it is named by its start time), so a committed run renamed `run-1` keeps its own id
+- dataset version and sha256, subset, target locale overrides
+- prompt template (the one each variant ran on: `variant_prompt_templates` in the
+  manifest), model (a Google or DeepL variant's own, never the LLM's), temperature,
+  features
+- translation memory limit, minimum score, embedder and snapshot hash
+- glossary source and content hash (`glossary_sha256` in the manifest)
+- critic model, judge repeats, weights, git sha
+
+An eval never needs the database; recording is a separate step. `experiments show A B`
+takes `RUN` or `RUN:variant` (a run with several variants needs the variant). It marks
+the configuration fields that differ and lists each direction's results. It warns when
+the two runs used different test sets or different weights, since their results do not
+compare.
+
+**Regression gate.** No change ships that brings back a critical error or lowers quality
+beyond noise compared with the last accepted version (PAR-211):
+
+```bash
+uv run parlance eval-accept runs/<id> --variant full   # explicit; writes docs/results/accepted-runs.json
+uv run parlance eval-gate runs/<new> --variant full    # 0 pass, 1 fail, 2 refused
+```
+
+The accepted-runs file is committed. It has one entry per test set (dataset sha256),
+holding the accepted run's per-item scores (ids and numbers, no text), so the gate works
+without the git-ignored `runs/` folder.
+
+The gate **fails** when either of these holds:
+
+- An item has an L1 gate failure the accepted run did not have, or the accepted run
+  scored an item this run could not.
+- The overall score drops by more than `--noise` (3 points) in either direction.
+
+It **refuses** (exit 2) when there is no accepted run for the test set, the items differ,
+or the run was scored differently from the accepted run: other weights, MQM severity or
+terminology weights, critical cap, critic model or template (`--no-critic` included),
+target locales or COMET settings. The refusal names each setting that differs. The
+number of judge repeats may differ. The output names the failing items and gates by id.
+
+Run the gate after every eval that tests a change to prompts, context, glossary or model.
+Accept a new run only after reviewing it with `eval-compare`. See
+[commands](../agent/docs/commands.md#quality-regression-gate-par-211) for where the gate
+sits among the local checks.
 
 ## Document context
 
@@ -222,6 +370,29 @@ uv run parlance eval --set data/public/v0.2/test_set.m.jsonl --modes plain,gloss
 en→th from the start of the Act. Regenerate the subsets with
 `uv run parlance dataset subset data/public/v0.2/test_set.jsonl` (sizes and
 seed are options); don't edit them by hand.
+
+### Tuning set and held-out set
+
+Quality tuning (PAR-198) changes prompts, context and models against a **tuning set** and
+checks the outcome on a **held-out set** that tuning never sees (PAR-199):
+
+| Set | File | Items (per direction) | Drawn from | Use for |
+|---|---|---|---|---|
+| Tuning | `test_set.tuning.jsonl` | 100 (50) | M | every tuning experiment; one item ≈ 2% per direction |
+| Held-out | `test_set.held_out.jsonl` | 50 (25) | the full set minus M | **milestones only** (after tuning round 1, round 3 and model selection) |
+
+Every item has a mirrored twin in the other direction with the same text, so the
+held-out set leaves out an item when its base id (the id without `-en-th` / `-th-en`) is
+in M, or when its source or reference equals any M item's text. It therefore shares no
+item, source or reference text with S, M or the tuning set. Both sets are stratified
+within each direction like S/M, and `split.json` records the seed, hashes and item ids,
+so the split can be carried over to a later version of the test set. Report the two
+directions separately; never average them. Looking at held-out results between
+milestones turns the held-out set into a second tuning set, so don't.
+
+Regenerate with `uv run parlance dataset split data/public/v0.2/test_set.jsonl` (after
+`dataset subset`); `tests/unit/test_corpus_split.py` checks the committed files match a
+fresh draw. The run summary names the set, and `window` is refused on both, as on S/M.
 
 ### Faster runs
 

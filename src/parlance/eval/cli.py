@@ -35,6 +35,8 @@ from parlance.eval.dataset import (
     dataset_sha256,
     label_problems,
     load_dataset,
+    parse_locales,
+    with_target_locales,
 )
 from parlance.eval.document_state import (
     DocumentFeatureError,
@@ -55,21 +57,22 @@ from parlance.eval.metrics import CometUnavailableError, comet_scores
 from parlance.eval.progress import ProgressReporter
 from parlance.eval.report import write_run
 from parlance.eval.runner import DEFAULT_BACKOFF, LEAKAGE_RULE, ItemResult, run_eval
+from parlance.eval.scorecard import glossary_sha256, run_glossary
 from parlance.eval.significance import DEFAULT_SEED, SignificanceConfig
 from parlance.eval.writeback import render_write_back_report, run_write_back_experiment
-from parlance.models import GlossaryTerm, LangPair
+from parlance.models import GlossaryTerm
 from parlance.pipeline.factory import build_glossary, memory_source
 from parlance.pipeline.modes import (
     ABLATION_MODES,
     Variant,
     feature_variant,
+    machines_for,
     mode_variant,
     parse_mode_variant,
     with_model,
     without_domain,
 )
 from parlance.pipeline.runner import TranslationPipeline
-from parlance.profiles import get_profile
 from parlance.translation_memory.repository import (
     EmptyTranslationMemoryRepository,
     InMemoryTranslationMemoryRepository,
@@ -180,22 +183,27 @@ def _compare_pairs(values: list[str], variants: list[Variant]) -> list[tuple[str
     return list(dict.fromkeys(pairs))
 
 
+def _load_items(
+    test_set: Path, limit: int | None, locale: list[str]
+) -> tuple[list[EvalItem], dict[str, str]]:
+    """The test set's first ``limit`` items with the `--target-locale` overrides, and those."""
+    try:
+        locales = parse_locales(locale)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc), param_hint="--target-locale") from exc
+    try:
+        return with_target_locales(load_dataset(test_set)[:limit], locales), locales
+    except DatasetError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(1) from exc
+
+
 def _eval_glossary(items: list[EvalItem], glossary_csv: Path | None) -> list[GlossaryTerm]:
     """Every term an item's pair and domain can use; warns about bad expected_terms labels."""
-    repo = build_glossary(glossary_csv)
-    glossary: dict[str, GlossaryTerm] = {}
-    for item in items:
-        source, target = get_profile(item.source_lang), get_profile(item.target_lang)
-        pair = LangPair(
-            source_lang=source.code,
-            target_lang=target.code,
-            source_locale=item.source_locale or source.default_locale,
-            target_locale=item.target_locale or target.default_locale,
-        )
-        glossary.update({t.term_id: t for t in repo.terms_for(pair, item.domain)})
-    for problem in label_problems(items, list(glossary.values())):
+    glossary = run_glossary(build_glossary(glossary_csv), items)
+    for problem in label_problems(items, glossary):
         typer.secho(f"label warning: {problem}", fg=typer.colors.YELLOW, err=True)
-    return list(glossary.values())
+    return glossary
 
 
 def _document_variants(
@@ -358,6 +366,16 @@ def evaluate(
         ),
     ] = 1,
     quality_estimate: QualityEstimateOption = None,
+    target_locale: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--target-locale",
+            help="A locale for every item whose target is in its language and sets none, "
+            "e.g. en-US (the default is the language's own, en-GB for English). The "
+            "translator, the gates and eval-score's critic all use it; it is recorded in the "
+            "manifest. Repeat for several languages.",
+        ),
+    ] = None,
 ) -> None:
     """Translate a test set in each mode; write results, summary table and manifest."""
     model_list = [m.strip() for m in models.split(",") if m.strip()] if models else None
@@ -371,11 +389,7 @@ def evaluate(
         )
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
-    try:
-        items = load_dataset(test_set)[:limit]
-    except DatasetError as exc:
-        typer.secho(str(exc), fg=typer.colors.RED, err=True)
-        raise typer.Exit(1) from exc
+    items, locales = _load_items(test_set, limit, target_locale or [])
 
     settings = get_settings()
     glossary = _eval_glossary(items, glossary_csv)
@@ -391,7 +405,7 @@ def evaluate(
     pipeline = build_or_exit(
         settings,
         glossary_csv,
-        with_google=any(v.features.engine == "machine" for v in variants),
+        machines=machines_for(variants),
         memory=memory,
         models=[v.model for v in variants if v.model],
         quality_estimate=quality_estimate,
@@ -443,7 +457,11 @@ def evaluate(
             for r, score in zip(ok, scores, strict=True):
                 r.comet = score
 
+    run_dir = new_run_dir(out_dir or settings.runs_dir, run_id(started))
     manifest = {
+        # The folder name eval gave the run: its stable id, whatever the folder is renamed to
+        # (experiments record, PAR-201).
+        "run_id": run_dir.name,
         "started_at": started.isoformat(timespec="seconds"),
         "finished_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "dataset": test_set.as_posix(),
@@ -452,6 +470,9 @@ def evaluate(
         # A smaller fixed test set (`dataset subset`): name, size, source, seed; else None.
         "subset": subset_info(test_set),
         "items": len(items),
+        # `--target-locale` (PAR-208): {language: locale} for item targets that set none;
+        # eval-score applies the same, so its critic and gates see what the translator saw.
+        "target_locale_overrides": locales,
         "review_status": dict(Counter(i.review_status or "none" for i in items)),
         "origins": sorted({i.origin for i in items}),
         "modes": [v.label for v in variants],
@@ -498,6 +519,14 @@ def evaluate(
             "counts as none)",
         },
         "prompt_template": pipeline.prompt_template_id if uses_llm else None,
+        # The template each LLM variant ran on: any document feature, `stable_prefix`
+        # included, uses the document template (PARLANCE_DOCUMENT_TEMPLATE_VERSION).
+        "variant_prompt_templates": {
+            v.label: pipeline.prompt_template_id_for(v.features)
+            for v in variants
+            if v.features.engine == "llm"
+        },
+        "document_template_version": settings.document_template_version,
         # Document context (PAR-176): translate.v2, the window size, how its cost is
         # charged, and each document's summary and defined terms per model.
         "document_context": _document_manifest(
@@ -512,7 +541,12 @@ def evaluate(
         "refine": _refine_manifest(settings, pipeline.refine_info)
         if any(v.features.refine for v in variants)
         else None,
+        # Google / DeepL baselines (PAR-203): model and endpoint host only.
+        "machine_translators": pipeline.machine_translators_info,
         "glossary_source": glossary_csv.as_posix() if glossary_csv else "postgres",
+        # A content hash of the terms the run loaded (PAR-201), whatever their source.
+        "glossary_sha256": glossary_sha256(glossary),
+        "glossary_terms": len(glossary),
         "translation_memory": {
             "source": memory_source(memory_file, glossary_csv) if uses_memory else "none",
             "limit": settings.memory_limit,
@@ -530,11 +564,11 @@ def evaluate(
             "pythainlp": package_version("pythainlp"),
         },
     }
-    run_dir = new_run_dir(out_dir or settings.runs_dir, run_id(started))
     write_run(run_dir, results, manifest, significance)
     typer.echo((run_dir / "summary.md").read_text(encoding="utf-8"))
     typer.echo(f"Wrote {run_dir}")
-    if all(r.error for r in results):
+    failed = [r for r in results if r.error and not r.unsupported]
+    if failed and len(failed) == len([r for r in results if not r.unsupported]):
         typer.secho("Every item failed; see results.jsonl", fg=typer.colors.RED, err=True)
         raise typer.Exit(1)
 
@@ -578,10 +612,7 @@ def evaluate_write_back(
     baseline_memory, write_back_memory = memories
     if not isinstance(write_back_memory, InMemoryTranslationMemoryRepository):
         raise typer.BadParameter("needs a memory file", param_hint="--memory-file")
-    pipelines = [
-        build_or_exit(settings, glossary_csv, with_google=False, memory=memory)
-        for memory in memories
-    ]
+    pipelines = [build_or_exit(settings, glossary_csv, memory=memory) for memory in memories]
     snapshot_before = write_back_memory.snapshot()
     significance = SignificanceConfig(seed=seed)
     reporter = ProgressReporter(total=2 * len(items))  # an upper bound: one part is translated
