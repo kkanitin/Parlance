@@ -1,0 +1,90 @@
+{
+  "run": "20261206T030225Z",
+  "scored_at": "2026-12-06T03:07:14+00:00",
+  "dataset_sha256": "dd5caa261058a4fa91a69bd47ab145905282756cc1ac70e3dba0cb919f0bdec5",
+  "dataset_version": "oic-insurance-acts@0.3",
+  "weights": {
+    "mqm": 0.5,
+    "terminology": 0.3,
+    "metric": 0.2
+  },
+  "mqm_severity_weights": {
+    "minor": 1.0,
+    "major": 5.0,
+    "critical": 25.0
+  },
+  "terminology_weights": {
+    "adherence": 0.7,
+    "consistency": 0.3
+  },
+  "critical_cap": 0.0,
+  "critic_model": "anthropic/claude-opus-5-5",
+  "critique_template": "critique.v2@675b0386",
+  "judge_repeats": 3,
+  "comet": {
+    "enabled": true,
+    "model": "Unbabel/wmt22-comet-da",
+    "qe_model": "Unbabel/wmt20-comet-qe-da"
+  },
+  "glossary_source": "data/public/v0.3/glossary.csv",
+  "glossary_sha256": "7cbd91675b2e02df15441721a9b941ec30440bb44a0190a3de973c80b374ffc4",
+  "words_per_rate": 500,
+  "summary": [
+    {
+      "variant": "full",
+      "pair": "en->th",
+      "items": 50,
+      "scored": 50,
+      "l1_failed_items": 0,
+      "gate_failures": {
+        "facts": 0,
+        "negation": 0,
+        "identifiers": 0,
+        "omission": 0,
+        "format": 0
+      },
+      "terminology_adherence": 92.50617283950616,
+      "terminology_items": 45,
+      "terminology_consistency": 96.0,
+      "metric": 91.79915191446032,
+      "metric_name": "comet:Unbabel/wmt22-comet-da",
+      "mqm": 94.5482401852616,
+      "mqm_items": 50,
+      "mqm_major_per_500_words": 1.819363222871995,
+      "mqm_minor_per_500_words": 3.508771929824561,
+      "english_words": 2565,
+      "overall": 92.9503356370418,
+      "cost_usd": 1.1033680000000001,
+      "mqm_repeat_stdev": 1.4754837008473538,
+      "overall_repeat_stdev": 0.7997408105826654
+    },
+    {
+      "variant": "full",
+      "pair": "th->en",
+      "items": 50,
+      "scored": 50,
+      "l1_failed_items": 1,
+      "gate_failures": {
+        "facts": 1,
+        "negation": 0,
+        "identifiers": 0,
+        "omission": 0,
+        "format": 0
+      },
+      "terminology_adherence": 95.74242424242425,
+      "terminology_items": 45,
+      "terminology_consistency": 100.0,
+      "metric": 87.04241667191187,
+      "metric_name": "comet:Unbabel/wmt22-comet-da",
+      "mqm": 97.06080453966715,
+      "mqm_items": 50,
+      "mqm_major_per_500_words": 1.1717442249748913,
+      "mqm_minor_per_500_words": 7.532641446267157,
+      "english_words": 2987,
+      "overall": 92.7927055972118,
+      "cost_usd": 1.1843248,
+      "mqm_repeat_stdev": 0.6649848757504081,
+      "overall_repeat_stdev": 0.3469333915991438
+    }
+  ]
+}

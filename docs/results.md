@@ -26,6 +26,7 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [Document-level context: summary, defined terms, neighbouring segments](#document-level-context-summary-defined-terms-neighbouring-segments)
 - [Tuning baseline: Google, DeepL, plain LLM and Parlance on the tuning set](#tuning-baseline-google-deepl-plain-llm-and-parlance-on-the-tuning-set)
 - [Exploratory: Hy-MT2-7B as a local translator on the tuning set](#exploratory-hy-mt2-7b-as-a-local-translator-on-the-tuning-set)
+- [Tuning round 1: critical gate failures](#tuning-round-1-critical-gate-failures)
 
 ## Baseline: Sonnet 5.5 on the insurance test set
 
@@ -1087,3 +1088,35 @@ $7.39 for the critic, no API fee for translation).
 The v0.3 references are LLM-reviewed, not native-reviewed, and the set is statute text
 only. The L4 critic is not calibrated against a human reviewer yet (PAR-205), and it
 varied more on Hy-MT2's output (MQM spread 2.9–3.8 in `full`) than on Sonnet's.
+
+## Tuning round 1: critical gate failures
+
+PAR-206 (epic PAR-198). Target: 0 L1 failures per direction for `full` on the tuning set,
+in two runs in a row, with no L2 or composite drop beyond noise
+([write-up and run files](results/2026-12-06-tuning-r1-oic-v0.3/README.md); about $2.66).
+
+**No change was needed.** The baseline counts as run 1, and an unchanged re-run is run 2.
+In both runs, en→th has 0 L1 failures. th→en has 1, `life-act-s124`, which is a false
+positive of the facts gate:
+
+- `full` writes "14 April 2510 B.E.", which is correct.
+- The gate's unconverted-date check fails it, and it fails the reference ("14 April 2510
+  (1967)") in the same way. English dates are parsed with the era only before the year
+  ("B.E. 2510").
+- The false positive is reported as PAR-224, under the scoring epic. The gate is not
+  changed here.
+
+Without it, `full` has 0 L1 failures in both directions in both runs.
+
+Run 2 against run 1, paired: no layer moves beyond noise. Overall is −0.4 en→th and −0.2
+th→en, and every p ≥ 0.098. The gaps left for rounds 2 and 3 are as in the baseline:
+
+- **en→th adherence:** 92.5.
+- **en→th major errors:** 1.82 per 500 words.
+- **th→en minor errors:** 7.53 per 500 words.
+
+th→en major errors were 0.78 in run 1 and 1.17 in run 2, either side of the ≤ 1.0 target,
+with no significant difference. Round 3 should judge that target over more than one run.
+
+The v0.3 references are LLM-reviewed, not native-reviewed, and the set is statute text
+only. The L4 critic is not calibrated against a human reviewer yet (PAR-205).
