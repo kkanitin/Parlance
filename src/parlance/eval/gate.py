@@ -12,7 +12,9 @@ explicit command.
   accepted run scored an item this run could not), or when the overall score drops by
   more than the noise threshold (default 3 points) in either direction;
 - **refused** when there is no accepted run for the test set, the items differ, or the
-  scoring weights differ (the overall scores would not compare).
+  run was scored differently (`SCORING_FIELDS`: weights, MQM severity and terminology
+  weights, critical cap, critic model and template, target locales, COMET), since the
+  overall scores would not compare.
 
 Offline: reads stored runs, makes no model call, and names items and gates by id only, so
 it can run in the local CI block. The paid eval run that produces a new run is a separate,
@@ -20,6 +22,7 @@ manual step.
 """
 
 import json
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -38,6 +41,35 @@ from parlance.eval.scorecard import ItemScores
 from parlance.eval.significance import SignificanceConfig
 
 ACCEPTED_RUNS = PROJECT_ROOT / "docs" / "results" / "accepted-runs.json"
+# The scorecard.json settings that change a layer score or overall: two runs scored with
+# different values do not compare. `critic_model` is None when the critic did not run.
+# The number of judge repeats is not one: it changes the noise, not what is measured.
+SCORING_FIELDS: tuple[str, ...] = (
+    "weights",
+    "mqm_severity_weights",
+    "terminology_weights",
+    "critical_cap",
+    "critic_model",
+    "critique_template",
+    "target_locale_overrides",
+    "comet",
+)
+
+
+def scoring_basis(scorecard: Mapping[str, Any]) -> dict[str, Any]:
+    """The `SCORING_FIELDS` of a run's scorecard.json (no target locale reads as none)."""
+    basis = {name: scorecard.get(name) for name in SCORING_FIELDS}
+    basis["target_locale_overrides"] = basis["target_locale_overrides"] or {}
+    return basis
+
+
+def scoring_differences(a: Mapping[str, Any], b: Mapping[str, Any]) -> list[str]:
+    """How two scoring bases differ, one line per field (empty when they compare)."""
+    return [
+        f"{name}: {a.get(name)} vs {b.get(name)}"
+        for name in SCORING_FIELDS
+        if a.get(name) != b.get(name)
+    ]
 
 
 class AcceptedRun(BaseModel):
@@ -50,7 +82,7 @@ class AcceptedRun(BaseModel):
     dataset_sha256: str
     accepted_at: str
     judge_repeats: int
-    weights: dict[str, float]
+    scoring: dict[str, Any]  # `scoring_basis` of the run's scorecard.json
     consistency: dict[str, float | None] = Field(default_factory=dict)
     rows: list[ItemScores]
 
@@ -83,7 +115,7 @@ class GateOutcome(BaseModel):
 
 
 class GateRefusedError(ValueError):
-    """The gate cannot judge this run (no accepted run, other items or weights)."""
+    """The gate cannot judge this run (no accepted run, other items, scored differently)."""
 
 
 def load_accepted(path: Path = ACCEPTED_RUNS) -> dict[str, AcceptedRun]:
@@ -102,7 +134,7 @@ def accept(
     dataset: str,
     dataset_version: str | None,
     judge_repeats: int,
-    weights: dict[str, float],
+    scoring: dict[str, Any],
     path: Path = ACCEPTED_RUNS,
 ) -> AcceptedRun:
     """Record ``run`` as the accepted run for its test set, replacing the earlier one."""
@@ -114,7 +146,7 @@ def accept(
         dataset_sha256=run.dataset_sha256,
         accepted_at=datetime.now(UTC).isoformat(timespec="seconds"),
         judge_repeats=judge_repeats,
-        weights=weights,
+        scoring=scoring,
         consistency=dict(run.consistency),
         rows=run.rows,
     )
@@ -155,15 +187,19 @@ def check(
     accepted: AcceptedRun,
     run: ScoredRun,
     *,
-    weights: dict[str, float],
+    scoring: dict[str, Any],
     noise: float = DEFAULT_NOISE_POINTS,
     config: SignificanceConfig | None = None,
 ) -> GateOutcome:
-    """Pass or fail ``run`` against the accepted run (see the module docstring)."""
-    if weights != accepted.weights:
+    """Pass or fail ``run`` against the accepted run (see the module docstring).
+
+    ``scoring`` is the run's `scoring_basis`.
+    """
+    if differences := scoring_differences(scoring, accepted.scoring):
         raise GateRefusedError(
-            f"the run was scored with weights {weights}, the accepted run with "
-            f"{accepted.weights}; rescore one of them so the overall scores compare"
+            "the run was scored differently from the accepted run (this run vs accepted): "
+            + "; ".join(differences)
+            + ". Rescore one of them the same way so the overall scores compare"
         )
     try:
         comparisons = compare_runs(accepted.scored_run(), run, config, noise)

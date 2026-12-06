@@ -7,6 +7,7 @@ from sqlalchemy import Boolean, DateTime, Float, Integer, String, Text
 from typer.testing import CliRunner
 
 from parlance import cli
+from parlance.config import PROJECT_ROOT
 from parlance.db import experiment, experiment_score
 from parlance.eval import experiments_cli
 from parlance.eval.experiments import (
@@ -16,6 +17,7 @@ from parlance.eval.experiments import (
     ExperimentRecord,
     ExperimentScore,
     InMemoryExperimentRepository,
+    _prompt_template,
     changed_fields,
     experiment_records,
     pick,
@@ -151,3 +153,99 @@ def test_record_needs_a_scored_run(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     result = CliRunner().invoke(cli.app, ["experiments", "record", str(run_dir)])
     assert result.exit_code == 1
     assert "eval-score" in result.output
+
+
+ROUND_3 = PROJECT_ROOT / "docs" / "results" / "2026-12-06-tuning-r3-oic-v0.3" / "run-1"
+
+
+def test_a_committed_stable_prefix_variant_is_recorded_with_its_document_template() -> None:
+    """Round 3's run-1 manifest predates `variant_prompt_templates`: its stable_prefix
+    variant is in no `document_context`, and its top-level template is translate.v1."""
+    records = experiment_records(ROUND_3, read_manifest(ROUND_3), load_scorecard(ROUND_3))
+    by_variant = {r.experiment.variant: r.experiment for r in records}
+    stable = "llm[domain+glossary+register+context+memory+stable_prefix]"
+    summary = "llm[domain+glossary+register+context+memory+summary]"
+    assert by_variant[stable].prompt_template == "translate.v3@8e3ebf8f"
+    assert by_variant[summary].prompt_template == "translate.v3@8e3ebf8f"
+    assert by_variant["full"].prompt_template == "translate.v1@8efe4b52"
+    # The folder is renamed run-1; the record keeps the id eval gave the run.
+    assert {e.run_id for e in by_variant.values()} == {"20261206T034335Z"}
+
+
+def test_an_older_stable_prefix_variant_without_document_context_has_no_template() -> None:
+    manifest = {
+        "prompt_template": "translate.v1@8efe4b52",
+        "document_context": None,
+        "feature_sets": {"llm[glossary+stable_prefix]": {"engine": "llm", "stable_prefix": True}},
+    }
+    assert (
+        _prompt_template(manifest, "llm[glossary+stable_prefix]", "llm", {"stable_prefix": True})
+        is None
+    )
+
+
+def test_a_new_run_records_each_variants_template_and_keeps_its_id_when_renamed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(
+        tmp_path, monkeypatch, modes="glossary", extra=("--features", "glossary,stable_prefix")
+    )
+    score(run_dir, monkeypatch)
+    manifest = read_manifest(run_dir)
+    templates = manifest["variant_prompt_templates"]
+    assert templates["glossary"].startswith("translate.v1@")
+    assert templates["llm[glossary+stable_prefix]"].startswith("translate.v2@")
+    assert manifest["document_template_version"] == "v2"
+
+    renamed = run_dir.rename(run_dir.with_name("run-1"))
+    records = experiment_records(renamed, read_manifest(renamed), load_scorecard(renamed))
+    by_variant = {r.experiment.variant: r.experiment for r in records}
+    assert (
+        by_variant["llm[glossary+stable_prefix]"].prompt_template
+        == templates["llm[glossary+stable_prefix]"]
+    )
+    assert {r.experiment.run_id for r in records} == {run_dir.name}
+
+
+def test_a_machine_variant_from_an_older_run_is_never_credited_to_the_llm() -> None:
+    """A v0.2 manifest: `engine` is set, but no `machine` key and no `machine_translators`."""
+    manifest = {
+        "started_at": "2026-11-07T10:00:00+00:00",
+        "dataset": "data/public/v0.2/test_set.jsonl",
+        "dataset_sha256": "a" * 64,
+        "items": 2,
+        "llm_model": "anthropic/claude-sonnet-5-5",
+        "variant_models": {"full": "anthropic/claude-sonnet-5-5"},
+        "prompt_template": "translate.v1@8efe4b52",
+        "feature_sets": {
+            "google": {"engine": "machine", "domain": False, "glossary": False},
+            "full": {"engine": "llm", "domain": True, "glossary": True},
+        },
+    }
+    summary = {
+        "pair": "en->th",
+        "items": 1,
+        "scored": 1,
+        "l1_failed_items": 0,
+        "gate_failures": {},
+    }
+    scorecard = {
+        "weights": {"mqm": 0.5, "terminology": 0.3, "metric": 0.2},
+        "critical_cap": 0.0,
+        "summary": [{**summary, "variant": "google"}, {**summary, "variant": "full"}],
+    }
+    records = experiment_records(Path("runs/whatever"), manifest, scorecard)
+    by_variant = {r.experiment.variant: r.experiment for r in records}
+    assert by_variant["google"].machine == "google"
+    assert by_variant["google"].model is None
+    assert by_variant["google"].prompt_template is None
+    assert by_variant["full"].model == "anthropic/claude-sonnet-5-5"
+    assert by_variant["full"].run_id == "20261107T100000Z"
+
+
+def test_target_locale_overrides_are_recorded_and_compared() -> None:
+    records = experiment_records(ROUND_3, read_manifest(ROUND_3), load_scorecard(ROUND_3))
+    assert {r.experiment.target_locales for r in records} == {"en=en-US"}
+    en_gb = _record()
+    en_us = _record(target_locales="en=en-US")
+    assert changed_fields(en_gb.experiment, en_us.experiment) == ["target_locales"]

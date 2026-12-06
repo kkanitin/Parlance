@@ -57,10 +57,10 @@ from parlance.eval.metrics import CometUnavailableError, comet_scores
 from parlance.eval.progress import ProgressReporter
 from parlance.eval.report import write_run
 from parlance.eval.runner import DEFAULT_BACKOFF, LEAKAGE_RULE, ItemResult, run_eval
-from parlance.eval.scorecard import glossary_sha256
+from parlance.eval.scorecard import glossary_sha256, run_glossary
 from parlance.eval.significance import DEFAULT_SEED, SignificanceConfig
 from parlance.eval.writeback import render_write_back_report, run_write_back_experiment
-from parlance.models import GlossaryTerm, LangPair
+from parlance.models import GlossaryTerm
 from parlance.pipeline.factory import build_glossary, memory_source
 from parlance.pipeline.modes import (
     ABLATION_MODES,
@@ -73,7 +73,6 @@ from parlance.pipeline.modes import (
     without_domain,
 )
 from parlance.pipeline.runner import TranslationPipeline
-from parlance.profiles import get_profile
 from parlance.translation_memory.repository import (
     EmptyTranslationMemoryRepository,
     InMemoryTranslationMemoryRepository,
@@ -201,20 +200,10 @@ def _load_items(
 
 def _eval_glossary(items: list[EvalItem], glossary_csv: Path | None) -> list[GlossaryTerm]:
     """Every term an item's pair and domain can use; warns about bad expected_terms labels."""
-    repo = build_glossary(glossary_csv)
-    glossary: dict[str, GlossaryTerm] = {}
-    for item in items:
-        source, target = get_profile(item.source_lang), get_profile(item.target_lang)
-        pair = LangPair(
-            source_lang=source.code,
-            target_lang=target.code,
-            source_locale=item.source_locale or source.default_locale,
-            target_locale=item.target_locale or target.default_locale,
-        )
-        glossary.update({t.term_id: t for t in repo.terms_for(pair, item.domain)})
-    for problem in label_problems(items, list(glossary.values())):
+    glossary = run_glossary(build_glossary(glossary_csv), items)
+    for problem in label_problems(items, glossary):
         typer.secho(f"label warning: {problem}", fg=typer.colors.YELLOW, err=True)
-    return list(glossary.values())
+    return glossary
 
 
 def _document_variants(
@@ -468,7 +457,11 @@ def evaluate(
             for r, score in zip(ok, scores, strict=True):
                 r.comet = score
 
+    run_dir = new_run_dir(out_dir or settings.runs_dir, run_id(started))
     manifest = {
+        # The folder name eval gave the run: its stable id, whatever the folder is renamed to
+        # (experiments record, PAR-201).
+        "run_id": run_dir.name,
         "started_at": started.isoformat(timespec="seconds"),
         "finished_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "dataset": test_set.as_posix(),
@@ -526,6 +519,14 @@ def evaluate(
             "counts as none)",
         },
         "prompt_template": pipeline.prompt_template_id if uses_llm else None,
+        # The template each LLM variant ran on: any document feature, `stable_prefix`
+        # included, uses the document template (PARLANCE_DOCUMENT_TEMPLATE_VERSION).
+        "variant_prompt_templates": {
+            v.label: pipeline.prompt_template_id_for(v.features)
+            for v in variants
+            if v.features.engine == "llm"
+        },
+        "document_template_version": settings.document_template_version,
         # Document context (PAR-176): translate.v2, the window size, how its cost is
         # charged, and each document's summary and defined terms per model.
         "document_context": _document_manifest(
@@ -563,7 +564,6 @@ def evaluate(
             "pythainlp": package_version("pythainlp"),
         },
     }
-    run_dir = new_run_dir(out_dir or settings.runs_dir, run_id(started))
     write_run(run_dir, results, manifest, significance)
     typer.echo((run_dir / "summary.md").read_text(encoding="utf-8"))
     typer.echo(f"Wrote {run_dir}")

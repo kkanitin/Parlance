@@ -28,6 +28,7 @@ CONFIG_FIELDS: tuple[str, ...] = (
     "dataset_sha256",
     "subset",
     "items",
+    "target_locales",
     "engine",
     "machine",
     "model",
@@ -75,6 +76,7 @@ class Experiment(BaseModel):
     dataset_sha256: str
     subset: str | None = None
     items: int
+    target_locales: str | None = None
     git_sha: str | None = None
     engine: str
     machine: str | None = None
@@ -134,21 +136,46 @@ class ExperimentRecord(BaseModel):
         return f"{self.experiment.run_id}:{self.experiment.variant}"
 
 
-def _prompt_template(manifest: Mapping[str, Any], variant: str, engine: str) -> str | None:
+# Features that switch an LLM variant to the document template (`ModeFeatures.document_template`).
+DOCUMENT_TEMPLATE_FEATURES = ("stable_prefix", "summary", "defined_terms", "window")
+MACHINES = ("google", "deepl")
+
+
+def _prompt_template(
+    manifest: Mapping[str, Any], variant: str, engine: str, features: Mapping[str, Any]
+) -> str | None:
+    """The template the variant ran on: the manifest's per-variant record, or, for a run
+    made before it, the document template for a document feature, else the default one.
+
+    `stable_prefix` alone needs no per-document state, so an older run lists such a variant
+    in no `document_context`; it is recorded as None rather than as the default template.
+    """
     if engine != "llm":
         return None
-    document = manifest.get("document_context") or {}
-    if variant in document.get("variants", []):
-        template: str | None = document.get("prompt_template")
-        return template
-    template = manifest.get("prompt_template")
+    recorded: str | None = (manifest.get("variant_prompt_templates") or {}).get(variant)
+    if recorded is not None:
+        return recorded
+    if any(features.get(name) for name in DOCUMENT_TEMPLATE_FEATURES):
+        document: str | None = (manifest.get("document_context") or {}).get("prompt_template")
+        return document
+    template: str | None = manifest.get("prompt_template")
     return template
 
 
-def _model(manifest: Mapping[str, Any], variant: str, machine: str | None) -> str | None:
-    if machine is not None:
+def _machine(variant: str, engine: str, features: Mapping[str, Any]) -> str | None:
+    """The machine translator of a `machine` variant; older runs name it by the label only."""
+    if engine != "machine":
+        return None
+    machine: str | None = features.get("machine")
+    return machine or (variant if variant in MACHINES else None)
+
+
+def _model(
+    manifest: Mapping[str, Any], variant: str, engine: str, machine: str | None
+) -> str | None:
+    if engine == "machine":  # never the LLM: a run before PAR-203 recorded no translator
         model: str | None = (
-            (manifest.get("machine_translators") or {}).get(machine, {}).get("model")
+            (manifest.get("machine_translators") or {}).get(machine or "", {}).get("model")
         )
         return model
     model = (manifest.get("variant_models") or {}).get(variant) or manifest.get("llm_model")
@@ -157,6 +184,27 @@ def _model(manifest: Mapping[str, Any], variant: str, machine: str | None) -> st
 
 def _started_at(value: object) -> datetime | None:
     return datetime.fromisoformat(value) if isinstance(value, str) else None
+
+
+def _target_locales(manifest: Mapping[str, Any]) -> str | None:
+    """The run's `--target-locale` overrides, as "en=en-US"; None without any."""
+    overrides: Mapping[str, str] = manifest.get("target_locale_overrides") or {}
+    return ",".join(f"{lang}={locale}" for lang, locale in sorted(overrides.items())) or None
+
+
+def recorded_run_id(run_dir: Path, manifest: Mapping[str, Any]) -> str:
+    """The run's stable id: the name eval gave its folder, whatever it is called now.
+
+    Committed runs are renamed (`docs/results/<round>/run-1`), so the folder name is not
+    unique. A manifest records the id (`run_id`); an older one is named by its start time,
+    as eval named the folder (a second run in the same second got a `-2` it cannot show).
+    """
+    recorded = manifest.get("run_id")
+    if isinstance(recorded, str) and recorded:
+        return recorded
+    started = _started_at(manifest.get("started_at"))
+    # `cli_common.run_id`'s format, not imported: it would load the whole pipeline here.
+    return started.strftime("%Y%m%dT%H%M%SZ") if started is not None else run_dir.name
 
 
 def experiment_records(
@@ -173,14 +221,14 @@ def experiment_records(
     for variant, rows in summaries.items():
         features = (manifest.get("feature_sets") or {}).get(variant, {})
         engine = features.get("engine", "llm")
-        machine = features.get("machine")
+        machine = _machine(variant, engine, features)
         uses_memory = bool(features.get("memory"))
         enabled = [name for name, on in features.items() if on is True]
         subset = manifest.get("subset") or {}
         records.append(
             ExperimentRecord(
                 experiment=Experiment(
-                    run_id=run_dir.name,
+                    run_id=recorded_run_id(run_dir, manifest),
                     variant=variant,
                     started_at=_started_at(manifest.get("started_at")),
                     dataset_version=manifest.get("dataset_version"),
@@ -188,12 +236,13 @@ def experiment_records(
                     dataset_sha256=manifest["dataset_sha256"],
                     subset=subset.get("name"),
                     items=int(manifest["items"]),
+                    target_locales=_target_locales(manifest),
                     git_sha=manifest.get("git_sha"),
                     engine=engine,
                     machine=machine,
-                    model=_model(manifest, variant, machine),
+                    model=_model(manifest, variant, engine, machine),
                     temperature=manifest.get("llm_temperature") if engine == "llm" else None,
-                    prompt_template=_prompt_template(manifest, variant, engine),
+                    prompt_template=_prompt_template(manifest, variant, engine, features),
                     features="+".join(enabled),
                     memory_limit=memory.get("limit") if uses_memory else None,
                     memory_min_score=memory.get("min_score") if uses_memory else None,

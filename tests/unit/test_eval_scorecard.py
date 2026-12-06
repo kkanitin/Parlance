@@ -1,12 +1,15 @@
 """`parlance eval-score` (PAR-201): a stored run scored with the PAR-188 scorecard."""
 
 import json
+from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
 
 from parlance import cli
+from parlance.eval import scoring_cli
 from parlance.eval.dataset import load_dataset
 from parlance.eval.runner import ItemResult
 from parlance.eval.scorecard import (
@@ -17,6 +20,8 @@ from parlance.eval.scorecard import (
     summarize_scores,
 )
 from parlance.glossary.importer import read_glossary_csv
+from parlance.scoring.models import DocumentScorecard, ScoringRequest
+from parlance.scoring.scorer import Scorer
 from tests.eval_runs import GLOSSARY_CSV, SMOKE, eval_run, score
 from tests.fakes import ScriptedChatModel
 from tests.scoring_fakes import build_scorer
@@ -169,3 +174,102 @@ def test_unscored_items_are_counted_but_not_averaged() -> None:
     assert summary.mqm_minor_per_500_words == pytest.approx(100.0)
     assert summary.terminology_consistency == pytest.approx(75.0)
     assert summary.terminology_adherence is None
+
+
+def test_scoring_against_another_glossary_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(tmp_path, monkeypatch, modes="plain")
+    edited = tmp_path / "glossary.csv"
+    lines = GLOSSARY_CSV.read_text(encoding="utf-8").splitlines(keepends=True)
+    edited.write_text("".join(lines[:-1]), encoding="utf-8")  # one term fewer
+    monkeypatch.setattr(scoring_cli, "build_scorer", lambda *_, **__: build_scorer())
+    result = CliRunner().invoke(
+        cli.app, ["eval-score", str(run_dir), "--quiet", "--glossary-csv", str(edited)]
+    )
+    assert result.exit_code == 2, result.output
+    assert "not the one the run used" in result.output
+    assert not (run_dir / "scorecard.json").exists()
+
+
+def test_a_limited_run_is_checked_against_the_terms_of_its_own_items(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(tmp_path, monkeypatch, modes="plain", extra=("--limit", "2"))
+    manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+    record = score(run_dir, monkeypatch)
+    assert record["glossary_sha256"] == manifest["glossary_sha256"]
+
+
+class ScoringError(RuntimeError):
+    status_code = 500
+
+
+def _failing_scorer(fails: Callable[[str, int], bool]) -> Callable[[], Scorer]:
+    """A fake scorer whose ``n``-th call for a source raises when ``fails(source, n)``."""
+    calls: Counter[str] = Counter()
+
+    def build() -> Scorer:
+        scorer = build_scorer()
+        real = scorer.score
+
+        def score_or_fail(request: ScoringRequest) -> DocumentScorecard:
+            calls[request.source_text] += 1
+            if fails(request.source_text, calls[request.source_text]):
+                raise ScoringError(f"critic echoed: {request.translation_text}")
+            return real(request)
+
+        scorer.score = score_or_fail  # type: ignore[method-assign]
+        return scorer
+
+    return build
+
+
+def test_a_failing_item_is_written_unscored_and_the_rest_of_the_run_is_kept(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(tmp_path, monkeypatch, modes="plain")
+    [first, second, *_] = _results(run_dir)
+    record = score(
+        run_dir,
+        monkeypatch,
+        scorer=_failing_scorer(
+            lambda source, n: source == first.source or (source == second.source and n == 1)
+        ),
+    )
+    by_item = {row.item_id: row for row in load_scores(run_dir)}
+    failed = by_item[first.item_id]
+    assert not failed.scored
+    assert failed.reason == "scoring failed: ScoringError (HTTP 500)"  # never the message
+    assert failed.failed_repeats == 3
+    partial = by_item[second.item_id]
+    assert partial.scored
+    assert (partial.repeats, partial.failed_repeats) == (2, 1)
+    assert sum(row.scored for row in by_item.values()) == len(by_item) - 1
+    assert record["scoring_failures"] == {"items": 1, "repeats": 4}
+    stored = (run_dir / "scorecards.jsonl").read_text(encoding="utf-8")
+    assert "critic echoed" not in stored
+
+
+def test_eval_score_warns_about_failed_items(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(tmp_path, monkeypatch, modes="plain")
+    first = _results(run_dir)[0]
+    builder = _failing_scorer(lambda source, _: source == first.source)
+    monkeypatch.setattr(scoring_cli, "build_scorer", lambda *_, **__: builder())
+    result = CliRunner().invoke(cli.app, ["eval-score", str(run_dir), "--quiet"])
+    assert result.exit_code == 0, result.output
+    assert "1 items could not be scored" in result.output
+
+
+def test_eval_score_writes_nothing_when_every_item_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(tmp_path, monkeypatch, modes="plain")
+    builder = _failing_scorer(lambda *_: True)
+    monkeypatch.setattr(scoring_cli, "build_scorer", lambda *_, **__: builder())
+    result = CliRunner().invoke(cli.app, ["eval-score", str(run_dir), "--quiet"])
+    assert result.exit_code == 1
+    assert "every item" in result.output
+    assert not (run_dir / "scorecard.json").exists()

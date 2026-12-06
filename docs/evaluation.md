@@ -167,8 +167,22 @@ counts and translationese count are the **means** over the repeats. The row also
 their spread (low, high, standard deviation), and each summary gives the mean standard
 deviation (`mqm_repeat_stdev`). The gates, terms and metric don't vary, so they are
 computed once. Each repeat's overall score is the scorer's own; averaging the repeats is
-the only rule added on top. The repeat count goes into `scorecard.json` and the
-experiment record. (ADR 0014's one critic call per request still holds for `POST /score`.)
+the only rule added on top. Overall is averaged over the repeats where the critic ran: a
+repeat without MQM reweights overall to terminology and metric alone, so the two never
+mix. The repeat count goes into `scorecard.json` and the experiment record. (ADR 0014's
+one critic call per request still holds for `POST /score`.)
+
+**Failed scoring.** A repeat whose scoring fails (a rate limit past its retries, or any
+other error) is left out of its item's mean and counted in `failed_repeats`. An item none
+of whose repeats was scored is written unscored, with the error's type as its reason
+(never its message, which can quote the text). `eval-score` still writes the rest of the
+run, records the counts in `scorecard.json` (`scoring_failures`) and warns; it writes
+nothing only when every item failed. The critic calls already paid for are never lost.
+
+**Glossary.** `eval-score` scores L2 against the glossary the run used. It hashes the
+terms it loads for the run's items, as eval did, and refuses (exit 2) when the hash is not
+the manifest's `glossary_sha256`; pass the run's glossary with `--glossary-csv`.
+`scorecard.json` records the hash it scored against.
 
 **Comparing two runs.** Use `eval-compare` when two runs differ in one thing (prompt,
 glossary, model):
@@ -178,7 +192,10 @@ uv run parlance eval-compare runs/<baseline> runs/<changed> --variant full --out
 ```
 
 It pairs the two scored runs item by item (B minus A) and refuses runs that used
-different test sets (sha256) or different items. For each direction and each scorecard
+different test sets (sha256) or different items. It warns, naming each setting, when the
+runs were scored differently (weights, MQM severity or terminology weights, critical cap,
+critic model or template, target locales, COMET): their MQM and overall scores do not
+compare. For each direction and each scorecard
 layer it reports the difference on the items both runs scored, with a paired bootstrap
 interval and a randomization p-value. These are the seeded statistics from the section
 above, with `--seed`, `--bootstrap-resamples` and `--permutation-trials`. The layers are:
@@ -196,11 +213,15 @@ per direction one item is ~2 points, so count it as a gain only if it repeats. D
 are reported apart, never averaged. The command makes no model calls.
 
 `experiments record` stores each variant of a scored run as one experiment in Postgres
-(`experiment`, `experiment_score`, migration 0006). It stores configuration and scores
-only:
+(`experiment`, `experiment_score`, migrations 0006 and 0007). It stores configuration and
+scores only:
 
-- dataset version and sha256, subset
-- prompt template, model, temperature, features
+- run id: the name eval gave the run's folder (`run_id` in the manifest; a run made before
+  it is named by its start time), so a committed run renamed `run-1` keeps its own id
+- dataset version and sha256, subset, target locale overrides
+- prompt template (the one each variant ran on: `variant_prompt_templates` in the
+  manifest), model (a Google or DeepL variant's own, never the LLM's), temperature,
+  features
 - translation memory limit, minimum score, embedder and snapshot hash
 - glossary source and content hash (`glossary_sha256` in the manifest)
 - critic model, judge repeats, weights, git sha
@@ -230,7 +251,10 @@ The gate **fails** when either of these holds:
 - The overall score drops by more than `--noise` (3 points) in either direction.
 
 It **refuses** (exit 2) when there is no accepted run for the test set, the items differ,
-or the scoring weights differ. The output names the failing items and gates by id.
+or the run was scored differently from the accepted run: other weights, MQM severity or
+terminology weights, critical cap, critic model or template (`--no-critic` included),
+target locales or COMET settings. The refusal names each setting that differs. The
+number of judge repeats may differ. The output names the failing items and gates by id.
 
 Run the gate after every eval that tests a change to prompts, context, glossary or model.
 Accept a new run only after reviewing it with `eval-compare`. See

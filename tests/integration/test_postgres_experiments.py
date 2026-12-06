@@ -15,6 +15,7 @@ from parlance.eval.runner import ItemResult
 from parlance.eval.scorecard import load_scorecard
 from parlance.eval.scoring_cli import read_manifest
 from tests.eval_runs import eval_run, score
+from tests.integration.downgrades import drops_tables
 
 pytestmark = pytest.mark.integration
 
@@ -33,6 +34,7 @@ def repository() -> Iterator[PostgresExperimentRepository]:
             conn.execute(delete(experiment).where(experiment.c.run_id.like("integration-%")))
 
 
+@drops_tables
 def test_migration_downgrades_and_upgrades_cleanly() -> None:
     engine = get_engine()
     command.downgrade(_alembic(), "0005")
@@ -54,13 +56,15 @@ def test_a_scored_fixture_run_is_recorded_and_read_back(
 ) -> None:
     run_dir = eval_run(tmp_path, monkeypatch)
     score(run_dir, monkeypatch)
-    renamed = run_dir.rename(run_dir.with_name(f"integration-{run_dir.name}"))
-    records = experiment_records(renamed, read_manifest(renamed), load_scorecard(renamed))
+    # The record's run id is the manifest's, so the fixture's cleanup finds it by prefix.
+    manifest = read_manifest(run_dir)
+    manifest["run_id"] = test_run_id = f"integration-{run_dir.name}"
+    records = experiment_records(run_dir, manifest, load_scorecard(run_dir))
     for record in records:
         repository.save(record)
     repository.save(records[0])  # recording again replaces the row
 
-    read = repository.find(renamed.name)
+    read = repository.find(test_run_id)
     assert len(read) == len(records)
     by_variant = {r.experiment.variant: r for r in read}
     for record in records:
@@ -74,10 +78,10 @@ def test_a_scored_fixture_run_is_recorded_and_read_back(
         rows = conn.execute(
             select(experiment, experiment_score)
             .join(experiment_score, experiment_score.c.experiment_id == experiment.c.id)
-            .where(experiment.c.run_id == renamed.name)
+            .where(experiment.c.run_id == test_run_id)
         ).all()
     stored_text = repr(rows)
-    for line in (renamed / "results.jsonl").read_text(encoding="utf-8").splitlines():
+    for line in (run_dir / "results.jsonl").read_text(encoding="utf-8").splitlines():
         result = ItemResult.model_validate_json(line)
         for text in (result.source, result.reference, result.hypothesis or ""):
             assert text not in stored_text

@@ -420,7 +420,12 @@ neutral wording is used.
     `eval/gate.py` (PAR-211) keeps one `AcceptedRun` per dataset sha256 in the committed
     `docs/results/accepted-runs.json` (per-item `ItemScores`, no text) and fails a run on a
     new gate failure per item or an overall drop beyond noise per direction
-    (`run_compare`); other items or weights are refused.
+    (`run_compare`); other items, or a run scored differently (`gate.SCORING_FIELDS`, also
+    an `eval-compare` warning), are refused. `score_run` keeps a failing repeat or item
+    out of the mean (`failed_repeats`, unscored with a text-free reason) instead of
+    raising, and `averaged` takes overall over the judged repeats. `eval-score` checks the
+    glossary hash (`scorecard.run_glossary`, shared with eval). Experiments are keyed by
+    `experiments.recorded_run_id` (the manifest's `run_id`), never the folder name.
 - `sources/` — adapters that turn input (plain text, PDF via Docling or
   PyMuPDF fallback, DOCX via python-docx) into `Document` blocks.
   `docx_source.py` (PAR-79): each block carries `metadata["locator"]` (story,

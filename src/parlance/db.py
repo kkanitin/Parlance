@@ -205,6 +205,8 @@ experiment = Table(
     Column("weight_terminology", Float, nullable=False),
     Column("weight_metric", Float, nullable=False),
     Column("critical_cap", Float, nullable=False),
+    # `eval --target-locale` overrides, as "en=en-US" (comma-separated); NULL = none (0007).
+    Column("target_locales", String(64)),
     UniqueConstraint("run_id", "variant", name="uq_experiment_run_variant"),
 )
 

@@ -225,3 +225,30 @@ def test_unscored_runs_are_refused_with_a_hint(
     assert "eval-score" in result.output
     write_scorecards(run_a, [], [], {})  # scored, but with no variant to compare
     assert CliRunner().invoke(cli.app, ["eval-compare", str(run_a), str(run_a)]).exit_code == 2
+
+
+def test_overall_is_averaged_over_the_repeats_the_critic_judged() -> None:
+    """A repeat whose critic failed has overall from terminology and metric alone (98)."""
+    judged = _row(1, "en->th", 60.0).model_copy(update={"overall": 70.0})
+    unjudged = judged.model_copy(update={"mqm": None, "overall": 98.0, "mqm_errors": {}})
+    row = averaged([judged, unjudged, judged])
+    assert (row.mqm, row.overall, row.repeats) == (60.0, 70.0, 3)
+    assert row.overall_spread is not None
+    assert (row.overall_spread.low, row.overall_spread.high) == (70.0, 70.0)
+    # With the critic on no repeat (--no-critic), overall is the mean of every repeat.
+    assert averaged([unjudged, unjudged.model_copy(update={"overall": 90.0})]).overall == 94.0
+
+
+def test_eval_compare_warns_when_the_runs_were_scored_differently(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    a = eval_run(tmp_path, monkeypatch, modes="plain")
+    score(a, monkeypatch)
+    b = tmp_path / "no-critic"
+    shutil.copytree(a, b)
+    score(b, monkeypatch, extra=("--no-critic",))
+    result = CliRunner().invoke(cli.app, ["eval-compare", str(a), str(b)])
+    assert result.exit_code == 0, result.output
+    assert "scored differently" in result.output
+    assert "critic_model: " in result.output
+    assert "vs None" in result.output  # B had no critic

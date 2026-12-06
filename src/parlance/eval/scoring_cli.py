@@ -16,6 +16,7 @@ from parlance.eval.dataset import (
     load_dataset,
     with_target_locales,
 )
+from parlance.eval.experiments import recorded_run_id
 from parlance.eval.gate import (
     ACCEPTED_RUNS,
     GateRefusedError,
@@ -23,6 +24,8 @@ from parlance.eval.gate import (
     check,
     load_accepted,
     render_outcome,
+    scoring_basis,
+    scoring_differences,
 )
 from parlance.eval.run_compare import (
     DEFAULT_NOISE_POINTS,
@@ -37,16 +40,20 @@ from parlance.eval.runner import ItemResult
 from parlance.eval.scorecard import (
     SCORECARD_NAME,
     SCORECARDS_NAME,
+    SCORING_FAILED,
     ItemScores,
     ScoreSummary,
     cached_metrics,
+    glossary_sha256,
     load_scorecard,
     load_scores,
+    run_glossary,
     score_run,
     summarize_scores,
     write_scorecards,
 )
 from parlance.eval.significance import DEFAULT_SEED, SignificanceConfig
+from parlance.glossary.repository import GlossaryRepository
 from parlance.pipeline.factory import build_critic, build_glossary, build_scorer
 from parlance.scoring.metrics import build_metrics
 
@@ -108,6 +115,25 @@ def _glossary_csv(manifest: dict[str, Any], glossary_csv: Path | None) -> Path |
     return path
 
 
+def _checked_glossary_sha256(
+    manifest: dict[str, Any], glossary: GlossaryRepository, items: list[EvalItem]
+) -> str:
+    """The content hash of the terms scoring uses; exits when it is not the run's glossary.
+
+    The terms are the ones eval loaded for the same items (`run_glossary`). A run made
+    before glossary hashes were recorded is not checked.
+    """
+    used = glossary_sha256(run_glossary(glossary, items))
+    recorded = manifest.get("glossary_sha256")
+    if recorded is not None and used != recorded:
+        raise fail(
+            f"the glossary here (sha256 {used[:12]}) is not the one the run used "
+            f"({recorded[:12]}); pass the run's glossary with --glossary-csv",
+            code=2,
+        )
+    return used
+
+
 def scoring_config(
     settings: Settings,
     manifest: dict[str, Any],
@@ -116,10 +142,12 @@ def scoring_config(
     with_critic: bool,
     critique_template: str | None,
     repeats: int,
+    glossary_sha256: str,
+    scores: list[ItemScores],
 ) -> dict[str, Any]:
     """What `scorecard.json` records about how the run was scored."""
     return {
-        "run": run_dir.name,
+        "run": recorded_run_id(run_dir, manifest),
         "scored_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "dataset_sha256": manifest["dataset_sha256"],
         "dataset_version": manifest.get("dataset_version"),
@@ -137,9 +165,19 @@ def scoring_config(
             "qe_model": settings.scoring_comet_qe_model,
         },
         "glossary_source": manifest.get("glossary_source"),
-        "glossary_sha256": manifest.get("glossary_sha256"),
+        # The hash of the terms scored against, checked against the run's (PAR-201).
+        "glossary_sha256": glossary_sha256,
         "words_per_rate": 500,
+        # Items no repeat could score, and repeats left out of an item's mean.
+        "scoring_failures": {
+            "items": sum(_failed(row) for row in scores),
+            "repeats": sum(row.failed_repeats for row in scores),
+        },
     }
+
+
+def _failed(row: ItemScores) -> bool:
+    return not row.scored and (row.reason or "").startswith(SCORING_FAILED)
 
 
 def render_summary(summaries: list[ScoreSummary]) -> str:
@@ -208,9 +246,15 @@ def evaluate_score(
         raise fail(f"results name items the test set lacks: {missing[:3]}", code=2)
     settings = get_settings()
     repeats = judge_repeats if critic else 1  # without the critic, nothing varies
+    glossary = build_glossary(_glossary_csv(manifest, glossary_csv))
+    used_glossary = _checked_glossary_sha256(
+        manifest,
+        glossary,
+        [items[item_id] for item_id in dict.fromkeys(r.item_id for r in results)],
+    )
     scorer = build_scorer(
         settings,
-        glossary=build_glossary(_glossary_csv(manifest, glossary_csv)),
+        glossary=glossary,
         with_critic=critic,
         metrics=cached_metrics(build_metrics(settings)),
     )
@@ -221,12 +265,16 @@ def evaluate_score(
         nonlocal done
         done += 1
         if not quiet:
-            status = "not scored" if not row.scored else f"overall {row.overall}"
+            status = f"overall {row.overall}" if row.scored else (row.reason or "not scored")
             print(f"[{done}/{total}] {row.variant} {row.item_id} {status}", file=sys.stderr)
 
     scores = score_run(
         results, items, scorer, concurrency=concurrency, repeats=repeats, on_progress=progress
     )
+    failed = [row for row in scores if _failed(row)]
+    translated = [row for row in scores if row.scored or _failed(row)]
+    if failed and len(failed) == len(translated):
+        raise fail(f"scoring failed for every item ({failed[0].reason}); nothing written")
     summaries = summarize_scores(scores, manifest.get("consistency") or [])
     critique_template = build_critic(settings, "v2").template_id if critic else None
     config = scoring_config(
@@ -236,10 +284,21 @@ def evaluate_score(
         with_critic=critic,
         critique_template=critique_template,
         repeats=repeats,
+        glossary_sha256=used_glossary,
+        scores=scores,
     )
     write_scorecards(run_dir, scores, summaries, config)
     typer.echo(render_summary(summaries))
     typer.echo(f"Wrote {run_dir / SCORECARDS_NAME} and {SCORECARD_NAME}")
+    failures = config["scoring_failures"]
+    if failures["items"] or failures["repeats"]:
+        typer.secho(
+            f"warning: {failures['items']} items could not be scored and are left out "
+            f"(reason in {SCORECARDS_NAME}); {failures['repeats']} judge repeats failed and "
+            "are left out of their item's mean. Rescore the run to include them.",
+            fg=typer.colors.YELLOW,
+            err=True,
+        )
 
 
 def load_scored_run(run_dir: Path, variant: str | None) -> ScoredRun:
@@ -289,6 +348,16 @@ def evaluate_compare(
     """
     a = load_scored_run(run_a, variant_a or variant)
     b = load_scored_run(run_b, variant_b or variant)
+    differences = scoring_differences(
+        scoring_basis(load_scorecard(run_a)), scoring_basis(load_scorecard(run_b))
+    )
+    if differences:
+        typer.secho(
+            "warning: the runs were scored differently (A vs B), so their MQM and overall "
+            "scores do not compare: " + "; ".join(differences),
+            fg=typer.colors.YELLOW,
+            err=True,
+        )
     config = SignificanceConfig(
         bootstrap_resamples=bootstrap_resamples, permutation_trials=permutation_trials, seed=seed
     )
@@ -338,12 +407,12 @@ def evaluate_accept(
     scorecard = load_scorecard(run_dir)
     entry = accept(
         run,
-        run_name=run_dir.name,  # the folder name only: the file is committed
+        run_name=recorded_run_id(run_dir, manifest),  # an id, not a path: the file is committed
         variant=run.rows[0].variant,
         dataset=Path(manifest["dataset"]).name,
         dataset_version=manifest.get("dataset_version"),
         judge_repeats=int(scorecard.get("judge_repeats", 0)),
-        weights=dict(scorecard["weights"]),
+        scoring=scoring_basis(scorecard),
         path=accepted,
     )
     typer.echo(
@@ -363,7 +432,7 @@ def evaluate_gate(
     """Fail on a new critical error or an overall drop beyond noise vs the accepted run.
 
     Exit 0 pass, 1 fail (the items and gates are named by id), 2 refused (no accepted run
-    for this test set, other items, or other scoring weights). Offline: no model call.
+    for this test set, other items, or scored differently). Offline: no model call.
     """
     run = load_scored_run(run_dir, variant)
     entry = load_accepted(accepted).get(run.dataset_sha256)
@@ -374,7 +443,7 @@ def evaluate_gate(
             code=2,
         )
     try:
-        outcome = check(entry, run, weights=dict(load_scorecard(run_dir)["weights"]), noise=noise)
+        outcome = check(entry, run, scoring=scoring_basis(load_scorecard(run_dir)), noise=noise)
     except GateRefusedError as exc:
         raise fail(str(exc), code=2) from exc
     typer.echo(render_outcome(outcome, noise))

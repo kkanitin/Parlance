@@ -8,14 +8,25 @@ import pytest
 from typer.testing import CliRunner
 
 from parlance import cli
-from parlance.eval.gate import GateRefusedError, accept, check, load_accepted
+from parlance.eval.gate import GateRefusedError, accept, check, load_accepted, scoring_basis
 from parlance.eval.run_compare import ScoredRun
 from parlance.eval.scorecard import SCORECARDS_NAME, ItemScores, load_scores
 from parlance.eval.significance import SignificanceConfig
 from tests.eval_runs import eval_run, score
 
 FAST = SignificanceConfig(bootstrap_resamples=100, permutation_trials=200)
-WEIGHTS = {"mqm": 0.5, "terminology": 0.3, "metric": 0.2}
+SCORING = scoring_basis(
+    {
+        "weights": {"mqm": 0.5, "terminology": 0.3, "metric": 0.2},
+        "mqm_severity_weights": {"minor": 1.0, "major": 5.0, "critical": 25.0},
+        "terminology_weights": {"adherence": 0.7, "consistency": 0.3},
+        "critical_cap": 0.0,
+        "critic_model": "anthropic/claude-opus-5-5",
+        "critique_template": "critique.v2@675b0386",
+        "target_locale_overrides": None,
+        "comet": {"enabled": True, "model": "m", "qe_model": "q"},
+    }
+)
 
 
 def _row(n: int, pair: str, overall: float, gates: tuple[str, ...] = ()) -> ItemScores:
@@ -51,7 +62,7 @@ def _accepted(tmp_path: Path, rows: list[ItemScores], sha: str = "a" * 64) -> Pa
         dataset="test_set.tuning.jsonl",
         dataset_version="oic-insurance-acts@0.2",
         judge_repeats=3,
-        weights=WEIGHTS,
+        scoring=SCORING,
         path=path,
     )
     return path
@@ -60,7 +71,7 @@ def _accepted(tmp_path: Path, rows: list[ItemScores], sha: str = "a" * 64) -> Pa
 def _check(path: Path, rows: list[ItemScores], sha: str = "a" * 64, noise: float = 3.0):  # type: ignore[no-untyped-def]
     entry = load_accepted(path)[sha]
     run = ScoredRun(label="runs/new:full", dataset_sha256=sha, rows=rows)
-    return check(entry, run, weights=WEIGHTS, noise=noise, config=FAST)
+    return check(entry, run, scoring=SCORING, noise=noise, config=FAST)
 
 
 def test_the_same_quality_passes(tmp_path: Path) -> None:
@@ -108,7 +119,34 @@ def test_mismatched_datasets_items_or_weights_are_refused(tmp_path: Path) -> Non
     entry = load_accepted(path)["a" * 64]
     run = ScoredRun(label="new", dataset_sha256="a" * 64, rows=_rows())
     with pytest.raises(GateRefusedError, match="weights"):
-        check(entry, run, weights={"mqm": 0.6, "terminology": 0.2, "metric": 0.2})
+        check(entry, run, scoring={**SCORING, "weights": {"mqm": 0.6, "terminology": 0.2}})
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("critic_model", None),  # scored with --no-critic: overall has no MQM
+        ("mqm_severity_weights", {"minor": 1.0, "major": 3.0, "critical": 25.0}),
+        ("terminology_weights", {"adherence": 1.0, "consistency": 0.0}),
+        ("critical_cap", 10.0),
+        ("critique_template", "critique.v3@00000000"),
+        ("target_locale_overrides", {"en": "en-US"}),
+        ("comet", {"enabled": False, "model": "m", "qe_model": "q"}),
+    ],
+)
+def test_a_run_scored_differently_is_refused_and_the_field_named(
+    tmp_path: Path, field: str, value: object
+) -> None:
+    entry = load_accepted(_accepted(tmp_path, _rows()))["a" * 64]
+    run = ScoredRun(label="new", dataset_sha256="a" * 64, rows=_rows())
+    with pytest.raises(GateRefusedError, match=f"{field}: {value}"):
+        check(entry, run, scoring={**SCORING, field: value}, config=FAST)
+
+
+def test_no_target_locale_and_an_empty_override_are_the_same_scoring() -> None:
+    assert scoring_basis({"target_locale_overrides": None}) == scoring_basis(
+        {"target_locale_overrides": {}}
+    )
 
 
 def test_the_accepted_file_holds_no_text_and_one_entry_per_test_set(tmp_path: Path) -> None:
@@ -147,6 +185,24 @@ def test_accept_and_gate_through_the_cli(tmp_path: Path, monkeypatch: pytest.Mon
     assert f"{rows[0].item_id} ({rows[0].pair}): omission" in result.output
     for line in (same / "results.jsonl").read_text(encoding="utf-8").splitlines():
         assert json.loads(line)["source"] not in accepted.read_text(encoding="utf-8")
+
+
+def test_the_gate_refuses_a_run_scored_without_the_critic(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base = eval_run(tmp_path, monkeypatch, modes="plain")
+    score(base, monkeypatch)
+    accepted = tmp_path / "accepted-runs.json"
+    result = CliRunner().invoke(cli.app, ["eval-accept", str(base), "--accepted", str(accepted)])
+    assert result.exit_code == 0, result.output
+    no_critic = tmp_path / "no-critic"
+    shutil.copytree(base, no_critic)
+    score(no_critic, monkeypatch, extra=("--no-critic",))
+
+    gate = ["eval-gate", str(no_critic), "--accepted", str(accepted)]
+    result = CliRunner().invoke(cli.app, gate)
+    assert result.exit_code == 2
+    assert "critic_model: None vs" in result.output
 
 
 def test_the_gate_refuses_a_test_set_with_no_accepted_run(

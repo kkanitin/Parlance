@@ -26,9 +26,17 @@ calls. With ``repeats`` N, each item is scored N times (N critic calls; the gate
 and metric are deterministic and computed once, through `CachedMetrics`) and the row
 holds the **mean** of the N scorecards' MQM score, overall score, MQM error counts and
 translationese count, over the repeats where the critic ran, with their spread (low,
-high, standard deviation). Each repeat's overall score is the scorer's own; averaging
-them is the only rule added here. ADR 0014's "one critic call per request" holds for
-`POST /score`; an evaluation pays N calls per item.
+high, standard deviation); when the critic ran on none, overall is the mean over all
+of them. Each repeat's overall score is the scorer's own; averaging them is the only
+rule added here.
+
+**Failed scoring.** A repeat whose scoring raises (a rate limit past its retries, or any
+other error) is left out of the mean and counted in ``failed_repeats``; an item none of
+whose repeats was scored is written unscored with the error's type as its reason. One
+failure never loses the critic calls already paid for the rest of the run.
+
+ADR 0014's "one critic call per request" holds for `POST /score`; an evaluation pays N
+calls per item.
 """
 
 import hashlib
@@ -46,7 +54,8 @@ from pydantic import BaseModel, Field
 
 from parlance.eval.dataset import EvalItem
 from parlance.eval.runner import DEFAULT_BACKOFF, ItemResult, RateLimitBackoff
-from parlance.models import GlossaryTerm, MqmSeverity
+from parlance.glossary.repository import GlossaryRepository
+from parlance.models import GlossaryTerm, LangPair, MqmSeverity
 from parlance.profiles import get_profile
 from parlance.scoring.metrics import Metrics, QualityMetric
 from parlance.scoring.models import GATE_NAMES, DocumentScorecard, ScoringRequest
@@ -59,6 +68,7 @@ SCORECARD_NAME = "scorecard.json"
 WORDS_PER_RATE = 500  # MQM error rates are per ~500 English-side words (PAR-198)
 SEVERITIES: tuple[MqmSeverity, ...] = ("minor", "major", "critical")
 NOT_SCORED = "not translated (error or unsupported)"
+SCORING_FAILED = "scoring failed"
 
 
 class Spread(BaseModel):
@@ -93,6 +103,7 @@ class ItemScores(BaseModel):
     overall_spread: Spread | None = None
     scored: bool = True
     reason: str | None = None  # why the item has no scorecard
+    failed_repeats: int = 0  # repeats whose scoring raised, left out of the mean
 
 
 class ScoreSummary(BaseModel):
@@ -217,7 +228,9 @@ def averaged(rows: Sequence[ItemScores]) -> ItemScores:
     first = rows[0]
     judged = [r for r in rows if r.mqm is not None]
     mqm = [r.mqm for r in judged if r.mqm is not None]
-    overall = [r.overall for r in rows if r.overall is not None]
+    # A repeat without the critic reweights overall to terminology and metric only, so it
+    # never mixes with judged repeats.
+    overall = [r.overall for r in judged or rows if r.overall is not None]
     translationese = [r.translationese for r in judged if r.translationese is not None]
     costs = [r.cost_usd for r in rows if r.cost_usd is not None]
     return first.model_copy(
@@ -264,7 +277,7 @@ def item_scores(result: ItemResult, item: EvalItem, card: DocumentScorecard) -> 
     )
 
 
-def unscored(result: ItemResult, item: EvalItem) -> ItemScores:
+def unscored(result: ItemResult, item: EvalItem, reason: str = NOT_SCORED) -> ItemScores:
     return ItemScores(
         item_id=result.item_id,
         variant=result.mode,
@@ -273,8 +286,14 @@ def unscored(result: ItemResult, item: EvalItem) -> ItemScores:
         source_words=0,
         english_words=english_words(item),
         scored=False,
-        reason=NOT_SCORED,
+        reason=reason,
     )
+
+
+def failure_reason(exc: BaseException) -> str:
+    """Why scoring failed, without the error's message: it can quote the text scored."""
+    status = getattr(exc, "status_code", None) or getattr(exc.__cause__, "status_code", None)
+    return f"{SCORING_FAILED}: {type(exc).__name__}" + (f" (HTTP {status})" if status else "")
 
 
 def score_with_retries(
@@ -320,12 +339,21 @@ def score_run(
             row = unscored(result, item)
         else:
             request = scoring_request(result, item)
-            row = averaged(
-                [
-                    item_scores(result, item, score_with_retries(scorer, request, backoff, sleep))
-                    for _ in range(repeats)
-                ]
-            )
+            rows: list[ItemScores] = []
+            failures: list[Exception] = []
+            for _ in range(repeats):
+                try:
+                    card = score_with_retries(scorer, request, backoff, sleep)
+                except Exception as exc:  # kept per repeat: the run's other calls are paid
+                    failures.append(exc)
+                else:
+                    rows.append(item_scores(result, item, card))
+            if rows:
+                row = averaged(rows).model_copy(update={"failed_repeats": len(failures)})
+            else:
+                row = unscored(result, item, failure_reason(failures[-1])).model_copy(
+                    update={"failed_repeats": len(failures)}
+                )
         if on_progress is not None:
             on_progress(row)
         return row
@@ -400,6 +428,22 @@ def summarize_scores(
             )
         )
     return summaries
+
+
+def run_glossary(repository: GlossaryRepository, items: Iterable[EvalItem]) -> list[GlossaryTerm]:
+    """Every term an item's pair, locales and domain can use: the glossary an eval run loads,
+    and what `eval-score` hashes to check it scores against the same one."""
+    glossary: dict[str, GlossaryTerm] = {}
+    for item in items:
+        source, target = get_profile(item.source_lang), get_profile(item.target_lang)
+        pair = LangPair(
+            source_lang=source.code,
+            target_lang=target.code,
+            source_locale=item.source_locale or source.default_locale,
+            target_locale=item.target_locale or target.default_locale,
+        )
+        glossary.update({t.term_id: t for t in repository.terms_for(pair, item.domain)})
+    return list(glossary.values())
 
 
 def glossary_sha256(terms: Iterable[GlossaryTerm]) -> str:
