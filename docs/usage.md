@@ -546,7 +546,9 @@ on its own with `--features`, as can a third, `defined_terms`:
 | `stable_prefix` | Nothing new: `translate.v2`'s order only, for measuring | no |
 
 All of them use the prompt template `translate.v2`, which puts the part that stays the
-same for a whole document first, in the system message. With
+same for a whole document first, in the system message.
+(`PARLANCE_DOCUMENT_TEMPLATE_VERSION=v3` uses `translate.v3` instead. That is v2 plus the
+rules tried in tuning round 3, PAR-208.) With
 `PARLANCE_PROMPT_CACHE=true` (the default), Anthropic models read that part from the
 prompt cache after the first block, but only once it is 512 tokens or more. On the
 public test sets that took `defined_terms` as well (19–34% cheaper). The `document`

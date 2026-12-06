@@ -84,16 +84,23 @@ class PromptBuilder:
     """Assembles system/user messages. Optional parts are included only when given."""
 
     def __init__(
-        self, prompts_dir: Traversable, name: str = "translate", version: str = "v1"
+        self,
+        prompts_dir: Traversable,
+        name: str = "translate",
+        version: str = "v1",
+        document_version: str = DOCUMENT_TEMPLATE_VERSION,
     ) -> None:
+        """``document_version`` picks the document-ordered template (`v2`, or `v3` from
+        tuning round 3, PAR-208); it must have v2's sections and placeholders."""
         self.prompts_dir = prompts_dir  # other templates (summary, defined terms) live here
         self.template = PromptTemplate(prompts_dir / f"{name}.{version}.md")
-        self._document_path = prompts_dir / f"{name}.{DOCUMENT_TEMPLATE_VERSION}.md"
+        self._document_path = prompts_dir / f"{name}.{document_version}.md"
         self._document_template: PromptTemplate | None = None
 
     @property
     def document_template(self) -> PromptTemplate:
-        """`translate.v2`, loaded on first use (a prompts dir without it still builds v1)."""
+        """`translate.v2` (or ``document_version``), loaded on first use (a prompts dir
+        without it still builds v1)."""
         if self._document_template is None:
             self._document_template = PromptTemplate(self._document_path)
         return self._document_template

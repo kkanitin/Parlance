@@ -129,7 +129,9 @@ def build_pipeline(
     return TranslationPipeline(
         glossary=build_glossary(glossary_csv),
         memory=memory or build_memory(settings, memory_file, glossary_csv),
-        prompt_builder=PromptBuilder(settings.prompt_templates),
+        prompt_builder=PromptBuilder(
+            settings.prompt_templates, document_version=settings.document_template_version
+        ),
         chat_model=build_chat_model(settings, settings.llm_model),
         chat_models={model: build_chat_model(settings, model) for model in extra},
         machine_translators={name: build_machine_translator(settings, name) for name in machines},

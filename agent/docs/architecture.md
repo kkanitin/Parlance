@@ -103,7 +103,12 @@ neutral wording is used.
   the user message: glossary matches, memory, then `window` (preceding and following
   source and preceding targets, each side capped at `MAX_WINDOW_CHARS`) or else
   `context`, then the segments. `PromptBuilder` loads v2 lazily
-  (`document_template`) and builds it with `build(..., document_template=True)`. The
+  (`document_template`) and builds it with `build(..., document_template=True)`.
+  `translate.v3` (PAR-208) is v2 with four tuning-round-3 rules: no notes, no full stop
+  on a partial segment, natural target word order, and term capitalisation. It has the
+  same sections and placeholders. `PARLANCE_DOCUMENT_TEMPLATE_VERSION=v3`
+  (`Settings.document_template_version`, passed as `PromptBuilder(document_version=)`)
+  uses it in place of v2. The default stays v2. The
   caller supplies the document's context in the `TranslationRequest` fields
   `document_summary`, `defined_terms`, `preceding_source`, `following_source` and
   `preceding_target`; the pipeline keeps no document state. With `defined_terms`, the
