@@ -23,7 +23,8 @@ and both misses are known scorer artefacts, not translation errors:
   Management Committee", which is the reference's wording. The checker doesn't count it
   as a rendering of the glossary's "commission". It is the same case as in round 3.
 
-**Hy-MT2-7B misses 4 targets in each direction.** These are real errors, not scorer
+**Hy-MT2-7B misses 3 targets in each direction** (en→th: L1, major and minor errors;
+th→en: consistency, major and minor errors). These are real errors, not scorer
 artefacts. Its major and minor error rates are 4 to 5 times Sonnet's, both directions are
 significantly worse on MQM and overall, and it has an L1 failure en→th.
 
@@ -61,7 +62,7 @@ differ almost only by the judge.
 | Target | Sonnet th→en | Met | Hy-MT2 th→en | Met |
 |---|---|---|---|---|
 | L1 failed items: 0 | 0 / 0 | yes | 0 / 0 | yes |
-| L2 adherence ≥ 95, on the labels | 99 / 98 (scorer: 94.6 / 94.4) | yes | 95 / 95 (scorer: 93.5) | yes, at the line |
+| L2 adherence ≥ 95, on the labels | 99 / 98 (scorer: 94.6 / 94.4) | yes | 95.2 / 95.2 (scorer: 93.5) | yes, at the line |
 | L2 consistency ≥ 95 | 94.3 / 94.3 | **no** (s87, see above) | 91.4 / 91.4 | **no** |
 | Major ≤ 1.0 /500w | 0.28 / 0.84 | yes (stretch ≤ 0.5 in run 1) | 4.74 / 5.02 | **no** |
 | Minor ≤ 5 /500w | 3.40 / 3.18 | yes | 10.71 / 10.71 | **no** |
@@ -188,9 +189,9 @@ board power was logged every 0.5 s (`nvidia-smi power.draw`).
 - **Rental price.** $0.13 per GPU-hour is the on-demand RTX 3070 rate on RunPod and
   Vast.ai (December 2026). Marketplace capacity is cheaper, about $0.015–0.09.
 
-Hy-MT2 costs about 30× less than Sonnet per item at the rental rate, and more than 100×
-less on electricity. At its error rates, that saving doesn't buy a usable translation
-for this text.
+Hy-MT2 costs about 30× (en→th) to 70× (th→en) less than Sonnet per item at the rental
+rate, and more than 100× less on electricity. At its error rates, that saving doesn't
+buy a usable translation for this text.
 
 ## Setup
 

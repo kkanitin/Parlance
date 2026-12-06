@@ -1235,13 +1235,14 @@ about $12.80).
   - th→en consistency at 94.3: one term in s87, where "Fund Management Committee" is the
     reference's wording. It is the same case as in round 3.
 - **Sonnet has no critical error in either run,** neither an L1 failure nor an MQM
-  critical. That is the stop criterion round 3 did not reach.
+  critical. That is the 0-critical-errors part of the stop criteria, which round 3 did
+  not reach.
 - **Hy-MT2-7B is significantly worse on MQM and overall,** in both directions and both
   runs: overall −5 to −7, and +2 to +4.5 major errors per 500 words. Most of its errors
   are real: legal terms rendered wrongly ("liquidator" as "bankrupt person") and clauses
   left out. The tuned prompt barely moved it from its exploratory numbers.
-- **The local model is far cheaper,** about 30× less than Sonnet per item at an RTX 3070
-  rental rate. The rental basis is $0.13 per GPU-hour. The electricity figure is GPU board
+- **The local model is far cheaper,** about 30× (en→th) to 70× (th→en) less than Sonnet
+  per item at an RTX 3070 rental rate. The rental basis is $0.13 per GPU-hour. The electricity figure is GPU board
   power only, at about $0.12 per kWh.
 - **Haiku 5.5 was not run** (the owner's choice), so "the cheapest model that meets the
   targets" is not established. Haiku stays open for PAR-213. The defaults are unchanged.
