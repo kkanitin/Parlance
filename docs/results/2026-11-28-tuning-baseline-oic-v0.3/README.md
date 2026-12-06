@@ -32,8 +32,13 @@ before this run (commit `6669c39`, which is the git sha in the manifest).
 
 - **Scoring:** `eval-score` with these settings:
   - L1 gates.
-  - L2 adherence against glossary v2, on the v0.3 source-rule labels (45 items with a
-    term per direction).
+  - L2 adherence against glossary v2, on the 45 items per direction where glossary v2
+    finds a term in the source.
+
+    **Correction (PAR-207):** this was first written as "on the v0.3 source-rule
+    labels". The scorer re-matches the glossary instead and ignores the labels. Measured
+    on the labels, `full` scores 97.6 en→th
+    ([round 2](../2026-12-06-tuning-r2-oic-v0.3/README.md), PAR-225).
   - L3 COMET `Unbabel/wmt22-comet-da` with the reference, ×100.
   - L4 MQM from an Opus 5.5 critic (`critique.v2`), run **3 times per item and averaged**.
   - Overall weights 0.5 MQM, 0.3 terminology, 0.2 metric.

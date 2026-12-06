@@ -27,6 +27,7 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [Tuning baseline: Google, DeepL, plain LLM and Parlance on the tuning set](#tuning-baseline-google-deepl-plain-llm-and-parlance-on-the-tuning-set)
 - [Exploratory: Hy-MT2-7B as a local translator on the tuning set](#exploratory-hy-mt2-7b-as-a-local-translator-on-the-tuning-set)
 - [Tuning round 1: critical gate failures](#tuning-round-1-critical-gate-failures)
+- [Tuning round 2: terminology](#tuning-round-2-terminology)
 
 ## Baseline: Sonnet 5.5 on the insurance test set
 
@@ -962,10 +963,14 @@ The baselines are reference points, not candidates.
 - **L3 is reference-based COMET.** The test set has references, so `eval-score` uses
   `wmt22-comet-da` with the reference. COMET-QE is used only for items without one, and
   there are none here.
-- **L2 is measured on the v0.3 labels.** These are set by a source-only rule against
-  glossary v2 (PAR-200), not by whether the reference uses the glossary's term. `google`,
-  `deepl` and `plain` get no glossary. Their adherence shows how often an unguided
-  translation lands on the glossary's term anyway.
+- **L2 was meant to be measured on the v0.3 labels.** These are set by a source-only rule
+  against glossary v2 (PAR-200), not by whether the reference uses the glossary's term.
+  `google`, `deepl` and `plain` get no glossary. Their adherence shows how often an
+  unguided translation lands on the glossary's term anyway.
+
+  **Correction (PAR-207):** the scorer does not use the labels. It re-matches glossary v2
+  against the source, so its adherence also counts terms the labels leave out on purpose.
+  See [round 2](#tuning-round-2-terminology) and PAR-225.
 - **Consistency covers the 50 tuning items per direction**, not the whole statute. A
   term counts only if it repeats inside those items.
 - **The minor-error target** turns "a few per page" into a number: about two or three per
@@ -1120,3 +1125,39 @@ with no significant difference. Round 3 should judge that target over more than 
 
 The v0.3 references are LLM-reviewed, not native-reviewed, and the set is statute text
 only. The L4 critic is not calibrated against a human reviewer yet (PAR-205).
+
+## Tuning round 2: terminology
+
+PAR-207 (epic PAR-198). Target: L2 adherence ≥ 95% and consistency ≥ 95% per direction,
+measured on the labelled v0.3 terms
+([write-up](results/2026-12-06-tuning-r2-oic-v0.3/README.md); no new run, nothing spent).
+
+**No change was needed.** On the labels, Sonnet `full` meets both targets in both
+directions, in both runs (the PAR-204 baseline and the PAR-206 re-run):
+
+| Pair | Adherence on the labels | Adherence as the scorer counts it | Consistency |
+|---|---|---|---|
+| en→th | 97.6 / 97.0 | 92.7 / 92.5 | 96.0 / 96.0 |
+| th→en | 99.0 / 99.0 | 95.7 / 95.7 | 100.0 / 100.0 |
+
+The scorer's lower en→th number has no terminology error by the model behind it.
+
+- **It counts terms the labels leave out on purpose:**
+  - "office" matched inside "officers", and in "removed from his office", which means
+    a post.
+  - A fuzzy "Registrar" match.
+  - "qualification" in the sense of a degree.
+- **It doesn't credit correct renderings** whose target span it gives to a longer nested
+  glossary term:
+  - "ใบอนุญาตเป็นตัวแทนประกันชีวิต" for "life insurance agent".
+  - "วรรคหนึ่ง" for "paragraph".
+
+  The label misses left are of this kind too, plus one wrong-sense label: "power" on
+  "power of attorney".
+
+The scorer re-matches the glossary instead of using the labels. That is reported as
+PAR-225 under the scoring epic. The tuning baseline's statement that L2 was "on the v0.3
+labels" is corrected above.
+
+The v0.3 references and labels were checked by an LLM, not a native speaker, and the set
+is statute text only.
