@@ -20,6 +20,9 @@ uv run pytest -n auto --dist worksteal    # same, in parallel (pytest-xdist): fa
 uv run pytest tests/unit/test_pipeline.py::test_name   # single test
 uv run pytest -n auto --dist worksteal --cov   # with coverage (pytest-cov), as CI runs it
 uv run pytest -m integration              # needs Postgres: docker compose up -d --build postgres migrate
+                                          # migration downgrade tests drop tables and their rows: they
+                                          # run only with PARLANCE_TEST_DOWNGRADES=1, on a throwaway
+                                          # database (CI sets it), never on one with recorded experiments
 uv run pytest -m local_llm                # needs a local LLM server, see docs/local-llm.md
 uv run pytest -m docling                  # needs --extra docs; Docling fetches its models on
                                           # first use (or set DOCLING_ARTIFACTS_PATH, see the test)
