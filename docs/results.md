@@ -28,6 +28,7 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [Exploratory: Hy-MT2-7B as a local translator on the tuning set](#exploratory-hy-mt2-7b-as-a-local-translator-on-the-tuning-set)
 - [Tuning round 1: critical gate failures](#tuning-round-1-critical-gate-failures)
 - [Tuning round 2: terminology](#tuning-round-2-terminology)
+- [Tuning round 3: MQM major errors, fluency and style](#tuning-round-3-mqm-major-errors-fluency-and-style)
 
 ## Baseline: Sonnet 5.5 on the insurance test set
 
@@ -1161,3 +1162,52 @@ labels" is corrected above.
 
 The v0.3 references and labels were checked by an LLM, not a native speaker, and the set
 is statute text only.
+
+## Tuning round 3: MQM major errors, fluency and style
+
+PAR-208 (epic PAR-198). Target: MQM major errors ≤ 1.0 per 500 English-side words
+(stretch ≤ 0.5), then minor errors ≤ 5, with L1 = 0 and L2 ≥ 95% held
+([write-up](results/2026-12-06-tuning-r3-oic-v0.3/README.md); 2 runs, about $16).
+
+Two changes:
+
+- **A measurement fix, `eval --target-locale en-US`.** The v0.3 references and glossary
+  spell "license" the US way, but English targets defaulted to en-GB. The critic counted
+  each "license" as a locale error: 18 of the 45 th→en minor errors in the PAR-206 re-run.
+  **Earlier th→en minor-error rates were scored as en-GB and can't be compared with this
+  round's.**
+- **A prompt change, `translate.v3`.** It is v2 plus four rules: no notes, no full stop on
+  a partial segment, natural target word order, and term capitalisation. It is used with
+  `stable_prefix` behind `PARLANCE_DOCUMENT_TEMPLATE_VERSION=v3`. The default stays v2.
+
+Each run had three variants on the same items: `full` (v1) as the control,
+`full+stable_prefix` (v3) and `full+summary` (v3). `window` can't run on the tuning
+split, so `document` mode was not tested.
+
+| Pair | Variant | Major /500w (run 1 / 2) | Minor /500w | L1 |
+|---|---|---|---|---|
+| th→en | `full` (v1) | 0.73 / 1.17 | 4.41 / 3.96 | 1 (PAR-224) / 0 |
+| th→en | `full+stable_prefix` (v3) | **0.17 / 0.22** | 3.52 / 2.96 | 0 / 0 |
+| en→th | `full` (v1) | 1.23 / 2.27 | 3.64 / 3.44 | 0 / 1 |
+| en→th | `full+stable_prefix` (v3) | 1.43 / 1.36 | 3.18 / 1.62 | 0 / 0 |
+
+- **th→en meets the major-error target**, and the stretch, with v3 in both runs. The
+  drop against v1 goes the same way twice, but is not significant in either run.
+- **The minor-error target is met by every variant.** For th→en, the locale fix did it,
+  not the prompt.
+- **en→th is not met as scored.** Most of its major errors are a scorer artefact,
+  PAR-226: a misaligned Thai boundary turns one moved clause into an omission plus an
+  addition. The reference gets the same errors. A conservative single-pass estimate
+  without them is 0.19–0.78.
+- **The stop criteria are not reached.**
+  - v3 had two real critical errors in run 1 that no gate caught: a dropped "officer" and
+    an invented exception clause.
+  - The v1 control had a corrupted section number in run 2.
+  - `full+summary` cut minor errors further, but lost its segment numbering once and
+    truncated an output.
+- **Candidate for PAR-209:** `full+stable_prefix` on `translate.v3`, with en-US targets
+  for this corpus.
+
+The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
+statute text only. The critic has not been calibrated against a human reviewer yet
+(PAR-205).
