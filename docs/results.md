@@ -29,6 +29,7 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [Tuning round 1: critical gate failures](#tuning-round-1-critical-gate-failures)
 - [Tuning round 2: terminology](#tuning-round-2-terminology)
 - [Tuning round 3: MQM major errors, fluency and style](#tuning-round-3-mqm-major-errors-fluency-and-style)
+- [Model selection: Sonnet 5.5 vs Hy-MT2-7B on the tuned configuration](#model-selection-sonnet-55-vs-hy-mt2-7b-on-the-tuned-configuration)
 
 ## Baseline: Sonnet 5.5 on the insurance test set
 
@@ -1207,6 +1208,46 @@ split, so `document` mode was not tested.
     truncated an output.
 - **Candidate for PAR-209:** `full+stable_prefix` on `translate.v3`, with en-US targets
   for this corpus.
+
+The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
+statute text only. The critic has not been calibrated against a human reviewer yet
+(PAR-205).
+
+## Model selection: Sonnet 5.5 vs Hy-MT2-7B on the tuned configuration
+
+PAR-209 (epic PAR-198). Both models run round 3's candidate configuration (`full` +
+`stable_prefix`, `translate.v3`, en-US targets), with the critic and the scorecard
+settings fixed. The runs were 2 paired runs on the tuning set
+([write-up and run files](results/2026-12-06-model-selection-oic-v0.3/README.md);
+about $12.80).
+
+| Pair | Model | L1 | Adherence (labels) | Consistency | COMET | Major /500w (run 1 / 2) | Minor /500w | Overall | Cost / 1k items |
+|---|---|---|---|---|---|---|---|---|---|
+| en→th | Sonnet 5.5 | 0 / 0 | 98 | 96.0 | 92.4 / 92.5 | 1.36 / 2.73 (0.19 / 0.19 without PAR-226) | 2.34 | 95.0 / 94.4 | $4.8 |
+| en→th | Hy-MT2-7B | 1 / 1 | 98 | 96.0 | 90.0 | 4.68 / 4.94 | 12.4 / 12.2 | 88.0 / 87.7 | ~$0.15 rented, ~$0.03 power |
+| th→en | Sonnet 5.5 | 0 / 0 | 99 / 98 | 94.3 | 87.7 | 0.28 / 0.84 | 3.40 / 3.18 | 95.4 / 95.1 | $3.4 |
+| th→en | Hy-MT2-7B | 0 / 0 | 95 | 91.4 | 86.2 | 4.74 / 5.02 | 10.71 | 90.2 / 89.8 | ~$0.05 rented, ~$0.01 power |
+
+- **No model meets every target as scored. Sonnet 5.5 is chosen.** Its two misses are
+  scorer artefacts:
+  - en→th major errors (PAR-226). On round 3's single-pass estimate, read by hand, the
+    rate is 0.19 in both runs.
+  - th→en consistency at 94.3: one term in s87, where "Fund Management Committee" is the
+    reference's wording. It is the same case as in round 3.
+- **Sonnet has no critical error in either run,** neither an L1 failure nor an MQM
+  critical. That is the stop criterion round 3 did not reach.
+- **Hy-MT2-7B is significantly worse on MQM and overall,** in both directions and both
+  runs: overall −5 to −7, and +2 to +4.5 major errors per 500 words. Most of its errors
+  are real: legal terms rendered wrongly ("liquidator" as "bankrupt person") and clauses
+  left out. The tuned prompt barely moved it from its exploratory numbers.
+- **The local model is far cheaper,** about 30× less than Sonnet per item at an RTX 3070
+  rental rate. The rental basis is $0.13 per GPU-hour. The electricity figure is GPU board
+  power only, at about $0.12 per kWh.
+- **Haiku 5.5 was not run** (the owner's choice), so "the cheapest model that meets the
+  targets" is not established. Haiku stays open for PAR-213. The defaults are unchanged.
+- **L2 adherence is judged on the labels.** The scorer's own figure undercounts
+  (PAR-225), and that fix and PAR-224 are on the unmerged scoring branch. These runs use
+  round 3's scorer and compare directly with it.
 
 The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
 statute text only. The critic has not been calibrated against a human reviewer yet

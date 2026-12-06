@@ -9,8 +9,12 @@ a cloud API, and how to measure what that costs in quality.
 >   public v0.2 test set. See
 >   [Local model vs cloud model](results.md#local-model-vs-cloud-model).
 > - **Tencent's Hy-MT2-7B** (`hf.co/tencent/Hy-MT2-7B-GGUF:Q4_K_M`): scored on the v0.3
->   tuning set. See
->   [Exploratory: Hy-MT2-7B](results.md#exploratory-hy-mt2-7b-as-a-local-translator-on-the-tuning-set).
+>   tuning set, untuned in
+>   [Exploratory: Hy-MT2-7B](results.md#exploratory-hy-mt2-7b-as-a-local-translator-on-the-tuning-set)
+>   and on the tuned configuration in
+>   [Model selection](results.md#model-selection-sonnet-55-vs-hy-mt2-7b-on-the-tuned-configuration).
+>   It is far cheaper than Sonnet 5.5 but significantly worse on MQM errors, so it was
+>   not chosen.
 >
 > Other models in this guide are untested. Treat them as candidates to measure, not
 > recommendations.
@@ -242,6 +246,14 @@ These rates apply only to models LiteLLM has no price for: local models, and
 also a cloud model newer than the pinned LiteLLM price table. Costs from them
 are marked **(configured)** in the summary. **Cost / 1k items** puts local and
 cloud models on the same scale.
+
+**A measured example (PAR-209).** Hy-MT2-7B on an RTX 3070, one request at a time,
+averaged 195 W of GPU board power (`nvidia-smi power.draw`) and 2.8 s per item. That is
+about 0.15 Wh per item. At about $0.12 per kWh, the electricity comes to about $0.03 per
+1,000 en→th items and $0.01 per 1,000 th→en items. At a rental rate of $0.13 per
+GPU-hour, it is about $0.15 and $0.05. Sonnet 5.5 costs $4.8 and $3.4 for the same items.
+The method and its assumptions are in the
+[model selection write-up](results/2026-12-06-model-selection-oic-v0.3/README.md#cost-and-speed).
 
 ## Numbering failures
 
