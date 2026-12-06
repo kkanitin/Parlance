@@ -270,6 +270,39 @@ Accept a new run only after reviewing it with `eval-compare`. See
 [commands](../agent/docs/commands.md#quality-regression-gate-par-211) for where the gate
 sits among the local checks.
 
+**Calibrating the judge.** L4 comes from an LLM, so check it against a person before
+relying on it (PAR-205). The three commands make no model call:
+
+```bash
+uv run parlance judge-calibration sample runs/<id> docs/results/<folder>   # seeded sample + blind sheet
+uv run parlance judge-calibration import <sheet.csv> docs/results/<folder> --reviewer <name> --date <YYYY-MM-DD>
+uv run parlance judge-calibration report docs/results/<folder>
+```
+
+- **`sample`** draws, per direction, `--focus-per-direction` outputs (default 10) of
+  `--focus-variant` (default `full`). It adds `--others-per-direction` outputs (default 5)
+  of the other variants, to widen the range of quality, never repeating an item.
+  - It writes `sample.json` (ids, variants and the judge's stored scores, no text) to
+    commit.
+  - It writes a blind sheet with the source and translation to the git-ignored run folder.
+    The sheet has no variant, reference or judge score.
+- **The reviewer** fills `errors` in the judge's own categories and severities
+  (`critique.v2`), e.g. `accuracy/major; fluency/minor/translationese` or `none`. They
+  fill `accept` with yes (ship it with no edits) or no.
+- **`import`** checks that every segment is graded and writes `annotations.jsonl`. It
+  holds no text and no comments.
+- **`report`** compares the two per segment, with no span alignment:
+  - Spearman's ρ of MQM, with a bootstrap interval. The reviewer's MQM uses the judge's
+    formula and word count.
+  - Precision and recall of "has a major or critical error". The judge counts a severity
+    when its mean over the repeats reaches 0.5.
+  - Cohen's κ, unweighted and quadratic, on the worst severity.
+  - The "no edits needed" rate with a Wilson interval, for the focus variant per
+    direction.
+
+The first calibration is in
+[`results/2026-12-06-judge-calibration-oic-v0.3/`](results/2026-12-06-judge-calibration-oic-v0.3/).
+
 ## Document context
 
 `--modes document`, or a feature set with `summary`, `defined_terms` or `window`

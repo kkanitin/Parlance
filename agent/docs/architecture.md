@@ -430,6 +430,14 @@ neutral wording is used.
     raising, and `averaged` takes overall over the judged repeats. `eval-score` checks the
     glossary hash (`scorecard.run_glossary`, shared with eval). Experiments are keyed by
     `experiments.recorded_run_id` (the manifest's `run_id`), never the folder name.
+    `eval/judge_calibration.py` (PAR-205) calibrates L4 against a reviewer, offline: a
+    seeded sample of a scored run (focus variant plus others, no item twice), a blind CSV
+    sheet, and grades in critique.v2's categories and severities. Committed:
+    `sample.json` and `annotations.jsonl`, ids and numbers only. The report is
+    per segment: Spearman of MQM (reviewer MQM by `scoring.mqm`'s formula and word count),
+    precision and recall of major/critical, and κ on the worst severity. The judge's
+    severity comes from mean counts over repeats ≥ 0.5 (`judge_worst_severity`). It also
+    gives the no-edits rate with a Wilson interval. CLI: `eval/judge_calibration_cli.py`.
 - `sources/` — adapters that turn input (plain text, PDF via Docling or
   PyMuPDF fallback, DOCX via python-docx) into `Document` blocks.
   `docx_source.py` (PAR-79): each block carries `metadata["locator"]` (story,
@@ -720,6 +728,7 @@ neutral wording is used.
   (`memory import`, `review`), `documents/cli.py` (`translate-document`,
   `download-ocr-models`), `eval/cli.py` (`eval`, `eval-write-back`, `eval-flagging`),
   `eval/scoring_cli.py` (`eval-score`, `eval-compare`, `eval-accept`, `eval-gate`), `eval/experiments_cli.py` (`experiments`),
+  `eval/judge_calibration_cli.py` (`judge-calibration`),
   `eval/speech_cli.py`, `subtitles/cli.py`, `corpus/cli.py`, `terminology_qa/cli.py`,
   `fact_check/cli.py` (`facts`, `eval-facts`), `markdown_translation/cli.py`. `cli_common.py` holds the shared options and helpers
   (`build_or_exit`, `new_run_dir`, `flushing_traces`...) and imports no command module.

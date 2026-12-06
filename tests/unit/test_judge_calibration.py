@@ -1,0 +1,446 @@
+"""Judge calibration against a bilingual reviewer (PAR-205): offline, no model call."""
+
+import csv
+import json
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from parlance import cli
+from parlance.eval.judge_calibration import (
+    SHEET_COLUMNS,
+    CalibrationError,
+    CalibrationSample,
+    ReviewerError,
+    SampledSegment,
+    SegmentGrade,
+    Severity,
+    build_sample,
+    calibration_report,
+    cohen_kappa,
+    judge_worst_severity,
+    parse_errors,
+    read_grades,
+    render_report,
+    reviewer_mqm,
+    sample_segments,
+    spearman,
+    wilson_interval,
+)
+from parlance.eval.runner import ItemResult
+from parlance.eval.scorecard import ItemScores
+from parlance.models import TermReport
+from tests.eval_runs import eval_run, score
+
+WEIGHTS = {"minor": 1.0, "major": 5.0, "critical": 25.0}
+VARIANTS = ("full", "google", "deepl", "plain")
+
+
+def _score(item: int, pair: str, variant: str, mqm: float = 90.0) -> ItemScores:
+    return ItemScores(
+        item_id=f"item-{item:02d}-{pair.replace('->', '-')}",
+        variant=variant,
+        pair=pair,
+        doc_id="doc",
+        source_words=10,
+        english_words=10,
+        mqm=mqm,
+        mqm_errors={"minor": 1.0, "major": 0.0, "critical": 0.0},
+        repeats=3,
+    )
+
+
+def _result(row: ItemScores, hypothesis: str | None = "a translated sentence") -> ItemResult:
+    return ItemResult(
+        item_id=row.item_id,
+        mode=row.variant,
+        pair=row.pair,
+        doc_id=row.doc_id,
+        origin="public",
+        source="source",
+        reference="reference",
+        hypothesis=hypothesis,
+        expected_terms=TermReport(),
+        result=None,
+    )
+
+
+def _run(items: int = 20) -> tuple[list[ItemScores], list[ItemResult]]:
+    scores = [
+        _score(n, pair, variant)
+        for pair in ("en->th", "th->en")
+        for variant in VARIANTS
+        for n in range(items)
+    ]
+    return scores, [_result(row) for row in scores]
+
+
+# --- Sampling ---------------------------------------------------------------------------
+
+
+def test_the_sample_has_the_focus_and_other_variants_per_direction() -> None:
+    scores, results = _run()
+    drawn = sample_segments(scores, results, seed=7)
+    assert len(drawn) == 30
+    for pair in ("en->th", "th->en"):
+        rows = [row for row, _ in drawn if row.pair == pair]
+        variants = [row.variant for row in rows]
+        assert variants.count("full") == 10
+        # 5 others over 3 variants: 2, 2 and 1.
+        assert sorted(variants.count(v) for v in ("google", "deepl", "plain")) == [1, 2, 2]
+        assert len({row.item_id for row in rows}) == 15  # never the same item twice
+    # Grouped by direction: en→th first.
+    assert [row.pair for row, _ in drawn] == ["en->th"] * 15 + ["th->en"] * 15
+
+
+def test_the_same_seed_gives_the_same_sample_and_another_seed_another() -> None:
+    scores, results = _run()
+
+    def keys(seed: int) -> list[tuple[str, str]]:
+        return [(r.item_id, r.variant) for r, _ in sample_segments(scores, results, seed=seed)]
+
+    assert keys(7) == keys(7)
+    assert keys(7) != keys(8)
+
+
+def test_outputs_without_a_judge_score_or_a_translation_are_not_drawn() -> None:
+    scores, results = _run()
+    unscored = [s.model_copy(update={"mqm": None}) for s in scores[:2]]
+    scores = unscored + scores[2:]
+    results[2] = _result(scores[2], hypothesis=None)
+    drawn = sample_segments(scores, results, seed=1, focus_per_direction=9)
+    drawn_keys = {(r.item_id, r.variant) for r, _ in drawn}
+    for row in scores[:3]:
+        assert (row.item_id, row.variant) not in drawn_keys
+
+
+def test_too_few_focus_outputs_is_an_error() -> None:
+    scores, results = _run(items=5)
+    with pytest.raises(CalibrationError, match="5 scored 'full' outputs, 10 wanted"):
+        sample_segments(scores, results)
+
+
+def test_the_committed_sample_counts_words_as_the_mqm_layer_does() -> None:
+    scores, results = _run()
+    drawn = sample_segments(scores, results, seed=7, focus_per_direction=1, others_per_direction=0)
+    sample = _build(drawn)
+    assert [s.segment for s in sample.segments] == ["s01", "s02"]
+    assert {s.target_words for s in sample.segments} == {3}  # "a translated sentence"
+    assert sample.segments[0].judge_errors == {"minor": 1.0, "major": 0.0, "critical": 0.0}
+    assert "translated" not in sample.model_dump_json()  # ids and numbers only
+
+
+def _build(drawn: list[tuple[ItemScores, ItemResult]], seed: int = 7) -> CalibrationSample:
+    return build_sample(
+        drawn,
+        run="20261128T030631Z",
+        dataset="test_set.tuning.jsonl",
+        dataset_version="oic-insurance-acts@0.3",
+        dataset_sha256="a" * 64,
+        critic_model="anthropic/claude-opus-5-5",
+        critique_template="critique.v2@675b0386",
+        mqm_severity_weights=WEIGHTS,
+        seed=seed,
+        focus_variant="full",
+        focus_per_direction=10,
+        others_per_direction=5,
+    )
+
+
+# --- The reviewer's sheet ---------------------------------------------------------------
+
+
+def test_errors_are_read_in_the_judges_categories_and_severities() -> None:
+    assert parse_errors("none") == []
+    assert parse_errors(" Accuracy/Major ; fluency/minor/translationese; ") == [
+        ReviewerError(category="accuracy", severity="major"),
+        ReviewerError(category="fluency", severity="minor", subtype="translationese"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("cell", "message"),
+    [
+        ("grammar/minor", "category must be one of"),
+        ("fluency/severe", "severity must be one of"),
+        ("accuracy/minor/translationese", "translationese is a fluency or style error"),
+        ("style/minor/literal", "the only subtype"),
+        ("accuracy", "is not category/severity"),
+        (";", "write 'none'"),
+    ],
+)
+def test_a_malformed_error_is_refused(cell: str, message: str) -> None:
+    with pytest.raises(CalibrationError, match=message):
+        parse_errors(cell)
+
+
+def _segments(n: int = 4) -> CalibrationSample:
+    segments = [
+        SampledSegment(
+            segment=f"s{i:02d}",
+            item_id=f"item-{i}",
+            variant="full" if i % 2 else "google",
+            pair="en->th" if i <= n // 2 else "th->en",
+            target_words=20,
+            judge_mqm=100.0 - i,
+            judge_errors={"minor": 1.0, "major": 0.0, "critical": 0.0},
+            judge_repeats=3,
+        )
+        for i in range(1, n + 1)
+    ]
+    return _build([]).model_copy(update={"segments": segments})
+
+
+def _sheet(path: Path, rows: list[dict[str, str]]) -> Path:
+    with path.open("w", encoding="utf-8-sig", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(SHEET_COLUMNS))
+        writer.writeheader()
+        writer.writerows(rows)
+    return path
+
+
+def test_a_graded_sheet_becomes_grades_without_text(tmp_path: Path) -> None:
+    sheet = _sheet(
+        tmp_path / "sheet.csv",
+        [
+            {"segment": "s02", "errors": "none", "accept": "yes", "translation": "ข้อความ"},
+            {"segment": "s01", "errors": "accuracy/major", "accept": "no", "comment": "x"},
+        ],
+    )
+    sample = _segments(2)
+    grades = read_grades(sheet, sample, reviewer="Reviewer A", reviewed_on="2026-12-07")
+    assert [g.segment for g in grades] == ["s01", "s02"]  # sample order
+    assert grades[0].errors == [ReviewerError(category="accuracy", severity="major")]
+    assert grades[0].item_id == "item-1"
+    assert grades[0].variant == "full"
+    assert not grades[0].accept
+    assert grades[1].accept
+    assert "ข้อความ" not in "".join(g.model_dump_json() for g in grades)
+
+
+@pytest.mark.parametrize(
+    ("rows", "message"),
+    [
+        ([{"segment": "s01", "errors": "none", "accept": "yes"}], "not graded: s02"),
+        (
+            [
+                {"segment": "s01", "errors": "none", "accept": "yes"},
+                {"segment": "s02", "errors": "", "accept": "yes"},
+            ],
+            "fill both",
+        ),
+        (
+            [
+                {"segment": "s01", "errors": "none", "accept": "yes"},
+                {"segment": "s01", "errors": "none", "accept": "yes"},
+            ],
+            "graded twice",
+        ),
+        ([{"segment": "s09", "errors": "none", "accept": "yes"}], "not a segment"),
+        ([{"segment": "s01", "errors": "none", "accept": "maybe"}], "yes or no"),
+        ([{"segment": "s01", "errors": "fluency", "accept": "no"}], r"sheet.csv:2 \(s01\)"),
+    ],
+)
+def test_an_incomplete_or_wrong_sheet_is_refused(
+    tmp_path: Path, rows: list[dict[str, str]], message: str
+) -> None:
+    sheet = _sheet(tmp_path / "sheet.csv", rows)
+    with pytest.raises(CalibrationError, match=message):
+        read_grades(sheet, _segments(2), reviewer="A", reviewed_on="2026-12-07")
+
+
+# --- Statistics -------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("errors", "worst"),
+    [
+        ({}, "none"),
+        ({"minor": 0.33}, "none"),
+        ({"minor": 0.67}, "minor"),
+        ({"minor": 2.0, "major": 0.33}, "minor"),  # a major in 1 of 3 repeats
+        ({"major": 0.67}, "major"),
+        ({"major": 0.33, "critical": 0.33}, "major"),  # serious in 2 of 3 repeats
+        ({"critical": 0.67}, "critical"),
+    ],
+)
+def test_the_judges_worst_severity_needs_half_the_repeats(
+    errors: dict[str, float], worst: str
+) -> None:
+    assert judge_worst_severity(errors) == worst
+
+
+def test_reviewer_mqm_uses_the_judges_formula() -> None:
+    grade = SegmentGrade(
+        segment="s01",
+        item_id="i",
+        variant="full",
+        pair="en->th",
+        errors=[
+            ReviewerError(category="accuracy", severity="major"),
+            ReviewerError(category="fluency", severity="minor"),
+        ],
+        accept=False,
+        reviewer="A",
+        reviewed_on="2026-12-07",
+    )
+    assert reviewer_mqm(grade, 20, WEIGHTS) == pytest.approx(70.0)  # 100 - 6 x 100 / 20
+    assert reviewer_mqm(grade, 0, WEIGHTS) is None
+
+
+def test_spearman_ranks_ties_by_their_mean() -> None:
+    assert spearman([1, 2, 3, 4], [10, 20, 30, 40]) == pytest.approx(1.0)
+    assert spearman([1, 2, 3, 4], [4, 3, 2, 1]) == pytest.approx(-1.0)
+    # Ranks [1, 2.5, 2.5, 4] vs [1, 3, 2, 4]: Pearson on ranks is 4.5 / sqrt(4.5 x 5).
+    assert spearman([1, 2, 2, 3], [1, 3, 2, 4]) == pytest.approx(4.5 / (4.5 * 5) ** 0.5)
+    assert spearman([1, 1, 1], [1, 2, 3]) is None
+
+
+def test_kappa_unweighted_and_quadratic() -> None:
+    assert cohen_kappa([("none", "none"), ("major", "major")]) == pytest.approx(1.0)
+    assert cohen_kappa([("none", "none"), ("none", "none")]) is None
+    pairs: list[tuple[Severity, Severity]] = [
+        ("none", "none"),
+        ("none", "minor"),
+        ("major", "major"),
+        ("major", "critical"),
+    ]
+    # Observed 0.5, chance 0.25 → 0.333.
+    assert cohen_kappa(pairs) == pytest.approx(1 / 3)
+    # One-step disagreements cost 1/9 each under quadratic weights: higher than unweighted.
+    weighted = cohen_kappa(pairs, weighted=True)
+    assert weighted is not None
+    assert weighted > 1 / 3
+
+
+def test_wilson_interval_matches_the_textbook_value() -> None:
+    low, high = wilson_interval(8, 10)
+    assert (round(low, 3), round(high, 3)) == (0.490, 0.943)
+    assert wilson_interval(10, 10)[1] == pytest.approx(1.0)
+
+
+def _grade(segment: SampledSegment, errors: str, accept: bool) -> SegmentGrade:
+    return SegmentGrade(
+        segment=segment.segment,
+        item_id=segment.item_id,
+        variant=segment.variant,
+        pair=segment.pair,
+        errors=parse_errors(errors),
+        accept=accept,
+        reviewer="Reviewer A",
+        reviewed_on="2026-12-07",
+    )
+
+
+def test_the_report_gives_agreement_and_the_no_edits_rate() -> None:
+    sample = _segments(4)
+    s1, s2, s3, s4 = sample.segments
+    sample.segments[2] = s3.model_copy(update={"judge_errors": {"major": 1.0}})
+    grades = [
+        _grade(s1, "none", True),
+        _grade(s2, "fluency/minor", True),
+        _grade(s3, "accuracy/major", False),
+        _grade(s4, "accuracy/critical", True),  # accepted but critical: flagged
+    ]
+    report = calibration_report(sample, grades, resamples=200)
+    everything = report.agreement["all"]
+    assert everything.segments == 4
+    assert everything.judge_serious == 1
+    assert everything.reviewer_serious == 2
+    assert everything.both_serious == 1
+    assert everything.precision == pytest.approx(1.0)
+    assert everything.recall == pytest.approx(0.5)
+    assert everything.severity_pairs == {
+        "major/major": 1,
+        "minor/critical": 1,
+        "minor/minor": 1,
+        "minor/none": 1,
+    }
+    assert report.agreement["en->th"].segments == 2
+    assert report.agreement["th->en"].precision == pytest.approx(1.0)
+    # s1 and s3 are the `full` outputs (odd numbers), one per direction.
+    assert report.no_edits["full en->th"].accepted == 1
+    assert report.no_edits["full th->en"].accepted == 0
+    assert report.no_edits["full all"].segments == 2
+    assert report.no_edits["all en->th"].rate == pytest.approx(1.0)
+    assert report.accepted_with_serious_errors == ["s04"]
+    text = render_report(report)
+    assert "| en→th | 2 |" in text
+    assert "s04" in text
+
+
+def test_the_report_refuses_grades_of_another_sample() -> None:
+    sample = _segments(4)
+    grades = [_grade(segment, "none", True) for segment in sample.segments[:3]]
+    with pytest.raises(CalibrationError, match="not for the segments"):
+        calibration_report(sample, grades)
+
+
+# --- Command line -----------------------------------------------------------------------
+
+
+def test_sample_import_and_report_round_trip(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(tmp_path / "runs", monkeypatch)
+    score(run_dir, monkeypatch)
+    results_dir = tmp_path / "results"
+    sheet = tmp_path / "sheet.csv"
+    runner = CliRunner()
+    sampled = runner.invoke(
+        cli.app,
+        [
+            "judge-calibration", "sample", str(run_dir), str(results_dir),
+            "--sheet", str(sheet), "--focus-variant", "glossary",
+            "--focus-per-direction", "2", "--others-per-direction", "1",
+        ],
+    )  # fmt: skip
+    assert sampled.exit_code == 0, sampled.output
+    sample = json.loads((results_dir / "sample.json").read_text(encoding="utf-8"))
+    assert len(sample["segments"]) == 6
+    assert sample["seed"] == 20261206
+    with sheet.open(encoding="utf-8-sig", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    assert list(rows[0]) == list(SHEET_COLUMNS)
+    assert all(row["translation"] and not row["errors"] for row in rows)
+    # Blind: no variant, reference or judge score on the sheet.
+    assert not {"variant", "reference", "mqm"} & set(rows[0])
+
+    for number, row in enumerate(rows):
+        row["errors"] = "none" if number % 2 else "accuracy/major"
+        row["accept"] = "yes" if number % 2 else "no"
+    _sheet(sheet, rows)
+    imported = runner.invoke(
+        cli.app,
+        [
+            "judge-calibration", "import", str(sheet), str(results_dir),
+            "--reviewer", "Reviewer A", "--date", "2026-12-07",
+        ],
+    )  # fmt: skip
+    assert imported.exit_code == 0, imported.output
+    assert "Imported 6 grades (3 accepted with no edits)" in imported.output
+    grades = (results_dir / "annotations.jsonl").read_text(encoding="utf-8")
+    assert all(row["translation"] not in grades for row in rows)
+
+    reported = runner.invoke(
+        cli.app, ["judge-calibration", "report", str(results_dir), "--resamples", "100"]
+    )
+    assert reported.exit_code == 0, reported.output
+    assert "Reviewer A, 2026-12-07." in reported.output
+    report = json.loads((results_dir / "report.json").read_text(encoding="utf-8"))
+    assert report["agreement"]["all"]["segments"] == 6
+    assert report["no_edits"]["glossary all"]["segments"] == 4
+
+
+def test_import_refuses_a_bad_date(tmp_path: Path) -> None:
+    (tmp_path / "sheet.csv").write_text("segment,errors,accept\n", encoding="utf-8")
+    result = CliRunner().invoke(
+        cli.app,
+        [
+            "judge-calibration", "import", str(tmp_path / "sheet.csv"), str(tmp_path),
+            "--reviewer", "A", "--date", "7 Dec",
+        ],
+    )  # fmt: skip
+    assert result.exit_code == 1
+    assert "--date must be YYYY-MM-DD" in result.output
