@@ -1112,10 +1112,13 @@ positive of the facts gate:
 - The false positive is reported as PAR-224, under the scoring epic. The gate is not
   changed here.
 - **Fixed later by PAR-224.** English dates now accept the era after the year
-  ("2510 B.E.") and a Common Era year in brackets ("2510 (1967)"). Re-checked on the
-  stored v0.3 runs (baseline, rounds 1–3): `life-act-s124-th-en` now passes for every
-  variant that wrote one of those forms, DeepL's bare "April 14, 2510" still fails, and no
-  other facts gate verdict changes. The fact check measurement (PAR-159) is unchanged.
+  ("2510 B.E.") and a Common Era year in brackets ("2510 (1967)"). Re-checked on every
+  scored v0.3 tuning run: the baseline `20261128T030631Z`, round 1 `20261206T030225Z`
+  (round 2 made no run), round 3 `20261206T034335Z` and `20261206T035630Z`, and the
+  Hy-MT2 run `20261206T022721Z`. `life-act-s124-th-en` now passes for every variant that
+  wrote one of those forms (baseline `plain` and `full`, round 1 `full`, round 3 run 1
+  `full` and `full+summary`), DeepL's bare "April 14, 2510" still fails, and no other
+  facts gate verdict changes. The fact check measurement (PAR-159) is unchanged.
 
 Without it, `full` has 0 L1 failures in both directions in both runs.
 
