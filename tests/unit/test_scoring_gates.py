@@ -1,13 +1,15 @@
 """L1 hard gates: facts, negation, identifiers and omission (PAR-191)."""
 
+import json
 import re
 from typing import Any
 
 import pytest
 
+from parlance.config import PROJECT_ROOT
 from parlance.profiles import LanguageProfile
 from parlance.profiles.registry import available_languages, get_profile
-from parlance.scoring.gates import GateInput, gate_input, negations, run_gates
+from parlance.scoring.gates import GateInput, facts_gate, gate_input, negations, run_gates
 from tests.scoring_fixtures import pairs_expecting
 
 EN = get_profile("en")
@@ -68,6 +70,26 @@ def test_a_fact_moved_to_the_next_sentence_is_not_missing() -> None:
     facts = run_gates(data).document[0]
     assert facts.gate == "facts"
     assert facts.passed
+
+
+def test_v0_3_references_pass_the_facts_gate() -> None:
+    """oic-insurance-acts@0.3: no reference may fail, in either direction (PAR-224).
+
+    It caught "14 April 2510 (1967)" (`life-act-s124-th-en`) as a year left unconverted.
+    """
+    path = PROJECT_ROOT / "data" / "public" / "v0.3" / "test_set.jsonl"
+    failures = []
+    for line in path.open(encoding="utf-8"):
+        row = json.loads(line)
+        data = gate_input(
+            row["source"],
+            row["reference"],
+            get_profile(row["source_lang"]),
+            get_profile(row["target_lang"]),
+        )
+        if facts_gate(data):
+            failures.append(row["id"])
+    assert failures == []
 
 
 def test_a_document_issue_no_unit_shows_is_reported_for_the_document() -> None:

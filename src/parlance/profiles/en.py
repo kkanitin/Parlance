@@ -95,6 +95,16 @@ _MONTH_ABBREVIATIONS = (
     "Dec",
 )
 _ORDINAL = "(?:st|nd|rd|th)?"
+_DATE_STARTS = (
+    rf"{{D}}{_ORDINAL} (?:of )?{{MONTH}},?",
+    rf"{{MONTH}} {{D}}{_ORDINAL},?",
+    r"{MONTH},?",
+)
+# The era marker before or after the year (B.E. 2510, 2510 B.E.), with or without the
+# Common Era year in brackets (2510 (1967)), which says which reading of 2510 is meant.
+# One template per form, as a template holds one {ERA}; the longest match wins.
+_DATE_YEARS = (r"(?:{ERA} )?{Y}", r"{Y} {ERA}")
+_DATE_GLOSSES = ("", r" \({CE}\)")
 _FACT_RULES = FactRules(
     currency_words={
         "baht": "THB",
@@ -115,9 +125,12 @@ _FACT_RULES = FactRules(
         "Sept.": 9,
     },
     date_patterns=(
-        rf"{{D}}{_ORDINAL} (?:of )?{{MONTH}},? (?:{{ERA}} )?{{Y}}",
-        rf"{{MONTH}} {{D}}{_ORDINAL},? (?:{{ERA}} )?{{Y}}",
-        r"{MONTH},? (?:{ERA} )?{Y}",
+        *(
+            f"{start} {year}{gloss}"
+            for start in _DATE_STARTS
+            for year in _DATE_YEARS
+            for gloss in _DATE_GLOSSES
+        ),
         rf"{{D}}{_ORDINAL} (?:of )?{{MONTH}}",
         rf"{{MONTH}} {{D}}{_ORDINAL}(?![\d,])",
         # Numeric dates are read both ways: 03/04/2024 is 3 April or March 4.

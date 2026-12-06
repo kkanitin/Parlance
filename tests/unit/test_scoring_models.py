@@ -93,6 +93,16 @@ def test_request_defaults_and_limits() -> None:
         )
     with pytest.raises(ValidationError):
         ScoringRequest(source_text="a", translation_text="b", source_lang="en;", target_lang="th")
+    assert request.expected_terms is None  # no labels: the glossary is matched
+    with pytest.raises(ValidationError, match="expected_terms"):
+        ScoringRequest(
+            source_text="a",
+            translation_text="b",
+            source_lang="en",
+            target_lang="th",
+            glossary=[InlineTerm(source_term="a", target_term="b")],
+            expected_terms=["inline-1"],
+        )
 
 
 def test_scoring_config_defaults_are_pinned() -> None:

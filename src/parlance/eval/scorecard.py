@@ -4,7 +4,9 @@ An eval run measures chrF and term accuracy; the PAR-188 scorecard (L1 gates, L2
 terminology, L3 metric, L4 MQM, overall) is what quality tuning (PAR-198) compares runs
 on. `score_run` sends every (item, variant) output of a run through the existing
 `Scorer` **unchanged**: the item's source, the output and the reference, in the item's
-languages and domain, scored against the glossary the run used. Nothing here changes the
+languages and domain, scored against the glossary the run used. L2 counts the item's
+labelled `expected_terms` (PAR-225), the terms eval's term accuracy is scored on, not the
+glossary terms the scorer would match in the source. Nothing here changes the
 scoring method, its weights or a translation.
 
 Only scores are written, never text: `scorecards.jsonl` holds one `ItemScores` row per
@@ -143,7 +145,8 @@ def english_words(item: EvalItem) -> int:
 
 
 def scoring_request(result: ItemResult, item: EvalItem) -> ScoringRequest:
-    """What the scorer is asked: the run's output for ``item``, with its reference."""
+    """What the scorer is asked: the run's output for ``item``, with its reference and its
+    term labels (an empty list stays empty: labelled, no term)."""
     return ScoringRequest(
         source_text=item.source,
         translation_text=result.hypothesis or "",
@@ -153,6 +156,7 @@ def scoring_request(result: ItemResult, item: EvalItem) -> ScoringRequest:
         source_locale=item.source_locale,
         target_locale=item.target_locale,
         domain=item.domain,
+        expected_terms=list(item.expected_terms),
     )
 
 

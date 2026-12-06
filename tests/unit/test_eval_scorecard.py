@@ -17,9 +17,11 @@ from parlance.eval.scorecard import (
     english_words,
     glossary_sha256,
     load_scores,
+    scoring_request,
     summarize_scores,
 )
-from parlance.glossary.importer import read_glossary_csv
+from parlance.glossary.importer import read_glossary_csv, reverse_terms
+from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.scoring.models import DocumentScorecard, ScoringRequest
 from parlance.scoring.scorer import Scorer
 from tests.eval_runs import GLOSSARY_CSV, SMOKE, eval_run, score
@@ -273,3 +275,32 @@ def test_eval_score_writes_nothing_when_every_item_fails(
     assert result.exit_code == 1
     assert "every item" in result.output
     assert not (run_dir / "scorecard.json").exists()
+
+
+def test_l2_adherence_is_scored_on_the_item_labels(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # PAR-225: the scorer counts each item's expected_terms, as eval's term accuracy does.
+    run_dir = eval_run(tmp_path, monkeypatch, modes="glossary")
+    terms = read_glossary_csv(GLOSSARY_CSV)
+    glossary = InMemoryGlossaryRepository(terms + reverse_terms(terms))
+    score(run_dir, monkeypatch, lambda: build_scorer(glossary=glossary), ("--no-critic",))
+    scores = {(s.item_id, s.variant): s.terminology for s in load_scores(run_dir)}
+    results = _results(run_dir)
+    assert any(r.expected_terms.accuracy is not None for r in results)
+    for result in results:
+        accuracy = result.expected_terms.accuracy
+        expected = None if accuracy is None else pytest.approx(100.0 * accuracy)
+        assert scores[(result.item_id, result.mode)] == expected, result.item_id
+
+
+def test_the_scoring_request_carries_the_labels_as_they_are() -> None:
+    [item, *_] = load_dataset(SMOKE)
+    result = ItemResult.model_validate(
+        {"item_id": item.id, "mode": "plain", "features": [], "pair": item.pair_label,
+         "doc_id": item.doc_id, "origin": item.origin, "source": item.source,
+         "reference": item.reference, "hypothesis": "x", "expected_terms": {}, "result": None}
+    )  # fmt: skip
+    assert scoring_request(result, item).expected_terms == item.expected_terms
+    unlabelled = item.model_copy(update={"expected_terms": []})
+    assert scoring_request(result, unlabelled).expected_terms == []  # not None: no term

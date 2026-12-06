@@ -51,6 +51,20 @@ class ScoringRequest(BaseModel):
         default=None,
         description="Glossary for this request; replaces the stored glossary of the domain.",
     )
+    expected_terms: list[str] | None = Field(
+        default=None,
+        description=(
+            "Term ids of the stored glossary that the source is labelled with (an eval item's "
+            "labels). When given, L2 counts these terms and does not match the glossary "
+            "against the source; an empty list means no term. Not with an inline glossary."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _labels_name_stored_terms(self) -> Self:
+        if self.expected_terms is not None and self.glossary is not None:
+            raise ValueError("expected_terms names stored glossary terms: not with a glossary")
+        return self
 
 
 class LayerScore(BaseModel):
