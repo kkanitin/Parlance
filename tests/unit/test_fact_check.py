@@ -106,6 +106,39 @@ def test_english_date_with_a_buddhist_era_year_matches_thai() -> None:
     assert check(thai, english, "th-en").ok
 
 
+@pytest.mark.parametrize(
+    "date",
+    [
+        "14 April 2510 B.E.",
+        "14 April B.E. 2510",
+        "April 14, 2510 BE",
+        "14 April 2510 (1967)",
+        "14 April 2510 B.E. (1967)",
+        "14 April B.E. 2510 (1967)",
+    ],
+)
+def test_an_era_marker_or_common_era_year_gives_an_english_date_one_reading(date: str) -> None:
+    # PAR-224: the era may follow the year, and "(1967)" says which reading of 2510 is meant.
+    assert keys("en", f"before {date}.") == [[("d", "1967-04-14"), ("y", "1967")]]
+
+
+def test_an_english_buddhist_era_year_alone_has_both_readings() -> None:
+    assert keys("en", "before April 14, 2510.") == [
+        [("d", "1967-04-14"), ("d", "2510-04-14"), ("y", "1967"), ("y", "2510")]
+    ]
+
+
+def test_a_bracketed_year_that_is_neither_reading_stays_a_number() -> None:
+    found = [fact.text for fact in get_profile("en").find_facts("before 14 April 2510 (1968).")]
+    assert found == ["14 April 2510", "1968"]
+    report = check("ก่อนวันที่ ๑๔ เมษายน ๒๕๑๐", "before 14 April 2510 (1968).", "th-en")
+    assert ("extra", "1968") in issues(report)
+
+
+def test_a_lowercase_be_after_the_year_is_not_an_era() -> None:
+    assert keys("en", "on 1 January 2024 be sure") == [[("d", "2024-01-01"), ("y", "2024")]]
+
+
 def test_spelled_out_word_never_accuses() -> None:
     # "one" may be a word; with no 1 on the other side it is not reported.
     assert check("one of the parties may cancel", "คู่สัญญาฝ่ายใดฝ่ายหนึ่งอาจบอกเลิก").ok

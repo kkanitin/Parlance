@@ -151,7 +151,8 @@ class FactRules:
     scale_words: Mapping[str, int] = field(default_factory=dict)  # 5 million, ๒๐ ล้าน
     months: Mapping[str, int] = field(default_factory=dict)  # name/abbreviation -> 1..12
     # Regex templates for dates: {D} day, {M} month number, {MONTH} month name,
-    # {Y} year, {ERA} era marker. Whitespace in a template matches any run of spaces.
+    # {Y} year, {ERA} era marker, {CE} the year again in the Common Era, as a gloss
+    # ("14 April 2510 (1967)"). Whitespace in a template matches any run of spaces.
     date_patterns: tuple[str, ...] = ()
     # Templates for a month with neither day nor year (tháng 3, 三月): a soft fact, since
     # the other language may name the month in words ("late March").
@@ -538,6 +539,7 @@ def _build_date_regex(template: str, rules: FactRules) -> re.Pattern[str]:
         .replace("{D}", rf"(?P<d>{number})")
         .replace("{M}", rf"(?P<m>{number})")
         .replace("{Y}", rf"(?P<y>{rules.year_pattern})")
+        .replace("{CE}", rf"(?P<ce>{rules.year_pattern})")
         .replace("{MONTH}", rf"(?P<month>{_bounded(rules.months, rules.word_boundaries)})")
         .replace("{ERA}", rf"(?P<era>{_bounded(rules.eras, rules.word_boundaries)})")
     )
@@ -597,6 +599,37 @@ def _times(text: str, rules: FactRules) -> list[_Candidate]:
     return found
 
 
+def _date_years(
+    groups: Mapping[str, str | None], era: str | None, rules: FactRules
+) -> tuple[list[int], str | None] | None:
+    """(Common Era readings of a date's year, calendar note); None if it is not a date.
+
+    No year group: no readings. A year in another calendar's range with no era marker
+    has two readings (`OtherCalendarYears`), unless a {CE} gloss names one of them.
+    """
+    raw = groups.get("y")
+    if not raw:
+        return [], None
+    value = _numeral_value(raw, rules)
+    if value is None:
+        return None
+    year, note = _common_era_year(raw, value, era, rules)
+    years = [year]
+    other = rules.other_calendar_years
+    converted = other.reading(value) if other is not None and era is None else None
+    if converted is not None and converted != year:
+        years.append(converted)
+    gloss_text = groups.get("ce")
+    if not gloss_text:
+        return years, note
+    # The gloss says which reading is meant. One that matches no reading is not part of
+    # the date: the template without it finds the date, and the gloss stays a number.
+    gloss = _numeral_value(gloss_text, rules)
+    if gloss is None or gloss not in years:
+        return None
+    return [gloss], None
+
+
 def _date_fact(match: re.Match[str], rules: FactRules) -> Fact | None:
     groups = match.groupdict()
     era = groups.get("era")
@@ -608,20 +641,10 @@ def _date_fact(match: re.Match[str], rules: FactRules) -> Fact | None:
     elif groups.get("m"):
         month = _numeral_value(groups["m"], rules)
     day = _numeral_value(groups["d"], rules) if groups.get("d") else None
-    note: str | None = None
-    years: list[int] = []
-    if groups.get("y"):
-        raw_year = _numeral_value(groups["y"], rules)
-        if raw_year is None:
-            return None
-        year, note = _common_era_year(groups["y"], raw_year, era, rules)
-        years.append(year)
-        other = rules.other_calendar_years
-        converted = other.reading(raw_year) if other is not None and era is None else None
-        if converted is not None and converted != year:
-            years.append(converted)
-    if month is None or not 1 <= month <= 12:
+    readings = _date_years(groups, era, rules)
+    if readings is None or month is None or not 1 <= month <= 12:
         return None
+    years, note = readings
     if day is not None:
         try:
             date(2000, month, day)  # 2000: a leap year, so 29 February is valid
