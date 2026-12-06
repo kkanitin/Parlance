@@ -1111,6 +1111,11 @@ positive of the facts gate:
   ("B.E. 2510").
 - The false positive is reported as PAR-224, under the scoring epic. The gate is not
   changed here.
+- **Fixed later by PAR-224.** English dates now accept the era after the year
+  ("2510 B.E.") and a Common Era year in brackets ("2510 (1967)"). Re-checked on the
+  stored v0.3 runs (baseline, rounds 1–3): `life-act-s124-th-en` now passes for every
+  variant that wrote one of those forms, DeepL's bare "April 14, 2510" still fails, and no
+  other facts gate verdict changes. The fact check measurement (PAR-159) is unchanged.
 
 Without it, `full` has 0 L1 failures in both directions in both runs.
 
