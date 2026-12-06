@@ -86,6 +86,24 @@ word-for-word "twenty thousand". Standard Thai is "สองหมื่นบ�
 the number word is not standard Thai, so the facts gate can't read it as 20,000. The
 critic didn't mark it critical. It is a fluency error in a statute, not a wrong amount.
 
+### Re-scored after the scorer fixes (PAR-224, PAR-225)
+
+After this story, the PAR-188 scorer fixes were merged into the epic branch (`e6a639c`).
+Both runs were re-scored on copies of their run folders, with the deterministic layers
+only (`eval-score --no-critic`, no model call). The committed scorecards are left as they
+were.
+
+| Pair | Model | Adherence, scorer before | Adherence, scorer after | L1 failed | Consistency |
+|---|---|---|---|---|---|
+| en→th | Sonnet 5.5 | 92.7 / 92.7 | **100.0 / 100.0** | 0 / 0 | 96.0 |
+| en→th | Hy-MT2-7B | 96.1 / 96.1 | 99.8 / 99.8 | 1 / 1 (s91) | 96.0 |
+| th→en | Sonnet 5.5 | 94.6 / 94.4 | **99.0 / 98.8** | 0 / 0 | 94.3 |
+| th→en | Hy-MT2-7B | 93.5 / 93.5 | 97.2 / 97.2 | 0 / 0 | 91.4 |
+
+On the fixed scorer, both models meet the adherence target in both directions, as they
+already did on the labels. L1 and consistency don't change. **The choice doesn't
+change.**
+
 ## Scorecards
 
 | Run | Pair | Model | L1 | Adherence (scorer) | Consistency | COMET | MQM | Major /500w | Minor /500w | Overall | chrF |

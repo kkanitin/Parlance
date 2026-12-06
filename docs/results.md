@@ -1268,9 +1268,10 @@ about $12.80).
   power only, at about $0.12 per kWh.
 - **Haiku 5.5 was not run** (the owner's choice), so "the cheapest model that meets the
   targets" is not established. Haiku stays open for PAR-213. The defaults are unchanged.
-- **L2 adherence is judged on the labels.** The scorer's own figure undercounts
-  (PAR-225), and that fix and PAR-224 are on the unmerged scoring branch. These runs use
-  round 3's scorer and compare directly with it.
+- **L2 adherence is judged on the labels.** The runs were scored with round 3's scorer,
+  whose own figure undercounts (PAR-225). Re-scored offline after the PAR-224 and
+  PAR-225 fixes were merged, Sonnet's adherence is 100.0 en→th and 98.8–99.0 th→en, and
+  Hy-MT2's is 99.8 and 97.2. L1 and consistency don't change.
 
 The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
 statute text only. The critic has not been calibrated against a human reviewer yet
