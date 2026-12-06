@@ -361,13 +361,15 @@ curl -X POST localhost:8000/score -H 'content-type: application/json' \
 Send `source_text`, `translation_text` and the languages; optionally a
 `reference_text`, a `domain` (its glossary is read from Postgres) or an inline
 `glossary` (`[{"source_term", "target_term", "forbidden_variants"}]`, which replaces
-the stored one). The translation's sentences are aligned to the source's first, so
+the stored one). With the stored glossary you can also send `expected_terms`, the term
+ids the source is labelled with: L2 then counts only those terms instead of matching the
+glossary against the source, and an empty list means there is no term to check. The translation's sentences are aligned to the source's first, so
 each segment's scores refer to the source sentences in its `source_indices`.
 
 | Layer | Field | Score |
 |---|---|---|
 | L1 hard gates | `gates` | facts (numbers, amounts, %, currency, IDs, dates incl. Buddhist Era ↔ CE), negation, identifiers (clause references; Latin-script names in a Thai or Japanese source), omission, format (placeholders, tags, links, tables, code). Any failure is critical and caps `overall` at 0 (`PARLANCE_SCORING_CRITICAL_CAP`). |
-| L2 terminology | `terminology`, `terminology_adherence`, `terminology_consistency` | correct ÷ expected glossary terms; share of repeated terms rendered one way |
+| L2 terminology | `terminology`, `terminology_adherence`, `terminology_consistency` | correct ÷ expected glossary terms (the `expected_terms` labels, if sent); share of repeated terms rendered one way. A target term inside a longer glossary term counts for the shorter one when the source has only the shorter one |
 | L3 metric | `metric` (`metric_name`), `chrf`, `comet` | COMET with a reference, COMET-QE without, with the `comet` extra; otherwise chrF (reference only) |
 | L4 MQM | `mqm`, `translationese_count`, `errors` | an LLM critic (`PARLANCE_CRITIC_MODEL`, `critique.v2`): 100 − penalty per 100 target words |
 

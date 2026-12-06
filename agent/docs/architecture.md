@@ -388,9 +388,13 @@ neutral wording is used.
     and, in th/ja sources, Latin-script names), omission (a 1:0 group fails only when a
     short paragraph/document or a lost fact confirms it), format (`format_gate.py`:
     placeholders, tags, emphasis, code, link URLs, Markdown tables).
-  - `terminology.py` (L2): adherence is `TerminologyChecker`'s (equals `PairReport`),
-    per unit with `check_terms_detailed`; consistency over the whole text with
-    `glossary/consistency.py` (shared with `eval/consistency.py`, PAR-176).
+  - `terminology.py` (L2): the expected terms are the request's `expected_terms` labels
+    when it has them (eval items), else the glossary terms `TerminologyChecker` finds in
+    the source (PAR-225). Adherence per unit and document with `check_terms_detailed`,
+    except that a longer glossary term the source lacks, whose source term contains the
+    expected one, is not blanked (`renders_shorter`), so it can exceed QA's `PairReport`;
+    consistency over the expected terms and the whole text with `glossary/consistency.py`
+    (shared with `eval/consistency.py`, PAR-176).
   - `metrics.py` (L3): `QualityMetric` protocol; chrF, and COMET / COMET-QE
     (`wmt22-comet-da` / `wmt20-comet-qe-da`, not CometKiwi) with the `comet` extra, loaded
     lazily once per process (`eval/metrics.comet_predict`), x100 and clamped.
