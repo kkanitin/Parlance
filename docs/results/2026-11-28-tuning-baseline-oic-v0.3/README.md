@@ -39,6 +39,11 @@ before this run (commit `6669c39`, which is the git sha in the manifest).
     labels". The scorer re-matches the glossary instead and ignores the labels. Measured
     on the labels, `full` scores 97.6 en→th
     ([round 2](../2026-12-06-tuning-r2-oic-v0.3/README.md), PAR-225).
+
+    **Re-scored after PAR-225:** the scorer now uses the labels. The L2 adherence below
+    is from the old scorer. Re-scored, `full` gets 100.0 en→th and 99.5 th→en, and
+    `plain` gets 95.1 en→th. The table for every variant is in
+    [round 2](../2026-12-06-tuning-r2-oic-v0.3/README.md#re-scored-after-the-scorer-fix-par-225).
   - L3 COMET `Unbabel/wmt22-comet-da` with the reference, ×100.
   - L4 MQM from an Opus 5.5 critic (`critique.v2`), run **3 times per item and averaged**.
   - Overall weights 0.5 MQM, 0.3 terminology, 0.2 metric.

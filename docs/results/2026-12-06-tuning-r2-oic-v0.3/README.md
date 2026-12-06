@@ -97,6 +97,16 @@ uses the old rule.
 | th→en | 1 | 95.7 | **99.5** | 206 / 208 | 99.0 (206 / 208) |
 | th→en | 2 | 95.7 | **99.5** | 206 / 208 | 99.0 (206 / 208) |
 
+Every variant of run 1, item means (before → after):
+
+| Pair | google | deepl | plain | **full** |
+|---|---|---|---|---|
+| en→th | 80.5 → 85.9 | 76.4 → 81.4 | 87.7 → 95.1 | **92.7 → 100.0** |
+| th→en | 79.3 → 83.0 | 73.9 → 77.5 | 78.7 → 82.5 | **95.7 → 99.5** |
+
+So `plain` en→th now meets the ≥ 95% target as well. `full` still leads `plain` by
+4.9 points en→th and 17.0 th→en.
+
 - **On every item, the scorer now gives the same adherence as the eval's check on its
   labels, except where the nested-term rule applies.** This was checked item by item, in
   every variant of both runs. The only items that differ are s77, s98 and s115-i03 en→th,
