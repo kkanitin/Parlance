@@ -1,0 +1,439 @@
+{
+  "run": "20261128T030631Z",
+  "dataset": "test_set.tuning.jsonl",
+  "dataset_version": "oic-insurance-acts@0.3",
+  "dataset_sha256": "dd5caa261058a4fa91a69bd47ab145905282756cc1ac70e3dba0cb919f0bdec5",
+  "critic_model": "anthropic/claude-opus-5-5",
+  "critique_template": "critique.v2@675b0386",
+  "mqm_severity_weights": {
+    "minor": 1.0,
+    "major": 5.0,
+    "critical": 25.0
+  },
+  "seed": 20261206,
+  "focus_variant": "full",
+  "focus_per_direction": 10,
+  "others_per_direction": 5,
+  "segments": [
+    {
+      "segment": "s01",
+      "item_id": "life-act-s37.1-en-th",
+      "variant": "full",
+      "pair": "en->th",
+      "target_words": 39,
+      "judge_mqm": 98.29059829059828,
+      "judge_errors": {
+        "minor": 0.6666666666666666,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s02",
+      "item_id": "life-act-s83.6-en-th",
+      "variant": "full",
+      "pair": "en->th",
+      "target_words": 47,
+      "judge_mqm": 100.0,
+      "judge_errors": {
+        "minor": 0.0,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s03",
+      "item_id": "life-act-s07-en-th",
+      "variant": "full",
+      "pair": "en->th",
+      "target_words": 168,
+      "judge_mqm": 99.8015873015873,
+      "judge_errors": {
+        "minor": 0.3333333333333333,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s04",
+      "item_id": "life-act-s27.7-i01-en-th",
+      "variant": "full",
+      "pair": "en->th",
+      "target_words": 15,
+      "judge_mqm": 93.33333333333333,
+      "judge_errors": {
+        "minor": 1.0,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s05",
+      "item_id": "life-act-s85.2-i01-en-th",
+      "variant": "full",
+      "pair": "en->th",
+      "target_words": 18,
+      "judge_mqm": 100.0,
+      "judge_errors": {
+        "minor": 0.0,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s06",
+      "item_id": "life-act-s86.3-i02-en-th",
+      "variant": "google",
+      "pair": "en->th",
+      "target_words": 10,
+      "judge_mqm": 90.0,
+      "judge_errors": {
+        "minor": 1.0,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s07",
+      "item_id": "life-act-s119-en-th",
+      "variant": "full",
+      "pair": "en->th",
+      "target_words": 38,
+      "judge_mqm": 100.0,
+      "judge_errors": {
+        "minor": 0.0,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s08",
+      "item_id": "life-act-s86.2-i05-en-th",
+      "variant": "full",
+      "pair": "en->th",
+      "target_words": 7,
+      "judge_mqm": 71.42857142857143,
+      "judge_errors": {
+        "minor": 2.0,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s09",
+      "item_id": "life-act-s68-en-th",
+      "variant": "plain",
+      "pair": "en->th",
+      "target_words": 36,
+      "judge_mqm": 100.0,
+      "judge_errors": {
+        "minor": 0.0,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s10",
+      "item_id": "life-act-s33-i15-en-th",
+      "variant": "full",
+      "pair": "en->th",
+      "target_words": 37,
+      "judge_mqm": 99.09909909909909,
+      "judge_errors": {
+        "minor": 0.3333333333333333,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s11",
+      "item_id": "life-act-s120-en-th",
+      "variant": "deepl",
+      "pair": "en->th",
+      "target_words": 41,
+      "judge_mqm": 100.0,
+      "judge_errors": {
+        "minor": 0.0,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s12",
+      "item_id": "life-act-s27.2-i02-en-th",
+      "variant": "full",
+      "pair": "en->th",
+      "target_words": 6,
+      "judge_mqm": 66.66666666666666,
+      "judge_errors": {
+        "minor": 2.0,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s13",
+      "item_id": "life-act-s21-en-th",
+      "variant": "plain",
+      "pair": "en->th",
+      "target_words": 45,
+      "judge_mqm": 100.0,
+      "judge_errors": {
+        "minor": 0.0,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s14",
+      "item_id": "life-act-s35-i05-en-th",
+      "variant": "full",
+      "pair": "en->th",
+      "target_words": 18,
+      "judge_mqm": 94.44444444444444,
+      "judge_errors": {
+        "minor": 1.0,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s15",
+      "item_id": "life-act-s86-en-th",
+      "variant": "google",
+      "pair": "en->th",
+      "target_words": 59,
+      "judge_mqm": 93.22033898305085,
+      "judge_errors": {
+        "minor": 4.0,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s16",
+      "item_id": "life-act-s35-i08-th-en",
+      "variant": "full",
+      "pair": "th->en",
+      "target_words": 47,
+      "judge_mqm": 97.87234042553193,
+      "judge_errors": {
+        "minor": 1.0,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s17",
+      "item_id": "life-act-s30-th-en",
+      "variant": "plain",
+      "pair": "th->en",
+      "target_words": 70,
+      "judge_mqm": 98.57142857142857,
+      "judge_errors": {
+        "minor": 1.0,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s18",
+      "item_id": "life-act-s23-th-en",
+      "variant": "full",
+      "pair": "th->en",
+      "target_words": 60,
+      "judge_mqm": 83.8888888888889,
+      "judge_errors": {
+        "minor": 1.3333333333333333,
+        "major": 1.6666666666666667,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s19",
+      "item_id": "life-act-s55-th-en",
+      "variant": "full",
+      "pair": "th->en",
+      "target_words": 46,
+      "judge_mqm": 97.82608695652173,
+      "judge_errors": {
+        "minor": 1.0,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s20",
+      "item_id": "life-act-s115-i03-th-en",
+      "variant": "full",
+      "pair": "th->en",
+      "target_words": 113,
+      "judge_mqm": 89.6755162241888,
+      "judge_errors": {
+        "minor": 0.0,
+        "major": 0.6666666666666666,
+        "critical": 0.3333333333333333
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s21",
+      "item_id": "life-act-s08-th-en",
+      "variant": "full",
+      "pair": "th->en",
+      "target_words": 289,
+      "judge_mqm": 97.57785467128026,
+      "judge_errors": {
+        "minor": 7.0,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s22",
+      "item_id": "life-act-s86.2-i07-th-en",
+      "variant": "full",
+      "pair": "th->en",
+      "target_words": 11,
+      "judge_mqm": 100.0,
+      "judge_errors": {
+        "minor": 0.0,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s23",
+      "item_id": "life-act-s85.2-intro-th-en",
+      "variant": "full",
+      "pair": "th->en",
+      "target_words": 13,
+      "judge_mqm": 87.17948717948718,
+      "judge_errors": {
+        "minor": 1.6666666666666667,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s24",
+      "item_id": "life-act-s77-th-en",
+      "variant": "full",
+      "pair": "th->en",
+      "target_words": 161,
+      "judge_mqm": 97.51552795031056,
+      "judge_errors": {
+        "minor": 4.0,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s25",
+      "item_id": "life-act-s86-th-en",
+      "variant": "full",
+      "pair": "th->en",
+      "target_words": 68,
+      "judge_mqm": 96.5686274509804,
+      "judge_errors": {
+        "minor": 2.3333333333333335,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s26",
+      "item_id": "life-act-s87-th-en",
+      "variant": "google",
+      "pair": "th->en",
+      "target_words": 131,
+      "judge_mqm": 94.91094147582697,
+      "judge_errors": {
+        "minor": 3.3333333333333335,
+        "major": 0.6666666666666666,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s27",
+      "item_id": "life-act-s27.5-i01-th-en",
+      "variant": "full",
+      "pair": "th->en",
+      "target_words": 15,
+      "judge_mqm": 100.0,
+      "judge_errors": {
+        "minor": 0.0,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s28",
+      "item_id": "life-act-s85.1-intro-th-en",
+      "variant": "deepl",
+      "pair": "th->en",
+      "target_words": 28,
+      "judge_mqm": 100.0,
+      "judge_errors": {
+        "minor": 0.0,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s29",
+      "item_id": "life-act-s38-i03-th-en",
+      "variant": "plain",
+      "pair": "th->en",
+      "target_words": 2,
+      "judge_mqm": 100.0,
+      "judge_errors": {
+        "minor": 0.0,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    },
+    {
+      "segment": "s30",
+      "item_id": "life-act-s86.2-i06-th-en",
+      "variant": "google",
+      "pair": "th->en",
+      "target_words": 7,
+      "judge_mqm": 100.0,
+      "judge_errors": {
+        "minor": 0.0,
+        "major": 0.0,
+        "critical": 0.0
+      },
+      "judge_repeats": 3
+    }
+  ]
+}
