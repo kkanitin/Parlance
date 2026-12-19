@@ -148,11 +148,37 @@
     "tuned": {
       "variant": "llm[domain+glossary+register+context+memory+stable_prefix]",
       "runs": [
+        "docs/results/2026-12-06-tuning-r3-oic-v0.3/run-1",
+        "docs/results/2026-12-06-tuning-r3-oic-v0.3/run-2",
         "docs/results/2026-12-06-model-selection-oic-v0.3/run-1",
         "docs/results/2026-12-06-model-selection-oic-v0.3/run-2"
       ],
       "by_pair": {
         "en->th": [
+          {
+            "items": 50,
+            "l1_failed_items": 0,
+            "terminology_adherence": 100.0,
+            "terminology_consistency": 96.0,
+            "metric": 92.56051802635193,
+            "mqm": 95.30017679099626,
+            "mqm_major_per_500_words": 1.4294996751137101,
+            "mqm_minor_per_500_words": 3.1838856400259905,
+            "mqm_critical_items": 1,
+            "overall": 95.62589710583396
+          },
+          {
+            "items": 50,
+            "l1_failed_items": 0,
+            "terminology_adherence": 100.0,
+            "terminology_consistency": 96.0,
+            "metric": 92.72971687146595,
+            "mqm": 97.47688945122553,
+            "mqm_major_per_500_words": 1.364522417153996,
+            "mqm_minor_per_500_words": 1.6244314489928526,
+            "mqm_critical_items": 0,
+            "overall": 97.05626962657867
+          },
           {
             "items": 50,
             "l1_failed_items": 0,
@@ -179,6 +205,30 @@
           }
         ],
         "th->en": [
+          {
+            "items": 50,
+            "l1_failed_items": 0,
+            "terminology_adherence": 98.76164239800605,
+            "terminology_consistency": 94.28571428571429,
+            "metric": 87.26339199145634,
+            "mqm": 96.77412763373123,
+            "mqm_major_per_500_words": 0.16739203213927017,
+            "mqm_minor_per_500_words": 3.5152326749246736,
+            "mqm_critical_items": 1,
+            "overall": 95.18624278127896
+          },
+          {
+            "items": 50,
+            "l1_failed_items": 0,
+            "terminology_adherence": 98.96825396825398,
+            "terminology_consistency": 94.28571428571429,
+            "metric": 87.63112648328145,
+            "mqm": 99.00596793339639,
+            "mqm_major_per_500_words": 0.22318937618569354,
+            "mqm_minor_per_500_words": 2.95725923446044,
+            "mqm_critical_items": 0,
+            "overall": 96.60968413656795
+          },
           {
             "items": 50,
             "l1_failed_items": 0,
@@ -248,28 +298,28 @@
       "en->th": {
         "overall": {
           "items": 50,
-          "difference": 16.80827505512149,
+          "difference": 16.646920367253003,
           "interval": [
-            10.06304864618153,
-            24.4565230280053
+            9.900335740043591,
+            24.30881139048323
           ],
           "excludes_zero": true
         },
         "mqm": {
           "items": 50,
-          "difference": 14.306711146322435,
+          "difference": 13.988799797790307,
           "interval": [
-            8.050154600132702,
-            21.538433653767907
+            7.752444203323203,
+            21.188659794743906
           ],
           "excludes_zero": true
         },
         "metric": {
           "items": 50,
-          "difference": 3.4962829010827203,
+          "difference": 3.5883844118742716,
           "interval": [
-            2.2881470535482684,
-            4.8189346350374676
+            2.3934835763204667,
+            4.90896561670871
           ],
           "excludes_zero": true
         }
@@ -277,28 +327,28 @@
       "th->en": {
         "overall": {
           "items": 50,
-          "difference": 10.778700138241135,
+          "difference": 10.539154835428416,
           "interval": [
-            6.837745699862357,
-            15.611641896215563
+            6.4778608371006134,
+            15.424407801344236
           ],
           "excludes_zero": true
         },
         "mqm": {
           "items": 50,
-          "difference": 9.115030446896746,
+          "difference": 8.641853982584047,
           "interval": [
-            5.295340575371054,
-            13.822794649953451
+            4.601250275843873,
+            13.495097938810403
           ],
           "excludes_zero": true
         },
         "metric": {
           "items": 50,
-          "difference": 2.081699748833975,
+          "difference": 1.9645277311404548,
           "interval": [
-            1.4122988382975268,
-            2.7670667767524724
+            1.3536611398061118,
+            2.5884949266910544
           ],
           "excludes_zero": true
         }
@@ -308,28 +358,28 @@
       "en->th": {
         "overall": {
           "items": 50,
-          "difference": 13.225854709743553,
+          "difference": 13.064500021875064,
           "interval": [
-            9.927683959928839,
-            16.665543855939184
+            9.779141070737568,
+            16.50717871506547
           ],
           "excludes_zero": true
         },
         "mqm": {
           "items": 50,
-          "difference": 13.879112213328506,
+          "difference": 13.561200864796378,
           "interval": [
-            9.82679473192482,
-            18.16261302426218
+            9.421759437279531,
+            17.89239663745826
           ],
           "excludes_zero": true
         },
         "metric": {
           "items": 50,
-          "difference": 2.9479870342072987,
+          "difference": 3.0400885449988504,
           "interval": [
-            1.9775115890162334,
-            3.961058372542972
+            2.1119545953614374,
+            4.024249068328313
           ],
           "excludes_zero": true
         }
@@ -337,28 +387,28 @@
       "th->en": {
         "overall": {
           "items": 50,
-          "difference": 13.856846915548996,
+          "difference": 13.617301612736277,
           "interval": [
-            9.154297274421282,
-            19.552721441834112
+            8.812259466221015,
+            19.322027192499192
           ],
           "excludes_zero": true
         },
         "mqm": {
           "items": 50,
-          "difference": 10.882514156376418,
+          "difference": 10.40933769206372,
           "interval": [
-            6.650874537523351,
-            16.18580311368029
+            5.979278244108596,
+            15.922483503807307
           ],
           "excludes_zero": true
         },
         "metric": {
           "items": 50,
-          "difference": 2.2053640186786656,
+          "difference": 2.0881920009851456,
           "interval": [
-            1.2050457696119947,
-            3.3809825380643215
+            1.0306712687015533,
+            3.285985663533211
           ],
           "excludes_zero": true
         }
@@ -368,28 +418,28 @@
       "en->th": {
         "overall": {
           "items": 50,
-          "difference": 5.184404084314615,
+          "difference": 5.023049396446126,
           "interval": [
-            2.1002791624358537,
-            9.025979796870757
+            1.914979079157364,
+            8.86237205545001
           ],
           "excludes_zero": true
         },
         "mqm": {
           "items": 50,
-          "difference": 5.94573400737652,
+          "difference": 5.627822658844391,
           "interval": [
-            2.008583989958788,
-            10.800382565680744
+            1.633797613796708,
+            10.481240089307509
           ],
           "excludes_zero": true
         },
         "metric": {
           "items": 50,
-          "difference": 0.4506113075074697,
+          "difference": 0.5427128182990211,
           "interval": [
-            -0.3484492103258776,
-            1.1666671023482373
+            -0.2619365624019082,
+            1.2465098244803294
           ],
           "excludes_zero": false
         }
@@ -397,28 +447,28 @@
       "th->en": {
         "overall": {
           "items": 50,
-          "difference": 5.614669757081855,
+          "difference": 5.3751244542691365,
           "interval": [
-            3.4370321881743635,
-            8.12153014371481
+            3.0914804031365684,
+            7.9565407254591864
           ],
           "excludes_zero": true
         },
         "mqm": {
           "items": 50,
-          "difference": 1.8928577974879248,
+          "difference": 1.4196813331752274,
           "interval": [
-            0.49358135564710154,
-            3.6038286479356962
+            -0.4297405639746526,
+            3.3380953538364966
           ],
-          "excludes_zero": true
+          "excludes_zero": false
         },
         "metric": {
           "items": 50,
-          "difference": 0.7252955039342246,
+          "difference": 0.6081234862407047,
           "interval": [
-            0.22153072555859893,
-            1.2391906579335532
+            0.13422015806039128,
+            1.0880703876415883
           ],
           "excludes_zero": true
         }
@@ -428,28 +478,28 @@
       "en->th": {
         "overall": {
           "items": 50,
-          "difference": 1.3929286179175608,
+          "difference": 1.2315739300490722,
           "interval": [
-            -0.02931279310232668,
-            3.19644841200507
+            -0.2092336216476835,
+            3.0573185078859457
           ],
           "excludes_zero": false
         },
         "mqm": {
           "items": 50,
-          "difference": 1.9520766082573706,
+          "difference": 1.634165259725242,
           "interval": [
-            -0.009996236223886684,
-            4.4454750426508065
+            -0.40695276836602173,
+            4.167367349957286
           ],
           "excludes_zero": false
         },
         "metric": {
           "items": 50,
-          "difference": -0.001023511091868272,
+          "difference": 0.09107799969968312,
           "interval": [
-            -0.4894114335378009,
-            0.5514894127845761
+            -0.3743427104893195,
+            0.6160730591842105
           ],
           "excludes_zero": false
         }
@@ -457,28 +507,28 @@
       "th->en": {
         "overall": {
           "items": 50,
-          "difference": 0.45277712243062096,
+          "difference": 0.21323181961790227,
           "interval": [
-            -0.1263909365289794,
-            1.0861290488452977
+            -0.6244773612230281,
+            0.964865176053674
           ],
           "excludes_zero": false
         },
         "mqm": {
           "items": 50,
-          "difference": 1.4180757238010486,
+          "difference": 0.944899259488351,
           "interval": [
-            0.4904356518672748,
-            2.5328265869782967
+            -0.5512342260087383,
+            2.330525804194126
           ],
-          "excludes_zero": true
+          "excludes_zero": false
         },
         "metric": {
           "items": 50,
-          "difference": 0.3143536845843002,
+          "difference": 0.19718166689078032,
           "interval": [
-            -0.10749913255373571,
-            0.7234961489836377
+            -0.24417261779308264,
+            0.6190745830535894
           ],
           "excludes_zero": false
         }

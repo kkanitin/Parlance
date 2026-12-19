@@ -28,7 +28,10 @@ No new translation or critic run was made, and nothing was spent.
   template (`PARLANCE_DOCUMENT_TEMPLATE_VERSION=v3`), English targets as en-US
   (`--target-locale en-US`). It was chosen in round 3 (PAR-208) and model selection
   (PAR-209).
-  - Tuning set: PAR-209's 2 Sonnet runs, `20261206T055709Z` and `20261206T060613Z`.
+  - Tuning set, 4 runs, the same as PAR-212's tuning side:
+    - round 3's `+stable_prefix` variant, runs `20261206T034335Z` and
+      `20261206T035630Z`;
+    - PAR-209's 2 Sonnet runs, `20261206T055709Z` and `20261206T060613Z`.
   - Held-out set: PAR-212's run `20261206T072210Z`.
 - **The tuned configuration is opt-in, not the default.** The `full` mode still runs
   `translate.v1`, and the document template defaults to `v2`. Making it the default would
@@ -38,7 +41,7 @@ No new translation or critic run was made, and nothing was spent.
 ## One scorer for every number
 
 The runs were scored at different times, on scoring method versions 1 and 2. For this
-report, copies of all four run folders were re-scored on **version 3** (the current
+report, copies of all six run folders were re-scored on **version 3** (the current
 scorer) with `eval-score --no-critic`, which makes no model call.
 [`report_tables.py`](report_tables.py) then puts the layers together as PAR-212's
 `compare_held_out.py` does:
@@ -64,8 +67,9 @@ are partly this fix.
 
 ## Baselines against tuned Parlance, tuning set
 
-50 items per direction. The tuned figures are run 1 / run 2. "Critical" counts items whose
-mean MQM critical errors over the judge runs is at least 0.5.
+50 items per direction. The tuned figures are runs 1 / 2 / 3 / 4: round 3's two runs,
+then PAR-209's two. "Critical" counts items whose mean MQM critical errors over the judge
+runs is at least 0.5.
 
 **en→th**
 
@@ -75,7 +79,7 @@ mean MQM critical errors over the judge runs is at least 0.5.
 | `deepl` | 0 | 81.4 | 48.0 | 89.5 | 8.51 | 17.61 | 4 | 83.4 |
 | `plain` (Sonnet, no context) | 0 | 95.1 | 80.0 | 92.0 | 3.05 | 4.55 | 1 | 91.5 |
 | baseline `full` | 0 | 100.0 | 96.0 | 92.5 | 1.75 | 3.51 | 0 | 95.3 |
-| **tuned** | **0 / 0** | **100.0 / 100.0** | **96.0 / 96.0** | **92.4 / 92.5** | **1.36 / 2.73** | **2.34 / 2.34** | **0 / 0** | **96.9 / 96.4** |
+| **tuned** | **0 / 0 / 0 / 0** | **100.0 (all 4)** | **96.0 (all 4)** | **92.6 / 92.7 / 92.4 / 92.5** | **1.43 / 1.36 / 1.36 / 2.73** | **3.18 / 1.62 / 2.34 / 2.34** | **1 / 0 / 0 / 0** | **95.6 / 97.1 / 96.9 / 96.4** |
 
 **th→en**
 
@@ -85,7 +89,7 @@ mean MQM critical errors over the judge runs is at least 0.5.
 | `deepl` | 1 | 77.5 | 48.6 | 85.5 | 4.52 | 14.84 | 4 | 82.5 |
 | `plain` (Sonnet, no context) | 0 | 82.5 | 60.0 | 87.0 | 1.06 | 3.35 | 2 | 90.8 |
 | baseline `full` | 0 | 99.5 | 100.0 | 87.4 | 0.78 | 8.54 | 0 | 95.9 |
-| **tuned** | **0 / 0** | **99.0 / 98.8** | **94.3 / 94.3** | **87.7 / 87.7** | **0.28 / 0.84** | **3.40 / 3.18** | **0 / 0** | **96.5 / 96.2** |
+| **tuned** | **0 / 0 / 0 / 0** | **98.8 / 99.0 / 99.0 / 98.8** | **94.3 (all 4)** | **87.3 / 87.6 / 87.7 / 87.7** | **0.17 / 0.22 / 0.28 / 0.84** | **3.52 / 2.96 / 3.40 / 3.18** | **1 / 0 / 0 / 0** | **95.2 / 96.6 / 96.5 / 96.2** |
 
 **Paired differences, tuned minus each baseline.** These are per item, with the tuned
 runs averaged per item. The interval is a 95% bootstrap over the 50 items; `*` means it
@@ -93,14 +97,14 @@ excludes 0.
 
 | Pair | Against | Overall | MQM | COMET |
 |---|---|---|---|---|
-| en→th | `google` | +16.8 [+10.1, +24.5] * | +14.3 [+8.1, +21.5] * | +3.5 [+2.3, +4.8] * |
-| en→th | `deepl` | +13.2 [+9.9, +16.7] * | +13.9 [+9.8, +18.2] * | +3.0 [+2.0, +4.0] * |
-| en→th | `plain` | +5.2 [+2.1, +9.0] * | +6.0 [+2.0, +10.8] * | +0.5 [−0.4, +1.2] |
-| en→th | baseline `full` | +1.4 [−0.0, +3.2] | +2.0 [−0.0, +4.5] | 0.0 [−0.5, +0.6] |
-| th→en | `google` | +10.8 [+6.8, +15.6] * | +9.1 [+5.3, +13.8] * | +2.1 [+1.4, +2.8] * |
-| th→en | `deepl` | +13.9 [+9.2, +19.6] * | +10.9 [+6.7, +16.2] * | +2.2 [+1.2, +3.4] * |
-| th→en | `plain` | +5.6 [+3.4, +8.1] * | +1.9 [+0.5, +3.6] * | +0.7 [+0.2, +1.2] * |
-| th→en | baseline `full` | +0.5 [−0.1, +1.1] | +1.4 [+0.5, +2.5] * | +0.3 [−0.1, +0.7] |
+| en→th | `google` | +16.7 [+9.9, +24.3] * | +14.0 [+7.8, +21.2] * | +3.6 [+2.4, +4.9] * |
+| en→th | `deepl` | +13.1 [+9.8, +16.5] * | +13.6 [+9.4, +17.9] * | +3.0 [+2.1, +4.0] * |
+| en→th | `plain` | +5.0 [+1.9, +8.9] * | +5.6 [+1.6, +10.5] * | +0.5 [−0.3, +1.3] |
+| en→th | baseline `full` | +1.2 [−0.2, +3.1] | +1.6 [−0.4, +4.2] | +0.1 [−0.4, +0.6] |
+| th→en | `google` | +10.5 [+6.5, +15.4] * | +8.6 [+4.6, +13.5] * | +2.0 [+1.4, +2.6] * |
+| th→en | `deepl` | +13.6 [+8.8, +19.3] * | +10.4 [+6.0, +15.9] * | +2.1 [+1.0, +3.3] * |
+| th→en | `plain` | +5.4 [+3.1, +8.0] * | +1.4 [−0.4, +3.3] | +0.6 [+0.1, +1.1] * |
+| th→en | baseline `full` | +0.2 [−0.6, +1.0] | +0.9 [−0.6, +2.3] | +0.2 [−0.2, +0.6] |
 
 How to read it:
 
@@ -110,16 +114,20 @@ How to read it:
   - Terminology: adherence of 99 to 100 against 78 to 95.
   - Consistency: 94 to 96 against 48 to 80.
   - MQM.
-- **Tuning added little on top of baseline `full`.** Overall is up 1.4 en→th and 0.5
-  th→en, both inside noise.
-  - th→en MQM is up 1.4, which is significant, but largely from the en-US locale fix.
-  - What tuning bought:
-    - th→en minor errors fell from 8.54 to about 3.3 per 500 words, mostly the locale
-      fix;
-    - th→en major errors did not clearly move: 0.28 and 0.84 against 0.78. Round 3's
-      drop with `translate.v3` was not significant either;
-    - en→th minor errors fell to 2.34;
-    - no critical error appeared in any tuned run.
+- **Tuning added little on top of baseline `full`.** Overall is up 1.2 en→th and 0.2
+  th→en, and MQM is up 1.6 and 0.9. All four are inside noise. What tuning bought:
+  - th→en minor errors fell from 8.54 to about 3.3 per 500 words, mostly from the locale
+    fix;
+  - en→th minor errors fell from 3.51 to 1.62–3.18;
+  - th→en major errors are 0.17–0.84 against 0.78, which is no clear change. Round 3's
+    drop with `translate.v3` was not significant either.
+- **Critical errors are rare, not gone.** No tuned run fails an L1 gate. Round 3's run 1
+  has one real critical error in each direction that no gate caught. The critic marked
+  each critical in all 3 of its calls:
+  - `life-act-s125-en-th`: "officer" dropped from a list of exempt persons;
+  - `life-act-s86.2-i06-th-en`: an exception clause added that is not in the source.
+
+  Neither recurs in the other three runs or on the held-out set.
 - **COMET hardly separates the LLM systems.** Tuned is +3 over Google and DeepL, but
   within 0.5 of `plain` en→th.
 - **en→th major errors as scored (1.36 / 2.73) are mostly a scorer artefact,** PAR-226:
@@ -133,9 +141,9 @@ The 25-item-per-direction held-out set was not used in tuning (PAR-212).
 
 | Pair | Set | L1 failed | Adherence | Consistency | COMET | Major /500w | Minor /500w | Critical | Overall |
 |---|---|---|---|---|---|---|---|---|---|
-| en→th | tuning (run 1 / 2) | 0 / 0 | 100.0 / 100.0 | 96.0 / 96.0 | 92.4 / 92.5 | 1.36 / 2.73 | 2.34 / 2.34 | 0 / 0 | 96.9 / 96.4 |
+| en→th | tuning (runs 1–4) | 0 in all 4 | 100.0 | 96.0 | 92.4–92.7 | 1.36–2.73 | 1.62–3.18 | 1 / 0 / 0 / 0 | 95.6–97.1 |
 | en→th | held-out | 0 | 96.8 | 81.8 | 92.8 | 0.45 | 3.16 | 0 | 95.5 |
-| th→en | tuning (run 1 / 2) | 0 / 0 | 99.0 / 98.8 | 94.3 / 94.3 | 87.7 / 87.7 | 0.28 / 0.84 | 3.40 / 3.18 | 0 / 0 | 96.5 / 96.2 |
+| th→en | tuning (runs 1–4) | 0 in all 4 | 98.8–99.0 | 94.3 | 87.3–87.7 | 0.17–0.84 | 2.96–3.52 | 1 / 0 / 0 / 0 | 95.2–96.6 |
 | th→en | held-out | 0 | 96.5 | 90.9 | 88.3 | 0.00 | 3.93 | 0 | 96.7 (about 95.5 per unit, see above) |
 
 - **No layer is significantly worse on the held-out set** (PAR-212, unpaired bootstrap).
@@ -152,40 +160,40 @@ The 25-item-per-direction held-out set was not used in tuning (PAR-212).
 ## Targets, per direction
 
 The PAR-198 targets, each pinned to its scorecard field before the baseline (PAR-204).
-Each value is the tuned configuration on the tuning set (run 1 / run 2), with the
-held-out value in brackets. "As scored" means the miss was read by hand and is a checker
+Each value is the tuned configuration on the tuning set (the range over runs 1–4), with
+the held-out value in brackets. "As scored" means the miss was read by hand and is a checker
 artefact, not a model error.
 
 **en→th**
 
 | Target | Starting | Stretch | Value: tuning (held-out) | Starting met | Stretch met |
 |---|---|---|---|---|---|
-| L1 critical gate failures | 0 | 0, holding across every version | 0 / 0 (0) | yes | yes, in every tuned run |
-| L2 adherence | ≥ 95% | ≥ 99% | 100.0 / 100.0 (96.8) | yes | tuning yes, held-out no (as scored) |
-| L2 consistency | ≥ 95% | ~100% | 96.0 / 96.0 (81.8) | tuning yes, held-out no (as scored) | no |
-| L4 major errors | ≤ 1.0 /500w | ≤ 0.5 /500w | 1.36 / 2.73 (0.45) | **no, as scored** (PAR-226; ~0.19 by hand) | held-out only |
-| L4 minor errors | ≤ 5 /500w | — | 2.34 / 2.34 (3.16) | yes | — |
-| L3 COMET | ≥ best external (DeepL 89.5) | above `plain`, paired interval excluding 0, both directions | 92.4 / 92.5 (92.8) | yes (+3.0 [+2.0, +4.0] vs DeepL) | **no**: +0.5 [−0.4, +1.2] vs `plain` |
+| L1 critical gate failures | 0 | 0, holding across every version | 0 in all 4 (0) | yes | yes for the gates; but one MQM critical no gate caught (run 1) |
+| L2 adherence | ≥ 95% | ≥ 99% | 100.0 (96.8) | yes | tuning yes, held-out no (as scored) |
+| L2 consistency | ≥ 95% | ~100% | 96.0 (81.8) | tuning yes, held-out no (as scored) | no |
+| L4 major errors | ≤ 1.0 /500w | ≤ 0.5 /500w | 1.36–2.73 (0.45) | **no, as scored** (PAR-226; ~0.19 by hand) | held-out only |
+| L4 minor errors | ≤ 5 /500w | — | 1.62–3.18 (3.16) | yes | — |
+| L3 COMET | ≥ best external (DeepL 89.5) | above `plain`, paired interval excluding 0, both directions | 92.4–92.7 (92.8) | yes (+3.0 [+2.1, +4.0] vs DeepL) | **no**: +0.5 [−0.3, +1.3] vs `plain` |
 | No edits needed | ~80% | ≥ 90% | 60% [31%, 83%], 6/10, **baseline `full` only** (self-review) | **no** (not measured on tuned) | no |
-| Overall | no absolute target; must rise | — | 96.9 / 96.4 (95.5); +1.4 [−0.0, +3.2] vs baseline `full` | up, not beyond noise | — |
+| Overall | no absolute target; must rise | — | 95.6–97.1 (95.5); +1.2 [−0.2, +3.1] vs baseline `full` | up, not beyond noise | — |
 
 **th→en**
 
 | Target | Starting | Stretch | Value: tuning (held-out) | Starting met | Stretch met |
 |---|---|---|---|---|---|
-| L1 critical gate failures | 0 | 0, holding across every version | 0 / 0 (0) | yes | yes, in every tuned run |
-| L2 adherence | ≥ 95% | ≥ 99% | 99.0 / 98.8 (96.5) | yes | run 1 only |
-| L2 consistency | ≥ 95% | ~100% | 94.3 / 94.3 (90.9) | **no, as scored**: one term in s87, the reference's own wording | no |
-| L4 major errors | ≤ 1.0 /500w | ≤ 0.5 /500w | 0.28 / 0.84 (0.00) | yes | run 1 and held-out |
-| L4 minor errors | ≤ 5 /500w | — | 3.40 / 3.18 (3.93) | yes | — |
-| L3 COMET | ≥ best external (Google 85.6) | as en→th | 87.7 / 87.7 (88.3) | yes (+2.1 [+1.4, +2.8] vs Google) | no (needs both directions; th→en alone is +0.7 [+0.2, +1.2]) |
+| L1 critical gate failures | 0 | 0, holding across every version | 0 in all 4 (0) | yes | yes for the gates; but one MQM critical no gate caught (run 1) |
+| L2 adherence | ≥ 95% | ≥ 99% | 98.8–99.0 (96.5) | yes | in 2 of 4 runs |
+| L2 consistency | ≥ 95% | ~100% | 94.3 (90.9) | **no, as scored**: one term in s87, the reference's own wording | no |
+| L4 major errors | ≤ 1.0 /500w | ≤ 0.5 /500w | 0.17–0.84 (0.00) | yes | in 3 of 4 runs and held-out |
+| L4 minor errors | ≤ 5 /500w | — | 2.96–3.52 (3.93) | yes | — |
+| L3 COMET | ≥ best external (Google 85.6) | as en→th | 87.3–87.7 (88.3) | yes (+2.0 [+1.4, +2.6] vs Google) | no (needs both directions; th→en alone is +0.6 [+0.1, +1.1]) |
 | No edits needed | ~80% | ≥ 90% | 50% [24%, 76%], 5/10, **baseline `full` only**, **LLM-graded** | **no** (not measured on tuned) | no |
-| Overall | no absolute target; must rise | — | 96.5 / 96.2 (96.7); +0.5 [−0.1, +1.1] vs baseline `full` | up, not beyond noise | — |
+| Overall | no absolute target; must rise | — | 95.2–96.6 (96.7); +0.2 [−0.6, +1.0] vs baseline `full` | up, not beyond noise | — |
 
 **Summary.**
 
-- **Met in both directions:** zero critical errors, adherence, minor errors and the
-  COMET starting target.
+- **Met in both directions:** zero L1 failures, adherence, minor errors and the COMET
+  starting target.
 - **Met as read by hand, not as scored:** en→th major errors and th→en consistency.
   The scorer's misses are artefacts, and they are filed (PAR-226) or explained (s87).
 - **Not met:** the COMET stretch, and "no edits needed".
@@ -195,7 +203,9 @@ artefact, not a model error.
 
 **Stop criteria for prompt tuning** (PAR-198):
 
-- **0 critical errors: met.** No L1 failure and no MQM critical in either tuned run.
+- **0 critical errors: met in 3 of 4 tuning runs, not in all.** No run fails an L1 gate.
+  Round 3's run 1 has two real critical errors that no gate caught (above). PAR-209's two
+  runs and the held-out run have none.
 - **Terminology ≥ 95%: met** on the labels.
 - **"Further prompt changes move scores less than noise": not tested.** Round 3 made one
   prompt change, and no later round followed.
@@ -226,12 +236,14 @@ target:
 ## Reproduce
 
 ```bash
-for r in 20261128T030631Z 20261206T055709Z 20261206T060613Z 20261206T072210Z; do
+for r in 20261128T030631Z 20261206T034335Z 20261206T035630Z 20261206T055709Z \
+         20261206T060613Z 20261206T072210Z; do
   cp -r runs/$r <scratch>/rescored-$r
   uv run parlance eval-score <scratch>/rescored-$r --no-critic   # version 3, no model call
 done
 B=docs/results/2026-11-28-tuning-baseline-oic-v0.3
 M=docs/results/2026-12-06-model-selection-oic-v0.3
+R=docs/results/2026-12-06-tuning-r3-oic-v0.3
 H=docs/results/2026-12-06-held-out-oic-v0.3/run-final
 V='llm[domain+glossary+register+context+memory+stable_prefix]'
 uv run python docs/results/2026-12-19-tuning-report-oic-v0.3/report_tables.py \
@@ -240,6 +252,8 @@ uv run python docs/results/2026-12-19-tuning-report-oic-v0.3/report_tables.py \
   --system "deepl=$B::<scratch>/rescored-20261128T030631Z::deepl" \
   --system "plain=$B::<scratch>/rescored-20261128T030631Z::plain" \
   --system "baseline_full=$B::<scratch>/rescored-20261128T030631Z::full" \
+  --system "tuned=$R/run-1::<scratch>/rescored-20261206T034335Z::$V" \
+  --system "tuned=$R/run-2::<scratch>/rescored-20261206T035630Z::$V" \
   --system "tuned=$M/run-1::<scratch>/rescored-20261206T055709Z::$V" \
   --system "tuned=$M/run-2::<scratch>/rescored-20261206T060613Z::$V" \
   --system "tuned_held_out=$H::<scratch>/rescored-20261206T072210Z::$V" \

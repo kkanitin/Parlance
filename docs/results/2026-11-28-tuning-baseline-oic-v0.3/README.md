@@ -10,6 +10,8 @@ before this run (commit `6669c39`, which is the git sha in the manifest).
 > and the set is **statute text only** (Thai insurance acts). The L4 numbers come from
 > an LLM critic that has not been calibrated against a human reviewer yet (PAR-205).
 > Read them as provisional. With 50 items per direction, one item is about 2 points.
+>
+> **Calibrated later (PAR-205, 2026-12-19): Advisory.** Read L4 differences as a hint only ([result](../2026-12-06-judge-calibration-oic-v0.3/README.md#result)).
 
 ## Setup
 
@@ -126,7 +128,7 @@ The COMET stretch shown is the one set before the run. After the run it was rest
 `full` does not meet the restated stretch either: [−0.2, +1.1] en→th and [−0.1, +1.0]
 th→en.
 
-The reviewer-acceptance target ("no edits needed", ~80%) is measured by PAR-205, not here.
+The reviewer-acceptance target ("no edits needed", ~80%) is measured by PAR-205, not here. It was measured later on this run's `full`: 60% en→th (self-review) and 50% th→en (LLM-graded) ([PAR-205](../2026-12-06-judge-calibration-oic-v0.3/README.md#result)).
 
 ## Paired differences
 

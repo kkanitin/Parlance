@@ -1432,36 +1432,39 @@ no new run, nothing spent).
 > read every MQM number as a hint.
 
 **Tuned** means Sonnet 5.5 with `full` + `stable_prefix`, `translate.v3` and en-US
-English targets. It is opt-in: the `full` default is unchanged.
+English targets. It is opt-in: the `full` default is unchanged. Its tuning-set figures
+are the range over 4 runs: round 3's two and PAR-209's two.
 
 | Pair | System | L1 | Adherence | Consistency | COMET | Major /500w | Minor /500w | Overall | Tuned − system, overall [95%] |
 |---|---|---|---|---|---|---|---|---|---|
-| en→th | `google` | 3 | 85.9 | 48.0 | 89.0 | 7.34 | 12.22 | 79.9 | +16.8 [+10.1, +24.5] |
-| en→th | `deepl` | 0 | 81.4 | 48.0 | 89.5 | 8.51 | 17.61 | 83.4 | +13.2 [+9.9, +16.7] |
-| en→th | `plain` | 0 | 95.1 | 80.0 | 92.0 | 3.05 | 4.55 | 91.5 | +5.2 [+2.1, +9.0] |
-| en→th | baseline `full` | 0 | 100.0 | 96.0 | 92.5 | 1.75 | 3.51 | 95.3 | +1.4 [−0.0, +3.2] |
-| en→th | **tuned** (run 1 / 2) | **0 / 0** | **100.0** | **96.0** | **92.4 / 92.5** | **1.36 / 2.73** | **2.34** | **96.9 / 96.4** | |
+| en→th | `google` | 3 | 85.9 | 48.0 | 89.0 | 7.34 | 12.22 | 79.9 | +16.7 [+9.9, +24.3] |
+| en→th | `deepl` | 0 | 81.4 | 48.0 | 89.5 | 8.51 | 17.61 | 83.4 | +13.1 [+9.8, +16.5] |
+| en→th | `plain` | 0 | 95.1 | 80.0 | 92.0 | 3.05 | 4.55 | 91.5 | +5.0 [+1.9, +8.9] |
+| en→th | baseline `full` | 0 | 100.0 | 96.0 | 92.5 | 1.75 | 3.51 | 95.3 | +1.2 [−0.2, +3.1] |
+| en→th | **tuned** (4 runs) | **0** | **100.0** | **96.0** | **92.4–92.7** | **1.36–2.73** | **1.62–3.18** | **95.6–97.1** | |
 | en→th | tuned, held-out | 0 | 96.8 | 81.8 | 92.8 | 0.45 | 3.16 | 95.5 | |
-| th→en | `google` | 1 | 83.0 | 60.0 | 85.6 | 4.46 | 15.01 | 85.6 | +10.8 [+6.8, +15.6] |
-| th→en | `deepl` | 1 | 77.5 | 48.6 | 85.5 | 4.52 | 14.84 | 82.5 | +13.9 [+9.2, +19.6] |
-| th→en | `plain` | 0 | 82.5 | 60.0 | 87.0 | 1.06 | 3.35 | 90.8 | +5.6 [+3.4, +8.1] |
-| th→en | baseline `full` | 0 | 99.5 | 100.0 | 87.4 | 0.78 | 8.54 | 95.9 | +0.5 [−0.1, +1.1] |
-| th→en | **tuned** (run 1 / 2) | **0 / 0** | **99.0 / 98.8** | **94.3** | **87.7** | **0.28 / 0.84** | **3.40 / 3.18** | **96.5 / 96.2** | |
+| th→en | `google` | 1 | 83.0 | 60.0 | 85.6 | 4.46 | 15.01 | 85.6 | +10.5 [+6.5, +15.4] |
+| th→en | `deepl` | 1 | 77.5 | 48.6 | 85.5 | 4.52 | 14.84 | 82.5 | +13.6 [+8.8, +19.3] |
+| th→en | `plain` | 0 | 82.5 | 60.0 | 87.0 | 1.06 | 3.35 | 90.8 | +5.4 [+3.1, +8.0] |
+| th→en | baseline `full` | 0 | 99.5 | 100.0 | 87.4 | 0.78 | 8.54 | 95.9 | +0.2 [−0.6, +1.0] |
+| th→en | **tuned** (4 runs) | **0** | **98.8–99.0** | **94.3** | **87.3–87.7** | **0.17–0.84** | **2.96–3.52** | **95.2–96.6** | |
 | th→en | tuned, held-out | 0 | 96.5 | 90.9 | 88.3 | 0.00 | 3.93 | 96.7 | |
 
 - **Tuned beats every external and plain-LLM baseline in both directions,** by +5 to +17
   overall. Most of the gain is context, which baseline `full` already had.
-- **Tuning added little on top of baseline `full`.** Overall is +1.4 and +0.5, both
+- **Tuning added little on top of baseline `full`.** Overall is +1.2 and +0.2, both
   within noise. What tuning bought:
-  - no critical error in any tuned run;
+  - no L1 failure in any tuned run. One run still had two real critical errors that no
+    gate caught, a dropped "officer" en→th and an added exception clause th→en;
   - th→en minor errors fell from 8.54 to about 3.3 per 500 words, mostly from judging
     English as en-US. The th→en MQM of the baselines, judged as en-GB, does not compare
     cleanly.
 - **The held-out set shows no overfitting** (PAR-212). Its lower consistency and
   adherence were read item by item, and all are checker artefacts.
 - **Targets, both directions:**
-  - **Met:** 0 critical errors, adherence ≥ 95%, minor errors ≤ 5 per 500 words, and
-    COMET at or above the best external system.
+  - **Met:** 0 L1 failures, adherence ≥ 95%, minor errors ≤ 5 per 500 words, and COMET
+    at or above the best external system.
+  - **Met in 3 of 4 runs:** 0 critical errors. See the two MQM criticals above.
   - **Met by hand, not as scored:**
     - en→th major errors: 1.36 and 2.73 as scored, about 0.19 read by hand (PAR-226);
     - th→en consistency: 94.3, one term that follows the reference's wording.
