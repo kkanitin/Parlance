@@ -155,7 +155,7 @@ spans.
 
 | Measured | Result |
 | --- | --- |
-| Offline pipeline (fake model, `full` mode, 7 spans per translation), batched OTLP export to a local Jaeger | **about 0.6 ms per translation** (1.4 ms with tracing off, 1.9 ms with it on; median of 5 × 2,000 translations) |
+| Offline pipeline (fake model, `full` mode, 7 spans per translation), batched OTLP export to a local Jaeger, no span dropped | **about 0.5 ms per translation** (1.4 ms with tracing off, 1.9 ms with it on; median of 5 × 1,000 translations, twice) |
 | Real model call | 1.6 to 2.6 s on a local 7B model, longer on cloud models |
 
 So tracing adds well under 0.1% to an eval item. Measured on 2026-12-19 on the

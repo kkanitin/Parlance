@@ -23,7 +23,8 @@ LANGFUSE_SECRET_KEY=sk-lf-...
 LANGFUSE_HOST=https://cloud.langfuse.com   # or your own server; this is the default
 ```
 
-`translate` and `eval` then send their traces, and so does the HTTP API.
+`translate`, `eval` and `eval-score` (the judge's scoring) then send their traces, and so
+does the HTTP API.
 Every trace of an eval run has the run id as its session (the same name as
 `runs/<run id>/`), the tag `eval`, and the item id and variant. In Langfuse,
 open the session to see one run. Setting only one key, or setting the keys
