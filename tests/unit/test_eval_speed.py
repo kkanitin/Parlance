@@ -102,7 +102,11 @@ def test_rate_limited_attempts_count_as_retry_time_not_item_time(
     assert retried.rate_limit_retries == 2
     assert retried.retry_ms >= 2 * SLOW_SECONDS * 1000
     assert retried.elapsed_ms is not None
-    assert retried.elapsed_ms < retried.retry_ms + SLOW_SECONDS * 1000  # one attempt only
+    assert retried.result is not None
+    assert retried.result.timings is not None
+    # Item time is the successful attempt only: the two failed ones (>= 2 slow calls) are
+    # not in it, so it is close to that attempt's own translation time.
+    assert retried.elapsed_ms - retried.result.timings.total_ms < SLOW_SECONDS * 1000
     [row] = speed_rows(results)
     assert row.rate_limit_retries == 2
     assert row.retry_ms == pytest.approx(retried.retry_ms)
