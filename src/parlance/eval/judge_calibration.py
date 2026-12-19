@@ -6,14 +6,18 @@ The round trip:
    of one variant per direction (the one whose "no edits needed" rate is measured), plus
    ``others`` items per direction from the other variants, to widen the range of
    quality the judge is compared on. No item appears twice.
-2. ``write_sheet`` writes a blind grading sheet: segment number, direction, context,
-   source and translation. It never shows the variant, the reference or the judge's
-   score. The sheet holds text, so it goes in a git-ignored folder.
+2. ``write_sheet`` writes a blind grading sheet: segment number, direction, the target
+   locale the judge was told, context, source and translation. It never shows the
+   variant, the reference or the judge's score. The sheet holds text, so it goes in a
+   git-ignored folder. A text cell that Excel would read as a formula gets a leading
+   apostrophe.
 3. The reviewer fills ``errors`` with MQM errors in the judge's own categories and
    severities (``critique.v2``) and ``accept`` with yes or no: would they ship the
    translation with no edits.
-4. ``read_grades`` reads the sheet back. The committed annotations hold ids, variants,
-   categories, severities and the accept decision, never text.
+4. ``read_grades`` reads the sheet back, checking each row's direction and document
+   against its segment, so a sheet of an earlier draw is refused. The committed
+   annotations hold ids, variants, categories, severities and the accept decision, never
+   text.
 5. ``calibration_report`` compares reviewer and judge per segment, with no span
    alignment: Spearman correlation of MQM, precision and recall of "has a major or
    critical error", and Cohen's kappa (unweighted and quadratic-weighted) on the worst
@@ -65,6 +69,7 @@ NO_ERRORS = "none"
 SHEET_COLUMNS = (
     "segment",
     "direction",
+    "target_locale",  # the locale the judge was told the translation is for
     "doc_id",
     "context_before",  # the provision a list item belongs to: grade the item with it
     "source",
@@ -73,6 +78,9 @@ SHEET_COLUMNS = (
     "accept",  # yes: you would ship it with no edits; no: it needs an edit
     "comment",  # for the reviewer; not committed
 )
+# A cell starting with one of these is a formula to Excel (CSV injection); written with a
+# leading apostrophe instead, which Excel shows as text.
+FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 
 
 class CalibrationError(ValueError):
@@ -86,6 +94,9 @@ class SampledSegment(BaseModel):
     item_id: str
     variant: str
     pair: str
+    # None in a sample drawn before they were recorded (PAR-205's own sample).
+    doc_id: str | None = None
+    target_locale: str | None = None  # the locale the judge was told
     target_words: int  # as the MQM layer counts them, so reviewer MQM matches the judge's
     judge_mqm: float
     judge_errors: dict[str, float]  # mean count per severity over the judge repeats
@@ -165,14 +176,23 @@ def sample_segments(
     Per direction (in sorted order): ``focus_per_direction`` items of ``focus_variant``,
     then ``others_per_direction`` items split evenly over the other variants (the
     remainder by lot), never an item already drawn. The same inputs and seed give the
-    same sample.
+    same sample. Every direction of the run must have outputs the judge scored: one it
+    never scored (``eval-score --no-critic``) is an error, not left out.
     """
     by_key = {(result.item_id, result.mode): result for result in results}
     eligible = _eligible(scores, by_key)
+    directions = sorted({row.pair for row in scores})
+    if not directions:
+        raise CalibrationError("the run has no scored output to sample")
     rng = random.Random(seed)  # noqa: S311 - seeded, reproducible sampling; not security
     sample: list[tuple[ItemScores, ItemResult]] = []
-    for pair in sorted({row.pair for row in eligible}):
+    for pair in directions:
         rows = [row for row in eligible if row.pair == pair]
+        if not rows:
+            raise CalibrationError(
+                f"{pair}: the judge scored no output with a translation "
+                "(was the run scored with --no-critic?)"
+            )
         focus = [row for row in rows if row.variant == focus_variant]
         if len(focus) < focus_per_direction:
             raise CalibrationError(
@@ -195,12 +215,20 @@ def sample_segments(
             drawn.update(row.item_id for row in picked)
         rng.shuffle(chosen)
         sample.extend((row, by_key[(row.item_id, row.variant)]) for row in chosen)
+    if not sample:
+        raise CalibrationError("the sample is empty")
     return sample
+
+
+def target_locale(item: EvalItem) -> str:
+    """The locale the judge was told the translation is for, as ``eval-score`` gives it."""
+    return item.target_locale or get_profile(item.target_lang).default_locale
 
 
 def build_sample(
     drawn: Sequence[tuple[ItemScores, ItemResult]],
     *,
+    items: Mapping[str, EvalItem] | None = None,
     run: str,
     dataset: str,
     dataset_version: str | None,
@@ -213,7 +241,11 @@ def build_sample(
     focus_per_direction: int,
     others_per_direction: int,
 ) -> CalibrationSample:
-    """The committed key of ``drawn``: segment numbers s01, s02, … in sheet order."""
+    """The committed key of ``drawn``: segment numbers s01, s02, … in sheet order.
+
+    ``items`` (the run's test items, with its target-locale overrides) give each segment
+    its target locale.
+    """
     width = max(2, len(str(len(drawn))))
     segments = []
     for number, (row, result) in enumerate(drawn, start=1):
@@ -224,6 +256,8 @@ def build_sample(
                 item_id=row.item_id,
                 variant=row.variant,
                 pair=row.pair,
+                doc_id=row.doc_id,
+                target_locale=target_locale(items[row.item_id]) if items is not None else None,
                 target_words=target_words(result.hypothesis or "", target),
                 judge_mqm=float(row.mqm or 0.0),
                 judge_errors={s: float(row.mqm_errors.get(s, 0.0)) for s in ERROR_SEVERITIES},
@@ -252,7 +286,11 @@ def write_sheet(
     items: Mapping[str, EvalItem],
     path: Path,
 ) -> None:
-    """The blind grading sheet: no variant, no reference, no judge score."""
+    """The blind grading sheet: no variant, no reference, no judge score.
+
+    ``items`` carry the run's target-locale overrides, so the locale column shows what
+    the judge was told. Text that Excel would run as a formula gets a leading apostrophe.
+    """
     by_key = {(result.item_id, result.mode): result for result in results}
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8-sig", newline="") as handle:  # BOM: Excel opens Thai
@@ -260,16 +298,30 @@ def write_sheet(
         writer.writeheader()
         for segment in sample.segments:
             item = items[segment.item_id]
+            text = {
+                "direction": segment.pair.replace("->", "→"),
+                "target_locale": segment.target_locale or target_locale(item),
+                "doc_id": item.doc_id,
+                "context_before": item.context_before,
+                "source": item.source,
+                "translation": by_key[(segment.item_id, segment.variant)].hypothesis or "",
+            }
             writer.writerow(
-                {
-                    "segment": segment.segment,
-                    "direction": segment.pair.replace("->", "→"),
-                    "doc_id": item.doc_id,
-                    "context_before": item.context_before,
-                    "source": item.source,
-                    "translation": by_key[(segment.item_id, segment.variant)].hypothesis,
-                }
+                {"segment": segment.segment}
+                | {column: _as_text(value) for column, value in text.items()}
             )
+
+
+def _as_text(value: str) -> str:
+    """``value`` as a cell Excel shows as text: an apostrophe before a formula start."""
+    return f"'{value}" if value.startswith(FORMULA_STARTS) else value
+
+
+def _from_text(cell: str) -> str:
+    """A cell ``_as_text`` wrote, back as the value: its apostrophe taken off, stripped."""
+    if cell.startswith("'") and cell[1:].startswith(FORMULA_STARTS):
+        cell = cell[1:]
+    return cell.strip()
 
 
 # --- Reading the reviewer's sheet -------------------------------------------------------
@@ -317,6 +369,28 @@ def _accept(cell: str) -> bool:
     raise CalibrationError(f"accept must be yes or no, got {cell!r}")
 
 
+def _check_row(raw: Mapping[str, str | None], segment: SampledSegment, where: str) -> None:
+    """The row is the output the sample says: same direction and document.
+
+    A column the sheet lacks, and a document the sample did not record, are not checked.
+    """
+    if "direction" in raw:
+        direction = _from_text(raw["direction"] or "").replace("→", "->")
+        if direction != segment.pair:
+            raise CalibrationError(
+                f"{where}: direction {raw['direction']!r}, but the sample's "
+                f"{segment.segment} is {segment.pair.replace('->', '→')}; is the sheet "
+                "from another draw?"
+            )
+    if "doc_id" in raw and segment.doc_id is not None:
+        doc_id = _from_text(raw["doc_id"] or "")
+        if doc_id != segment.doc_id:
+            raise CalibrationError(
+                f"{where}: doc_id {raw['doc_id']!r}, but the sample's {segment.segment} is "
+                f"in {segment.doc_id}; is the sheet from another draw?"
+            )
+
+
 def read_grades(
     path: Path,
     sample: CalibrationSample,
@@ -328,7 +402,9 @@ def read_grades(
     """The graded sheet as committed grades, in sample order.
 
     Every segment of ``sample`` must be graded once (``errors`` and ``accept`` both
-    filled) and no other segment may appear; otherwise nothing is returned.
+    filled) and no other segment may appear; otherwise nothing is returned. A row whose
+    direction or doc_id differs from its segment's is refused: the sheet is from another
+    draw.
     ``reviewer_by_pair`` names who graded a direction ("th->en") when it was not
     ``reviewer``, so a delegated half of the sheet is recorded as such.
     """
@@ -350,6 +426,8 @@ def read_grades(
                 raise CalibrationError(f"{where}: not a segment of the sample")
             if name in grades:
                 raise CalibrationError(f"{where}: graded twice")
+            segment = by_segment[name]
+            _check_row(raw, segment, where)
             errors_cell, accept_cell = raw.get("errors") or "", raw.get("accept") or ""
             if not errors_cell.strip() or not accept_cell.strip():
                 raise CalibrationError(f"{where}: fill both 'errors' and 'accept'")
@@ -357,7 +435,6 @@ def read_grades(
                 errors, accept = parse_errors(errors_cell), _accept(accept_cell)
             except CalibrationError as exc:
                 raise CalibrationError(f"{where}: {exc}") from exc
-            segment = by_segment[name]
             grades[name] = SegmentGrade(
                 segment=name,
                 item_id=segment.item_id,
@@ -613,10 +690,25 @@ def calibration_report(
     *,
     resamples: int = DEFAULT_BOOTSTRAP_RESAMPLES,
 ) -> CalibrationReport:
-    """Agreement and the "no edits needed" rate, overall and per direction."""
+    """Agreement and the "no edits needed" rate, overall and per direction.
+
+    Each grade must be of its segment's output (item, variant and direction), so grades
+    of another draw with the same segment names are refused.
+    """
     by_segment = {grade.segment: grade for grade in grades}
-    if set(by_segment) != {segment.segment for segment in sample.segments}:
+    if len(grades) != len(sample.segments) or set(by_segment) != {
+        segment.segment for segment in sample.segments
+    }:
         raise CalibrationError("the grades are not for the segments of this sample")
+    for segment in sample.segments:
+        grade = by_segment[segment.segment]
+        graded = (grade.item_id, grade.variant, grade.pair)
+        if graded != (segment.item_id, segment.variant, segment.pair):
+            raise CalibrationError(
+                f"{segment.segment}: graded as {' '.join(graded)}, but the sample has "
+                f"{segment.item_id} {segment.variant} {segment.pair}; the grades are of "
+                "another draw"
+            )
     dates = sorted({grade.reviewed_on for grade in grades})
     if len(dates) != 1:
         raise CalibrationError(f"one date expected, got {dates}")

@@ -8,7 +8,12 @@ from typing import Annotated
 
 import typer
 
-from parlance.eval.dataset import DatasetError, dataset_sha256, load_dataset
+from parlance.eval.dataset import (
+    DatasetError,
+    dataset_sha256,
+    load_dataset,
+    with_target_locales,
+)
 from parlance.eval.experiments import recorded_run_id
 from parlance.eval.judge_calibration import (
     DEFAULT_BOOTSTRAP_RESAMPLES,
@@ -81,15 +86,27 @@ def sample_command(
     focus_per_direction: Annotated[int, typer.Option(min=1)] = DEFAULT_FOCUS_PER_DIRECTION,
     others_per_direction: Annotated[int, typer.Option(min=0)] = DEFAULT_OTHERS_PER_DIRECTION,
     force: Annotated[
-        bool, typer.Option(help="Replace an existing sample.json and sheet (a graded one too).")
+        bool,
+        typer.Option(
+            help="Replace an existing sample.json and sheet (a graded sheet too). Never "
+            "done while annotations.jsonl or report.json are in the results folder."
+        ),
     ] = False,
 ) -> None:
     """Draw a seeded sample of a scored run and write the blind grading sheet.
 
     Writes sample.json (ids, variants and the judge's scores, no text) to the results
     folder, to commit, and the sheet with source and translation to a git-ignored path.
-    Offline: no model call. Refuses to replace an existing sample or sheet without --force.
+    Offline: no model call. Refuses to replace an existing sample or sheet without --force,
+    and to draw at all into a results folder that holds grades or a report.
     """
+    graded = [p for p in (results_dir / GRADES_NAME, results_dir / REPORT_NAME) if p.exists()]
+    if graded:
+        raise _fail(
+            f"{', '.join(map(str, graded))} already exist: grades of the current sample. "
+            "A new draw would leave them pointing at other outputs; delete them first "
+            "(even with --force)."
+        )
     sheet_path = sheet or run_dir / SHEET_NAME
     existing = [p for p in (results_dir / SAMPLE_NAME, sheet_path) if p.exists()]
     if existing and not force:
@@ -103,8 +120,13 @@ def sample_command(
         raise _fail(f"the run's test set {path} is not here; pass it with --set")
     if dataset_sha256(path) != manifest["dataset_sha256"]:
         raise _fail(f"{path} is not the test set the run used (sha256 differs)", code=2)
-    try:
-        items = {item.id: item for item in load_dataset(path)}
+    try:  # with the run's --target-locale overrides, as eval-score's judge saw them
+        items = {
+            item.id: item
+            for item in with_target_locales(
+                load_dataset(path), manifest.get("target_locale_overrides") or {}
+            )
+        }
     except DatasetError as exc:
         raise _fail(str(exc)) from exc
     scorecard = load_scorecard(run_dir)
@@ -122,6 +144,7 @@ def sample_command(
         raise _fail(str(exc)) from exc
     sample = build_sample(
         drawn,
+        items=items,
         run=recorded_run_id(run_dir, manifest),
         dataset=path.name,
         dataset_version=manifest.get("dataset_version"),

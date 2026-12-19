@@ -8,6 +8,7 @@ import pytest
 from typer.testing import CliRunner
 
 from parlance import cli
+from parlance.eval.dataset import EvalItem
 from parlance.eval.judge_calibration import (
     SHEET_COLUMNS,
     CalibrationError,
@@ -27,6 +28,7 @@ from parlance.eval.judge_calibration import (
     sample_segments,
     spearman,
     wilson_interval,
+    write_sheet,
 )
 from parlance.eval.runner import ItemResult
 from parlance.eval.scorecard import ItemScores
@@ -115,6 +117,22 @@ def test_outputs_without_a_judge_score_or_a_translation_are_not_drawn() -> None:
         assert (row.item_id, row.variant) not in drawn_keys
 
 
+def test_a_run_the_judge_never_scored_is_refused() -> None:
+    scores, results = _run()
+    unjudged = [s.model_copy(update={"mqm": None}) for s in scores]  # eval-score --no-critic
+    with pytest.raises(CalibrationError, match=r"en->th: the judge scored no output"):
+        sample_segments(unjudged, results)
+    with pytest.raises(CalibrationError, match="no scored output"):
+        sample_segments([], [])
+
+
+def test_a_direction_the_judge_never_scored_is_refused() -> None:
+    scores, results = _run()
+    scores = [s.model_copy(update={"mqm": None}) if s.pair == "th->en" else s for s in scores]
+    with pytest.raises(CalibrationError, match=r"th->en: the judge scored no output"):
+        sample_segments(scores, results)
+
+
 def test_too_few_focus_outputs_is_an_error() -> None:
     scores, results = _run(items=5)
     with pytest.raises(CalibrationError, match="5 scored 'full' outputs, 10 wanted"):
@@ -128,12 +146,34 @@ def test_the_committed_sample_counts_words_as_the_mqm_layer_does() -> None:
     assert [s.segment for s in sample.segments] == ["s01", "s02"]
     assert {s.target_words for s in sample.segments} == {3}  # "a translated sentence"
     assert sample.segments[0].judge_errors == {"minor": 1.0, "major": 0.0, "critical": 0.0}
+    assert {s.doc_id for s in sample.segments} == {"doc"}
     assert "translated" not in sample.model_dump_json()  # ids and numbers only
 
 
-def _build(drawn: list[tuple[ItemScores, ItemResult]], seed: int = 7) -> CalibrationSample:
+def test_a_sample_from_before_doc_id_and_locale_were_recorded_still_loads() -> None:
+    segment = {
+        "segment": "s01",
+        "item_id": "i",
+        "variant": "full",
+        "pair": "en->th",
+        "target_words": 3,
+        "judge_mqm": 90.0,
+        "judge_errors": {"minor": 1.0},
+        "judge_repeats": 3,
+    }
+    loaded = SampledSegment.model_validate(segment)
+    assert loaded.doc_id is None
+    assert loaded.target_locale is None
+
+
+def _build(
+    drawn: list[tuple[ItemScores, ItemResult]],
+    seed: int = 7,
+    items: dict[str, EvalItem] | None = None,
+) -> CalibrationSample:
     return build_sample(
         drawn,
+        items=items,
         run="20261128T030631Z",
         dataset="test_set.tuning.jsonl",
         dataset_version="oic-insurance-acts@0.3",
@@ -182,6 +222,7 @@ def _segments(n: int = 4) -> CalibrationSample:
             item_id=f"item-{i}",
             variant="full" if i % 2 else "google",
             pair="en->th" if i <= n // 2 else "th->en",
+            doc_id=f"doc-{i}",
             target_words=20,
             judge_mqm=100.0 - i,
             judge_errors={"minor": 1.0, "major": 0.0, "critical": 0.0},
@@ -192,11 +233,27 @@ def _segments(n: int = 4) -> CalibrationSample:
     return _build([]).model_copy(update={"segments": segments})
 
 
-def _sheet(path: Path, rows: list[dict[str, str]]) -> Path:
+def _sheet(
+    path: Path,
+    rows: list[dict[str, str]],
+    sample: CalibrationSample | None = None,
+    columns: tuple[str, ...] = SHEET_COLUMNS,
+) -> Path:
+    """A sheet of ``rows``; with ``sample``, each row's direction and doc_id as written."""
+    by_segment = {segment.segment: segment for segment in (sample.segments if sample else [])}
+    filled = []
+    for row in rows:
+        segment = by_segment.get(row.get("segment", ""))
+        defaults = {}
+        if segment is not None:
+            defaults["direction"] = segment.pair.replace("->", "→")
+            if segment.doc_id is not None:
+                defaults["doc_id"] = segment.doc_id
+        filled.append({k: v for k, v in {**defaults, **row}.items() if k in columns})
     with path.open("w", encoding="utf-8-sig", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(SHEET_COLUMNS))
+        writer = csv.DictWriter(handle, fieldnames=list(columns))
         writer.writeheader()
-        writer.writerows(rows)
+        writer.writerows(filled)
     return path
 
 
@@ -207,6 +264,7 @@ def test_a_graded_sheet_becomes_grades_without_text(tmp_path: Path) -> None:
             {"segment": "s02", "errors": "none", "accept": "yes", "translation": "ข้อความ"},
             {"segment": "s01", "errors": "accuracy/major", "accept": "no", "comment": "x"},
         ],
+        _segments(2),
     )
     sample = _segments(2)
     grades = read_grades(sheet, sample, reviewer="Reviewer A", reviewed_on="2026-12-07")
@@ -226,6 +284,7 @@ def test_a_direction_can_have_its_own_reviewer(tmp_path: Path) -> None:
             {"segment": "s01", "errors": "none", "accept": "yes"},
             {"segment": "s02", "errors": "none", "accept": "yes"},
         ],
+        _segments(2),
     )
     grades = read_grades(
         sheet,
@@ -275,9 +334,113 @@ def test_a_reviewer_for_a_direction_not_in_the_sample_is_refused(tmp_path: Path)
 def test_an_incomplete_or_wrong_sheet_is_refused(
     tmp_path: Path, rows: list[dict[str, str]], message: str
 ) -> None:
-    sheet = _sheet(tmp_path / "sheet.csv", rows)
+    sheet = _sheet(tmp_path / "sheet.csv", rows, _segments(2))
     with pytest.raises(CalibrationError, match=message):
         read_grades(sheet, _segments(2), reviewer="A", reviewed_on="2026-12-07")
+
+
+@pytest.mark.parametrize(
+    ("cell", "message"),
+    [
+        ({"direction": "th→en"}, r"sheet.csv:2 \(s01\): direction 'th→en'.*en→th"),
+        ({"direction": ""}, "direction ''"),
+        ({"doc_id": "doc-9"}, r"sheet.csv:2 \(s01\): doc_id 'doc-9'.*doc-1"),
+    ],
+)
+def test_a_row_of_another_draw_is_refused(
+    tmp_path: Path, cell: dict[str, str], message: str
+) -> None:
+    sample = _segments(2)
+    rows = [
+        {"segment": "s01", "errors": "none", "accept": "yes", **cell},
+        {"segment": "s02", "errors": "none", "accept": "yes"},
+    ]
+    sheet = _sheet(tmp_path / "sheet.csv", rows, sample)
+    with pytest.raises(CalibrationError, match=message):
+        read_grades(sheet, sample, reviewer="A", reviewed_on="2026-12-07")
+
+
+def test_the_direction_may_be_written_with_an_ascii_arrow(tmp_path: Path) -> None:
+    sample = _segments(2)
+    rows = [
+        {"segment": "s01", "errors": "none", "accept": "yes", "direction": " en->th "},
+        {"segment": "s02", "errors": "none", "accept": "yes"},
+    ]
+    sheet = _sheet(tmp_path / "sheet.csv", rows, sample)
+    assert len(read_grades(sheet, sample, reviewer="A", reviewed_on="2026-12-07")) == 2
+
+
+def test_a_sheet_without_the_locale_column_or_a_sample_without_doc_ids_is_read(
+    tmp_path: Path,
+) -> None:
+    # The PAR-205 sheet was drawn before target_locale and doc_id were recorded.
+    old_columns = tuple(column for column in SHEET_COLUMNS if column != "target_locale")
+    sample = _segments(2)
+    old_sample = sample.model_copy(
+        update={"segments": [s.model_copy(update={"doc_id": None}) for s in sample.segments]}
+    )
+    rows = [
+        {"segment": s.segment, "errors": "none", "accept": "yes", "doc_id": "anything"}
+        for s in sample.segments
+    ]
+    sheet = _sheet(tmp_path / "sheet.csv", rows, old_sample, columns=old_columns)
+    grades = read_grades(sheet, old_sample, reviewer="A", reviewed_on="2026-12-07")
+    assert [g.segment for g in grades] == ["s01", "s02"]
+    bare = _sheet(
+        tmp_path / "bare.csv",
+        [{"segment": s.segment, "errors": "none", "accept": "yes"} for s in sample.segments],
+        columns=("segment", "errors", "accept"),
+    )
+    assert len(read_grades(bare, sample, reviewer="A", reviewed_on="2026-12-07")) == 2
+
+
+def _item(row: ItemScores, **update: str) -> EvalItem:
+    source_lang, target_lang = row.pair.split("->")
+    return EvalItem.model_validate(
+        {
+            "id": row.item_id,
+            "source_lang": source_lang,
+            "target_lang": target_lang,
+            "domain": "insurance",
+            "doc_id": row.doc_id,
+            "source": "a source sentence",
+            "reference": "reference",
+            "origin": "public",
+            **update,
+        }
+    )
+
+
+def test_the_sheet_shows_the_target_locale_and_never_starts_a_cell_with_a_formula(
+    tmp_path: Path,
+) -> None:
+    th_row = _score(1, "en->th", "full").model_copy(update={"doc_id": "-doc"})
+    en_row = _score(2, "th->en", "full")
+    results = [_result(th_row, hypothesis="@SUM(A1)"), _result(en_row, hypothesis="plain")]
+    items = {
+        th_row.item_id: _item(th_row, source='=HYPERLINK("http://x")', context_before="+1 more"),
+        en_row.item_id: _item(en_row, source="-\tlist item", target_locale="en-US"),
+    }
+    sample = _build(list(zip([th_row, en_row], results, strict=True)), items=items)
+    assert [s.target_locale for s in sample.segments] == ["th-TH", "en-US"]
+    sheet = tmp_path / "sheet.csv"
+    write_sheet(sample, results, items, sheet)
+    with sheet.open(encoding="utf-8-sig", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    assert [row["target_locale"] for row in rows] == ["th-TH", "en-US"]
+    assert rows[0]["doc_id"] == "'-doc"
+    assert rows[0]["source"] == '\'=HYPERLINK("http://x")'
+    assert rows[0]["context_before"] == "'+1 more"
+    assert rows[0]["translation"] == "'@SUM(A1)"
+    assert rows[1]["source"] == "'-\tlist item"
+    assert rows[1]["translation"] == "plain"
+    assert rows[1]["doc_id"] == "doc"
+    # The apostrophe added to doc_id is taken off again when the graded sheet is read.
+    for row in rows:
+        row.update(errors="none", accept="yes")
+    _sheet(sheet, rows)
+    grades = read_grades(sheet, sample, reviewer="A", reviewed_on="2026-12-07")
+    assert [g.segment for g in grades] == ["s01", "s02"]
 
 
 # --- Statistics -------------------------------------------------------------------------
@@ -454,6 +617,19 @@ def test_the_report_refuses_grades_of_another_sample() -> None:
     grades = [_grade(segment, "none", True) for segment in sample.segments[:3]]
     with pytest.raises(CalibrationError, match="not for the segments"):
         calibration_report(sample, grades)
+    twice = [_grade(segment, "none", True) for segment in sample.segments]
+    with pytest.raises(CalibrationError, match="not for the segments"):
+        calibration_report(sample, [*twice, twice[0]])
+
+
+@pytest.mark.parametrize("field", ["item_id", "variant", "pair"])
+def test_the_report_refuses_a_grade_of_another_output_under_the_same_name(field: str) -> None:
+    # Same segment names, another draw: s02 was another output when it was graded.
+    sample = _segments(4)
+    grades = [_grade(segment, "none", True) for segment in sample.segments]
+    grades[1] = grades[1].model_copy(update={field: "other"})
+    with pytest.raises(CalibrationError, match=r"s02: graded as .*other"):
+        calibration_report(sample, grades)
 
 
 # --- Command line -----------------------------------------------------------------------
@@ -522,6 +698,7 @@ def _graded_results(tmp_path: Path) -> tuple[Path, Path]:
     sheet = _sheet(
         tmp_path / "sheet.csv",
         [{"segment": s.segment, "errors": "none", "accept": "yes"} for s in sample.segments],
+        sample,
     )
     return sheet, results_dir
 
@@ -600,6 +777,63 @@ def test_sample_refuses_to_replace_a_sample_or_a_sheet(
     assert sheet.read_text(encoding="utf-8-sig").startswith("segment,")
 
 
+@pytest.mark.parametrize("graded", ["annotations.jsonl", "report.json"])
+def test_sample_never_replaces_a_sample_with_grades(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, graded: str
+) -> None:
+    run_dir = eval_run(tmp_path / "runs", monkeypatch)
+    score(run_dir, monkeypatch)
+    results_dir = tmp_path / "results"
+    args = [
+        "judge-calibration", "sample", str(run_dir), str(results_dir),
+        "--focus-variant", "glossary", "--focus-per-direction", "2",
+        "--others-per-direction", "1",
+    ]  # fmt: skip
+    runner = CliRunner()
+    assert runner.invoke(cli.app, args).exit_code == 0
+    drawn = (results_dir / "sample.json").read_text(encoding="utf-8")
+    (results_dir / graded).write_text("{}", encoding="utf-8")
+    forced = runner.invoke(cli.app, [*args, "--seed", "1", "--force"])
+    assert forced.exit_code == 1
+    assert graded in forced.output
+    assert "delete" in forced.output
+    assert (results_dir / "sample.json").read_text(encoding="utf-8") == drawn
+    # Nor beside grades whose sample.json is gone.
+    (results_dir / "sample.json").unlink()
+    (run_dir / "judge-calibration-sheet.csv").unlink()
+    assert runner.invoke(cli.app, args).exit_code == 1
+    assert not (results_dir / "sample.json").exists()
+
+
+def test_sample_shows_the_target_locale_the_run_used(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(tmp_path / "runs", monkeypatch, extra=("--target-locale", "en-US"))
+    score(run_dir, monkeypatch)
+    results_dir = tmp_path / "results"
+    sheet = tmp_path / "sheet.csv"
+    result = CliRunner().invoke(
+        cli.app,
+        [
+            "judge-calibration", "sample", str(run_dir), str(results_dir),
+            "--sheet", str(sheet), "--focus-variant", "glossary",
+            "--focus-per-direction", "2", "--others-per-direction", "1",
+        ],
+    )  # fmt: skip
+    assert result.exit_code == 0, result.output
+    with sheet.open(encoding="utf-8-sig", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    locales = {(row["direction"], row["target_locale"]) for row in rows}
+    assert locales == {("en→th", "th-TH"), ("th→en", "en-US")}
+    sample = CalibrationSample.model_validate_json(
+        (results_dir / "sample.json").read_text(encoding="utf-8")
+    )
+    assert {(s.pair, s.target_locale) for s in sample.segments} == {
+        ("en->th", "th-TH"),
+        ("th->en", "en-US"),
+    }
+
+
 def test_import_warns_on_grades_that_contradict_themselves(tmp_path: Path) -> None:
     sample = _segments(2)
     results_dir = tmp_path / "results"
@@ -611,6 +845,7 @@ def test_import_warns_on_grades_that_contradict_themselves(tmp_path: Path) -> No
             {"segment": "s01", "errors": "accuracy/critical", "accept": "yes"},
             {"segment": "s02", "errors": "none", "accept": "no"},
         ],
+        sample,
     )
     result = CliRunner().invoke(
         cli.app,
