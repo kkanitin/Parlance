@@ -2,19 +2,21 @@
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
-from typer.testing import CliRunner
+from typer.testing import CliRunner, Result
 
 from parlance import cli
 from parlance.eval.judge_calibration import (
+    CalibrationError,
     CalibrationSample,
     ReviewerError,
     SampledSegment,
     SegmentGrade,
     spearman,
 )
-from parlance.eval.scorecard import ItemScores
+from parlance.eval.scorecard import SCORING_METHOD_VERSION, ItemScores
 from parlance.eval.weight_review import (
     DEFAULT_WEIGHTING,
     WEIGHTINGS,
@@ -184,6 +186,40 @@ def test_layers_refuse_a_segment_missing_from_the_scorecards() -> None:
         segment_layers(_sample([segment]), [_grade(segment, 0)], [])
 
 
+def test_layers_refuse_an_empty_rescore_instead_of_using_the_run_gates() -> None:
+    segment = _segment(1, "en->th", 90.0)
+    judged = [_row(segment, mqm=90.0, terminology=50.0, metric=80.0, failed_gates=["facts"])]
+    with pytest.raises(WeightReviewError, match="not in the scorecards"):
+        segment_layers(_sample([segment]), [_grade(segment, 0)], judged, [])
+
+
+def test_layers_refuse_a_segment_unscored_in_the_rescore() -> None:
+    # An unscored row has no gates: the segment would silently lose its cap.
+    segment = _segment(1, "en->th", 90.0)
+    judged = [_row(segment, mqm=90.0, terminology=50.0, metric=80.0, failed_gates=["facts"])]
+    unscored = _row(segment, mqm=None, terminology=None, metric=None)
+    unscored = unscored.model_copy(update={"scored": False, "reason": "scoring raised"})
+    with pytest.raises(WeightReviewError, match="not scored in the re-scored copy"):
+        segment_layers(_sample([segment]), [_grade(segment, 0)], judged, [unscored])
+
+
+def test_layers_refuse_grades_of_another_draw() -> None:
+    segment = _segment(1, "en->th", 90.0)
+    judged = [_row(segment, mqm=90.0, terminology=50.0, metric=80.0)]
+    other = _grade(segment, 0).model_copy(update={"item_id": "item-99"})
+    with pytest.raises(CalibrationError, match="another draw"):
+        segment_layers(_sample([segment]), [other], judged)
+    with pytest.raises(CalibrationError, match="not for the segments"):
+        segment_layers(_sample([segment]), [], judged)
+
+
+def test_the_review_refuses_two_reviewers_in_one_direction() -> None:
+    sample, grades, rows = _fixture()
+    grades[0] = grades[0].model_copy(update={"reviewer": "someone else"})
+    with pytest.raises(CalibrationError, match="one reviewer per direction"):
+        weight_review(sample, grades, rows, resamples=200)
+
+
 def _fixture() -> tuple[CalibrationSample, list[SegmentGrade], list[ItemScores]]:
     """6 segments per direction; the reviewer's errors track terminology, not the judge."""
     segments: list[SampledSegment] = []
@@ -218,28 +254,76 @@ def test_the_review_compares_every_weighting_per_direction() -> None:
     assert review.reviewers == {"en->th": "owner", "th->en": "llm"}
 
 
-def test_the_weights_command_writes_the_review(tmp_path: Path) -> None:
-    sample, grades, rows = _fixture()
-    results_dir, run_dir, out = tmp_path / "results", tmp_path / "run", tmp_path / "out"
-    results_dir.mkdir()
+def _write_run(
+    run_dir: Path,
+    rows: list[ItemScores],
+    *,
+    run_id: str = "run",
+    dataset_sha256: str = "0" * 64,
+    version: int = SCORING_METHOD_VERSION,
+) -> None:
     run_dir.mkdir()
-    (results_dir / "sample.json").write_text(sample.model_dump_json(), encoding="utf-8")
-    (results_dir / "annotations.jsonl").write_text(
-        "".join(grade.model_dump_json() + "\n" for grade in grades), encoding="utf-8"
+    (run_dir / "manifest.json").write_text(
+        json.dumps({"run_id": run_id, "dataset_sha256": dataset_sha256}), encoding="utf-8"
     )
     (run_dir / "scorecards.jsonl").write_text(
         "".join(row.model_dump_json() + "\n" for row in rows), encoding="utf-8"
     )
-    (run_dir / "scorecard.json").write_text(json.dumps({"critical_cap": 0.0}), encoding="utf-8")
-    result = CliRunner().invoke(
+    (run_dir / "scorecard.json").write_text(
+        json.dumps({"critical_cap": 0.0, "scoring_method_version": version}), encoding="utf-8"
+    )
+
+
+def _weights(tmp_path: Path, run_dir: Path, *extra: str) -> Result:
+    sample, grades, _ = _fixture()
+    results_dir = tmp_path / "results"
+    results_dir.mkdir(exist_ok=True)
+    (results_dir / "sample.json").write_text(sample.model_dump_json(), encoding="utf-8")
+    (results_dir / "annotations.jsonl").write_text(
+        "".join(grade.model_dump_json() + "\n" for grade in grades), encoding="utf-8"
+    )
+    return CliRunner().invoke(
         cli.app,
         [
             "judge-calibration", "weights", str(results_dir), str(run_dir),
-            "--out", str(out), "--resamples", "200",
+            "--out", str(tmp_path / "out"), "--resamples", "200", *extra,
         ],
     )  # fmt: skip
+
+
+def test_the_weights_command_writes_the_review(tmp_path: Path) -> None:
+    _, _, rows = _fixture()
+    run_dir, rescored, out = tmp_path / "run", tmp_path / "rescored", tmp_path / "out"
+    _write_run(run_dir, rows)
+    _write_run(rescored, rows)
+    result = _weights(tmp_path, run_dir, "--rescored", str(rescored))
     assert result.exit_code == 0, result.output
     written = json.loads((out / "weights.json").read_text(encoding="utf-8"))
     assert written["deciding_scope"] == "en->th"
     assert written["decision"] in WEIGHTINGS
     assert "Decision (en->th" in result.output
+
+
+@pytest.mark.parametrize(
+    ("run", "rescored", "message"),
+    [
+        ({"run_id": "another run"}, None, "the sample was drawn from run"),
+        ({"dataset_sha256": "1" * 64}, None, "another test set"),
+        ({}, {"run_id": "another run"}, "the re-scored copy"),
+        ({}, {"version": SCORING_METHOD_VERSION - 1}, "scoring method version"),
+    ],
+)
+def test_the_weights_command_refuses_a_run_other_than_the_sample(
+    tmp_path: Path, run: dict[str, Any], rescored: dict[str, Any] | None, message: str
+) -> None:
+    _, _, rows = _fixture()
+    run_dir = tmp_path / "run"
+    _write_run(run_dir, rows, **run)
+    extra: list[str] = []
+    if rescored is not None:
+        _write_run(tmp_path / "rescored", rows, **rescored)
+        extra = ["--rescored", str(tmp_path / "rescored")]
+    result = _weights(tmp_path, run_dir, *extra)
+    assert result.exit_code == 1
+    assert message in result.output
+    assert not (tmp_path / "out" / "weights.json").exists()

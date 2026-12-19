@@ -31,6 +31,7 @@ from parlance.eval.judge_calibration import (
     CONFIDENCE,
     CalibrationSample,
     SegmentGrade,
+    check_grades,
     reviewer_mqm,
     spearman,
 )
@@ -80,20 +81,30 @@ def segment_layers(
 ) -> list[SegmentLayers]:
     """Each segment's layers: L3 and L4 from ``judged``, L1 and L2 from ``rescored`` if given.
 
-    Segments whose translation has no words (no reviewer MQM) are left out.
+    The grades must be this sample's (`check_grades`, which raises `CalibrationError`), and
+    every sampled segment must have a scored row in each scorecard: an unscored row has no
+    gates, so its segment would lose its cap. Segments whose translation has no words (no
+    reviewer MQM) are left out.
     """
+    check_grades(sample, grades)
     by_grade = {grade.segment: grade for grade in grades}
     judged_rows = {(row.item_id, row.variant): row for row in judged}
-    gate_rows = {(row.item_id, row.variant): row for row in (rescored or judged)}
+    gate_rows = {
+        (row.item_id, row.variant): row for row in (judged if rescored is None else rescored)
+    }
     layers: list[SegmentLayers] = []
     for segment in sample.segments:
         key = (segment.item_id, segment.variant)
-        grade = by_grade.get(segment.segment)
-        if grade is None:
-            raise WeightReviewError(f"{segment.segment}: no grade")
+        grade = by_grade[segment.segment]
         if key not in judged_rows or key not in gate_rows:
             raise WeightReviewError(f"{segment.segment}: {' '.join(key)} is not in the scorecards")
         row, gates = judged_rows[key], gate_rows[key]
+        for which, scores in (("run", row), ("re-scored copy", gates)):
+            if not scores.scored:
+                raise WeightReviewError(
+                    f"{segment.segment}: {' '.join(key)} is not scored in the {which}"
+                    f" ({scores.reason or 'no reason given'})"
+                )
         score = reviewer_mqm(grade, segment.target_words, sample.mqm_severity_weights)
         if score is None:
             continue
@@ -259,12 +270,8 @@ def weight_review(
         "all": review(layers),
         **{pair: review([s for s in layers if s.pair == pair]) for pair in directions},
     }
-    reviewers = {
-        pair: ", ".join(sorted({g.reviewer for g in grades if g.pair == pair}))
-        for pair in directions
-    }
     return WeightReview(
-        reviewers=reviewers,
+        reviewers=check_grades(sample, grades),
         deciding_scope=deciding_scope,
         min_rho_gain=MIN_RHO_GAIN,
         scopes=scopes,
