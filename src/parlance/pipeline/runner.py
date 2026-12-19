@@ -8,6 +8,7 @@ fixes the flagged spans, and every check is re-run on the final text.
 The runner only branches on *mode features*, never on language.
 """
 
+import threading
 import time
 from collections import Counter
 from collections.abc import Iterator, Mapping
@@ -233,8 +234,11 @@ class TranslationPipeline:
         self._refine_min_severity = refine_min_severity
         # Document context (PAR-174): built on first use, shared by every caller of this
         # pipeline, so their caches make one call per document.
+        # Made on first use, under a lock: concurrent eval items must share one cache, or
+        # each would make its own document summary call.
         self._summarizer: DocumentSummarizer | None = None
         self._defined_terms: DefinedTermsResolver | None = None
+        self._document_lock = threading.Lock()
 
     @property
     def models(self) -> list[str]:
@@ -336,15 +340,17 @@ class TranslationPipeline:
 
     @property
     def summarizer(self) -> DocumentSummarizer:
-        if self._summarizer is None:
-            self._summarizer = DocumentSummarizer(self._prompts.prompts_dir)
-        return self._summarizer
+        with self._document_lock:
+            if self._summarizer is None:
+                self._summarizer = DocumentSummarizer(self._prompts.prompts_dir)
+            return self._summarizer
 
     @property
     def defined_terms_resolver(self) -> DefinedTermsResolver:
-        if self._defined_terms is None:
-            self._defined_terms = DefinedTermsResolver(self._prompts.prompts_dir)
-        return self._defined_terms
+        with self._document_lock:
+            if self._defined_terms is None:
+                self._defined_terms = DefinedTermsResolver(self._prompts.prompts_dir)
+            return self._defined_terms
 
     def document_context(self, request: TranslationRequest, text: str) -> DocumentContext:
         """The summary and defined terms of a document whose whole source is ``text``.
