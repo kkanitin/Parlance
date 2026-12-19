@@ -15,7 +15,9 @@
 - `create_otel_tracer` builds one process-wide `TracerProvider` (an OTLP/HTTP exporter,
   batched) and instruments the HTTP client (httpx: the provider calls) and Postgres
   (psycopg). `instrument_api` adds the FastAPI server spans. None of them records
-  bodies or headers.
+  bodies; the exporter is wrapped in `otel_scrub.ScrubbingSpanExporter`, which takes
+  the instrumented libraries' error messages, the caller's address, headers and URL
+  queries out of every span before it is sent.
 
 Traces are for debugging. The official latency and cost numbers are the run's
 (`speed.json`, the experiment record): an eval never depends on a tracing backend.
@@ -266,6 +268,8 @@ def otlp_provider(endpoint: str, service_name: str) -> "TracerProvider":
         from opentelemetry.sdk.resources import Resource  # noqa: PLC0415
         from opentelemetry.sdk.trace import TracerProvider  # noqa: PLC0415
         from opentelemetry.sdk.trace.export import BatchSpanProcessor  # noqa: PLC0415
+
+        from parlance.otel_scrub import ScrubbingSpanExporter  # noqa: PLC0415
     except ImportError as exc:
         raise TracingConfigError(
             "OTEL_EXPORTER_OTLP_ENDPOINT is set but the OpenTelemetry exporter is not "
@@ -275,7 +279,7 @@ def otlp_provider(endpoint: str, service_name: str) -> "TracerProvider":
     provider = TracerProvider(resource=resource)
     timeout = None if _TIMEOUT_VARIABLES & set(os.environ) else EXPORT_TIMEOUT_SECONDS
     exporter = OTLPSpanExporter(endpoint=endpoint, timeout=timeout)
-    provider.add_span_processor(BatchSpanProcessor(exporter))
+    provider.add_span_processor(BatchSpanProcessor(ScrubbingSpanExporter(exporter)))
     trace.set_tracer_provider(provider)
     instrument_clients(provider)
     return provider
@@ -289,7 +293,9 @@ def instrument_clients(provider: "TracerProvider") -> None:
 
     Recorded: the URL without its query, method and status; the SQL statement with its
     placeholders (parameter values are not captured). No body, no header. Postgres is
-    traced at the driver (psycopg): connections opened before this call are not.
+    traced at the driver (psycopg), so only connections opened after this call are: the
+    engine's pooled connections are closed here, and the next query opens a traced one
+    (an eval reads the glossary before it builds its tracer).
     """
     with _instrumented:
         try:
@@ -312,6 +318,15 @@ def instrument_clients(provider: "TracerProvider") -> None:
         psycopg = PsycopgInstrumentor()
         if not psycopg.is_instrumented_by_opentelemetry:
             psycopg.instrument(tracer_provider=provider, capture_parameters=False)
+            drop_pooled_connections()
+
+
+def drop_pooled_connections() -> None:
+    """Close the idle connections of the process's engine, if it has been built."""
+    from parlance.db import get_engine  # noqa: PLC0415
+
+    if get_engine.cache_info().currsize:
+        get_engine().dispose()
 
 
 # The URL attributes the httpx instrumentation sets (old and new HTTP conventions).
@@ -320,13 +335,19 @@ _URL_ATTRIBUTES = ("url.full", "http.url")
 
 def strip_query(span: trace.Span, request: Any) -> None:
     """Drop the query from a traced request's URL: some providers take their API key as
-    ``?key=``, which the instrumentation's own redaction keeps."""
-    url = str(request[1])
-    if "?" not in url or not span.is_recording():
+    ``?key=``, which the instrumentation's own redaction keeps. The user name and password
+    go too (the instrumentation masks them; this must not put them back). Only the URL
+    attributes the instrumentation set are replaced. The exporter scrubs URLs again
+    (`otel_scrub`); this keeps a key out of the span while it is still in memory."""
+    from parlance.otel_scrub import bare_url  # noqa: PLC0415 - the SDK: the otel extra
+
+    if not span.is_recording():
         return
-    bare = url.split("?", 1)[0]
+    bare = bare_url(str(request[1]))
+    recorded = getattr(span, "attributes", None) or {}
     for name in _URL_ATTRIBUTES:
-        span.set_attribute(name, bare)
+        if name in recorded:
+            span.set_attribute(name, bare)
 
 
 async def async_strip_query(span: trace.Span, request: Any) -> None:

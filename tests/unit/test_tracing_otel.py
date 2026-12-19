@@ -28,6 +28,7 @@ from parlance.eval.runner import ItemResult, run_eval
 from parlance.eval.scorecard import score_run
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import Mode, TranslationRequest
+from parlance.otel_scrub import ScrubbingSpanExporter
 from parlance.otel_tracer import OtelTracer, instrument_app, strip_query
 from parlance.pipeline.modes import feature_variant
 from parlance.pipeline.runner import ModelCallError, TranslationPipeline
@@ -61,10 +62,16 @@ def exporter() -> InMemorySpanExporter:
     return InMemorySpanExporter()
 
 
+def _provider(exporter: InMemorySpanExporter) -> TracerProvider:
+    """A provider that exports as `otlp_provider`'s does: through the scrubbing exporter."""
+    provider = TracerProvider()
+    provider.add_span_processor(SimpleSpanProcessor(ScrubbingSpanExporter(exporter)))
+    return provider
+
+
 @pytest.fixture
 def tracer(exporter: InMemorySpanExporter) -> Iterator[OtelTracer]:
-    provider = TracerProvider()
-    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    provider = _provider(exporter)
     yield OtelTracer(provider)
     provider.shutdown()
 
@@ -296,6 +303,104 @@ def test_the_api_gets_server_spans_without_bodies(exporter: InMemorySpanExporter
     assert [s.name for s in spans] == ["POST /translate"]
     assert SOURCES[0] not in _everything_sent(spans)
     assert SOURCES[0].upper() not in _everything_sent(spans)
+
+
+def test_a_request_url_keeps_its_user_name_and_password_masked(
+    exporter: InMemorySpanExporter,
+) -> None:
+    transport = SyncOpenTelemetryTransport(
+        httpx.MockTransport(lambda request: httpx.Response(200)),
+        tracer_provider=_provider(exporter),
+        request_hook=strip_query,
+    )
+    with httpx.Client(transport=transport) as client:
+        client.post("https://user:TOKEN@llm.internal/openai/x?api-version=2024-10-01")
+    [span] = exporter.get_finished_spans()
+    sent = _everything_sent([span])
+    assert "TOKEN" not in sent
+    assert "api-version" not in sent
+    assert "https://llm.internal/openai/x" in dict(span.attributes or {}).values()
+
+
+class _FailingCursor:
+    """A driver cursor whose statement fails the way Postgres reports a bad row."""
+
+    def execute(self, query: str, params: object = None) -> None:
+        raise ValueError(f"null value violates not-null constraint; DETAIL: ({SOURCES[0]})")
+
+    def close(self) -> None:
+        pass
+
+
+class _Connection:
+    def cursor(self) -> _FailingCursor:
+        return _FailingCursor()
+
+
+def test_a_failing_sql_statement_sends_its_error_type_only(
+    exporter: InMemorySpanExporter,
+) -> None:
+    # The dbapi instrumentation (under psycopg's) records the exception's message, stack
+    # trace and status description by default; the exporter takes them out.
+    from opentelemetry.instrumentation.dbapi import instrument_connection  # noqa: PLC0415
+
+    connection = instrument_connection(
+        "psycopg", _Connection(), "postgresql", tracer_provider=_provider(exporter)
+    )
+    with pytest.raises(ValueError, match="DETAIL"):
+        connection.cursor().execute("INSERT INTO glossary_terms VALUES (%s)", (SOURCES[0],))
+    [span] = exporter.get_finished_spans()
+    assert SOURCES[0] not in _everything_sent([span])
+    assert "DETAIL" not in _everything_sent([span])
+    assert span.events == ()
+    assert (span.status.status_code, span.status.description) == (StatusCode.ERROR, "ValueError")
+
+
+def test_an_api_error_sends_neither_its_message_nor_the_caller(
+    exporter: InMemorySpanExporter,
+) -> None:
+    app = FastAPI()
+
+    @app.post("/translate")
+    def translate(body: dict[str, str]) -> dict[str, str]:
+        raise RuntimeError(f"provider said: {body['text']}")
+
+    instrument_app(app, _provider(exporter))
+    client = TestClient(app, raise_server_exceptions=False)
+    response = client.post(
+        "/translate?q=SECRET-QUERY",
+        json={"text": SOURCES[0]},
+        headers={"user-agent": "Mozilla/5.0 (Reviewer laptop)"},
+    )
+    assert response.status_code == 500
+    [span] = exporter.get_finished_spans()
+    sent = _everything_sent([span])
+    for secret in (SOURCES[0], "provider said", "Traceback", "SECRET-QUERY", "Mozilla"):
+        assert secret not in sent
+    attributes = dict(span.attributes or {})
+    assert not {"net.peer.ip", "client.address", "http.user_agent", "http.host"} & set(attributes)
+    assert attributes["http.route"] == "/translate"
+    assert span.status.status_code is StatusCode.ERROR
+    assert span.status.description in (None, "RuntimeError")
+
+
+def test_instrumenting_postgres_closes_the_connections_opened_before(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from parlance import db  # noqa: PLC0415
+
+    db.get_engine.cache_clear()
+    otel_tracer.drop_pooled_connections()
+    assert db.get_engine.cache_info().currsize == 0  # never builds an engine itself
+
+    engine = db.get_engine()  # no connection yet: SQLAlchemy connects on first use
+    disposed: list[bool] = []
+    monkeypatch.setattr(engine, "dispose", lambda: disposed.append(True))
+    try:
+        otel_tracer.drop_pooled_connections()
+    finally:
+        db.get_engine.cache_clear()
+    assert disposed == [True]
 
 
 def test_the_api_is_not_instrumented_without_an_endpoint() -> None:
