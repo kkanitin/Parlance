@@ -3,9 +3,14 @@
 #   docker compose up -d postgres migrate # Postgres only, for development on the host
 # Configuration comes from .env (copy .env.example); see docs/deploy.md.
 # Data-residency option (local model, no cloud LLM): add -f docker-compose.local-llm.yml.
+# Tracing (docs/observability.md): `docker compose --profile tracing up -d jaeger`.
 
 x-app-image: &app-image
-  build: .
+  build:
+    context: .
+    args:
+      # true: the image can trace to Jaeger (docs/observability.md); empty = the core image.
+      PARLANCE_OTEL: ${PARLANCE_OTEL:-}
   image: ${PARLANCE_IMAGE:-parlance:latest}
 
 services:
@@ -72,6 +77,19 @@ services:
       timeout: 5s
       start_period: 30s
       retries: 5
+    restart: unless-stopped
+
+  jaeger:
+    # OpenTelemetry traces (PAR-216): only with `--profile tracing`. In-memory storage, so
+    # traces are gone when it stops. UI at http://localhost:16686; OTLP/HTTP on 4318 (from
+    # the host OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318, in the stack
+    # http://jaeger:4318). Debugging only: the run's own numbers are speed.json.
+    image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
+    profiles: ["tracing"]
+    ports:
+      # Loopback only: traces carry no text, but model names, costs and run ids.
+      - "127.0.0.1:${JAEGER_UI_PORT:-16686}:16686"
+      - "127.0.0.1:${JAEGER_OTLP_PORT:-4318}:4318"
     restart: unless-stopped
 
 volumes:

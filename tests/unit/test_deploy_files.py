@@ -41,8 +41,10 @@ def test_image_installs_the_torch_free_core_only() -> None:
     for sync in syncs:
         assert "--frozen" in sync
         assert "--no-dev" in sync
-        assert "--extra" not in sync
+        # The one optional extra is `otel` (PAR-216), light and off unless PARLANCE_OTEL is set.
+        assert "--extra" not in sync.replace("${PARLANCE_OTEL:+--extra otel}", "")
         assert "--all-extras" not in sync
+    assert 'ARG PARLANCE_OTEL=""' in DOCKERFILE
 
 
 def test_image_runs_as_a_non_root_user() -> None:
