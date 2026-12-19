@@ -1,10 +1,11 @@
 """Run a test set through several modes and score the outputs."""
 
 import random
+import threading
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from contextlib import AbstractContextManager
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -28,7 +29,7 @@ from parlance.models import (
 from parlance.pipeline.modes import Variant, as_variant
 from parlance.pipeline.term_checker import check_terms
 from parlance.profiles import get_profile
-from parlance.tracing import NoopTracer, Tracer
+from parlance.tracing import NoopTracer, SpanHandle, Tracer
 from parlance.translators.base import UnsupportedDirectionError, is_rate_limit
 
 Translate = Callable[[TranslationRequest], TranslationResult]
@@ -144,6 +145,78 @@ class _DocumentCharge:
     usage: Usage = field(default_factory=Usage)
     warnings: tuple[str, ...] = ()
     calls: int = 0
+
+
+class _DocumentSpans:
+    """A `document` span per (variant, document, direction) and an `item` span per item
+    under it, so a run's trace reads document -> item -> translate -> stages (PAR-216).
+
+    Detached spans (`Tracer.start_span`): a document's items finish on several worker
+    threads, and its span ends when the last one does. Tracers that keep one trace per
+    translation (Langfuse) ignore them.
+    """
+
+    def __init__(self, tracer: Tracer, run_id: str | None, jobs: list[tuple[EvalItem, Variant]]):
+        self._tracer = tracer
+        self._run_id = run_id
+        self._left: dict[tuple[str, ...], int] = {}
+        for item, variant in jobs:
+            key = self._key(item, variant)
+            self._left[key] = self._left.get(key, 0) + 1
+        self._open: dict[tuple[str, ...], SpanHandle] = {}
+        self._lock = threading.Lock()
+
+    @staticmethod
+    def _key(item: EvalItem, variant: Variant) -> tuple[str, ...]:
+        return (variant.label, *document_key(item))
+
+    def _document(self, item: EvalItem, variant: Variant) -> SpanHandle:
+        key = self._key(item, variant)
+        with self._lock:
+            if key not in self._open:
+                self._open[key] = self._tracer.start_span(
+                    "document",
+                    run_id=self._run_id,
+                    variant=variant.label,
+                    doc_id=item.doc_id,
+                    direction=item.pair_label,
+                    items=self._left[key],
+                )
+            return self._open[key]
+
+    def _done(self, item: EvalItem, variant: Variant) -> None:
+        key = self._key(item, variant)
+        with self._lock:
+            self._left[key] -= 1
+            handle = self._open.pop(key, None) if self._left[key] == 0 else None
+        if handle is not None:
+            handle.end()
+
+    @contextmanager
+    def item(self, item: EvalItem, variant: Variant) -> Iterator[SpanHandle]:
+        """Spans opened in the block nest under the item's span."""
+        span = self._tracer.start_span(
+            "item",
+            parent=self._document(item, variant),
+            run_id=self._run_id,
+            item_id=item.id,
+            variant=variant.label,
+            doc_id=item.doc_id,
+            direction=item.pair_label,
+        )
+        try:
+            with self._tracer.within(span):
+                yield span
+        finally:
+            span.end()
+            self._done(item, variant)
+
+    def end_all(self) -> None:
+        """End the documents an interrupted run left open."""
+        with self._lock:
+            handles, self._open = list(self._open.values()), {}
+        for handle in handles:
+            handle.end()
 
 
 def _with_document(
@@ -300,6 +373,7 @@ def run_eval(
     jobs = [(item, variant) for variant in resolved for item in items]
     chains = _chains(jobs)
     slots: list[ItemResult | None] = [None] * len(jobs)
+    spans = _DocumentSpans(call.tracer, run_id, jobs)
 
     def run_chain(chain: list[int]) -> list[tuple[int, ItemResult]]:
         previous: dict[str, str | None] = {}
@@ -311,18 +385,39 @@ def run_eval(
                 if documents is not None and variant.features.window
                 else None
             )
-            outcome = _evaluate(item, variant, call, window)
+            with spans.item(item, variant) as span:
+                outcome = _evaluate(item, variant, call, window)
+                span.update(
+                    failed=outcome.error is not None,
+                    rate_limit_retries=outcome.rate_limit_retries,
+                    elapsed_ms=outcome.elapsed_ms,
+                )
             previous[item.id] = outcome.hypothesis
             done.append((index, outcome))
         return done
 
+    try:
+        _run_chains(chains, run_chain, slots, on_progress, concurrency)
+    finally:
+        spans.end_all()
+    return [outcome for outcome in slots if outcome is not None]
+
+
+def _run_chains(
+    chains: list[list[int]],
+    run_chain: Callable[[list[int]], list[tuple[int, ItemResult]]],
+    slots: list[ItemResult | None],
+    on_progress: Callable[[ItemResult], None] | None,
+    concurrency: int,
+) -> None:
+    """Fill ``slots`` by running every chain, on ``concurrency`` threads when above 1."""
     if concurrency == 1:
         for chain in chains:
             for index, outcome in run_chain(chain):
                 slots[index] = outcome
                 if on_progress:
                     on_progress(outcome)
-        return [outcome for outcome in slots if outcome is not None]
+        return
 
     pool = ThreadPoolExecutor(max_workers=concurrency, thread_name_prefix="parlance-eval")
     try:
@@ -337,7 +432,6 @@ def run_eval(
         pool.shutdown(wait=False, cancel_futures=True)
         raise
     pool.shutdown()
-    return [outcome for outcome in slots if outcome is not None]
 
 
 def _chains(jobs: list[tuple[EvalItem, Variant]]) -> list[list[int]]:

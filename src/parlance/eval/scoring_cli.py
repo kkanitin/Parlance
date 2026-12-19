@@ -64,6 +64,7 @@ from parlance.eval.speed_compare import (
 from parlance.glossary.repository import GlossaryRepository
 from parlance.pipeline.factory import build_critic, build_glossary, build_scorer
 from parlance.scoring.metrics import build_metrics
+from parlance.tracing import TracingConfigError, build_tracer
 
 RESULTS_NAME = "results.jsonl"
 DEFAULT_JUDGE_REPEATS = 3  # PAR-198: run the LLM judge 2-3 times per evaluation and average
@@ -261,8 +262,13 @@ def evaluate_score(
         glossary,
         [items[item_id] for item_id in dict.fromkeys(r.item_id for r in results)],
     )
+    try:
+        tracer = build_tracer(settings)  # the judge's spans (PAR-216), when tracing is on
+    except TracingConfigError as exc:
+        raise fail(str(exc), code=2) from exc
     scorer = build_scorer(
         settings,
+        tracer,
         glossary=glossary,
         with_critic=critic,
         metrics=cached_metrics(build_metrics(settings)),
@@ -277,9 +283,19 @@ def evaluate_score(
             status = f"overall {row.overall}" if row.scored else (row.reason or "not scored")
             print(f"[{done}/{total}] {row.variant} {row.item_id} {status}", file=sys.stderr)
 
-    scores = score_run(
-        results, items, scorer, concurrency=concurrency, repeats=repeats, on_progress=progress
-    )
+    try:
+        scores = score_run(
+            results,
+            items,
+            scorer,
+            concurrency=concurrency,
+            repeats=repeats,
+            on_progress=progress,
+            tracer=tracer,
+            run_id=run_dir.name,
+        )
+    finally:
+        tracer.flush()
     failed = [row for row in scores if _failed(row)]
     translated = [row for row in scores if row.scored or _failed(row)]
     if failed and len(failed) == len(translated):

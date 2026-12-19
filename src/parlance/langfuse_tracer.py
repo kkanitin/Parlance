@@ -10,7 +10,7 @@ from contextlib import AbstractContextManager, contextmanager
 from typing import Any, Protocol, cast
 
 from parlance.models import Usage
-from parlance.tracing import Span, SpanKind, TracingConfigError
+from parlance.tracing import DetachedSpansOff, Span, SpanKind, TracingConfigError
 
 INSTALL_HINT = "uv sync --extra langfuse"
 
@@ -76,7 +76,7 @@ class _LangfuseSpan:
         self._observation.update(level="ERROR", status_message=message)
 
 
-class LangfuseTracer:
+class LangfuseTracer(DetachedSpansOff):
     """Each `span` becomes a Langfuse observation; nested spans nest (OpenTelemetry context).
 
     Attributes go to the observation's metadata; a ``generation`` span also

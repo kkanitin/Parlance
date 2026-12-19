@@ -232,8 +232,33 @@ class Settings(BaseSettings):
     )
 
     # Off by default: traces carry metadata only (counts, tokens, cost). True also sends
-    # source text, prompts, outputs and provider error messages (personal and health data).
+    # source text, prompts, outputs and provider error messages (personal and health data)
+    # to Langfuse. OpenTelemetry tracing never sends text, whatever this says.
     trace_content: bool = False
+
+    # OpenTelemetry tracing to an OTLP/HTTP backend such as Jaeger (PAR-216, `uv sync
+    # --extra otel`). The standard unprefixed variables, read from the environment or
+    # `.env`; tracing is on only when an endpoint is set and OTEL_SDK_DISABLED is not true.
+    # The base endpoint gets `/v1/traces` appended, the traces endpoint is used as is.
+    otel_exporter_otlp_endpoint: str | None = Field(
+        default=None, validation_alias="OTEL_EXPORTER_OTLP_ENDPOINT"
+    )
+    otel_exporter_otlp_traces_endpoint: str | None = Field(
+        default=None, validation_alias="OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"
+    )
+    otel_service_name: str = Field(default="parlance", validation_alias="OTEL_SERVICE_NAME")
+    otel_sdk_disabled: bool = Field(default=False, validation_alias="OTEL_SDK_DISABLED")
+
+    @property
+    def otel_traces_endpoint(self) -> str | None:
+        """Where OpenTelemetry spans go; None when OpenTelemetry tracing is off."""
+        if self.otel_sdk_disabled:
+            return None
+        if self.otel_exporter_otlp_traces_endpoint:
+            return self.otel_exporter_otlp_traces_endpoint
+        if self.otel_exporter_otlp_endpoint:
+            return self.otel_exporter_otlp_endpoint.rstrip("/") + "/v1/traces"
+        return None
 
     # Before validation, so a blank secret becomes None rather than an empty SecretStr
     # (`.env.example` ships PARLANCE_GOOGLE_TRANSLATE_API_KEY= empty).
@@ -243,6 +268,8 @@ class Settings(BaseSettings):
         "langfuse_public_key",
         "langfuse_secret_key",
         "langfuse_host",
+        "otel_exporter_otlp_endpoint",
+        "otel_exporter_otlp_traces_endpoint",
         mode="before",
     )
     @classmethod

@@ -478,6 +478,8 @@ class TranslationPipeline:
         with self._tracer.span(
             "translate",
             mode=variant.label,
+            features=variant.features.enabled,
+            direction=f"{request.source_lang}->{request.target_lang}",
             source_lang=request.source_lang,
             target_lang=request.target_lang,
             domain=request.domain,
@@ -495,6 +497,10 @@ class TranslationPipeline:
                 forbidden_used=len(result.terms.forbidden_used),
                 memory_matches=len(result.memory),
                 warnings=len(result.warnings),
+                prompt_version=result.prompt_version,
+                input_tokens=result.usage.input_tokens,
+                output_tokens=result.usage.output_tokens,
+                cost_usd=result.usage.cost_usd,
             )
         return result
 

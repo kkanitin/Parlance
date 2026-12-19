@@ -32,11 +32,19 @@ def _no_network(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture(autouse=True)
 def _no_langfuse_keys(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A developer's real Langfuse settings (env or `.env`) must not turn tracing on in tests.
+    """A developer's real Langfuse or OpenTelemetry settings (env or `.env`) must not turn
+    tracing on in tests.
 
     Blank values win over `.env` and count as unset (`Settings._blank_is_unset`).
     """
-    keys = ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "LANGFUSE_HOST", "LANGFUSE_BASE_URL")
+    keys = (
+        "LANGFUSE_PUBLIC_KEY",
+        "LANGFUSE_SECRET_KEY",
+        "LANGFUSE_HOST",
+        "LANGFUSE_BASE_URL",
+        "OTEL_EXPORTER_OTLP_ENDPOINT",  # OpenTelemetry tracing (PAR-216)
+        "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
+    )
     for name in keys:
         monkeypatch.setenv(name, "")
     monkeypatch.setenv("PARLANCE_TRACE_CONTENT", "false")
