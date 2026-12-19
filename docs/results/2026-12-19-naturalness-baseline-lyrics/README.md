@@ -2,8 +2,8 @@
 
 PAR-218 adds a pairwise naturalness judge (`eval-naturalness`, see
 [evaluation](../../evaluation.md#naturalness)). Before the judge measures anything, it has
-to show that it can tell native text from our translations. This run checks that, and it
-records the current pipeline's baseline for the rest of PAR-217.
+to prefer native text over our translations of it. This run checks that on song lyrics,
+and it records the current pipeline's baseline for the rest of PAR-217.
 
 > **Scope.**
 > - Song lyrics only: public-domain English and Thai lyrics,
@@ -73,8 +73,10 @@ with a tie counting half. The interval is a 95% bootstrap over items.
 
 All p < 0.001 against "no preference". No judge call failed and no answer was unusable.
 
-**The sanity check passes in both directions.** The judge prefers native lyrics over our
-output almost every time.
+**The sanity check passes in both directions.** On this set, the judge prefers the native
+lyrics over our round-trip output almost every time. That is what the ticket asks of it.
+It does not yet show that the judge detects translationese in text it has never seen: see
+[recognition](#caveats).
 
 **The flattened rows are the result to read.** The pipeline returns each stanza as one
 prose paragraph, while the native lyrics keep their line breaks. So the first run (layout
@@ -116,6 +118,16 @@ outputs on the same items.
 - **Genre mismatch in the pipeline.** The register feature and `translate.v3` were tuned on
   statute text, and the pipeline flattens verse into prose. Part of the gap is the pipeline
   not treating lyrics as lyrics, which is exactly what PAR-217 is meant to fix.
+- **The judge may recognise the lyrics.** Several of the songs are famous ("Amazing
+  Grace", "Twinkle, Twinkle", "Scarborough Fair", "Danny Boy"), and some of the Thai
+  lullabies are well known too. The judge has probably memorised some of them, so it may
+  pick the canonical text because it recognises it, not because it reads more native. The
+  flattened control removes the layout cue, but not this one.
+  - The later comparisons in PAR-217 are not affected. PAR-220 compares our draft with our
+    rewrite, both machine output, so recognition cannot pick a side. This baseline stays
+    usable for them.
+  - A cheap probe (asking the judge to continue each stanza from its first line) would
+    show how many items it knows. It was not run.
 - **The judge is uncalibrated against a person.** Self-preference is unlikely, since the
   judge (Opus) is not the translator (Sonnet). A native-speaker spot check (PAR-217, shared
   reviewer with PAR-42) is still needed.
