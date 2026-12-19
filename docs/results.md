@@ -32,6 +32,7 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [Model selection: Sonnet 5.5 vs Hy-MT2-7B on the tuned configuration](#model-selection-sonnet-55-vs-hy-mt2-7b-on-the-tuned-configuration)
 - [Held-out validation at the tuning milestones](#held-out-validation-at-the-tuning-milestones)
 - [Spot check: critical errors on other domains and languages](#spot-check-critical-errors-on-other-domains-and-languages)
+- [Judge calibration: can the L4 judge be trusted?](#judge-calibration-can-the-l4-judge-be-trusted)
 
 ## Baseline: Sonnet 5.5 on the insurance test set
 
@@ -985,6 +986,7 @@ The baselines are reference points, not candidates.
   with a bilingual reviewer, not in this run.
 - **The L4 judge is not calibrated yet.** It is an LLM critic (Opus 5.5, `critique.v2`),
   run 3 times per item and averaged. Read its error rates as provisional until PAR-205.
+  **Calibrated later:** [Advisory](#judge-calibration-can-the-l4-judge-be-trusted).
 
 **Run.**
 
@@ -1032,7 +1034,7 @@ statute text only. With 50 items per direction, one item is about 2 points.
   false positive and reports it to the scoring epic.
 - **The L4 numbers are provisional.** The judge was run 3 times per item and averaged.
   Its mean per-item spread is 0.8–2.5 MQM points. It is not yet calibrated against a
-  human reviewer (PAR-205).
+  human reviewer (PAR-205). Calibrated later ([PAR-205](#judge-calibration-can-the-l4-judge-be-trusted)): **Advisory**, so L4 differences are a hint only.
 
 The v0.3 references are LLM-reviewed, not native-reviewed, and the set is statute text
 only.
@@ -1097,7 +1099,7 @@ $7.39 for the critic, no API fee for translation).
 
 The v0.3 references are LLM-reviewed, not native-reviewed, and the set is statute text
 only. The L4 critic is not calibrated against a human reviewer yet (PAR-205), and it
-varied more on Hy-MT2's output (MQM spread 2.9–3.8 in `full`) than on Sonnet's.
+varied more on Hy-MT2's output (MQM spread 2.9–3.8 in `full`) than on Sonnet's. Calibrated later ([PAR-205](#judge-calibration-can-the-l4-judge-be-trusted)): **Advisory**, so L4 differences are a hint only.
 
 ## Tuning round 1: critical gate failures
 
@@ -1137,7 +1139,7 @@ th→en major errors were 0.78 in run 1 and 1.17 in run 2, either side of the �
 with no significant difference. Round 3 should judge that target over more than one run.
 
 The v0.3 references are LLM-reviewed, not native-reviewed, and the set is statute text
-only. The L4 critic is not calibrated against a human reviewer yet (PAR-205).
+only. The L4 critic is not calibrated against a human reviewer yet (PAR-205). Calibrated later ([PAR-205](#judge-calibration-can-the-l4-judge-be-trusted)): **Advisory**, so L4 differences are a hint only.
 
 ## Tuning round 2: terminology
 
@@ -1235,7 +1237,7 @@ split, so `document` mode was not tested.
 
 The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
 statute text only. The critic has not been calibrated against a human reviewer yet
-(PAR-205).
+(PAR-205). Calibrated later ([PAR-205](#judge-calibration-can-the-l4-judge-be-trusted)): **Advisory**, so L4 differences are a hint only.
 
 ## Model selection: Sonnet 5.5 vs Hy-MT2-7B on the tuned configuration
 
@@ -1277,7 +1279,7 @@ about $12.80).
 
 The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
 statute text only. The critic has not been calibrated against a human reviewer yet
-(PAR-205).
+(PAR-205). Calibrated later ([PAR-205](#judge-calibration-can-the-l4-judge-be-trusted)): **Advisory**, so L4 differences are a hint only.
 
 ## Held-out validation at the tuning milestones
 
@@ -1317,7 +1319,7 @@ configuration.
 
 The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
 statute text only. The critic has not been calibrated against a human reviewer yet
-(PAR-205).
+(PAR-205). Calibrated later ([PAR-205](#judge-calibration-can-the-l4-judge-be-trusted)): **Advisory**, so L4 differences are a hint only.
 
 ## Spot check: critical errors on other domains and languages
 
@@ -1339,3 +1341,42 @@ PAR-212 (epic PAR-198). The final configuration ran on the seeded S subsets of
 The gates fired on 7 of 150 items. None of them is a wrong value or a reversed meaning.
 4 of the 7 are gate false positives: idioms read as negation ("unique", "unlike",
 "refrain"), and a 24-hour time.
+
+## Judge calibration: can the L4 judge be trusted?
+
+PAR-205 (epic PAR-198). The L4 MQM judge (Opus 5.5, `critique.v2`, 3 runs averaged) was
+compared with reviewer grades on a seeded, blind sample of 30 outputs from the tuning
+baseline. The sample has 15 per direction, 10 of them `full`. The sample and the reading
+rule were committed before grading
+([write-up and files](results/2026-12-06-judge-calibration-oic-v0.3/README.md); no new
+run, nothing spent).
+
+> **Who graded.** en→th was graded by the project's owner. That is a self-review, not an
+> independent or native review, and the sheet is not fully blind to the variant. th→en
+> was graded by Opus 5.5, the judge's own model, at the owner's request. It is not a
+> human review. The verdict was set on en→th only, before `report` was run.
+
+| Scope | Segments | Spearman (MQM) [95%] | Judge / reviewer major+ | κ quadratic | `full` no edits [95% Wilson] |
+|---|---|---|---|---|---|
+| **en→th** (owner) | 15 | **0.65** [0.07, 0.94] | 0 / 0 | **0.47** | **6 / 10 = 60%** [31%, 83%] |
+| th→en (LLM, supplementary) | 15 | 0.42 [−0.16, 0.83] | 3 / 1 | 0.49 | 5 / 10 = 50% [24%, 76%] |
+
+- **Verdict: Advisory.**
+  - ρ meets the 0.6 bar.
+  - Quadratic κ (0.47) misses it.
+  - Recall can't be measured, because no major error was flagged in en→th.
+
+  The tuning rounds' practice stands: decide on L1 and L2, and read L4 differences only
+  as a hint.
+- **The judge misses a house style point.** All 9 en→th rejections are Arabic digits in
+  a Thai statute, which the owner doesn't accept. The judge scores three of those
+  segments MQM 100.
+- **"No edits needed" is below the ~80% target in both directions.** These rates are
+  for the baseline `full` (`translate.v2`, en-GB), not the final configuration. The
+  intervals are about 50 points wide.
+  - All 4 en→th `full` rejections are the digit rule alone.
+  - th→en rejections are minor wording points, plus one accuracy major (LLM-graded).
+- **No graded segment was accepted with a major or critical error.**
+
+The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
+statute text only.

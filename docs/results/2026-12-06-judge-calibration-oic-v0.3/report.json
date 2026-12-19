@@ -1,0 +1,124 @@
+{
+  "reviewers": {
+    "en->th": "owner",
+    "th->en": "claude-opus-5-5 (LLM, delegated by the owner)"
+  },
+  "reviewed_on": "2026-12-19",
+  "agreement": {
+    "all": {
+      "segments": 30,
+      "spearman": 0.5493510967788039,
+      "spearman_interval": [
+        0.1669114427021791,
+        0.815392893162593
+      ],
+      "judge_serious": 3,
+      "reviewer_serious": 1,
+      "both_serious": 1,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "kappa": 0.3439363817097415,
+      "weighted_kappa": 0.49230769230769234,
+      "severity_pairs": {
+        "major/major": 1,
+        "major/minor": 2,
+        "minor/minor": 10,
+        "minor/none": 4,
+        "none/minor": 5,
+        "none/none": 8
+      }
+    },
+    "en->th": {
+      "segments": 15,
+      "spearman": 0.6523809523809524,
+      "spearman_interval": [
+        0.07306890776604336,
+        0.9351175550238562
+      ],
+      "judge_serious": 0,
+      "reviewer_serious": 0,
+      "both_serious": 0,
+      "precision": null,
+      "recall": null,
+      "kappa": 0.4736842105263158,
+      "weighted_kappa": 0.4736842105263158,
+      "severity_pairs": {
+        "minor/minor": 6,
+        "minor/none": 1,
+        "none/minor": 3,
+        "none/none": 5
+      }
+    },
+    "th->en": {
+      "segments": 15,
+      "spearman": 0.41694276566606814,
+      "spearman_interval": [
+        -0.15816665897267732,
+        0.8324656137218834
+      ],
+      "judge_serious": 3,
+      "reviewer_serious": 1,
+      "both_serious": 1,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "kappa": 0.2279411764705882,
+      "weighted_kappa": 0.4878048780487805,
+      "severity_pairs": {
+        "major/major": 1,
+        "major/minor": 2,
+        "minor/minor": 4,
+        "minor/none": 3,
+        "none/minor": 2,
+        "none/none": 3
+      }
+    }
+  },
+  "no_edits": {
+    "full en->th": {
+      "accepted": 6,
+      "segments": 10,
+      "rate": 0.6,
+      "interval": [
+        0.31267376973365824,
+        0.8318196702937638
+      ]
+    },
+    "full th->en": {
+      "accepted": 5,
+      "segments": 10,
+      "rate": 0.5,
+      "interval": [
+        0.236593090512564,
+        0.7634069094874361
+      ]
+    },
+    "full all": {
+      "accepted": 11,
+      "segments": 20,
+      "rate": 0.55,
+      "interval": [
+        0.34208534245034233,
+        0.7418021417443759
+      ]
+    },
+    "all en->th": {
+      "accepted": 6,
+      "segments": 15,
+      "rate": 0.4,
+      "interval": [
+        0.1982449614134158,
+        0.6425316987937539
+      ]
+    },
+    "all th->en": {
+      "accepted": 6,
+      "segments": 15,
+      "rate": 0.4,
+      "interval": [
+        0.1982449614134158,
+        0.6425316987937539
+      ]
+    }
+  },
+  "accepted_with_serious_errors": []
+}
