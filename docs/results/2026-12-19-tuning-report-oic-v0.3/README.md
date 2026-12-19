@@ -239,7 +239,7 @@ target:
 for r in 20261128T030631Z 20261206T034335Z 20261206T035630Z 20261206T055709Z \
          20261206T060613Z 20261206T072210Z; do
   cp -r runs/$r <scratch>/rescored-$r
-  uv run parlance eval-score <scratch>/rescored-$r --no-critic   # version 3, no model call
+  uv run --extra comet parlance eval-score <scratch>/rescored-$r --no-critic   # version 3, no model call
 done
 B=docs/results/2026-11-28-tuning-baseline-oic-v0.3
 M=docs/results/2026-12-06-model-selection-oic-v0.3

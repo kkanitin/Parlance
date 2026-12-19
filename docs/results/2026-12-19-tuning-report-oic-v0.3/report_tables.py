@@ -5,7 +5,9 @@ the committed one, scored when the run was made, and a copy re-scored on version
 `eval-score --no-critic` (no model call). The layers are put together as PAR-212's
 `compare_held_out.py` does:
 
-- L1 gates, L2 terminology and COMET come from the re-scored copy.
+- L1 gates, L2 terminology and COMET come from the re-scored copy. Each re-scored row
+  must carry the committed row's metric: `eval-score` falls back to chrF without the
+  `comet` extra, or on an item where COMET fails.
 - MQM and its error counts come from the committed scorecard. The PAR-224 and PAR-225
   fixes did not touch the critic.
 - Each item's overall is the committed overall shifted by the change in its item-level
@@ -13,7 +15,9 @@ the committed one, scored when the run was made, and a copy re-scored on version
 
       overall_new = overall_old + linear(new layers) - linear(old layers)
 
-  It is capped when a gate fails. The scorer's overall is a word-weighted mean over
+  When the committed item failed a gate, its overall was capped and cannot be shifted;
+  the new overall is then linear(new layers). Either way it is capped when a gate still
+  fails, as the scorer caps the item. The scorer's overall is a word-weighted mean over
   scoring units, so the shift misses a change inside one unit that leaves the item's
   layers as they were. PAR-212 reports one such case: version 3 lowers held-out th->en
   overall by about 1.2.
@@ -81,13 +85,18 @@ def merged(old: Path, new: Path, variant: str) -> dict[str, dict[str, Any]]:
     before, after = load(old, variant), load(new, variant)
     out: dict[str, dict[str, Any]] = {}
     for item_id, o in before.items():
+        if item_id not in after:
+            sys.exit(f"{item_id} {variant} is not scored in {new}")
         n = dict(after[item_id])
+        if n["metric_name"] != o["metric_name"]:
+            sys.exit(
+                f"{item_id} {variant}: {new} has metric {n['metric_name']!r}, the committed "
+                f"run {o['metric_name']!r}; re-score with `uv run --extra comet`"
+            )
         for key in ("mqm", "mqm_errors"):
             n[key] = o[key]
-        if o["failed_gates"] and not n["failed_gates"]:
-            overall = linear(n)
-        else:
-            overall = o["overall"] + linear(n) - linear({**o, "failed_gates": []})
+        # A committed overall that a gate capped has nothing to shift from.
+        overall = linear(n) if o["failed_gates"] else o["overall"] + linear(n) - linear(o)
         n["overall"] = min(overall, cap) if n["failed_gates"] else overall
         out[item_id] = n
     return out

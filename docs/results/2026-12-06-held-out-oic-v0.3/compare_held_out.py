@@ -12,7 +12,8 @@ reused. Each tuning item's overall is then shifted by its change in L2 and L1:
 and capped at the critical cap when a gate fails. The scorer's own overall is a
 source-word-weighted mean over scoring units, so `linear` is only an approximation of it.
 It is used for the change only, where its error mostly cancels. An item that was capped
-before and isn't now has no uncapped overall to shift, and gets `linear(new layers)`.
+before has no uncapped overall to shift, and gets `linear(new layers)`, capped again if a
+gate still fails (PAR-213 review: shifting the capped 0 could go below 0).
 
 The gap is held-out minus tuning. The tuning side averages each item over its runs, and the
 interval is an unpaired percentile bootstrap: items are resampled within each set,
@@ -68,10 +69,8 @@ def merged_tuning(old: Path, new: Path, variant: str) -> dict[str, dict[str, Any
         n = dict(after[item_id])
         for key in ("mqm", "mqm_errors"):
             n[key] = o[key]
-        if o["failed_gates"] and not n["failed_gates"]:
-            overall = linear(n)
-        else:
-            overall = o["overall"] + linear(n) - linear({**o, "failed_gates": []})
+        # A committed overall that a gate capped has nothing to shift from.
+        overall = linear(n) if o["failed_gates"] else o["overall"] + linear(n) - linear(o)
         n["overall"] = min(overall, cap) if n["failed_gates"] else overall
         merged[item_id] = n
     return merged
