@@ -1,4 +1,4 @@
-"""Experiment records on Postgres (migrations 0006-0008). Run with: uv run pytest -m integration"""
+"""Experiment records on Postgres (migrations 0006-0009). Run with: uv run pytest -m integration"""
 
 from collections.abc import Iterator
 from pathlib import Path
@@ -9,8 +9,22 @@ from alembic.config import Config
 from sqlalchemy import delete, inspect, select
 
 from parlance.config import PROJECT_ROOT
-from parlance.db import experiment, experiment_score, experiment_speed, get_engine
+from parlance.db import (
+    experiment,
+    experiment_naturalness,
+    experiment_score,
+    experiment_speed,
+    get_engine,
+)
 from parlance.eval.experiments import PostgresExperimentRepository, experiment_records
+from parlance.eval.naturalness import (
+    ItemNaturalness,
+    NaturalnessReport,
+    SideSpec,
+    now,
+    summarize,
+    write_report,
+)
 from parlance.eval.runner import ItemResult
 from parlance.eval.scorecard import load_scorecard
 from parlance.eval.scoring_cli import read_manifest
@@ -46,10 +60,10 @@ def test_migration_downgrades_and_upgrades_cleanly() -> None:
     finally:
         command.upgrade(_alembic(), "head")
     inspector = inspect(engine)
-    assert {"experiment", "experiment_score", "experiment_speed"} <= set(
+    assert {"experiment", "experiment_score", "experiment_speed", "experiment_naturalness"} <= set(
         inspector.get_table_names()
     )
-    for table in (experiment, experiment_score, experiment_speed):
+    for table in (experiment, experiment_score, experiment_speed, experiment_naturalness):
         columns = {column["name"] for column in inspector.get_columns(table.name)}
         assert columns == set(table.c.keys())
 
@@ -70,6 +84,38 @@ def test_the_speed_migration_downgrades_to_the_judge_cost_named_cost_usd() -> No
         command.upgrade(_alembic(), "head")
 
 
+@drops_tables
+def test_the_naturalness_migration_downgrades_to_no_naturalness_table() -> None:
+    command.downgrade(_alembic(), "0008")
+    try:
+        assert "experiment_naturalness" not in inspect(get_engine()).get_table_names()
+    finally:
+        command.upgrade(_alembic(), "head")
+
+
+def _naturalness(run_dir: Path, variant: str) -> None:
+    """A naturalness report against the reference, as `eval-naturalness` writes it."""
+    rows = [
+        ItemNaturalness(item_id=f"i{n}", pair=pair, repeats=3, judged=3, a_wins=2, ties=1)
+        for n in range(5)
+        for pair in ("en->th", "th->en")
+    ]
+    report = NaturalnessReport(
+        a=SideSpec(),
+        b=SideSpec(run_id=run_dir.name, variant=variant),
+        dataset_sha256="0" * 64,
+        genre="song lyrics",
+        judge_model="anthropic/claude-opus-5-5",
+        judge_template="naturalness.v1@00000000",
+        repeats=3,
+        seed=1,
+        significance={},
+        created_at=now(),
+        summaries=summarize(rows),
+    )
+    write_report(run_dir, report, rows)
+
+
 def test_a_scored_fixture_run_is_recorded_and_read_back(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, repository: PostgresExperimentRepository
 ) -> None:
@@ -78,10 +124,12 @@ def test_a_scored_fixture_run_is_recorded_and_read_back(
     # The record's run id is the manifest's, so the fixture's cleanup finds it by prefix.
     manifest = read_manifest(run_dir)
     manifest["run_id"] = test_run_id = f"integration-{run_dir.name}"
+    _naturalness(run_dir, "glossary")
     records = experiment_records(
         run_dir, manifest, load_scorecard(run_dir), run_speed(run_dir, manifest)
     )
     assert all(record.speed for record in records)
+    assert {len(r.naturalness) for r in records} == {0, 2}  # only the judged variant
     for record in records:
         repository.save(record)
     repository.save(records[0])  # recording again replaces the row
@@ -94,6 +142,7 @@ def test_a_scored_fixture_run_is_recorded_and_read_back(
         assert stored.experiment == record.experiment
         assert stored.scores == sorted(record.scores, key=lambda s: s.pair)
         assert stored.speed == record.speed
+        assert stored.naturalness == record.naturalness
         assert stored.id is not None
         assert stored.recorded_at is not None
 

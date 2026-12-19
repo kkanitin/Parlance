@@ -108,6 +108,7 @@ ignore = ["PLR0913", "PLR2004", "RUF001", "RUF002", "RUF003"]  # Thai text trigg
 "src/parlance/eval/cli.py" = ["PLR0917"]
 "src/parlance/eval/speech_cli.py" = ["PLR0917"]
 "src/parlance/eval/scoring_cli.py" = ["PLR0917"]
+"src/parlance/eval/naturalness_cli.py" = ["PLR0917"]
 "src/parlance/eval/experiments_cli.py" = ["PLR0917"]
 "src/parlance/eval/judge_calibration_cli.py" = ["PLR0917"]
 "src/parlance/subtitles/cli.py" = ["PLR0917"]

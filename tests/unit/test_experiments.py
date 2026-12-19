@@ -8,12 +8,13 @@ from typer.testing import CliRunner
 
 from parlance import cli
 from parlance.config import PROJECT_ROOT
-from parlance.db import experiment, experiment_score, experiment_speed
+from parlance.db import experiment, experiment_naturalness, experiment_score, experiment_speed
 from parlance.eval import experiments_cli
 from parlance.eval.experiments import (
     CONFIG_FIELDS,
     AmbiguousVariantError,
     Experiment,
+    ExperimentNaturalness,
     ExperimentRecord,
     ExperimentScore,
     ExperimentSpeed,
@@ -56,7 +57,7 @@ def _record(**changes: object) -> ExperimentRecord:
 
 
 def test_no_text_column() -> None:
-    for table in (experiment, experiment_score, experiment_speed):
+    for table in (experiment, experiment_score, experiment_speed, experiment_naturalness):
         for column in table.columns:
             assert not isinstance(column.type, Text), f"{table.name}.{column.name} is Text"
             assert isinstance(column.type, Integer | Float | Boolean | DateTime | String)
@@ -73,6 +74,10 @@ def test_models_match_the_tables() -> None:
         "experiment_id",
     }
     assert set(ExperimentSpeed.model_fields) == set(experiment_speed.c.keys()) - {
+        "id",
+        "experiment_id",
+    }
+    assert set(ExperimentNaturalness.model_fields) == set(experiment_naturalness.c.keys()) - {
         "id",
         "experiment_id",
     }

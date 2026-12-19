@@ -8,8 +8,9 @@
 > memory, terminology QA, fact check, translation scoring, refine (MQM critique), document context (summary,
 > defined terms, window, `translate.v2`, the `document` mode), translators, sources (including
 > OCR and audio), documents (whole-document translation and DOCX output), Markdown translations
-> (the README's), subtitles, eval (speed and cost per run), corpus, config, CLI modules,
-> tracing (Langfuse and OpenTelemetry), stage timings, API (which errors are a 422), UI.
+> (the README's), subtitles, eval (speed and cost per run, naturalness judge), corpus, config,
+> CLI modules, tracing (Langfuse and OpenTelemetry), stage timings, API (which errors are a
+> 422), UI.
 
 ## Pipeline
 
@@ -452,6 +453,14 @@ neutral wording is used.
     segments' overall score under fixed alternative weightings, through
     `aggregate.segment_overall` on item-level layers, and compares each with the
     reviewer's MQM: ρ, the paired gain over the default, and AUC of accept.
+    `eval/naturalness.py` (PAR-218, `eval-naturalness` in `naturalness_cli.py`) is the
+    pairwise "reads more native" judge: `prompts/naturalness.v1.md` must name no language
+    and hold only Latin letters (`tests/unit/test_naturalness.py`). Order per (seed, item,
+    repeat), item score = B's share (tie 0.5), win rate with `score_interval` and a
+    randomization p against "no preference"; identical texts tie with no call. Reports go
+    to `<run>/naturalness/` (ids and numbers, no text or reasons) and into
+    `experiment_naturalness` (migration 0009) via `experiments record`; `eval-compare`
+    prints one when B was judged against A.
 - `sources/` — adapters that turn input (plain text, PDF via Docling or
   PyMuPDF fallback, DOCX via python-docx) into `Document` blocks.
   `docx_source.py` (PAR-79): each block carries `metadata["locator"]` (story,
