@@ -23,6 +23,7 @@ from parlance.eval.naturalness import (
     NaturalnessReport,
     PairedItem,
     SideSpec,
+    flattened,
     judge_items,
     now,
     render_report,
@@ -116,6 +117,14 @@ def evaluate_naturalness(
         Path | None,
         typer.Option("--set", dir_okay=False, help="B's test set, if not at its path."),
     ] = None,
+    flatten_lines: Annotated[
+        bool,
+        typer.Option(
+            "--flatten-lines",
+            help="Put each text and the source on one line before judging, so layout (line "
+            "breaks) cannot decide; a control when the sides are laid out differently.",
+        ),
+    ] = False,
     repeats: Annotated[
         int, typer.Option(min=1, help="Judge calls per item, averaged. Each is a paid call.")
     ] = DEFAULT_REPEATS,
@@ -172,6 +181,8 @@ def evaluate_naturalness(
             a_texts = {r.item_id: r.hypothesis for r in results_a if r.mode == chosen_a}
         items = run_items(manifest_b, test_set)
         paired = paired_items(b_rows, a_texts, items, genre.strip())
+        if flatten_lines:
+            paired = [flattened(item) for item in paired]
     except RunMismatchError as exc:
         raise fail(str(exc), code=2) from exc
 
@@ -210,6 +221,7 @@ def evaluate_naturalness(
         b=side_b,
         dataset_sha256=manifest_b["dataset_sha256"],
         genre=genre.strip(),
+        layout="flattened" if flatten_lines else "kept",
         judge_model=model,
         judge_template=judge.template_id,
         repeats=repeats,

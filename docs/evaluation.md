@@ -372,6 +372,11 @@ whether either text changed the meaning. The source is shown only for that check
 - **Order.** Which text is shown first is a coin drawn from `--seed` per item and repeat.
   A judge that favours one position cancels out, and how often the first text won is
   reported as **position bias**.
+- **Layout.** `--flatten-lines` puts each text and the source on one line before
+  judging. When the two sides are laid out differently (a lyric in lines, a translation
+  that comes back as one paragraph), the judge could otherwise win on line breaks alone.
+  Run it as a control, and read the flattened result as the one about wording. Texts that
+  differ only in layout then tie with no call.
 - **Repeats.** Each item is judged `--repeats` times (default 3, each a paid call). Its
   score is B's share of the judged repeats: a win counts 1, a tie 0.5, a loss 0.
   Identical texts are a tie with no call.
@@ -383,8 +388,8 @@ whether either text changed the meaning. The source is shown only for that check
     repeats.
   - The **verdict**: "B reads more native" only when the interval is above 50, "A reads
     more native" only when it is below 50, and otherwise "no difference shown".
-- **Output.** It writes `naturalness/<B variant>__vs__<A>.json` (settings and summaries)
-  and `.jsonl` (counts per item) to B's run folder. They hold ids and numbers only, never
+- **Output.** It writes `naturalness/<B variant>__vs__<A>[__flattened].json` (settings and
+  summaries) and `.jsonl` (counts per item) to B's run folder. They hold ids and numbers only, never
   the texts or the judge's reasons, since a reason can quote the text.
   - `eval-compare A B` prints B's naturalness against A when it has been judged.
   - `experiments record B` stores it in `experiment_naturalness` (migration 0009), and

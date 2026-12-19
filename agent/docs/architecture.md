@@ -457,7 +457,8 @@ neutral wording is used.
     pairwise "reads more native" judge: `prompts/naturalness.v1.md` must name no language
     and hold only Latin letters (`tests/unit/test_naturalness.py`). Order per (seed, item,
     repeat), item score = B's share (tie 0.5), win rate with `score_interval` and a
-    randomization p against "no preference"; identical texts tie with no call. Reports go
+    randomization p against "no preference"; identical texts tie with no call; `--flatten-lines`
+    (`layout`) judges one-line texts so layout cannot decide. Reports go
     to `<run>/naturalness/` (ids and numbers, no text or reasons) and into
     `experiment_naturalness` (migration 0009) via `experiments record`; `eval-compare`
     prints one when B was judged against A.

@@ -218,6 +218,7 @@ class ExperimentNaturalness(BaseModel):
     against_run_id: str | None = None  # None: the dataset reference
     against_variant: str | None = None
     genre: str
+    layout: str = "kept"
     judge_model: str
     judge_template: str
     repeats: int
@@ -251,6 +252,7 @@ class ExperimentNaturalness(BaseModel):
                 against_run_id=report.a.run_id,
                 against_variant=report.a.variant,
                 genre=report.genre,
+                layout=report.layout,
                 judge_model=report.judge_model,
                 judge_template=report.judge_template,
                 repeats=report.repeats,
@@ -431,7 +433,8 @@ def experiment_records(
                 scores=[_score(row) for row in rows],
                 speed=sorted(speed_by_variant.get(variant, []), key=lambda s: s.pair),
                 naturalness=sorted(
-                    naturalness_by_variant.get(variant, []), key=lambda n: (n.pair, n.against)
+                    naturalness_by_variant.get(variant, []),
+                    key=lambda n: (n.pair, n.against, n.layout),
                 ),
             )
         )
@@ -699,16 +702,16 @@ def _naturalness_lines(a: ExperimentRecord, b: ExperimentRecord) -> list[str]:
         "**Naturalness** (pairwise judge; win rate = how often the experiment read more "
         "native than what it was judged against, ties half)",
         "",
-        "| Experiment | Pair | Against | Genre | Judged | Win rate | Interval | Ties % "
+        "| Experiment | Pair | Against | Genre | Layout | Judged | Win rate | Interval | Ties % "
         "| First shown won % | Verdict |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for label, n in rows:
         interval = (
             "–" if n.ci_low is None or n.ci_high is None else f"[{n.ci_low:.1f}, {n.ci_high:.1f}]"
         )
         lines.append(
-            f"| {label} | {n.pair} | {n.against} | {n.genre} | {n.judged}/{n.items} "
+            f"| {label} | {n.pair} | {n.against} | {n.genre} | {n.layout} | {n.judged}/{n.items} "
             f"| {_cell(n.win_rate)} | {interval} | {_cell(n.tie_share)} "
             f"| {_cell(n.first_preferred_share)} | {VERDICTS.get(n.verdict, n.verdict)} |"
         )

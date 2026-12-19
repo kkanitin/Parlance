@@ -22,6 +22,11 @@ Noise rules, as PAR-198's:
   "no preference" (`eval/significance.py`, as `run_compare` uses). The **tie share** is
   reported next to it.
 - Identical texts are a tie without a model call.
+- **Layout.** With ``layout="flattened"`` every text (both sides and the source) has its
+  line breaks and runs of spaces collapsed to single spaces before judging, so a judge
+  that can only tell lineated text from a prose paragraph cannot win: it must read the
+  wording. Use it as a control whenever the two sides are laid out differently (lyrics,
+  verse, lists).
 
 Only ids, counts and scores are written (`naturalness/*.json(l)` in B's run folder), never
 the texts or the judge's reasons: a reason can quote the text.
@@ -65,6 +70,7 @@ NOT_TRANSLATED = "not translated"
 JUDGE_FAILED = "judge failed"
 
 Verdict = Literal["a", "b", "none"]  # which side reads more native, beyond the interval
+Layout = Literal["kept", "flattened"]
 
 
 class JudgeAnswer(BaseModel):
@@ -174,6 +180,23 @@ class ItemNaturalness(BaseModel):
         if not self.judged:
             return None
         return (self.b_wins + 0.5 * self.ties) / self.judged
+
+
+def flatten(text: str) -> str:
+    """Line breaks and runs of whitespace as single spaces."""
+    return " ".join(text.split())
+
+
+def flattened(item: PairedItem) -> PairedItem:
+    """``item`` with its source and both texts on one line each."""
+    return PairedItem(
+        item_id=item.item_id,
+        pair=item.pair,
+        source=flatten(item.source),
+        a=None if item.a is None else flatten(item.a),
+        b=None if item.b is None else flatten(item.b),
+        direction=item.direction,
+    )
 
 
 def b_shown_first(seed: int, item_id: str, repeat: int) -> bool:
@@ -391,6 +414,7 @@ class NaturalnessReport(BaseModel):
     b: SideSpec
     dataset_sha256: str
     genre: str
+    layout: Layout = "kept"
     judge_model: str
     judge_template: str
     repeats: int
@@ -400,17 +424,20 @@ class NaturalnessReport(BaseModel):
     summaries: list[NaturalnessSummary]
 
 
-def report_name(b_variant: str, a: SideSpec) -> str:
-    """The file stem: B's variant against A, with characters a path cannot hold replaced."""
+def report_name(b_variant: str, a: SideSpec, layout: Layout = "kept") -> str:
+    """The file stem: B's variant against A (and the layout, if flattened), with characters
+    a path cannot hold replaced."""
     against = REFERENCE if a.run_id is None else f"{a.run_id}-{a.variant}"
-    return re.sub(r"[^A-Za-z0-9._+=-]+", "_", f"{b_variant}__vs__{against}").strip("_")
+    stem = re.sub(r"[^A-Za-z0-9.+=-]+", "-", b_variant).strip("-")
+    stem += "__vs__" + re.sub(r"[^A-Za-z0-9.+=-]+", "-", against).strip("-")
+    return stem + ("__flattened" if layout == "flattened" else "")
 
 
 def write_report(run_dir: Path, report: NaturalnessReport, rows: Sequence[ItemNaturalness]) -> Path:
     """Write the report and its per-item rows into B's run folder; returns the JSON path."""
     folder = run_dir / FOLDER_NAME
     folder.mkdir(exist_ok=True)
-    stem = report_name(report.b.variant or "", report.a)
+    stem = report_name(report.b.variant or "", report.a, report.layout)
     (folder / f"{stem}.jsonl").write_text(
         "".join(row.model_dump_json() + "\n" for row in rows), encoding="utf-8"
     )
@@ -430,9 +457,11 @@ def load_reports(run_dir: Path) -> list[NaturalnessReport]:
     ]
 
 
-def find_report(run_dir: Path, b_variant: str, a: SideSpec) -> NaturalnessReport | None:
+def find_report(
+    run_dir: Path, b_variant: str, a: SideSpec, layout: Layout = "kept"
+) -> NaturalnessReport | None:
     """B's report against ``a``, if one was written."""
-    path = run_dir / FOLDER_NAME / f"{report_name(b_variant, a)}.json"
+    path = run_dir / FOLDER_NAME / f"{report_name(b_variant, a, layout)}.json"
     if not path.is_file():
         return None
     return NaturalnessReport.model_validate_json(path.read_text(encoding="utf-8"))
@@ -460,7 +489,8 @@ def render_report(report: NaturalnessReport) -> list[str]:
         f"## Naturalness: {report.b.label} (B) vs {report.a.label} (A)",
         "",
         f"Pairwise judge {report.judge_model} ({report.judge_template}), genre "
-        f"{report.genre!r}, {report.repeats} repeats with the order shuffled (seed "
+        f"{report.genre!r}, layout {report.layout}, {report.repeats} repeats with the order "
+        "shuffled (seed "
         f"{report.seed}). B's win rate counts a tie as half; the interval is a bootstrap "
         "over items and p tests against no preference (50).",
         "",

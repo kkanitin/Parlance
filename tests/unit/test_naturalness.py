@@ -22,6 +22,7 @@ from parlance.eval.naturalness import (
     PairedItem,
     SideSpec,
     b_shown_first,
+    flattened,
     judge_item,
     judge_items,
     load_reports,
@@ -230,6 +231,19 @@ def test_the_summary_is_per_direction_with_an_interval() -> None:
     assert th_en.b_win_rate == pytest.approx(100 / 6)
     assert th_en.verdict == "a"
     assert th_en.tie_share == pytest.approx(100 / 3)
+
+
+def test_flattening_puts_each_text_on_one_line_and_names_the_report_apart() -> None:
+    item = flattened(_item(a="line one\n  line two", b="native\nverse"))
+    assert (item.a, item.b, item.source) == ("line one line two", "native verse", "source text")
+    judge, chat = _judge(_answer("tie"))
+    judge_item(judge, item, repeats=1, seed=1)
+    [(_, user)] = chat.prompts
+    assert "line one line two" in user
+    assert report_name("full", SideSpec(), "flattened") == "full__vs__reference__flattened"
+    # Texts that differ only in layout are identical once flattened: a tie with no call.
+    same = flattened(_item(a="a b\nc", b="a\nb c"))
+    assert judge_item(judge, same, repeats=2, seed=1).ties == 2
 
 
 def test_report_names_are_paths() -> None:

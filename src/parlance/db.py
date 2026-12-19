@@ -311,6 +311,7 @@ experiment_naturalness = Table(
     Column("against_run_id", String(64)),
     Column("against_variant", String(128)),
     Column("genre", String(64), nullable=False),
+    Column("layout", String(16), nullable=False),  # kept | flattened (line breaks removed)
     Column("judge_model", String(128), nullable=False),
     Column("judge_template", String(64), nullable=False),  # e.g. naturalness.v1@1a2b3c4d
     Column("repeats", Integer, nullable=False),

@@ -3,7 +3,7 @@
 Adds ``experiment_naturalness``: per experiment, direction and comparison, the pairwise
 naturalness judge's numbers from `eval-naturalness` (win rate with its interval and
 p-value, tie share, position bias, meaning-changed shares, judge cost) and how they were
-judged (genre, judge model and template, repeats, seed). No text.
+judged (genre, layout, judge model and template, repeats, seed). No text.
 
 Revision ID: 0009
 Revises: 0008
@@ -35,6 +35,7 @@ def upgrade() -> None:
         sa.Column("against_run_id", sa.String(64)),
         sa.Column("against_variant", sa.String(128)),
         sa.Column("genre", sa.String(64), nullable=False),
+        sa.Column("layout", sa.String(16), nullable=False),
         sa.Column("judge_model", sa.String(128), nullable=False),
         sa.Column("judge_template", sa.String(64), nullable=False),
         sa.Column("repeats", sa.Integer(), nullable=False),
