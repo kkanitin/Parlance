@@ -28,6 +28,10 @@ dependencies = [
     "jinja2>=3.1",           # UI templates (ADR 0009); already a FastAPI-ecosystem dependency
     "python-multipart>=0.0.9",
     "python-docx>=1.2",      # DOCX in and out (sources/docx_source.py); pure Python + lxml
+    # The API imports `parlance.otel_tracer` (PAR-216), which needs the OpenTelemetry API
+    # (no SDK, no exporter: those are the `otel` extra). FastAPI brings it today; declared
+    # so the API still starts if it stops doing so.
+    "opentelemetry-api>=1.40",
 ]
 
 [project.optional-dependencies]
