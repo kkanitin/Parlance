@@ -20,6 +20,7 @@ from parlance.eval.experiments import (
 )
 from parlance.eval.scorecard import SCORECARD_NAME, load_scorecard
 from parlance.eval.scoring_cli import fail, read_manifest
+from parlance.eval.speed import run_speed
 
 experiments_app = typer.Typer(
     help="Record scored eval runs in Postgres and compare their configurations and results.",
@@ -42,13 +43,17 @@ def record(
         Path, typer.Argument(exists=True, file_okay=False, help="A run scored with eval-score.")
     ],
 ) -> None:
-    """Store a scored run's configuration and scorecard summary, one row per variant.
+    """Store a scored run's configuration, scorecard summary and speed, one row per variant.
 
-    Recording again replaces the run's earlier rows. No text is stored.
+    Speed comes from the run's speed.json, else from its results.jsonl; a run with neither
+    is recorded without it. Recording again replaces the run's earlier rows. No text is
+    stored.
     """
     if not (run_dir / SCORECARD_NAME).is_file():
         raise fail(f"no {SCORECARD_NAME} in {run_dir}; run `parlance eval-score {run_dir}` first")
-    records = experiment_records(run_dir, read_manifest(run_dir), load_scorecard(run_dir))
+    manifest = read_manifest(run_dir)
+    speed = run_speed(run_dir, manifest)  # speed.json, else rebuilt from results.jsonl
+    records = experiment_records(run_dir, manifest, load_scorecard(run_dir), speed)
     repository = build_repository()
     try:
         for item in records:

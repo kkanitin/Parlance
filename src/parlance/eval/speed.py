@@ -33,13 +33,14 @@ import subprocess
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from pydantic import BaseModel, Field
 
-from parlance.eval.runner import ItemResult
-from parlance.eval.tables import Table
+if TYPE_CHECKING:  # both load the pipeline; `experiments` reads speed.json without it
+    from parlance.eval.runner import ItemResult
+    from parlance.eval.tables import Table
 
 SPEED_FILE = "speed.json"
 SPEED_VERSION = 1
@@ -107,7 +108,7 @@ def _per(total: float, count: int) -> float | None:
     return round(total / count, 6) if count else None
 
 
-def speed_row(variant: str, pair: str, results: Sequence[ItemResult]) -> SpeedRow:
+def speed_row(variant: str, pair: str, results: Sequence["ItemResult"]) -> SpeedRow:
     """The speed numbers of one variant's items in one direction."""
     done = [r for r in results if r.result is not None]
     segments = sum(r.result.segments for r in done if r.result is not None)
@@ -174,11 +175,11 @@ def speed_row(variant: str, pair: str, results: Sequence[ItemResult]) -> SpeedRo
     )
 
 
-def _model_per_segment(done: Sequence[ItemResult]) -> list[float]:
+def _model_per_segment(done: Sequence["ItemResult"]) -> list[float]:
     return [r.result.latency_ms / r.result.segments for r in done if r.result and r.result.segments]
 
 
-def _document_times(results: Sequence[ItemResult]) -> list[float]:
+def _document_times(results: Sequence["ItemResult"]) -> list[float]:
     """Each document's summed item times, for documents whose items all have one."""
     by_document: dict[str, list[float | None]] = defaultdict(list)
     for r in results:
@@ -191,7 +192,7 @@ def _document_times(results: Sequence[ItemResult]) -> list[float]:
     ]
 
 
-def _stages_per_segment(timed: Sequence[ItemResult], segments: int) -> dict[str, float] | None:
+def _stages_per_segment(timed: Sequence["ItemResult"], segments: int) -> dict[str, float] | None:
     if not segments:
         return None
     totals: dict[str, float] = defaultdict(float)
@@ -204,7 +205,7 @@ def _stages_per_segment(timed: Sequence[ItemResult], segments: int) -> dict[str,
     return {stage: round(totals[stage] / segments, 3) for stage in STAGE_ORDER if stage in totals}
 
 
-def speed_rows(results: Sequence[ItemResult]) -> list[SpeedRow]:
+def speed_rows(results: Sequence["ItemResult"]) -> list[SpeedRow]:
     """One row per variant and direction, in the order the results first name them."""
     groups: dict[tuple[str, str], list[ItemResult]] = {}
     for r in results:
@@ -214,7 +215,7 @@ def speed_rows(results: Sequence[ItemResult]) -> list[SpeedRow]:
     return [speed_row(variant, pair, rows) for (variant, pair), rows in groups.items()]
 
 
-def speed_report(results: Sequence[ItemResult], manifest: Mapping[str, Any]) -> SpeedReport:
+def speed_report(results: Sequence["ItemResult"], manifest: Mapping[str, Any]) -> SpeedReport:
     """The run's `speed.json`: its rows and the conditions recorded in its manifest."""
     return SpeedReport(
         concurrency=manifest.get("concurrency"),
@@ -235,6 +236,34 @@ def read_speed(run_dir: Path) -> SpeedReport | None:
     if not path.is_file():
         return None
     return SpeedReport.model_validate_json(path.read_text(encoding="utf-8"))
+
+
+def run_speed(run_dir: Path, manifest: Mapping[str, Any]) -> SpeedReport | None:
+    """The run's speed: its speed.json, else rebuilt from results.jsonl; None without both."""
+    stored = read_speed(run_dir)
+    if stored is not None:
+        return stored
+    results_file = run_dir / "results.jsonl"
+    if not results_file.is_file():
+        return None
+    from parlance.eval.runner import ItemResult  # noqa: PLC0415 - loads the pipeline
+
+    with results_file.open(encoding="utf-8") as handle:
+        results = [ItemResult.model_validate_json(line) for line in handle if line.strip()]
+    return speed_report(results, manifest)
+
+
+def describe_machine(machine: Mapping[str, Any] | None) -> str | None:
+    """One line for a manifest's `machine`, e.g. "Linux-6.8-x86_64, 16 CPUs, 62.8 GB"."""
+    if not machine:
+        return None
+    parts = [
+        machine.get("os"),
+        f"{machine['cpu_count']} CPUs" if machine.get("cpu_count") else None,
+        f"{machine['memory_gb']} GB" if machine.get("memory_gb") else None,
+        ", ".join(machine.get("gpu") or []) or None,
+    ]
+    return ", ".join(str(part) for part in parts if part)[:128] or None
 
 
 def machine_info() -> dict[str, Any]:
@@ -289,8 +318,10 @@ def _number(value: float | None, pattern: str) -> str:
     return "–" if value is None else pattern.format(value)
 
 
-def speed_table(rows: Sequence[SpeedRow]) -> Table | None:
+def speed_table(rows: Sequence[SpeedRow]) -> "Table | None":
     """summary.md's speed table; None when no row has a translation."""
+    from parlance.eval.tables import Table  # noqa: PLC0415 - loads the pipeline
+
     if not any(r.translated for r in rows):
         return None
     table = Table(
@@ -326,8 +357,10 @@ def speed_table(rows: Sequence[SpeedRow]) -> Table | None:
     return table
 
 
-def stage_table(rows: Sequence[SpeedRow]) -> Table | None:
+def stage_table(rows: Sequence[SpeedRow]) -> "Table | None":
     """Milliseconds per segment by stage; None when no row has stage timings."""
+    from parlance.eval.tables import Table  # noqa: PLC0415 - loads the pipeline
+
     timed = [r for r in rows if r.stage_ms_per_segment]
     if not timed:
         return None

@@ -8,7 +8,7 @@ from typer.testing import CliRunner
 
 from parlance import cli
 from parlance.config import PROJECT_ROOT
-from parlance.db import experiment, experiment_score
+from parlance.db import experiment, experiment_score, experiment_speed
 from parlance.eval import experiments_cli
 from parlance.eval.experiments import (
     CONFIG_FIELDS,
@@ -16,16 +16,19 @@ from parlance.eval.experiments import (
     Experiment,
     ExperimentRecord,
     ExperimentScore,
+    ExperimentSpeed,
     InMemoryExperimentRepository,
     _prompt_template,
     changed_fields,
     experiment_records,
     pick,
+    render_list,
     render_show,
 )
 from parlance.eval.runner import ItemResult
 from parlance.eval.scorecard import load_scorecard
 from parlance.eval.scoring_cli import read_manifest
+from parlance.eval.speed import SPEED_FILE, SpeedReport, SpeedRow, read_speed, run_speed
 from tests.eval_runs import eval_run, score
 
 MAX_NAME_LENGTH = 128
@@ -53,7 +56,7 @@ def _record(**changes: object) -> ExperimentRecord:
 
 
 def test_no_text_column() -> None:
-    for table in (experiment, experiment_score):
+    for table in (experiment, experiment_score, experiment_speed):
         for column in table.columns:
             assert not isinstance(column.type, Text), f"{table.name}.{column.name} is Text"
             assert isinstance(column.type, Integer | Float | Boolean | DateTime | String)
@@ -66,6 +69,10 @@ def test_models_match_the_tables() -> None:
     generated = {"id", "recorded_at"}
     assert set(Experiment.model_fields) == set(experiment.c.keys()) - generated
     assert set(ExperimentScore.model_fields) == set(experiment_score.c.keys()) - {
+        "id",
+        "experiment_id",
+    }
+    assert set(ExperimentSpeed.model_fields) == set(experiment_speed.c.keys()) - {
         "id",
         "experiment_id",
     }
@@ -249,3 +256,143 @@ def test_target_locale_overrides_are_recorded_and_compared() -> None:
     en_gb = _record()
     en_us = _record(target_locales="en=en-US")
     assert changed_fields(en_gb.experiment, en_us.experiment) == ["target_locales"]
+
+
+def _speed(pair: str = "en->th", **values: object) -> ExperimentSpeed:
+    return ExperimentSpeed.model_validate(
+        {"pair": pair, "translated": 10, "segments": 20, "timed": 10, **values}
+    )
+
+
+def test_the_speed_of_a_scored_run_is_recorded_per_variant_and_direction(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(tmp_path, monkeypatch)
+    score(run_dir, monkeypatch)
+    manifest = read_manifest(run_dir)
+
+    records = experiment_records(
+        run_dir, manifest, load_scorecard(run_dir), run_speed(run_dir, manifest)
+    )
+
+    for record in records:
+        assert record.experiment.concurrency == 1
+        assert record.experiment.measured_on is not None
+        assert "CPUs" in record.experiment.measured_on
+        assert [s.pair for s in record.speed] == ["en->th", "th->en"]
+        for speed in record.speed:
+            assert speed.timed == speed.translated > 0
+            assert speed.segment_ms_p50 is not None
+            assert speed.translate_ms_per_segment is not None
+            assert speed.model_calls_per_segment is not None
+            assert speed.translation_cost_usd is not None
+
+
+def test_a_run_without_speed_json_is_rebuilt_from_its_results_or_has_none(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(tmp_path, monkeypatch, modes="plain")
+    manifest = read_manifest(run_dir)
+    written = read_speed(run_dir)
+    (run_dir / SPEED_FILE).unlink()
+
+    assert run_speed(run_dir, manifest) == written
+    (run_dir / "results.jsonl").unlink()
+    assert run_speed(run_dir, manifest) is None
+
+
+def test_records_without_speed_have_none() -> None:
+    record = experiment_records(
+        Path("run"),
+        {
+            "dataset": "set.jsonl",
+            "dataset_sha256": "a" * 64,
+            "items": 1,
+            "feature_sets": {"plain": {"engine": "llm"}},
+        },
+        {
+            "weights": {"mqm": 0.5, "terminology": 0.3, "metric": 0.2},
+            "critical_cap": 0.0,
+            "summary": [
+                {
+                    "variant": "plain",
+                    "pair": "en->th",
+                    "items": 1,
+                    "scored": 1,
+                    "l1_failed_items": 0,
+                    "gate_failures": {},
+                    "cost_usd": 0.5,
+                }
+            ],
+        },
+    )[0]
+
+    assert record.speed == []
+    assert record.experiment.concurrency is None
+    assert record.experiment.measured_on is None
+    assert record.scores[0].judge_cost_usd == 0.5  # the critic's cost, by its own name
+    shown = render_show(record, record.model_copy(update={"speed": [_speed()]}))
+    assert "| segment_ms_p50 | – | – |" in shown
+
+
+def test_show_prints_speed_and_warns_when_the_conditions_differ() -> None:
+    a = _record().model_copy(update={"speed": [_speed(segment_ms_p50=120.0)]})
+    b = _record(run_id="run-b").model_copy(update={"speed": [_speed(segment_ms_p50=150.0)]})
+
+    shown = render_show(a, b)
+
+    assert "| segment_ms_p50 | 120.0 | 150.0 |" in shown
+    assert "speed does not compare" not in shown
+    slower = _record(run_id="run-c", concurrency=8).model_copy(update={"speed": [_speed()]})
+    assert "speed does not compare" in render_show(a, slower)
+    assert "| concurrency | – | 8 | **changed** |" in render_show(a, slower)
+
+
+def test_list_shows_segment_time_and_cost_per_direction() -> None:
+    score = ExperimentScore(
+        pair="en->th",
+        items=10,
+        scored=10,
+        l1_failed_items=0,
+        gate_facts=0,
+        gate_negation=0,
+        gate_identifiers=0,
+        gate_omission=0,
+        gate_format=0,
+        english_words=100,
+        overall=90.0,
+    )
+    record = _record().model_copy(
+        update={
+            "scores": [score],
+            "speed": [_speed(segment_ms_p50=120.0, cost_usd_per_1k_segments=1.25)],
+        }
+    )
+
+    listed = render_list([record])
+
+    assert listed.splitlines()[0].endswith("| Segment ms p50 | Cost / 1k segments |")
+    assert listed.splitlines()[2].endswith("| 90.0 | 120.0 | 1.25 |")
+
+
+def test_a_speed_row_becomes_a_record_row_with_its_stages() -> None:
+    row = SpeedRow(
+        variant="full",
+        pair="th->en",
+        items=3,
+        translated=3,
+        segments=6,
+        timed=3,
+        stage_ms_per_segment={"translate": 900.0, "check": 4.0},
+        cost_usd=0.03,
+        pricing=["configured", "provider"],
+    )
+
+    speed = ExperimentSpeed.from_row(row)
+
+    assert speed.translate_ms_per_segment == 900.0
+    assert speed.check_ms_per_segment == 4.0
+    assert speed.refine_ms_per_segment is None
+    assert speed.translation_cost_usd == 0.03
+    assert speed.pricing == "configured,provider"
+    assert SpeedReport(rows=[row]).rows[0] == row
