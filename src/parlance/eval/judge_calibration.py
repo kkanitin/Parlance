@@ -318,14 +318,25 @@ def _accept(cell: str) -> bool:
 
 
 def read_grades(
-    path: Path, sample: CalibrationSample, *, reviewer: str, reviewed_on: str
+    path: Path,
+    sample: CalibrationSample,
+    *,
+    reviewer: str,
+    reviewed_on: str,
+    reviewer_by_pair: Mapping[str, str] | None = None,
 ) -> list[SegmentGrade]:
     """The graded sheet as committed grades, in sample order.
 
     Every segment of ``sample`` must be graded once (``errors`` and ``accept`` both
     filled) and no other segment may appear; otherwise nothing is returned.
+    ``reviewer_by_pair`` names who graded a direction ("th->en") when it was not
+    ``reviewer``, so a delegated half of the sheet is recorded as such.
     """
     by_segment = {segment.segment: segment for segment in sample.segments}
+    reviewer_by_pair = dict(reviewer_by_pair or {})
+    unknown = sorted(set(reviewer_by_pair) - {segment.pair for segment in sample.segments})
+    if unknown:
+        raise CalibrationError(f"no segment of the sample is in {', '.join(unknown)}")
     grades: dict[str, SegmentGrade] = {}
     with path.open(encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
@@ -354,7 +365,7 @@ def read_grades(
                 pair=segment.pair,
                 errors=errors,
                 accept=accept,
-                reviewer=reviewer,
+                reviewer=reviewer_by_pair.get(segment.pair, reviewer),
                 reviewed_on=reviewed_on,
             )
     ungraded = [name for name in by_segment if name not in grades]
@@ -536,7 +547,7 @@ class NoEditsRate:
 
 @dataclass(frozen=True)
 class CalibrationReport:
-    reviewer: str
+    reviewers: dict[str, str]  # direction → who graded it
     reviewed_on: str
     agreement: dict[str, Agreement]  # "all" and each direction
     no_edits: dict[str, NoEditsRate]  # "<variant> <pair>", "<variant> all", "all <pair>"
@@ -606,13 +617,18 @@ def calibration_report(
     by_segment = {grade.segment: grade for grade in grades}
     if set(by_segment) != {segment.segment for segment in sample.segments}:
         raise CalibrationError("the grades are not for the segments of this sample")
-    reviewers = {(grade.reviewer, grade.reviewed_on) for grade in grades}
-    if len(reviewers) != 1:
-        raise CalibrationError(f"one reviewer and date expected, got {sorted(reviewers)}")
-    reviewer, reviewed_on = reviewers.pop()
+    dates = sorted({grade.reviewed_on for grade in grades})
+    if len(dates) != 1:
+        raise CalibrationError(f"one date expected, got {dates}")
     pairs = [(segment, by_segment[segment.segment]) for segment in sample.segments]
     weights = sample.mqm_severity_weights
     directions = sorted({segment.pair for segment in sample.segments})
+    reviewers: dict[str, str] = {}
+    for pair in directions:
+        names = sorted({grade.reviewer for _, grade in pairs if grade.pair == pair})
+        if len(names) != 1:
+            raise CalibrationError(f"one reviewer per direction expected, {pair} has {names}")
+        reviewers[pair] = names[0]
     agreement = {
         "all": _agreement(pairs, weights, seed=sample.seed, resamples=resamples),
         **{
@@ -633,8 +649,8 @@ def calibration_report(
     for pair in directions:
         no_edits[f"all {pair}"] = _rate([g for _, g in pairs if g.pair == pair])
     return CalibrationReport(
-        reviewer=reviewer,
-        reviewed_on=reviewed_on,
+        reviewers=reviewers,
+        reviewed_on=dates[0],
         agreement=agreement,
         no_edits=no_edits,
         accepted_with_serious_errors=accepted_with_serious_errors([g for _, g in pairs]),
@@ -651,8 +667,17 @@ def _interval(interval: tuple[float, float] | None, digits: int = 2) -> str:
 
 def render_report(report: CalibrationReport) -> str:
     """The report as Markdown tables."""
-    lines = [
-        f"Reviewer {report.reviewer}, {report.reviewed_on}.",
+    names = set(report.reviewers.values())
+    if len(names) == 1:
+        lines = [f"Reviewer {names.pop()}, {report.reviewed_on}."]
+    else:
+        lines = [
+            f"Reviewers, {report.reviewed_on}:",
+            *(f"- {pair.replace('->', '→')}: {name}" for pair, name in report.reviewers.items()),
+            "",
+            "The `all` row mixes reviewers.",
+        ]
+    lines += [
         "",
         "| Scope | Segments | Spearman (MQM) | 95% interval | Judge major+ | Reviewer major+ "
         "| Both | Precision | Recall | κ severity | κ quadratic |",

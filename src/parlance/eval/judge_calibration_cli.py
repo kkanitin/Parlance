@@ -151,6 +151,13 @@ def import_command(
     results_dir: ResultsDirArgument,
     reviewer: Annotated[str, typer.Option(help="Who graded the sheet.")],
     reviewed_on: Annotated[str, typer.Option("--date", help="When it was graded (YYYY-MM-DD).")],
+    pair_reviewer: Annotated[
+        list[str] | None,
+        typer.Option(
+            help="Who graded one direction, if not --reviewer: PAIR=REVIEWER, "
+            "e.g. 'th->en=claude-opus-5-5 (LLM)'. Repeatable."
+        ),
+    ] = None,
 ) -> None:
     """Check the graded sheet and write its grades (no text) to annotations.jsonl."""
     try:
@@ -159,9 +166,22 @@ def import_command(
         raise _fail(f"--date must be YYYY-MM-DD, got {reviewed_on!r}") from exc
     if not reviewer.strip():
         raise _fail("--reviewer is empty")
+    reviewer_by_pair: dict[str, str] = {}
+    for value in pair_reviewer or []:
+        pair, _, name = value.partition("=")
+        pair = pair.strip().replace("→", "->")
+        if not pair or not name.strip():
+            raise _fail(f"--pair-reviewer must be PAIR=REVIEWER, got {value!r}")
+        reviewer_by_pair[pair] = name.strip()
     sample = _load_sample(results_dir)
     try:
-        grades = read_grades(sheet, sample, reviewer=reviewer.strip(), reviewed_on=reviewed_on)
+        grades = read_grades(
+            sheet,
+            sample,
+            reviewer=reviewer.strip(),
+            reviewed_on=reviewed_on,
+            reviewer_by_pair=reviewer_by_pair,
+        )
     except CalibrationError as exc:
         raise _fail(str(exc)) from exc
     write_grades(grades, results_dir / GRADES_NAME)
@@ -170,6 +190,9 @@ def import_command(
         f"Imported {len(grades)} grades ({accepted} accepted with no edits) into "
         f"{results_dir / GRADES_NAME}"
     )
+    if reviewer_by_pair:
+        for pair, name in sorted({(g.pair, g.reviewer) for g in grades}):
+            typer.echo(f"  {pair}: {name}")
     for message, segments in (
         (
             "accepted with no edits but graded with a major or critical error",

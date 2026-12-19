@@ -219,6 +219,36 @@ def test_a_graded_sheet_becomes_grades_without_text(tmp_path: Path) -> None:
     assert "ข้อความ" not in "".join(g.model_dump_json() for g in grades)
 
 
+def test_a_direction_can_have_its_own_reviewer(tmp_path: Path) -> None:
+    sheet = _sheet(
+        tmp_path / "sheet.csv",
+        [
+            {"segment": "s01", "errors": "none", "accept": "yes"},
+            {"segment": "s02", "errors": "none", "accept": "yes"},
+        ],
+    )
+    grades = read_grades(
+        sheet,
+        _segments(2),
+        reviewer="Reviewer A",
+        reviewed_on="2026-12-07",
+        reviewer_by_pair={"th->en": "Model B"},
+    )
+    assert {g.pair: g.reviewer for g in grades} == {"en->th": "Reviewer A", "th->en": "Model B"}
+
+
+def test_a_reviewer_for_a_direction_not_in_the_sample_is_refused(tmp_path: Path) -> None:
+    sheet = _sheet(tmp_path / "sheet.csv", [])
+    with pytest.raises(CalibrationError, match="ja->en"):
+        read_grades(
+            sheet,
+            _segments(2),
+            reviewer="A",
+            reviewed_on="2026-12-07",
+            reviewer_by_pair={"ja->en": "B"},
+        )
+
+
 @pytest.mark.parametrize(
     ("rows", "message"),
     [
@@ -320,7 +350,13 @@ def test_wilson_interval_matches_the_textbook_value() -> None:
     assert wilson_interval(10, 10)[1] == pytest.approx(1.0)
 
 
-def _grade(segment: SampledSegment, errors: str, accept: bool) -> SegmentGrade:
+def _grade(
+    segment: SampledSegment,
+    errors: str,
+    accept: bool,
+    reviewer: str = "Reviewer A",
+    reviewed_on: str = "2026-12-07",
+) -> SegmentGrade:
     return SegmentGrade(
         segment=segment.segment,
         item_id=segment.item_id,
@@ -328,8 +364,8 @@ def _grade(segment: SampledSegment, errors: str, accept: bool) -> SegmentGrade:
         pair=segment.pair,
         errors=parse_errors(errors),
         accept=accept,
-        reviewer="Reviewer A",
-        reviewed_on="2026-12-07",
+        reviewer=reviewer,
+        reviewed_on=reviewed_on,
     )
 
 
@@ -368,6 +404,49 @@ def test_the_report_gives_agreement_and_the_no_edits_rate() -> None:
     text = render_report(report)
     assert "| en→th | 2 |" in text
     assert "s04" in text
+
+
+def test_the_report_names_the_reviewer_of_each_direction() -> None:
+    sample = _segments(4)
+    grades = [
+        _grade(segment, "none", True, reviewer="Model B" if segment.pair == "th->en" else "A")
+        for segment in sample.segments
+    ]
+    report = calibration_report(sample, grades, resamples=200)
+    assert report.reviewers == {"en->th": "A", "th->en": "Model B"}
+    text = render_report(report)
+    assert "en→th: A" in text
+    assert "th→en: Model B" in text
+    assert "mixes reviewers" in text
+
+
+def test_one_reviewer_is_named_once() -> None:
+    sample = _segments(4)
+    report = calibration_report(
+        sample, [_grade(s, "none", True) for s in sample.segments], resamples=200
+    )
+    assert report.reviewers == {"en->th": "Reviewer A", "th->en": "Reviewer A"}
+    text = render_report(report)
+    assert text.startswith("Reviewer Reviewer A, 2026-12-07.")
+    assert "mixes reviewers" not in text
+
+
+@pytest.mark.parametrize(
+    ("second", "message"),
+    [
+        ({"reviewer": "B"}, "one reviewer per direction"),
+        ({"reviewed_on": "2026-12-08"}, "one date"),
+    ],
+)
+def test_the_report_refuses_two_reviewers_or_dates_in_a_direction(
+    second: dict[str, str], message: str
+) -> None:
+    sample = _segments(4)
+    s1, s2, s3, s4 = sample.segments
+    grades = [_grade(s1, "none", True), _grade(s2, "none", True, **second)]
+    grades += [_grade(s3, "none", True), _grade(s4, "none", True)]
+    with pytest.raises(CalibrationError, match=message):
+        calibration_report(sample, grades)
 
 
 def test_the_report_refuses_grades_of_another_sample() -> None:
@@ -432,6 +511,58 @@ def test_sample_import_and_report_round_trip(
     report = json.loads((results_dir / "report.json").read_text(encoding="utf-8"))
     assert report["agreement"]["all"]["segments"] == 6
     assert report["no_edits"]["glossary all"]["segments"] == 4
+
+
+def _graded_results(tmp_path: Path) -> tuple[Path, Path]:
+    """A results folder with a 4-segment sample, and its fully graded sheet."""
+    sample = _segments(4)
+    results_dir = tmp_path / "results"
+    results_dir.mkdir()
+    (results_dir / "sample.json").write_text(sample.model_dump_json(), encoding="utf-8")
+    sheet = _sheet(
+        tmp_path / "sheet.csv",
+        [{"segment": s.segment, "errors": "none", "accept": "yes"} for s in sample.segments],
+    )
+    return sheet, results_dir
+
+
+def test_import_takes_a_reviewer_for_one_direction(tmp_path: Path) -> None:
+    sheet, results_dir = _graded_results(tmp_path)
+    result = CliRunner().invoke(
+        cli.app,
+        [
+            "judge-calibration", "import", str(sheet), str(results_dir),
+            "--reviewer", "Reviewer A", "--date", "2026-12-19",
+            "--pair-reviewer", "th→en=claude-opus-5-5 (LLM)",
+        ],
+    )  # fmt: skip
+    assert result.exit_code == 0, result.output
+    lines = (results_dir / "annotations.jsonl").read_text(encoding="utf-8").splitlines()
+    by_pair = {json.loads(line)["pair"]: json.loads(line)["reviewer"] for line in lines}
+    assert by_pair == {"en->th": "Reviewer A", "th->en": "claude-opus-5-5 (LLM)"}
+    assert "th->en: claude-opus-5-5 (LLM)" in result.output
+
+
+@pytest.mark.parametrize(
+    ("value", "message"),
+    [
+        ("th->en", "PAIR=REVIEWER"),
+        ("th->en=", "PAIR=REVIEWER"),
+        ("ja->en=B", "ja->en"),
+    ],
+)
+def test_import_refuses_a_bad_pair_reviewer(tmp_path: Path, value: str, message: str) -> None:
+    sheet, results_dir = _graded_results(tmp_path)
+    result = CliRunner().invoke(
+        cli.app,
+        [
+            "judge-calibration", "import", str(sheet), str(results_dir),
+            "--reviewer", "A", "--date", "2026-12-19", "--pair-reviewer", value,
+        ],
+    )  # fmt: skip
+    assert result.exit_code == 1
+    assert message in result.output
+    assert not (results_dir / "annotations.jsonl").exists()
 
 
 def test_import_refuses_a_bad_date(tmp_path: Path) -> None:

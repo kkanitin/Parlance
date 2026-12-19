@@ -291,6 +291,10 @@ uv run parlance judge-calibration report docs/results/<folder>
   fill `accept` with yes (ship it with no edits) or no.
 - **`import`** checks that every segment is graded and writes `annotations.jsonl`. It
   holds no text and no comments.
+  - Each grade records its reviewer. When someone else graded one direction, name them
+    with `--pair-reviewer 'th->en=<name>'` (repeatable), for example a model a
+    reviewer delegated to. `report` then names the reviewer of each direction and warns
+    that the pooled `all` row mixes them.
 - **`report`** compares the two per segment, with no span alignment:
   - Spearman's ρ of MQM, with a bootstrap interval. The reviewer's MQM uses the judge's
     formula and word count.
