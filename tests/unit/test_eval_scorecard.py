@@ -9,6 +9,7 @@ import pytest
 from typer.testing import CliRunner
 
 from parlance import cli
+from parlance.config import Settings
 from parlance.eval import scoring_cli
 from parlance.eval.dataset import load_dataset
 from parlance.eval.runner import ItemResult
@@ -133,6 +134,26 @@ def test_no_critic_scores_without_a_model_call(
     assert all(s.mqm is None and s.overall is not None for s in scores)
     record = json.loads((run_dir / "scorecard.json").read_text(encoding="utf-8"))
     assert (record["critic_model"], record["judge_repeats"]) == (None, 0)
+
+
+def test_a_tracing_configuration_error_scores_untraced(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Langfuse keys left in .env for traced evals, while the comet extra (which cannot be
+    # installed with langfuse) is synced for scoring: score anyway, with a warning.
+    run_dir = eval_run(tmp_path, monkeypatch, modes="plain")
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk")  # one key only: a configuration error
+    monkeypatch.setattr(scoring_cli, "build_scorer", lambda *_, **__: build_scorer())
+    monkeypatch.setattr(
+        scoring_cli, "get_settings", lambda: Settings.model_validate({"embedder": "hashing"})
+    )
+
+    result = CliRunner().invoke(cli.app, ["eval-score", str(run_dir), "--quiet"])
+
+    assert result.exit_code == 0, result.output
+    assert "scoring untraced" in result.output
+    assert "LANGFUSE_SECRET_KEY" in result.output
+    assert load_scores(run_dir)
 
 
 def test_a_moved_or_changed_test_set_is_refused(

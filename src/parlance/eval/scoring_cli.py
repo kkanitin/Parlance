@@ -64,7 +64,7 @@ from parlance.eval.speed_compare import (
 from parlance.glossary.repository import GlossaryRepository
 from parlance.pipeline.factory import build_critic, build_glossary, build_scorer
 from parlance.scoring.metrics import build_metrics
-from parlance.tracing import TracingConfigError, build_tracer
+from parlance.tracing import NoopTracer, Tracer, TracingConfigError, build_tracer
 
 RESULTS_NAME = "results.jsonl"
 DEFAULT_JUDGE_REPEATS = 3  # PAR-198: run the LLM judge 2-3 times per evaluation and average
@@ -263,9 +263,12 @@ def evaluate_score(
         [items[item_id] for item_id in dict.fromkeys(r.item_id for r in results)],
     )
     try:
-        tracer = build_tracer(settings)  # the judge's spans (PAR-216), when tracing is on
+        tracer: Tracer = build_tracer(settings)  # the judge's spans (PAR-216), when on
     except TracingConfigError as exc:
-        raise fail(str(exc), code=2) from exc
+        # The judge's spans are optional: scoring needs the `comet` extra, which cannot be
+        # installed with `langfuse` or `otel`, while .env may still turn tracing on for eval.
+        typer.secho(f"warning: scoring untraced: {exc}", fg=typer.colors.YELLOW, err=True)
+        tracer = NoopTracer()
     scorer = build_scorer(
         settings,
         tracer,
