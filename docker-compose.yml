@@ -86,11 +86,11 @@ services:
     # http://jaeger:4318). Debugging only: the run's own numbers are speed.json.
     image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
     profiles: ["tracing"]
+    restart: "no"  # for debugging sessions: it does not come back with Docker
     ports:
       # Loopback only: traces carry no text, but model names, costs and run ids.
       - "127.0.0.1:${JAEGER_UI_PORT:-16686}:16686"
       - "127.0.0.1:${JAEGER_OTLP_PORT:-4318}:4318"
-    restart: unless-stopped
 
 volumes:
   pgdata:
