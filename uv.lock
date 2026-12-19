@@ -2,15 +2,18 @@ version = 1
 revision = 3
 requires-python = "==3.12.*"
 resolution-markers = [
-    "sys_platform == 'win32'",
-    "sys_platform == 'emscripten'",
     "sys_platform == 'darwin'",
     "platform_machine == 'aarch64' and sys_platform == 'linux'",
+    "sys_platform == 'win32'",
+    "sys_platform == 'emscripten'",
     "(platform_machine != 'aarch64' and sys_platform == 'linux') or (sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'linux' and sys_platform != 'win32')",
 ]
 conflicts = [[
     { package = "parlance", extra = "comet" },
     { package = "parlance", extra = "langfuse" },
+], [
+    { package = "parlance", extra = "comet" },
+    { package = "parlance", extra = "otel" },
 ]]
 
 [[package]]
@@ -133,6 +136,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/a1/98/7e457a3b014976887a050561955c0b76e1e7e2d6e27b78ecef2ef80518f2/anyio-4.16.0.tar.gz", hash = "sha256:59bb03251907983d1603d27c3087ddb1e93299ea2163adcdba37899a4fb12ffb", size = 310971, upload-time = "2026-11-01T11:20:07.282Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a9/16/7757fb84c819accc7d7e9af5291b261e4abb8627ee040f99e7d35ef2457a/anyio-4.16.0-py3-none-any.whl", hash = "sha256:c66ae634e0b8228396b801741beb3294326d4b6102f7bba4041c0dfb58c29026", size = 134521, upload-time = "2026-11-01T11:20:05.59Z" },
+]
+
+[[package]]
+name = "asgiref"
+version = "3.14.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/e0/6c/cb87463087e9cc840499d7ade44a0be35970ee6af4f2ec28d4237d5174e3/asgiref-3.14.0.tar.gz", hash = "sha256:3304fce373d20fcfe5aa986f489e93981e8ef83a002c6fa2525d7a549048f928", size = 57231, upload-time = "2026-12-15T08:16:14.968Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/22/62/76b8e809b368d014dc5bca2da3ff766ffeb23b583eab3de8a34f40fcedb1/asgiref-3.14.0-py3-none-any.whl", hash = "sha256:45b323f140cf35211151344b25541a7221a54ac103353dff0eb9ef3a70817bf9", size = 28769, upload-time = "2026-12-15T08:16:13.923Z" },
 ]
 
 [[package]]
@@ -276,7 +288,7 @@ name = "cffi"
 version = "2.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pycparser", marker = "(implementation_name != 'PyPy' and sys_platform == 'win32') or (implementation_name == 'PyPy' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform != 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "pycparser", marker = "(implementation_name != 'PyPy' and sys_platform == 'win32') or (implementation_name == 'PyPy' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (implementation_name == 'PyPy' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform != 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform != 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9e/ef/008a1939e372c06329a3fce4279c02f328488f3526744906eeec3da7ad5f/cffi-2.1.1.tar.gz", hash = "sha256:dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be", size = 530807, upload-time = "2026-08-03T21:21:18.939Z" }
 wheels = [
@@ -367,7 +379,7 @@ name = "clr-loader"
 version = "0.3.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cffi", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "cffi", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/e4/46/7eea92b6aa2d68af78e049cbecec5f757f1aad44ecdecdc16bbad7eead51/clr_loader-0.3.1.tar.gz", hash = "sha256:2e073e9aaf49d1ae2f56ecba27987ad5fb68be4bcd9dd34a5bed8f0e4e128366", size = 86805, upload-time = "2026-04-18T17:49:44.287Z" }
 wheels = [
@@ -388,7 +400,7 @@ name = "colorlog"
 version = "6.12.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/8c/55/ba79756cb90c8d69d599d57785398ac87bba7b19c80e87f4e8a562197c93/colorlog-6.12.0.tar.gz", hash = "sha256:2a7924c1dadf18b22a0eb8b06d1c7b01d5341707ec1641eb6fcc4fde0c3e8e5f", size = 18151, upload-time = "2026-07-23T13:40:40.71Z" }
 wheels = [
@@ -440,7 +452,7 @@ name = "cuda-bindings"
 version = "13.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cuda-pathfinder", marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "cuda-pathfinder", marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b9/a6/13d14600381bdbfe55dfc35564e4bf4a208f169ee9f6cbeb356564268aff/cuda_bindings-13.5.0-cp312-cp312-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:40eadfad6ae1554f8c1aa456620a85a49a275fc902f2c6dd93ee8c488b2c5e9f", size = 7354398, upload-time = "2026-11-05T12:06:03.542Z" },
@@ -467,40 +479,40 @@ wheels = [
 
 [package.optional-dependencies]
 cublas = [
-    { name = "nvidia-cublas", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "nvidia-cublas", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 cudart = [
-    { name = "nvidia-cuda-runtime", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "nvidia-cuda-runtime", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 cufft = [
-    { name = "nvidia-cufft", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "nvidia-cufft", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 cufile = [
-    { name = "nvidia-cufile", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "nvidia-cufile", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 cupti = [
-    { name = "nvidia-cuda-cupti", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "nvidia-cuda-cupti", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 cusolver = [
-    { name = "nvidia-cublas", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "nvidia-cusolver", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "nvidia-cusparse", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "nvidia-cublas", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "nvidia-cusolver", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "nvidia-cusparse", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 cusparse = [
-    { name = "nvidia-cusparse", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "nvidia-cusparse", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 nvjitlink = [
-    { name = "nvidia-nvjitlink", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 nvrtc = [
-    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 nvtx = [
-    { name = "nvidia-nvtx", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "nvidia-nvtx", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform != 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 
 [[package]]
@@ -642,7 +654,7 @@ dependencies = [
     { name = "docling-core" },
     { name = "pillow" },
     { name = "pydantic" },
-    { name = "pywin32", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "pywin32", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/4b/9a/e4386991b1f2c19bc0da294c5e5bc58ad373c69ec44f29c99208ff9d1c49/docling_parse-7.24.2.tar.gz", hash = "sha256:8b4e98e0a836dbe7e48e3f041a552ac252bd437ed0a52a62cf4a5f6f8fe73cb0", size = 7159741, upload-time = "2026-10-29T16:48:04.27Z" }
 wheels = [
@@ -739,7 +751,7 @@ name = "faker"
 version = "40.44.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "tzdata", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "tzdata", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/87/22/965c7b822f4c80f6e003c696d5fa01b48eea6cc7852d61aec8779519b346/faker-40.44.0.tar.gz", hash = "sha256:97245a3756dcaf35418b89bea9f03ae6881557db0032bf048744c2aaee2a9108", size = 2034259, upload-time = "2026-10-28T17:06:41.048Z" }
 wheels = [
@@ -826,7 +838,7 @@ dependencies = [
     { name = "ir-datasets" },
     { name = "peft" },
     { name = "protobuf", version = "4.25.9", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-parlance-comet'" },
-    { name = "protobuf", version = "7.36.2", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-parlance-langfuse' or extra != 'extra-8-parlance-comet'" },
+    { name = "protobuf", version = "7.36.2", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-parlance-langfuse' or extra == 'extra-8-parlance-otel' or extra != 'extra-8-parlance-comet'" },
     { name = "sentence-transformers" },
     { name = "sentencepiece" },
     { name = "torch" },
@@ -977,8 +989,8 @@ name = "httpcore2"
 version = "2.16.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "h11", marker = "sys_platform != 'emscripten' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "truststore", marker = "sys_platform != 'emscripten' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "h11", marker = "sys_platform != 'emscripten' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "truststore", marker = "sys_platform != 'emscripten' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/c0/61/afa9d6b7452f9eca73f73d45324eb0bb52f098fd5e6049bf6b8263be9b4e/httpcore2-2.16.0.tar.gz", hash = "sha256:c72cd0413563b17e1cd8354677dff887466f8ec2551679759e93126534428643", size = 69886, upload-time = "2026-10-21T07:09:45.31Z" }
 wheels = [
@@ -1031,11 +1043,11 @@ name = "httpx2"
 version = "2.16.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "anyio", marker = "sys_platform != 'emscripten' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "httpcore2", marker = "sys_platform != 'emscripten' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "httpx2-jsfetch", marker = "sys_platform == 'emscripten' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "anyio", marker = "sys_platform != 'emscripten' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "httpcore2", marker = "sys_platform != 'emscripten' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "httpx2-jsfetch", marker = "sys_platform == 'emscripten' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
     { name = "idna" },
-    { name = "truststore", marker = "sys_platform != 'emscripten' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "truststore", marker = "sys_platform != 'emscripten' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
     { name = "typing-extensions" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/43/73/5ca2cedf5e4e50423d1c258877865a6b62793633b561c58499f8aeb33b7e/httpx2-2.16.0.tar.gz", hash = "sha256:0d54c98128e8f2ff7fbbde0fca8c359e5f032edeaaaac443cdb7f31f685bcd7f", size = 103116, upload-time = "2026-10-21T07:09:46.348Z" }
@@ -1059,7 +1071,7 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "filelock" },
     { name = "fsspec" },
-    { name = "hf-xet", marker = "platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "hf-xet", marker = "platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
     { name = "packaging" },
     { name = "pyyaml" },
     { name = "requests" },
@@ -1476,7 +1488,7 @@ version = "2.10.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pygments" },
-    { name = "pywin32", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "pywin32", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
     { name = "tqdm" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/3a/93/80ac75c20ce54c785648b4ed363c88f148bf22637e10c9863db4fbe73e74/mpire-2.10.2.tar.gz", hash = "sha256:f66a321e93fadff34585a4bfa05e95bd946cf714b442f51c529038eb45773d97", size = 271270, upload-time = "2024-05-07T14:00:31.815Z" }
@@ -1548,7 +1560,7 @@ version = "2.4.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ast-serialize" },
-    { name = "librt", marker = "platform_python_implementation != 'PyPy' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "librt", marker = "platform_python_implementation != 'PyPy' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
     { name = "mypy-extensions" },
     { name = "pathspec" },
     { name = "typing-extensions" },
@@ -1621,7 +1633,7 @@ name = "nvidia-cublas"
 version = "13.4.1.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cuda-nvrtc", marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "nvidia-cuda-nvrtc", marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d0/a0/5cd9d4b08a8320f7ca150ee0d66c97e98092922e338336cb4b62da7500c3/nvidia_cublas-13.4.1.3-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:4eb1472bf92b741e7cf24da7978dde251b58ddec2092d9f6a04f3623eb4e9a15", size = 513048232, upload-time = "2026-07-16T09:45:07.751Z" },
@@ -1675,7 +1687,7 @@ name = "nvidia-cudnn-cu13"
 version = "9.26.0.51"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cublas", marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "nvidia-cublas", marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c5/1c/01e1dd3dec6ffe0baaff7e722b8946d867353d05a01301f128f1730fde0b/nvidia_cudnn_cu13-9.26.0.51-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:8e5b4f5eccff721416f70ecf4353172fc4d5cdd8ca869fe6f983a4a5b0147b20", size = 595329497, upload-time = "2026-09-10T16:45:39.945Z" },
@@ -1688,7 +1700,7 @@ name = "nvidia-cufft"
 version = "12.2.0.57"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-nvjitlink", marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "nvidia-nvjitlink", marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/07/8d/f650e6d527f9d22b5ded906c000eaebb037721c06d4ecd906df62f300979/nvidia_cufft-12.2.0.57-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:1ed438568ae1088ba2c25789d10205d4104b8b140b7bd942e39a787947a0fb74", size = 218244742, upload-time = "2026-07-16T09:47:08.76Z" },
@@ -1710,9 +1722,9 @@ name = "nvidia-cusolver"
 version = "12.2.0.11"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cublas", marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "nvidia-cusparse", marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "nvidia-nvjitlink", marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "nvidia-cublas", marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "nvidia-cusparse", marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "nvidia-nvjitlink", marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/60/df/9e6b603f1d64040ce3e076e9bce1b78e2d588d0aabc9783f351cecd861ab/nvidia_cusolver-12.2.0.11-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:8be097fca28de6be0990ab216ee9b804dd51077e1d1d83acf6c9850650bdc64d", size = 250383075, upload-time = "2026-07-16T09:50:16.355Z" },
@@ -1725,7 +1737,7 @@ name = "nvidia-cusparse"
 version = "12.7.10.12"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-nvjitlink", marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "nvidia-nvjitlink", marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/60/35/abbd278fb6d039fcfb5175efa10a21007a11878bec59920d84854b47d766/nvidia_cusparse-12.7.10.12-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:597eff2cd83e3ab1d1e3a0dce9c9c879d77cf64ec2659bfdb5af6a5d02e7aaa9", size = 169043093, upload-time = "2026-07-16T09:51:37.058Z" },
@@ -1768,7 +1780,7 @@ name = "nvidia-nvshmem-cu13"
 version = "3.7.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cuda-cccl", marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "nvidia-cuda-cccl", marker = "(sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/81/11/1767ef120299972822a43aceffbc81ac813aad2089d817e36e4e12aa4c9c/nvidia_nvshmem_cu13-3.7.2-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:0e748308b9e0a8a8d81859353f3e6c98fbe85a85f652a915a2ba60149a0bd124", size = 135174619, upload-time = "2026-07-17T19:24:15.404Z" },
@@ -1815,7 +1827,7 @@ dependencies = [
     { name = "numpy" },
     { name = "packaging" },
     { name = "protobuf", version = "4.25.9", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-parlance-comet'" },
-    { name = "protobuf", version = "7.36.2", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-parlance-langfuse' or extra != 'extra-8-parlance-comet'" },
+    { name = "protobuf", version = "7.36.2", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-parlance-langfuse' or extra == 'extra-8-parlance-otel' or extra != 'extra-8-parlance-comet'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/0e/f7/cecc0efeeea83bff2f7789ae1b80f27fa0f0210d6d9d66d1f0031a6b5e47/onnxruntime-1.31.1-cp312-cp312-macosx_14_0_arm64.whl", hash = "sha256:96dd2564b10ea7153ad9c207e7cd8e5917cb3ba521e0e0a62ac03486fdc8d56c", size = 20882125, upload-time = "2026-10-26T19:26:16.256Z" },
@@ -1931,7 +1943,7 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "googleapis-common-protos" },
     { name = "opentelemetry-api" },
-    { name = "opentelemetry-exporter-http-transport", extra = ["requests"], marker = "extra == 'extra-8-parlance-langfuse'" },
+    { name = "opentelemetry-exporter-http-transport", extra = ["requests"], marker = "extra == 'extra-8-parlance-langfuse' or extra == 'extra-8-parlance-otel'" },
     { name = "opentelemetry-exporter-otlp-common" },
     { name = "opentelemetry-exporter-otlp-proto-common" },
     { name = "opentelemetry-proto" },
@@ -1942,6 +1954,98 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/db/07/b7b01ecb69d02f540e679a9e36f7413d081f225bbbed4469d212ada10bb7/opentelemetry_exporter_otlp_proto_http-1.45.2.tar.gz", hash = "sha256:5984a3fb46bc4628e4e2b85d4a6e72637e03962aae6cf372791137768a4ad939", size = 28843, upload-time = "2026-10-29T17:29:46.15Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/32/65/f64d7d2450217e2989714e1dee15e19bf79a77a313387abac0cac77bc10e/opentelemetry_exporter_otlp_proto_http-1.45.2-py3-none-any.whl", hash = "sha256:6e4d025138829d0ee57946930c2ccad6491ad4d92a958e9c7eea69278fe60cfc", size = 22180, upload-time = "2026-10-29T17:29:20.154Z" },
+]
+
+[[package]]
+name = "opentelemetry-instrumentation"
+version = "0.66b2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "opentelemetry-api" },
+    { name = "opentelemetry-semantic-conventions" },
+    { name = "packaging" },
+    { name = "wrapt" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/76/b9/46a136199fa6928eecefec8418867a460d94f01c608a85d22bd2ed4e8d48/opentelemetry_instrumentation-0.66b2.tar.gz", hash = "sha256:02b094150e53b76f5906d75e628dbb3833bbc6e62fa109b5c7ba0c081865e923", size = 43305, upload-time = "2026-10-29T17:38:11.618Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/3b/41/014d40e2b08a5d9d9058ed4967ad992657c203ce0c292ded97364ee7b82a/opentelemetry_instrumentation-0.66b2-py3-none-any.whl", hash = "sha256:fa9ccfdab147a14af8107d19ef0a7b5015675273c5adced7a1fc38f28b42ec4c", size = 36902, upload-time = "2026-10-29T17:37:06.994Z" },
+]
+
+[[package]]
+name = "opentelemetry-instrumentation-asgi"
+version = "0.66b2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "asgiref" },
+    { name = "opentelemetry-api" },
+    { name = "opentelemetry-instrumentation" },
+    { name = "opentelemetry-semantic-conventions" },
+    { name = "opentelemetry-util-http" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/54/96/0524b34042406e632d2ec625be2432db703c2911bb594cef3280666e7b9e/opentelemetry_instrumentation_asgi-0.66b2.tar.gz", hash = "sha256:da8a2df4589976ad483feaec150a78ec7d1947754e420b838a4942361e465bfb", size = 25991, upload-time = "2026-10-29T17:38:16.291Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b8/6e/bbb647fc9c789365593b77aefc949beef5fa684015e2b81fb41f5da0aa9c/opentelemetry_instrumentation_asgi-0.66b2-py3-none-any.whl", hash = "sha256:9c5ec36e6b898f18e6b07b5077c2a3bafa9abf69de98e729797b9efa465f8aa3", size = 15810, upload-time = "2026-10-29T17:37:13.306Z" },
+]
+
+[[package]]
+name = "opentelemetry-instrumentation-dbapi"
+version = "0.66b2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "opentelemetry-api" },
+    { name = "opentelemetry-instrumentation" },
+    { name = "opentelemetry-semantic-conventions" },
+    { name = "wrapt" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/25/c2/02589926023ad7d65a384577d64ed127e63fff9f41b4e47f6ce97e875572/opentelemetry_instrumentation_dbapi-0.66b2.tar.gz", hash = "sha256:7661bb9fde82e97788d5f9c7bd90b2fd26500b1264dbe74daf6359f33a2d9898", size = 19990, upload-time = "2026-10-29T17:38:24.374Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7a/7b/f202758f25ab069f8e6eb7c4a7bb3fecb86bb8d9913185938f421af2cad6/opentelemetry_instrumentation_dbapi-0.66b2-py3-none-any.whl", hash = "sha256:911854dbe0d3cd26539a2287aab8f35c208197409c83a445981331b7d5388314", size = 14705, upload-time = "2026-10-29T17:37:25.592Z" },
+]
+
+[[package]]
+name = "opentelemetry-instrumentation-fastapi"
+version = "0.66b2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "opentelemetry-api" },
+    { name = "opentelemetry-instrumentation" },
+    { name = "opentelemetry-instrumentation-asgi" },
+    { name = "opentelemetry-semantic-conventions" },
+    { name = "opentelemetry-util-http" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/58/71/8ccb9d84bbdbb4798682796dcf20892e404ef9548f58975c4b0dd3d372d6/opentelemetry_instrumentation_fastapi-0.66b2.tar.gz", hash = "sha256:bd226e0196990999eef77380a64527a26f35b621e681c3cad860984ecc3c23f5", size = 26631, upload-time = "2026-10-29T17:38:28.173Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ef/e3/10338083ccc116e65b0471796baa90fcb817daf96fed67e51eff9fb80d4e/opentelemetry_instrumentation_fastapi-0.66b2-py3-none-any.whl", hash = "sha256:401eb9fe58cc86015ac0a6682dcaf1b4bcea32c428969853d02171d6650d1774", size = 14217, upload-time = "2026-10-29T17:37:30.465Z" },
+]
+
+[[package]]
+name = "opentelemetry-instrumentation-httpx"
+version = "0.66b2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "opentelemetry-api" },
+    { name = "opentelemetry-instrumentation" },
+    { name = "opentelemetry-semantic-conventions" },
+    { name = "opentelemetry-util-http" },
+    { name = "wrapt" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/41/43/3204ca7e7d91bd9e1b569a98a5f9252c98ae70ba3bb562d2770c34e21d49/opentelemetry_instrumentation_httpx-0.66b2.tar.gz", hash = "sha256:b4c81e4a6dc7b8d7cb2d3088eb8848f6db6bd4abdc443ac9586ec176f1460187", size = 26638, upload-time = "2026-10-29T17:38:31.46Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/53/40/37d6161dcd95285c9c3eb75e2dbeb1dbc6e868551532735374918a22e298/opentelemetry_instrumentation_httpx-0.66b2-py3-none-any.whl", hash = "sha256:93e2b6ab1a505d76ec3d98abcf7e8527d4712167d6c3b5ebbb9c68d9309d9ba5", size = 17723, upload-time = "2026-10-29T17:37:33.735Z" },
+]
+
+[[package]]
+name = "opentelemetry-instrumentation-psycopg"
+version = "0.66b2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "opentelemetry-api" },
+    { name = "opentelemetry-instrumentation" },
+    { name = "opentelemetry-instrumentation-dbapi" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/de/c9/5f2725d45c70bdcfc1022fa2df3c242ff8e56f5bf23e6de9c49b8a73f69f/opentelemetry_instrumentation_psycopg-0.66b2.tar.gz", hash = "sha256:d149293a6a1174d6edcf9c7d35ff1b30614fe60c55a9148610ac5c18ea07d28b", size = 13874, upload-time = "2026-10-29T17:38:37.547Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/fe/42/2052f97ffbc45389e2e636d9220844c6c13ef3e3f99262666dbdebb5219a/opentelemetry_instrumentation_psycopg-0.66b2-py3-none-any.whl", hash = "sha256:23bb8b81bb0faacabf7f2c41ed05f0e7ee45f992546097d2403f33f8a5e09df8", size = 11106, upload-time = "2026-10-29T17:37:41.826Z" },
 ]
 
 [[package]]
@@ -1984,6 +2088,15 @@ wheels = [
 ]
 
 [[package]]
+name = "opentelemetry-util-http"
+version = "0.66b2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/d6/57/33566966a7bced4d02fbc672f92029184e4a743f5b531e44b4c0dc4c999b/opentelemetry_util_http-0.66b2.tar.gz", hash = "sha256:7ba066ea609202e474679ddf1d0f753a1e6619bd206b36afaecba4bbb86e25d0", size = 11587, upload-time = "2026-10-29T17:38:56.043Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/18/8d/39885564eefa43f6181acfa3d698af2f6b5fe3e64c86dce3f1b955f6397f/opentelemetry_util_http-0.66b2-py3-none-any.whl", hash = "sha256:c4bb5d6744e60353bcaa3e325bc529a1515346b51cb4d9c8e5b730579337e06d", size = 8383, upload-time = "2026-10-29T17:38:07.462Z" },
+]
+
+[[package]]
 name = "packaging"
 version = "26.3"
 source = { registry = "https://pypi.org/simple" }
@@ -1999,7 +2112,7 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
     { name = "python-dateutil" },
-    { name = "tzdata", marker = "sys_platform == 'emscripten' or sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "tzdata", marker = "sys_platform == 'emscripten' or sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/e2/17/d7b106e05bfa642e8694451e7d3d759c6a241c5386a5d962e4f66c047e06/pandas-3.0.6.tar.gz", hash = "sha256:66b07ef7315a31bfe1089cd3d71a7de781c9dca986762d0b4fe7c0ef17465d10", size = 4667686, upload-time = "2026-09-17T23:23:18.345Z" }
 wheels = [
@@ -2064,6 +2177,13 @@ ocr = [
     { name = "onnxruntime" },
     { name = "rapidocr" },
 ]
+otel = [
+    { name = "opentelemetry-exporter-otlp-proto-http" },
+    { name = "opentelemetry-instrumentation-fastapi" },
+    { name = "opentelemetry-instrumentation-httpx" },
+    { name = "opentelemetry-instrumentation-psycopg" },
+    { name = "opentelemetry-sdk" },
+]
 ui = [
     { name = "pywebview" },
 ]
@@ -2073,6 +2193,10 @@ dev = [
     { name = "hatchling" },
     { name = "markdown-it-py" },
     { name = "mypy" },
+    { name = "opentelemetry-instrumentation-fastapi" },
+    { name = "opentelemetry-instrumentation-httpx" },
+    { name = "opentelemetry-instrumentation-psycopg" },
+    { name = "opentelemetry-sdk" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -2094,6 +2218,11 @@ requires-dist = [
     { name = "litellm", specifier = ">=1.50" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "onnxruntime", marker = "extra == 'ocr'", specifier = ">=1.20" },
+    { name = "opentelemetry-exporter-otlp-proto-http", marker = "extra == 'otel'", specifier = ">=1.40" },
+    { name = "opentelemetry-instrumentation-fastapi", marker = "extra == 'otel'", specifier = ">=0.61b0" },
+    { name = "opentelemetry-instrumentation-httpx", marker = "extra == 'otel'", specifier = ">=0.61b0" },
+    { name = "opentelemetry-instrumentation-psycopg", marker = "extra == 'otel'", specifier = ">=0.61b0" },
+    { name = "opentelemetry-sdk", marker = "extra == 'otel'", specifier = ">=1.40" },
     { name = "pgvector", specifier = ">=0.3" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "pydantic", specifier = ">=2.8" },
@@ -2114,13 +2243,17 @@ requires-dist = [
     { name = "unbabel-comet", marker = "extra == 'comet'", specifier = ">=2.2" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.30" },
 ]
-provides-extras = ["audio", "comet", "docs", "embed", "ocr", "langfuse", "ui"]
+provides-extras = ["audio", "comet", "docs", "embed", "ocr", "langfuse", "otel", "ui"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "hatchling", specifier = ">=1.27" },
     { name = "markdown-it-py", specifier = ">=3.0" },
     { name = "mypy", specifier = ">=1.11" },
+    { name = "opentelemetry-instrumentation-fastapi", specifier = ">=0.61b0" },
+    { name = "opentelemetry-instrumentation-httpx", specifier = ">=0.61b0" },
+    { name = "opentelemetry-instrumentation-psycopg", specifier = ">=0.61b0" },
+    { name = "opentelemetry-sdk", specifier = ">=1.40" },
     { name = "pre-commit", specifier = ">=3.8" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "pytest-cov", specifier = ">=6.0" },
@@ -2276,10 +2409,10 @@ name = "protobuf"
 version = "4.25.9"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "sys_platform == 'win32'",
-    "sys_platform == 'emscripten'",
     "sys_platform == 'darwin'",
     "platform_machine == 'aarch64' and sys_platform == 'linux'",
+    "sys_platform == 'win32'",
+    "sys_platform == 'emscripten'",
     "(platform_machine != 'aarch64' and sys_platform == 'linux') or (sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'linux' and sys_platform != 'win32')",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/d9/8e/d08c41a8c004e1d437ef467e7c4f9c3295cd784eba48ed5d1d01f94b1dad/protobuf-4.25.9.tar.gz", hash = "sha256:b0dc7e7c68de8b1ce831dacb12fb407e838edbb8b6cc0dc3a2a6b4cbf6de9cff", size = 381040, upload-time = "2026-03-25T23:09:36.423Z" }
@@ -2297,10 +2430,10 @@ name = "protobuf"
 version = "7.36.2"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "sys_platform == 'win32'",
-    "sys_platform == 'emscripten'",
     "sys_platform == 'darwin'",
     "platform_machine == 'aarch64' and sys_platform == 'linux'",
+    "sys_platform == 'win32'",
+    "sys_platform == 'emscripten'",
     "(platform_machine != 'aarch64' and sys_platform == 'linux') or (sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'linux' and sys_platform != 'win32')",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/d9/89/5b8517baa72f84a67b8a307ba953c91057af618bf40bf676f3c03551f8f0/protobuf-7.36.2.tar.gz", hash = "sha256:497d0463ff3316681da6c0b9e8d06cb465d61abce00b613ab42226175644d1bb", size = 512737, upload-time = "2026-09-17T20:07:59.326Z" }
@@ -2342,7 +2475,7 @@ version = "3.3.8"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "typing-extensions" },
-    { name = "tzdata", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "tzdata", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/11/c8/3bd7e09770a5829eb26667df5e49f084d78bd106d5949ade9447288a8e18/psycopg-3.3.8.tar.gz", hash = "sha256:86c135a9a6f5e98404975c5787e620bf436a7807e088baebd1b20fa48d3b4b4f", size = 168902, upload-time = "2026-11-04T09:44:26.142Z" }
 wheels = [
@@ -2351,7 +2484,7 @@ wheels = [
 
 [package.optional-dependencies]
 binary = [
-    { name = "psycopg-binary", marker = "implementation_name != 'pypy' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "psycopg-binary", marker = "implementation_name != 'pypy' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 
 [[package]]
@@ -2548,7 +2681,7 @@ name = "pyobjc-framework-cocoa"
 version = "13.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pyobjc-core", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "pyobjc-core", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/30/50/55a8779d35f1f86d795264cbd6fe62e35b2cf4fb8343fc888e99268c988a/pyobjc_framework_cocoa-13.0.tar.gz", hash = "sha256:bb7a23941fc8d7866578dbc84e56140efd343a1d28510f530dd1dbf80807daf4", size = 3135308, upload-time = "2026-10-30T10:46:03.982Z" }
 wheels = [
@@ -2560,8 +2693,8 @@ name = "pyobjc-framework-quartz"
 version = "13.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pyobjc-core", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "pyobjc-framework-cocoa", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "pyobjc-core", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "pyobjc-framework-cocoa", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/7a/86/ffaa76ca28df5450cce14614c657b910bbd7bb737feaf47f74230c3b78d3/pyobjc_framework_quartz-13.0.tar.gz", hash = "sha256:b9a4942182efbbc7e18e6cb7f5a8faa166dc2fc5e33bece7c7b1355494274add", size = 3399243, upload-time = "2026-10-30T10:47:23.667Z" }
 wheels = [
@@ -2573,8 +2706,8 @@ name = "pyobjc-framework-security"
 version = "13.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pyobjc-core", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "pyobjc-framework-cocoa", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "pyobjc-core", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "pyobjc-framework-cocoa", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/63/3a/58e0d6ef73812d279a89858ffd06b64d08eebe30bf84441c4b4df6e9665d/pyobjc_framework_security-13.0.tar.gz", hash = "sha256:e5c3f90773fb53dcd525075011f80a83e6f38cb0ad0bcd13fb8f629bf35d22aa", size = 180769, upload-time = "2026-10-30T10:47:33.878Z" }
 wheels = [
@@ -2586,8 +2719,8 @@ name = "pyobjc-framework-uniformtypeidentifiers"
 version = "13.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pyobjc-core", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "pyobjc-framework-cocoa", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "pyobjc-core", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "pyobjc-framework-cocoa", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/ba/3d/ab2b17b2d31286c405bc7d818cf85de538bd90144cd3163c693b0de1d623/pyobjc_framework_uniformtypeidentifiers-13.0.tar.gz", hash = "sha256:d70ae3722c91c57de71a77d1004a22a118e38798f66c30552cb93754f7a9cbb5", size = 20694, upload-time = "2026-10-30T10:47:49.642Z" }
 wheels = [
@@ -2599,8 +2732,8 @@ name = "pyobjc-framework-webkit"
 version = "13.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pyobjc-core", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "pyobjc-framework-cocoa", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "pyobjc-core", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "pyobjc-framework-cocoa", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/5c/c3/8cf2bd403676ac956046150c666357f3eaf246e936bfd29069dba59534ce/pyobjc_framework_webkit-13.0.tar.gz", hash = "sha256:80debaa16c416895214c74e483bd13f510fc0965e4def34653e37705a5eef1a6", size = 334160, upload-time = "2026-10-30T10:47:54.863Z" }
 wheels = [
@@ -2642,7 +2775,7 @@ name = "pytest"
 version = "9.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
     { name = "iniconfig" },
     { name = "packaging" },
     { name = "pluggy" },
@@ -2685,7 +2818,7 @@ name = "pythainlp"
 version = "5.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "tzdata", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "tzdata", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9f/7f/7fa41bea1a9927eedf831f6ddcd71e104650c4881260984575fe4b84cc55/pythainlp-5.4.0.tar.gz", hash = "sha256:85cd4eed4a5a942c978d751be969a496581d7acc250fc9c8a2d54088cb6d19cd", size = 21481113, upload-time = "2026-10-09T00:59:27.424Z" }
 wheels = [
@@ -2796,7 +2929,7 @@ name = "pythonnet"
 version = "3.2.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "clr-loader", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "clr-loader", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/ef/34/98f38d7ca1e9eb684d297d1d6a9420f3f3a32f411eae82a7f25a2b783539/pythonnet-3.2.1.tar.gz", hash = "sha256:c86e8dd31268f6e0c48fcc4d6030041316d49ed2764a1cb6ea8c37876e07c572", size = 257852, upload-time = "2026-10-08T12:23:35.866Z" }
 wheels = [
@@ -2829,14 +2962,14 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "bottle" },
     { name = "proxy-tools" },
-    { name = "pyobjc-core", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "pyobjc-framework-cocoa", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "pyobjc-framework-quartz", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "pyobjc-framework-security", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "pyobjc-framework-uniformtypeidentifiers", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "pyobjc-framework-webkit", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "pythonnet", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "qtpy", marker = "sys_platform == 'openbsd6' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "pyobjc-core", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "pyobjc-framework-cocoa", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "pyobjc-framework-quartz", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "pyobjc-framework-security", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "pyobjc-framework-uniformtypeidentifiers", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "pyobjc-framework-webkit", marker = "sys_platform == 'darwin' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "pythonnet", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "qtpy", marker = "sys_platform == 'openbsd6' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
     { name = "typing-extensions" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/59/4a/05307135dafba67778669d194bd1a3822a7685ec9ee8a6d7e70856c1a551/pywebview-6.2.1.tar.gz", hash = "sha256:71b7136752e40824655304d938efb62014218d1a90bd8e87e1cbdb1ce9c466af", size = 513126, upload-time = "2026-04-15T09:02:16.595Z" }
@@ -2877,7 +3010,7 @@ name = "qtpy"
 version = "2.4.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "packaging", marker = "(platform_machine != 'aarch64' and sys_platform == 'linux') or (sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'linux' and sys_platform != 'win32') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "packaging", marker = "(platform_machine != 'aarch64' and sys_platform == 'linux') or (sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'linux' and sys_platform != 'win32') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'darwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'emscripten' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'linux' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/70/01/392eba83c8e47b946b929d7c46e0f04b35e9671f8bb6fc36b6f7945b4de8/qtpy-2.4.3.tar.gz", hash = "sha256:db744f7832e6d3da90568ba6ccbca3ee2b3b4a890c3d6fbbc63142f6e4cdf5bb", size = 66982, upload-time = "2025-02-11T15:09:25.759Z" }
 wheels = [
@@ -3222,10 +3355,10 @@ name = "setuptools"
 version = "80.10.2"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "sys_platform == 'win32'",
-    "sys_platform == 'emscripten'",
     "sys_platform == 'darwin'",
     "platform_machine == 'aarch64' and sys_platform == 'linux'",
+    "sys_platform == 'win32'",
+    "sys_platform == 'emscripten'",
     "(platform_machine != 'aarch64' and sys_platform == 'linux') or (sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'linux' and sys_platform != 'win32')",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/76/95/faf61eb8363f26aa7e1d762267a8d602a1b26d4f3a1e758e92cb3cb8b054/setuptools-80.10.2.tar.gz", hash = "sha256:8b0e9d10c784bf7d262c4e5ec5d4ec94127ce206e8738f29a437945fbc219b70", size = 1200343, upload-time = "2026-01-25T22:38:17.252Z" }
@@ -3238,10 +3371,10 @@ name = "setuptools"
 version = "84.2.1"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "sys_platform == 'win32'",
-    "sys_platform == 'emscripten'",
     "sys_platform == 'darwin'",
     "platform_machine == 'aarch64' and sys_platform == 'linux'",
+    "sys_platform == 'win32'",
+    "sys_platform == 'emscripten'",
     "(platform_machine != 'aarch64' and sys_platform == 'linux') or (sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'linux' and sys_platform != 'win32')",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/70/b3/c19426f783614d625699a4b247faf628ea9ab1db228674491767b417f9e1/setuptools-84.2.1.tar.gz", hash = "sha256:3ff8b3b5492a0aa66960f4419365a86b84e013070d4313e4d4a6894f5d64d6bc", size = 1230289, upload-time = "2026-10-20T19:01:37.742Z" }
@@ -3438,20 +3571,20 @@ name = "torch"
 version = "2.15.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cuda-bindings", marker = "sys_platform == 'linux' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "sys_platform == 'linux' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "cuda-bindings", marker = "sys_platform == 'linux' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "sys_platform == 'linux' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
     { name = "filelock" },
     { name = "fsspec" },
     { name = "jinja2" },
     { name = "networkx" },
-    { name = "nvidia-cudnn-cu13", marker = "sys_platform == 'linux' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "nvidia-cusparselt-cu13", marker = "sys_platform == 'linux' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "nvidia-nccl-cu13", marker = "sys_platform == 'linux' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
-    { name = "nvidia-nvshmem-cu13", marker = "sys_platform == 'linux' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "nvidia-cudnn-cu13", marker = "sys_platform == 'linux' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "nvidia-cusparselt-cu13", marker = "sys_platform == 'linux' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "nvidia-nccl-cu13", marker = "sys_platform == 'linux' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
+    { name = "nvidia-nvshmem-cu13", marker = "sys_platform == 'linux' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
     { name = "setuptools", version = "80.10.2", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-parlance-comet'" },
-    { name = "setuptools", version = "84.2.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-parlance-langfuse' or extra != 'extra-8-parlance-comet'" },
+    { name = "setuptools", version = "84.2.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-parlance-langfuse' or extra == 'extra-8-parlance-otel' or extra != 'extra-8-parlance-comet'" },
     { name = "sympy" },
-    { name = "triton", marker = "sys_platform == 'linux' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "triton", marker = "sys_platform == 'linux' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
     { name = "typing-extensions" },
 ]
 wheels = [
@@ -3496,7 +3629,7 @@ name = "tqdm"
 version = "4.70.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/0d/ea/b2a5bd54b28a324dae8211928b2d730b6547500342c7e6c6dea08bd0a485/tqdm-4.70.1.tar.gz", hash = "sha256:cefd0eca11b2a37a3aee776544d4f4ae913f02688135b5556b8788dfa474afc4", size = 171846, upload-time = "2026-09-11T07:25:16.601Z" }
 wheels = [
@@ -3636,7 +3769,7 @@ version = "0.27.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "annotated-doc" },
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
     { name = "rich" },
     { name = "shellingham" },
 ]
@@ -3726,7 +3859,7 @@ standard = [
     { name = "httptools" },
     { name = "python-dotenv" },
     { name = "pyyaml" },
-    { name = "uvloop", marker = "(platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32') or (platform_python_implementation == 'PyPy' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'cygwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse')" },
+    { name = "uvloop", marker = "(platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32') or (platform_python_implementation == 'PyPy' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (platform_python_implementation == 'PyPy' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'cygwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'cygwin' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-langfuse') or (sys_platform == 'win32' and extra == 'extra-8-parlance-comet' and extra == 'extra-8-parlance-otel')" },
     { name = "watchfiles" },
     { name = "websockets" },
 ]

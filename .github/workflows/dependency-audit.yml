@@ -24,14 +24,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # core = the Docker image (no extras, no dev). The comet and langfuse extras
-        # conflict (protobuf), so the full set is audited once with each.
+        # core = the Docker image (no extras, no dev). comet conflicts with the langfuse
+        # and otel extras (protobuf), so the full set is audited once with each side.
         include:
           - set: core
             export: --no-dev
           - set: all-with-comet
-            export: --all-groups --all-extras --no-extra langfuse
-          - set: all-with-langfuse
+            export: --all-groups --all-extras --no-extra langfuse --no-extra otel
+          - set: all-with-tracing
             export: --all-groups --all-extras --no-extra comet
     name: audit (${{ matrix.set }})
     steps:

@@ -42,6 +42,15 @@ embed = ["FlagEmbedding>=1.2"]
 ocr = ["rapidocr>=3.10", "onnxruntime>=1.20"]  # tested: rapidocr 3.10, onnxruntime 1.31
 # Tracing to Langfuse (`LangfuseTracer`); used only when LANGFUSE_* keys are set.
 langfuse = ["langfuse>=5.2"]
+# OpenTelemetry tracing to an OTLP backend such as Jaeger (PAR-216); used only when an
+# OTEL_EXPORTER_OTLP_*ENDPOINT is set. The exporter needs protobuf>=5, so not with comet.
+otel = [
+    "opentelemetry-sdk>=1.40",
+    "opentelemetry-exporter-otlp-proto-http>=1.40",
+    "opentelemetry-instrumentation-fastapi>=0.61b0",
+    "opentelemetry-instrumentation-httpx>=0.61b0",
+    "opentelemetry-instrumentation-psycopg>=0.61b0",
+]
 # Native desktop window for `parlance ui` (ADR 0009); the pages work in any browser without it.
 ui = ["pywebview>=6.2"]
 
@@ -58,6 +67,12 @@ dev = [
     "pytest-cov>=6.0",  # coverage in the CI unit-tests job (PAR-146)
     "markdown-it-py>=3.0",  # structure checks of generated Markdown translations (PAR-121)
     "hatchling>=1.27",  # builds the wheel offline in tests/unit/test_packaging.py (PAR-145)
+    # The `otel` extra without its exporter (PAR-216): no protobuf, so the tracing tests run
+    # in CI and next to comet. Spans go to an in-memory exporter there.
+    "opentelemetry-sdk>=1.40",
+    "opentelemetry-instrumentation-fastapi>=0.61b0",
+    "opentelemetry-instrumentation-httpx>=0.61b0",
+    "opentelemetry-instrumentation-psycopg>=0.61b0",
 ]
 
 [build-system]
@@ -131,5 +146,5 @@ show_missing = true
 
 [tool.uv]
 # COMET pins protobuf<5; Langfuse's OpenTelemetry exporter needs protobuf>=5.
-# Install one or the other (`uv sync --extra comet` or `--extra langfuse`), not both.
-conflicts = [[{ extra = "comet" }, { extra = "langfuse" }]]
+# Install comet or one of the tracing extras (`--extra langfuse`, `--extra otel`), not both.
+conflicts = [[{ extra = "comet" }, { extra = "langfuse" }], [{ extra = "comet" }, { extra = "otel" }]]
