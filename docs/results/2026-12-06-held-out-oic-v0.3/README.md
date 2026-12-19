@@ -178,6 +178,18 @@ The final configuration doesn't have it on this item. One run is not enough to s
     `compare_held_out.py`. Tested on the stored scorecards, the linear form behind the
     shift is within 0.0–0.3 points of the scorer's overall per direction, and the shift
     cancels most of that difference.
+- **Scorer fixed again after the PR #45 review (scoring method version 3).** The committed
+  scorecards above are version 2. Copies of both run folders were re-scored on version 3
+  with `eval-score --no-critic` (no model call):
+  - No L1 result and no document L2 adherence changes. Adherence is still 96.8 en→th and
+    96.5 th→en.
+  - One unit score changes. The label "following qualifications" (มีคุณสมบัติ ดังต่อไปนี้)
+    spans the space at which Thai sentences are split. Version 2 found it in no segment,
+    so the paraphrase miss in s87.1-intro th→en lowered L2 but not overall. Version 3
+    finds it, and that item's overall drops 30 points.
+  - th→en overall would be about 1.2 points lower (30 ÷ 25 items) in both runs. Round 1
+    and the final configuration move together, so the comparison between them stands.
+    The held-out-against-tuning deltas were computed on version 2 and are not recomputed.
 - **Recorded:** both runs in Postgres (`experiments record`).
 - **Spend:** about $2.10.
   - Translation: $0.17 per run.
