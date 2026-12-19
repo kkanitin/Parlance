@@ -13,6 +13,7 @@ from parlance.scoring.alignment import align, scoring_units
 from parlance.scoring.models import InlineTerm
 from parlance.scoring.terminology import (
     NO_LABELLED_TERM,
+    NO_LOCATED_LABEL,
     NO_REPEATED_TERM,
     NO_SEGMENT_TERM,
     NO_TERM,
@@ -244,3 +245,81 @@ def test_a_longer_target_of_another_concept_is_still_not_a_hit() -> None:
     ]
     scores = _score("The insurer pays.", "被保険者に支払う。", terms, EN, JA)
     assert scores.adherence.score == 0.0
+
+
+INSURANCE_TH = InlineTerm(source_term="ประกันภัย", target_term="insurance")
+INSURED_TH = InlineTerm(source_term="ผู้เอาประกันภัย", target_term="insured")
+
+
+def test_a_label_inside_a_longer_glossary_term_is_not_expected_at_that_span() -> None:
+    # ประกันภัย (insurance) is labelled; in the first sentence it is only part of
+    # ผู้เอาประกันภัย (insured), which is not labelled, so that unit does not expect it,
+    # as `TermLabeller` matches the whole glossary (ja-v0.1 insurance-act-a035-01-ja-en).
+    source = "ผู้เอาประกันภัยต้องแจ้งบริษัทภายในสามสิบวัน การประกันภัยนี้มีผลบังคับทันที"
+    target = (
+        "The insured must notify the company within thirty days. "
+        "This insurance takes effect immediately."
+    )
+    terms = [INSURANCE_TH, INSURED_TH]  # inline-1, inline-2
+    unlabelled = _score(source, target, terms, TH, EN)
+    labelled = _score(source, target, terms, TH, EN, labels=["inline-1"])
+    assert [unit.score for unit in unlabelled.units] == [100.0, 100.0]
+    assert [unit.score for unit in labelled.units] == [None, 100.0]
+    assert labelled.units[0].reason == NO_SEGMENT_TERM
+    assert labelled.adherence.score == 100.0
+    assert labelled.warnings == []
+
+
+LICENSE = InlineTerm(source_term="license", target_term="ใบอนุญาต")
+
+
+def test_a_label_found_in_no_unit_is_left_out_of_the_document_with_a_warning() -> None:
+    # The source writes "licence"; the exact match finds the label in no unit, so the
+    # document counts only the premium, as the unit does (POST /score with
+    # expected_terms=["pub-010"]).
+    source = "The agent pays the premium for the licence."
+    target = "ตัวแทนชำระเบี้ยประกันภัยสำหรับใบรับรอง"
+    scores = _score(source, target, [PREMIUM, LICENSE], labels=["inline-1", "inline-2"])
+    assert scores.units[0].score == 100.0
+    assert scores.adherence.score == scores.document.score == 100.0
+    assert (scores.hit_terms, scores.expected_terms) == (1, 1)
+    assert len(scores.warnings) == 1
+    assert "inline-2" in scores.warnings[0]
+    assert "inline-1" not in scores.warnings[0]
+
+
+def test_labels_found_in_no_unit_mean_no_term() -> None:
+    scores = _score("The licence lapses.", "ใบรับรองสิ้นผล", [LICENSE], labels=["inline-1"])
+    assert scores.document.score is None
+    assert scores.adherence.reason == NO_LOCATED_LABEL
+    assert scores.units[0].reason == NO_SEGMENT_TERM
+    assert (scores.hit_terms, scores.expected_terms) == (0, 0)
+    assert len(scores.warnings) == 1
+    assert "inline-1" in scores.warnings[0]
+
+
+def test_a_label_found_in_no_unit_does_not_take_a_shorter_terms_span() -> None:
+    # Both labelled, but the source has no "life insurance agent license": that label is
+    # not counted, so the licence span may render "life insurance agent" (`renders_shorter`).
+    source = "The licenses to be a life insurance agent are valid for one year."
+    target = "ใบอนุญาตเป็นตัวแทนประกันชีวิตมีอายุหนึ่งปี"
+    scores = _score(source, target, [AGENT, AGENT_LICENSE], labels=["inline-1", "inline-2"])
+    assert scores.adherence.score == scores.units[0].score == 100.0
+    assert (scores.hit_terms, scores.expected_terms) == (1, 1)
+    assert "inline-2" in scores.warnings[0]
+
+
+QUALIFICATIONS_TH = InlineTerm(
+    source_term="มีคุณสมบัติ ดังต่อไปนี้", target_term="following qualifications"
+)
+
+
+def test_a_label_across_a_thai_sentence_split_is_found_in_its_unit() -> None:
+    # Thai sentences split at a space, so the label spans two of the unit's sentences: the
+    # unit is matched as one text, and the paraphrase is a miss in the unit and the document.
+    source = "ผู้จัดการต้องมีคุณสมบัติ ดังต่อไปนี้"
+    target = "The manager must have the qualifications set out below."
+    scores = _score(source, target, [QUALIFICATIONS_TH], TH, EN, labels=["inline-1"])
+    assert [unit.score for unit in scores.units] == [0.0]
+    assert scores.adherence.score == 0.0
+    assert scores.warnings == []
