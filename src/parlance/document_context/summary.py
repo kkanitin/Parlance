@@ -22,6 +22,7 @@ Rules:
 """
 
 import hashlib
+import time
 from importlib.resources.abc import Traversable
 
 from pydantic import BaseModel, Field
@@ -63,8 +64,18 @@ class DocumentSummary(BaseModel):
     model: str
     template_id: str
     cached: bool = False  # True: reused from an earlier call, `usage` is empty
+    # Model requests the call that made it sent (a failed one included), kept on a cache
+    # hit like `call_usage`; and this caller's time in that call, 0 on a cache hit (time
+    # spent waiting for another caller's call is not in it).
+    calls: int = 0
+    elapsed_ms: float = 0.0
     truncated: bool = False
     warnings: list[str] = Field(default_factory=list)
+
+    @property
+    def reusable(self) -> bool:
+        """Kept in the cache for later callers: a failed or empty brief is not."""
+        return self.text is not None
 
 
 def document_key(text: str) -> str:
@@ -104,13 +115,21 @@ class DocumentSummarizer:
         summary, cached = self._cache.get(
             key,
             lambda: self._call(chat, text, source, target),
-            keep=lambda s: s.text is not None,
+            keep=lambda s: s.reusable,
         )
         if not cached:
             return summary
-        return summary.model_copy(update={"usage": Usage(), "cached": True})
+        return summary.model_copy(update={"usage": Usage(), "cached": True, "elapsed_ms": 0.0})
 
     def _call(
+        self, chat: ChatModel, text: str, source: LanguageProfile, target: LanguageProfile
+    ) -> DocumentSummary:
+        started = time.perf_counter()
+        summary = self._request(chat, text, source, target)
+        elapsed_ms = round((time.perf_counter() - started) * 1000, 3)
+        return summary.model_copy(update={"calls": 1, "elapsed_ms": elapsed_ms})
+
+    def _request(
         self, chat: ChatModel, text: str, source: LanguageProfile, target: LanguageProfile
     ) -> DocumentSummary:
         document = _cut(text.strip(), SUMMARY_SOURCE_CHARS)

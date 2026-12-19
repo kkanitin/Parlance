@@ -368,12 +368,12 @@ out):
 
 | Number | Definition |
 |---|---|
-| Item ms p50 / p95 | An item's wall-clock time end to end: its document's context step when it ran it, every pipeline stage and check. Rate-limited attempts and backoff waits are not in it. p50 and p95 are over items. |
+| Item ms p50 / p95 | An item's wall-clock time end to end: the document context calls it made itself (on any attempt), every pipeline stage and check. Rate-limited attempts and backoff waits are not in it, nor any wait for another item's document context call (it depends on `--concurrency`). p50 and p95 are over items. |
 | Segment ms p50 / p95 | An item's time divided by its segments (one call translates all of an item's segments), then p50 and p95 over items. |
 | Model ms / segment | `latency_ms` over segments: the draft, critique and refine calls only. The only latency older runs have. |
 | Document ms | The summed item times of one document (doc id and direction), over documents whose items all translated. Compute time: with `--concurrency` above 1 the items overlap, so the document finishes sooner. |
-| Stage ms per segment | Each stage's total over the timed items, divided by their segments. `document_context` = the summary and defined-terms calls (cached after the first item of a document); `retrieve` = segmenting, glossary lookup, memory retrieval and prompt build; `translate` = the draft call; `critique` and `refine` = the refine pass; `quality` = the quality estimate; `check` = the term, fact and output checks. The stages add up to slightly less than the item time. |
-| Calls / segment | Every model request (draft, critique, refine, quality estimate, failed ones included), plus the document context calls on the item charged with their cost. A machine translator's request counts as a call. |
+| Stage ms per segment | Each stage's total over the timed items, divided by their segments. `document_context` = the summary and defined-terms calls, each counted once, on the item that made it (later items find it cached); `retrieve` = segmenting, glossary lookup, memory retrieval and prompt build; `translate` = the draft call; `critique` and `refine` = the refine pass; `quality` = the quality estimate; `check` = the term, fact and output checks. The stages add up to slightly less than the item time. |
+| Calls / segment | Every model request (draft, critique, refine, quality estimate, failed ones included), plus the document context calls on the item charged with their cost, plus every failed document context request (a failed summary is not cached, so each item that needs it asks again). A machine translator's request counts as a call. |
 | Tokens and cost per segment, cost per 1,000 segments | The translation's usage, every call above included. The judge's cost belongs to scoring (`eval-score`, `judge_cost_usd`), never to the run. |
 | Retries (ms) | Rate-limited attempts and the time spent on them and on backoff waits. |
 
@@ -415,7 +415,8 @@ overall score. No speed targets are set yet; they come after the first baseline 
   neighbours, and on test sets of unrelated sentences (vi-v0.1, th-fleurs-v0.1).
 - **Cost.** The summary and defined-term calls are made once per document, direction and
   model. Their cost is charged to the first item of each variant's document, so Δ cost
-  per segment includes it.
+  per segment includes it. A failed call is not cached: each item that asks again pays
+  for its own request.
 - **Manifest.** `document_context` holds each document's summary and defined terms.
 
 **Term consistency.** Every summary has a consistency table. For each glossary or

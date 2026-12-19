@@ -60,12 +60,15 @@ class ItemResult(BaseModel):
     comet: float | None = None
     rate_limit_retries: int = 0  # times the call was retried after a rate limit (PAR-54)
     # Speed (PAR-229), wall-clock milliseconds; None/0 in results written before.
-    # elapsed_ms: the attempt that counted, end to end (document context included, the
-    # rate-limited attempts and backoff waits not). retry_ms: those attempts and waits.
+    # elapsed_ms: the attempt that counted, end to end, plus the document context calls the
+    # item made on any attempt (the rate-limited attempts, backoff waits and any wait for
+    # another item's context call not). retry_ms: those attempts and waits.
     elapsed_ms: float | None = None
     retry_ms: float = 0.0
-    # The document summary / defined-terms step this item ran (time) and the calls it is
-    # charged (only the first item of its document per variant is, as for their cost).
+    # The document summary / defined-terms calls this item made itself (time; a cache hit
+    # or a wait for another item's call is 0) and the calls it is charged: the ones that
+    # made its document's context on the first item of its document per variant, as for
+    # their cost, and on any item the failed requests it sent (they are not cached).
     document_context_ms: float = 0.0
     document_context_calls: int = 0
     # The variant's machine translator does not offer this direction (PAR-203): not
@@ -146,6 +149,29 @@ class _DocumentCharge:
     warnings: tuple[str, ...] = ()
     calls: int = 0
 
+    def __add__(self, other: "_DocumentCharge") -> "_DocumentCharge":
+        return _DocumentCharge(
+            self.usage + other.usage, self.warnings + other.warnings, self.calls + other.calls
+        )
+
+
+@dataclass(frozen=True)
+class _DocumentStep:
+    """One attempt's document context step, as the item sees it.
+
+    ``charge`` is what the item carries when the attempt counts: the calls that made its
+    document's context on the charged item (whoever made them, PAR-176), and on any item
+    the requests it made itself whose answer was not kept (a failed call is not cached, so
+    each item that needs it sends it again). ``unkept`` is only the latter: what a
+    rate-limited attempt still carries. ``ms`` is the item's own time in those calls;
+    ``wait_ms`` the rest of the step (waiting for another item's call, a cache hit).
+    """
+
+    charge: _DocumentCharge = field(default_factory=_DocumentCharge)
+    unkept: _DocumentCharge = field(default_factory=_DocumentCharge)
+    ms: float = 0.0
+    wait_ms: float = 0.0
+
 
 class _DocumentSpans:
     """A `document` span per (variant, document, direction) and an `item` span per item
@@ -221,19 +247,30 @@ class _DocumentSpans:
 
 def _with_document(
     item: EvalItem, variant: Variant, call: _Call, request: TranslationRequest
-) -> tuple[TranslationRequest, _DocumentCharge]:
-    """``request`` with its document's summary and defined terms; the cost, warnings and
-    calls this item carries (only the first item of its document per variant does)."""
+) -> tuple[TranslationRequest, _DocumentStep]:
+    """``request`` with its document's summary and defined terms, and what the step cost
+    this item (see `_DocumentStep`)."""
     features = variant.features
     if call.documents is None or not (features.summary or features.defined_terms):
-        return request, _DocumentCharge()
+        return request, _DocumentStep()
+    started = time.perf_counter()
     context = call.documents.context(item, request, variant.model or "default")
+    step_ms = _since(started)
     request = request.model_copy(update=context.request_fields())
-    if (item.id, variant.label) not in call.charged:
-        return request, _DocumentCharge()
-    steps = (context.summary, context.defined_terms)
-    calls = sum(step is not None and step.call_usage != Usage() for step in steps)
-    return request, _DocumentCharge(context.call_usage, tuple(context.warnings), calls)
+    steps = [s for s in (context.summary, context.defined_terms) if s is not None]
+    own = [s for s in steps if not s.cached]
+    unkept = _DocumentCharge(
+        sum((s.usage for s in own if not s.reusable), Usage()),
+        calls=sum(s.calls for s in own if not s.reusable),
+    )
+    if (item.id, variant.label) in call.charged:
+        charge = _DocumentCharge(
+            context.call_usage, tuple(context.warnings), sum(s.calls for s in steps)
+        )
+    else:
+        charge = unkept
+    ms = round(sum(s.elapsed_ms for s in own), 3)
+    return request, _DocumentStep(charge, unkept, ms, max(0.0, round(step_ms - ms, 3)))
 
 
 def _evaluate(
@@ -241,22 +278,28 @@ def _evaluate(
 ) -> ItemResult:
     """Translate and score one (item, variant). A failing call is recorded, not raised;
     a rate-limited one is retried with backoff first. ``window`` holds the neighbouring
-    text of the `window` feature."""
+    text of the `window` feature.
+
+    The item's time leaves out rate-limited attempts and backoff waits (``retry_ms``) and
+    any wait for another item's document context call (it depends on ``concurrency``), but
+    keeps the document context calls the item made itself, on any attempt.
+    """
     base = eval_request(item, variant).model_copy(update=window or {})
     expected = [call.by_id[tid] for tid in item.expected_terms if tid in call.by_id]
     retries = 0
     unsupported = False
     retry_ms = 0.0
-    document_ms = 0.0
-    charge = _DocumentCharge()
+    document_ms = 0.0  # the item's own document context calls, every attempt
+    carried = _DocumentCharge()  # requests of rate-limited attempts nobody else carries
+    step = _DocumentStep()
     while True:
         started = time.perf_counter()
+        step = _DocumentStep()
         try:
             with _trace_attributes(call, item, variant):  # inside the worker thread
-                request, charge = _with_document(item, variant, call, base)
-                if variant.features.summary or variant.features.defined_terms:
-                    document_ms = _since(started)
+                request, step = _with_document(item, variant, call, base)
                 result = call.translate(request)
+                charge = carried + step.charge
                 if charge.usage != Usage() or charge.warnings:
                     result = result.model_copy(
                         update={
@@ -269,13 +312,19 @@ def _evaluate(
         except Exception as exc:  # keep going; the summary reports error counts
             if is_rate_limit(exc) and retries < call.backoff.max_retries:
                 call.sleep(call.backoff.delay(retries))
-                retry_ms += _since(started)  # the failed attempt and its wait
+                # The failed attempt and its wait, less the context calls it made: those
+                # are the item's (the next attempt finds them in the cache).
+                retry_ms += _since(started) - step.ms
+                document_ms += step.ms
+                carried = carried + step.unkept
                 retries += 1
                 continue
             result, hypothesis, error = None, None, f"{type(exc).__name__}: {exc}"
             unsupported = isinstance(exc, UnsupportedDirectionError)
         break
-    elapsed_ms = _since(started)
+    document_ms += step.ms
+    attempt_ms = _since(started) - step.wait_ms
+    elapsed_ms = round(attempt_ms + document_ms - step.ms, 3)
     report = (
         check_terms(
             expected,
@@ -310,8 +359,8 @@ def _evaluate(
         unsupported=unsupported,
         elapsed_ms=elapsed_ms,
         retry_ms=round(retry_ms, 3),
-        document_context_ms=document_ms,
-        document_context_calls=charge.calls,
+        document_context_ms=round(document_ms, 3),
+        document_context_calls=carried.calls + step.charge.calls,
     )
 
 
