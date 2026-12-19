@@ -1,0 +1,64 @@
+{
+  "a": {
+    "run_id": null,
+    "variant": null
+  },
+  "b": {
+    "run_id": "20261219T143245Z",
+    "variant": "llm[register+context+stable_prefix]"
+  },
+  "dataset_sha256": "0fcbf85fef344f853dabf1b0c5c4e0951deed2ab8b826fe29e6c8de0996a12a6",
+  "genre": "song lyrics",
+  "judge_model": "anthropic/claude-opus-5-5",
+  "judge_template": "naturalness.v1@f6c6b862",
+  "repeats": 3,
+  "seed": 20261107,
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "created_at": "2026-12-19T14:35:19.945929Z",
+  "summaries": [
+    {
+      "pair": "en->th",
+      "items": 17,
+      "judged": 17,
+      "b_win_rate": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 0.00009999000099990002,
+      "verdict": "a",
+      "tie_share": 0.0,
+      "first_preferred_share": 39.21568627450981,
+      "meaning_changed_a": 11.764705882352942,
+      "meaning_changed_b": 11.764705882352942,
+      "unparsed": 0,
+      "failed_repeats": 0,
+      "cost_usd": 0.41982800000000003
+    },
+    {
+      "pair": "th->en",
+      "items": 48,
+      "judged": 48,
+      "b_win_rate": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 0.00009999000099990002,
+      "verdict": "a",
+      "tie_share": 0.0,
+      "first_preferred_share": 40.97222222222222,
+      "meaning_changed_a": 4.166666666666667,
+      "meaning_changed_b": 6.25,
+      "unparsed": 0,
+      "failed_repeats": 0,
+      "cost_usd": 0.9080480000000001
+    }
+  ]
+}

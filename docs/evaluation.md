@@ -398,7 +398,9 @@ whether either text changed the meaning. The source is shown only for that check
 Before trusting the judge, check that it prefers native-written text over a translation
 of the same content. If it doesn't, it can't see translationese. Where no native text in
 the target language exists for a test set (the English side of `oic-insurance-acts` is a
-translation of the Thai Act), use native text and a round trip through the pipeline.
+translation of the Thai Act), use native text and a round trip through the pipeline. The first check, and the baseline the rest of
+PAR-217 measures against, is in
+[`results/2026-12-19-naturalness-baseline-lyrics/`](results/2026-12-19-naturalness-baseline-lyrics/).
 
 ## Speed and cost
 
