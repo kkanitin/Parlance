@@ -8,8 +8,8 @@
 > memory, terminology QA, fact check, translation scoring, refine (MQM critique), document context (summary,
 > defined terms, window, `translate.v2`, the `document` mode), translators, sources (including
 > OCR and audio), documents (whole-document translation and DOCX output), Markdown translations
-> (the README's), subtitles, eval, corpus, config, CLI modules, tracing, API (which errors are
-> a 422), UI.
+> (the README's), subtitles, eval (speed and cost per run), corpus, config, CLI modules,
+> tracing, stage timings, API (which errors are a 422), UI.
 
 ## Pipeline
 
@@ -55,6 +55,14 @@ neutral wording is used.
 - `pipeline/runner.py` — `TranslationPipeline`. `prepare()` runs everything
   up to the model call (this is what `--dry-run` shows); `translate()` adds the
   call and the post-check. Back-ends are injected through the constructor.
+- `pipeline/timing.py` (PAR-229) — `TranslationResult.timings`: the call's wall-clock
+  `total_ms`, `stages_ms` per `StageName` and `model_calls`. Every stage span goes through
+  `TranslationPipeline._span`, which opens the tracer span and times it into the call's
+  `StageClock` (`STAGE_OF_SPAN` maps span names to stages; a `generation` span is one model
+  call). `translate()` starts the clock with `clocked()`; it lives in a `ContextVar`, so eval
+  worker threads never share one, and timing never depends on the tracer. **A new stage
+  span must be added to `STAGE_OF_SPAN`** (a `KeyError` otherwise). Tests that compare two
+  results exclude `latency_ms` and `timings` (wall-clock differs).
 - `pipeline/factory.py` — `build_pipeline()` wires real back-ends from
   `Settings`; shared by CLI, API and eval harness, so all three behave the same. It builds one
   chat model per distinct model (default, `llm_models`, `llm_api_bases` keys
@@ -413,8 +421,10 @@ neutral wording is used.
     (`scorecard.json`). Run-level numbers are plain means over scored items, so runs pair
     item by item; MQM error rates are per 500 English-side words (source of en→x,
     reference of x→en). `eval/experiments.py` maps a scored run to `experiment` /
-    `experiment_score` rows (migration 0006, no `Text` column,
-    `tests/unit/test_experiments.py`); `experiments show` diffs `CONFIG_FIELDS`.
+    `experiment_score` / `experiment_speed` rows (migrations 0006-0008, no `Text` column
+    or string over 128, `tests/unit/test_experiments.py`); `experiments show` diffs
+    `CONFIG_FIELDS` (`concurrency` and `measured_on` included). `experiment_score`'s cost
+    is `judge_cost_usd` (the critic's); the translation's is `experiment_speed`'s.
     Judge repeats (PAR-202): `score_run(repeats=N)` calls `Scorer.score` N times with
     `cached_metrics` (the metric runs once) and `averaged` takes the mean MQM / overall /
     error counts with their `Spread`. `eval/run_compare.py` pairs two scored runs by item
@@ -623,7 +633,16 @@ neutral wording is used.
   sufficient statistics, so corpus chrF is recomputed per resample (ADR 0006).
   `tables.py` builds the summary rows (`summarize`) and every results table as
   `Table` cells; `report.py` renders them as summary.md and writes the run's files
-  (`write_run`, `comparisons.json`) and re-exports the table names. PAR-168: `eval
+  (`write_run`, `comparisons.json`, `speed.json`) and re-exports the table names.
+  `speed.py` (PAR-229) turns `ItemResult`s into text-free `SpeedRow`s per (variant,
+  direction): `ItemResult.elapsed_ms` (the counting attempt, document context included),
+  `retry_ms` (rate-limited attempts and backoff), `document_context_ms`/`_calls` (calls on
+  the charged item) and `result.timings`. It imports `ItemResult` and `Table` lazily, so
+  `experiments` reads speed.json without loading the pipeline. `run_speed` reads
+  speed.json or rebuilds it from results.jsonl (`eval-speed`); `machine_info()` goes in the
+  manifest. `speed_compare.py` is `eval-compare`'s run-level speed table with the 25%
+  guardrail (no significance test). Speed never enters `ItemScores` or `ScoreSummary`.
+  PAR-168: `eval
   --compare A:B` (labels, modes or feature sets; every `:` split point is tried because
   model names contain `:`) plus each `refine` variant against the same features without
   `refine` go in `manifest["compare"]`; `comparison_table` (table `comparison`, its own Holm
