@@ -21,6 +21,7 @@
     "consistency": 0.3
   },
   "critical_cap": 0.0,
+  "scoring_method_version": 2,
   "critic_model": null,
   "critique_template": null,
   "judge_repeats": 0,

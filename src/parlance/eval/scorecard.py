@@ -71,6 +71,17 @@ WORDS_PER_RATE = 500  # MQM error rates are per ~500 English-side words (PAR-198
 SEVERITIES: tuple[MqmSeverity, ...] = ("minor", "major", "critical")
 NOT_SCORED = "not translated (error or unsupported)"
 SCORING_FAILED = "scoring failed"
+# The scorer's method, recorded in scorecard.json as `scoring_method_version`: runs scored
+# with different versions do not compare (`gate.SCORING_FIELDS`). Bump it whenever a change
+# to the scorer changes a layer score or overall for the same translations, and add a line:
+# 1: before the field existed, so before PAR-224 and PAR-225 (`UNVERSIONED_SCORING_METHOD`).
+# 2: the L1 facts gate reads an era after the year and a CE gloss as one date (PAR-224); L2
+#    scores the item's labelled expected terms, with `renders_shorter` (PAR-225).
+# 3: L2 finds a segment's labels against the whole glossary, so a label inside a longer
+#    glossary term is not expected there, and leaves out a label found in no segment; the
+#    L1 facts gate reads an all-caps "BE" before a word as the verb, not an era (PR #45).
+SCORING_METHOD_VERSION = 3
+UNVERSIONED_SCORING_METHOD = 1  # what a scorecard.json without the field reads as
 
 
 class Spread(BaseModel):

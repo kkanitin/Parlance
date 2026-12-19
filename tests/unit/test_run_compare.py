@@ -252,3 +252,20 @@ def test_eval_compare_warns_when_the_runs_were_scored_differently(
     assert "scored differently" in result.output
     assert "critic_model: " in result.output
     assert "vs None" in result.output  # B had no critic
+
+
+def test_eval_compare_warns_across_a_scoring_method_change(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A run scored before PAR-224/PAR-225 (no version: 1) vs one scored after (2)."""
+    a = eval_run(tmp_path, monkeypatch, modes="plain")
+    score(a, monkeypatch)
+    b = tmp_path / "rescored"
+    shutil.copytree(a, b)
+    record = json.loads((a / "scorecard.json").read_text(encoding="utf-8"))
+    del record["scoring_method_version"]
+    (a / "scorecard.json").write_text(json.dumps(record), encoding="utf-8")
+    result = CliRunner().invoke(cli.app, ["eval-compare", str(a), str(b)])
+    assert result.exit_code == 0, result.output
+    assert "scored differently" in result.output
+    assert "scoring_method_version: 1 vs 3" in result.output

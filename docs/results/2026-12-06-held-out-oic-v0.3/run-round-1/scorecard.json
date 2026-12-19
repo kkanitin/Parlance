@@ -19,6 +19,7 @@
     "consistency": 0.3
   },
   "critical_cap": 0.0,
+  "scoring_method_version": 2,
   "critic_model": "anthropic/claude-opus-5-5",
   "critique_template": "critique.v2@675b0386",
   "judge_repeats": 3,
