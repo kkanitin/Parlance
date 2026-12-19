@@ -19,7 +19,9 @@ backend.
 For per-translation traces with the option of sending content to a Langfuse server, see
 [Tracing with Langfuse](tracing.md) instead. Parlance sends traces to one backend or the
 other, not both: setting the Langfuse keys and an OTLP endpoint together is a
-configuration error.
+configuration error. That includes an endpoint your environment already exports (an
+OpenTelemetry operator or collector sets `OTEL_EXPORTER_OTLP_ENDPOINT`): to use Langfuse
+there, set `OTEL_SDK_DISABLED=true`.
 
 ## Start Jaeger
 
@@ -56,16 +58,22 @@ follows the standard variables:
 | `OTEL_EXPORTER_OTLP_TIMEOUT` | How long one export may take, in seconds. Parlance's default is 2 (see below). |
 
 With an endpoint set but no `otel` extra, a command stops with an error naming the
-install command instead of running untraced.
+install command instead of running untraced. `eval-score` is the exception: it warns and
+scores untraced, because scoring with COMET needs the `comet` extra, which cannot be
+installed with `otel` or `langfuse`.
 
-**The app in Docker.** The default image is the core install. To build it with the
-extra and send its traces to the Jaeger service in the same stack, set these in `.env` and
-rebuild (`docker compose --profile tracing up -d --build`):
+**The app in Docker.** The app container never uses the `OTEL_EXPORTER_OTLP_*` endpoints
+in `.env`: those point at `localhost`, which is the host's, and the default image is the
+core install, which would refuse to start with an endpoint set. To build the image with
+the extra and send its traces to the Jaeger service in the same stack, set this in `.env`
+and rebuild (`docker compose --profile tracing up -d --build`):
 
 ```bash
 PARLANCE_OTEL=true
-OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318
 ```
+
+The container then sends to `http://jaeger:4318`. To send them elsewhere, also set
+`PARLANCE_DOCKER_OTLP_ENDPOINT` (a base URL, as `OTEL_EXPORTER_OTLP_ENDPOINT`).
 
 **Backend down.** With an endpoint set and nothing listening, translations and evals
 run as usual. The spans are dropped, the exporter logs a warning, and a command waits at
@@ -131,25 +139,34 @@ The attributes, all metadata:
 
 No source text, translation, prompt, model output, glossary term or error message ever
 goes into a span. This holds whatever `PARLANCE_TRACE_CONTENT` says, because that setting
-is Langfuse's. Specifically:
+is Langfuse's.
 
-- **Failed stages:** a failed stage records only its exception type. The SDK's exception
-  event is turned off, because a provider error message echoes the request and the stack
-  trace would carry it.
+Every span passes through a scrubbing step before it is exported, whichever library made
+it. The HTTP, Postgres and FastAPI instrumentations record an error's message and stack
+trace by default, and a Postgres error quotes the failing row. The scrubbing step drops
+those, and the caller details listed below. Specifically:
+
+- **Failed stages and failed calls:** a failed span records only its exception type, in
+  its status and `error.type`. Parlance's own spans never record the exception. For other
+  spans, the exception event (message and stack trace) is dropped and the status
+  description is cut to the type.
 - **HTTP calls:** spans for calls to the model and machine translation providers keep the
-  method, status and URL without its query (some providers take their API key as `?key=`).
-  No header or body is recorded.
+  method, status and URL without its query (some providers take their API key as `?key=`)
+  or any user name and password. No header or body is recorded.
 - **Postgres:** spans record the SQL statement with its placeholders. Parameter values,
-  which hold glossary entries and translation memory, are not captured.
+  which hold glossary entries and translation memory, are not captured, and neither is
+  an error's message.
 - **API requests:** server spans record method, route and status. No body or header is
-  recorded, and static files are left out.
+  recorded (the User-Agent and Host headers are dropped), nor the caller's IP address and
+  port. URLs lose their query. Static files are left out.
 - **LiteLLM:** it writes no spans of its own. Its message logging is still switched off
   whenever tracing is on.
 
 `tests/unit/test_tracing_otel.py` checks this. It runs eval items with summary, window,
 defined terms and refine, plus a failing model call whose error echoes the source. It then
 asserts that no source, translation, prompt or error text appears anywhere in the exported
-spans.
+spans. It also checks a failing SQL statement and an API request that fails with the
+source in its error.
 
 ## Overhead
 

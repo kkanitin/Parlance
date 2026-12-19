@@ -636,8 +636,13 @@ neutral wording is used.
   (`write_run`, `comparisons.json`, `speed.json`) and re-exports the table names.
   `speed.py` (PAR-229) turns `ItemResult`s into text-free `SpeedRow`s per (variant,
   direction): `ItemResult.elapsed_ms` (the counting attempt, document context included),
-  `retry_ms` (rate-limited attempts and backoff), `document_context_ms`/`_calls` (calls on
-  the charged item) and `result.timings`. It imports `ItemResult` and `Table` lazily, so
+  `retry_ms` (rate-limited attempts and backoff), `document_context_ms` (the context calls
+  the item made itself, on any attempt; a cache hit or a wait for another item's call is
+  0 and not in `elapsed_ms`, so it does not grow with `--concurrency`) and
+  `document_context_calls` (on the charged item, the calls that made its document's
+  context; on any item, the failed requests it sent: they are not cached). Each
+  `DocumentSummary`/`DefinedTerms` carries `calls` (kept on a cache hit) and `elapsed_ms`
+  (0 on a hit) and `result.timings`. It imports `ItemResult` and `Table` lazily, so
   `experiments` reads speed.json without loading the pipeline. `run_speed` reads
   speed.json or rebuilds it from results.jsonl (`eval-speed`); `machine_info()` goes in the
   manifest. `speed_compare.py` is `eval-compare`'s run-level speed table with the 25%
@@ -796,13 +801,26 @@ neutral wording is used.
   - **No text, whatever `PARLANCE_TRACE_CONTENT` says.** `record_content` is a no-op, and a
     failing span records only its exception type: `record_exception=False`, so no event
     carries the message or stack.
+  - **Scrubbed on export (`otel_scrub.py`, imports the SDK).** The instrumented libraries
+    keep their defaults: psycopg (dbapi) and the ASGI server spans record an `exception`
+    event and a status description with the message (a Postgres error echoes the row),
+    and server spans record the caller's address, User-Agent and Host.
+    `ScrubbingSpanExporter` wraps the OTLP exporter: it drops `exception` events, keeps the
+    type only in an ERROR status, drops `DROPPED_ATTRIBUTES` and strips URL queries and
+    user names. New instrumentation needs no hook of its own, but check its attributes.
   - **Process-wide state.** `otlp_provider` (cached) builds the provider (batched
-    OTLP/HTTP, export timeout 2 s), sets it global and instruments httpx (`strip_query`
-    drops the URL query: API keys) and psycopg (no parameters).
+    OTLP/HTTP through the scrubbing exporter, export timeout 2 s), sets it global and
+    instruments httpx (`strip_query` drops the URL query: API keys) and psycopg (no
+    parameters). psycopg is traced from the next connection on, so `instrument_clients`
+    disposes the engine's pool (`drop_pooled_connections`): eval and eval-score read the
+    glossary before they build the tracer.
+  - **Imports.** `otel_tracer` imports only the OpenTelemetry API at module level (a core
+    dependency); the SDK and instrumentations are imported inside functions.
   - **API.** `instrument_api(app)` runs when `api/app.py` is imported, because middleware
     cannot be added once the app has started. It never fails the import.
   - **Tests** never call `create_otel_tracer`/`otlp_provider` (global side effects): build
-    `OtelTracer(TracerProvider())` with an `InMemorySpanExporter`.
+    `OtelTracer(TracerProvider())` with an `InMemorySpanExporter` wrapped in
+    `ScrubbingSpanExporter`, as production exports.
     `tests/conftest.py` blanks the OTLP endpoints at import, before any test imports the
     app.
   - **Grouping spans.** `Tracer.start_span`/`within` open spans that outlive a `with` block.
@@ -811,7 +829,12 @@ neutral wording is used.
     thread). `DetachedSpansOff` makes them no-ops for `NoopTracer` and `LangfuseTracer`,
     so Langfuse traces stay one per translation.
   - **eval-score.** `score_run(tracer=, run_id=)` tags each item's `score` spans the same
-    way `run_eval` does.
+    way `run_eval` does. A `TracingConfigError` there is a warning and scoring runs
+    untraced: the `comet` extra cannot sit beside `langfuse` or `otel`, while `.env` may
+    still turn tracing on for `eval`.
+  - **Docker.** The compose `app` service replaces `.env`'s OTLP endpoints (they are the
+    host's): `PARLANCE_DOCKER_OTLP_ENDPOINT`, else the stack's Jaeger when the image is
+    built with `PARLANCE_OTEL=true`, else none (`tests/unit/test_deploy_files.py`).
 
   `tests/unit/test_tracing_otel.py` guards all of this; docs/observability.md is the user
   guide.
