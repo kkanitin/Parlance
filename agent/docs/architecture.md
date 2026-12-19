@@ -438,6 +438,10 @@ neutral wording is used.
     precision and recall of major/critical, and κ on the worst severity. The judge's
     severity comes from mean counts over repeats ≥ 0.5 (`judge_worst_severity`). It also
     gives the no-edits rate with a Wilson interval. CLI: `eval/judge_calibration_cli.py`.
+    `eval/weight_review.py` (PAR-210, `judge-calibration weights`) recomputes the sampled
+    segments' overall score under fixed alternative weightings, through
+    `aggregate.segment_overall` on item-level layers, and compares each with the
+    reviewer's MQM: ρ, the paired gain over the default, and AUC of accept.
 - `sources/` — adapters that turn input (plain text, PDF via Docling or
   PyMuPDF fallback, DOCX via python-docx) into `Document` blocks.
   `docx_source.py` (PAR-79): each block carries `metadata["locator"]` (story,

@@ -36,6 +36,7 @@ from parlance.eval.judge_calibration import (
 )
 from parlance.eval.scorecard import load_scorecard, load_scores
 from parlance.eval.scoring_cli import read_manifest, read_results
+from parlance.eval.weight_review import WeightReviewError, render_review, weight_review
 
 judge_calibration_app = typer.Typer(
     help="Calibrate the L4 MQM judge against a bilingual reviewer.", no_args_is_help=True
@@ -45,6 +46,7 @@ SAMPLE_NAME = "sample.json"
 GRADES_NAME = "annotations.jsonl"
 REPORT_NAME = "report.json"
 SHEET_NAME = "judge-calibration-sheet.csv"
+WEIGHTS_NAME = "weights.json"
 
 ResultsDirArgument = Annotated[
     Path,
@@ -249,3 +251,56 @@ def report_command(
         json.dumps(asdict(report), indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     typer.echo(render_report(report), nl=False)
+
+
+@judge_calibration_app.command("weights")
+def weights_command(
+    results_dir: ResultsDirArgument,
+    run_dir: Annotated[
+        Path,
+        typer.Argument(
+            exists=True, file_okay=False, help="The scored run the sample was drawn from."
+        ),
+    ],
+    out: Annotated[
+        Path, typer.Option(file_okay=False, help="Folder for weights.json (created if missing).")
+    ],
+    rescored: Annotated[
+        Path | None,
+        typer.Option(
+            exists=True,
+            file_okay=False,
+            help="A copy of the run re-scored with `eval-score --no-critic`: its L1 gates "
+            "and L2 terminology replace the run's. L3 and L4 always come from the run.",
+        ),
+    ] = None,
+    resamples: Annotated[
+        int, typer.Option(min=100, help="Bootstrap resamples for the intervals.")
+    ] = DEFAULT_BOOTSTRAP_RESAMPLES,
+) -> None:
+    """Review the composite's default weights against the reviewer ratings (PAR-210).
+
+    Recomputes each sampled segment's overall score under a fixed set of weightings, by
+    the scorer's own rule, and compares each with the reviewer's MQM and accept
+    decisions. Writes weights.json. Offline: no model call.
+    """
+    sample = _load_sample(results_dir)
+    path = results_dir / GRADES_NAME
+    if not path.is_file():
+        raise _fail(f"no {GRADES_NAME} in {results_dir}; import the graded sheet first")
+    try:
+        review = weight_review(
+            sample,
+            load_grades(path),
+            load_scores(run_dir),
+            load_scores(rescored) if rescored else None,
+            cap=float(load_scorecard(run_dir)["critical_cap"]),
+            resamples=resamples,
+        )
+    except (CalibrationError, WeightReviewError) as exc:
+        raise _fail(str(exc)) from exc
+    out.mkdir(parents=True, exist_ok=True)
+    (out / WEIGHTS_NAME).write_text(
+        json.dumps(asdict(review), indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    typer.echo(render_review(review), nl=False)
