@@ -9,7 +9,7 @@
 > defined terms, window, `translate.v2`, the `document` mode), translators, sources (including
 > OCR and audio), documents (whole-document translation and DOCX output), Markdown translations
 > (the README's), subtitles, eval (speed and cost per run), corpus, config, CLI modules,
-> tracing, stage timings, API (which errors are a 422), UI.
+> tracing (Langfuse and OpenTelemetry), stage timings, API (which errors are a 422), UI.
 
 ## Pipeline
 
@@ -785,6 +785,36 @@ neutral wording is used.
   Langfuse records it, sending only the type (provider errors echo requests),
   and exports only its own spans (`should_export_span=is_langfuse_span`).
   `tests/unit/test_tracing_content.py` guards this.
+- `otel_tracer.py` — `OtelTracer` (PAR-216, `otel` extra): the same `Tracer` protocol on an
+  OpenTelemetry `TracerProvider`, chosen by `build_tracer` when
+  `Settings.otel_traces_endpoint` is set (`OTEL_EXPORTER_OTLP_ENDPOINT`/`_TRACES_ENDPOINT`,
+  off with `OTEL_SDK_DISABLED`). The Langfuse keys and an endpoint together raise
+  `TracingConfigError`. Span kwargs become `parlance.*` attributes, and each stage gets
+  `parlance.stage` from `pipeline/timing.STAGE_OF_SPAN` (a span's own `stage=` wins: the
+  scorer's critique is `judge`). A model call adds `gen_ai.*` usage attributes and
+  `parlance.cost_usd`.
+  - **No text, whatever `PARLANCE_TRACE_CONTENT` says.** `record_content` is a no-op, and a
+    failing span records only its exception type: `record_exception=False`, so no event
+    carries the message or stack.
+  - **Process-wide state.** `otlp_provider` (cached) builds the provider (batched
+    OTLP/HTTP, export timeout 2 s), sets it global and instruments httpx (`strip_query`
+    drops the URL query: API keys) and psycopg (no parameters).
+  - **API.** `instrument_api(app)` runs when `api/app.py` is imported, because middleware
+    cannot be added once the app has started. It never fails the import.
+  - **Tests** never call `create_otel_tracer`/`otlp_provider` (global side effects): build
+    `OtelTracer(TracerProvider())` with an `InMemorySpanExporter`.
+    `tests/conftest.py` blanks the OTLP endpoints at import, before any test imports the
+    app.
+  - **Grouping spans.** `Tracer.start_span`/`within` open spans that outlive a `with` block.
+    `run_eval` uses them for a `document` span per (variant, document, direction) and an
+    `item` span per item (`eval/runner._DocumentSpans`, ended by the last item on any
+    thread). `DetachedSpansOff` makes them no-ops for `NoopTracer` and `LangfuseTracer`,
+    so Langfuse traces stay one per translation.
+  - **eval-score.** `score_run(tracer=, run_id=)` tags each item's `score` spans the same
+    way `run_eval` does.
+
+  `tests/unit/test_tracing_otel.py` guards all of this; docs/observability.md is the user
+  guide.
 - `api/` — FastAPI app (`app.py`) and the back-ends and error mapping it shares with
   the UI (`dependencies.py`). **Only `errors.RequestError` is a 422 with its message**
   (PAR-138): `UnknownLanguageError`, `UnknownRegisterError` (`profiles/registry.py`),
