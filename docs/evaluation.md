@@ -377,6 +377,10 @@ out):
 | Tokens and cost per segment, cost per 1,000 segments | The translation's usage, every call above included. The judge's cost belongs to scoring (`eval-score`, `judge_cost_usd`), never to the run. |
 | Retries (ms) | Rate-limited attempts and the time spent on them and on backoff waits. |
 
+**Warm-up.** The first items of a run also pay one-off costs, such as loading the Thai
+word segmenter or opening a provider connection. They show in p95 and the mean, not in
+p50; on a small run, read p50.
+
 **Same conditions.** Latency depends on the machine, the network, the provider's load and
 `--concurrency`. Compare runs made at the same concurrency on the same machine; the
 manifest records both, and `experiments show` and `eval-compare` flag a difference. For a
