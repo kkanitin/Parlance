@@ -6,9 +6,10 @@ caps the score at 0. This review asks whether those default weights rank segment
 way the reviewer ratings of the judge calibration (PAR-205) do, and whether another
 weighting clearly does better.
 
-> **Status: rule fixed, not computed yet.** This section was committed before any
-> composite under any weighting was compared with the reviewer ratings. The result is
-> added below it.
+> **Status: reported (2026-12-19). Decision: keep the defaults.** The setup and the
+> reading rule were committed before any composite was compared with the reviewer
+> ratings (commit 5b0985d). One departure, found before computing, is recorded below it
+> (6c11f69). See [Result](#result).
 
 ## Setup
 
@@ -112,6 +113,71 @@ Found while checking the inputs, before any correlation was computed.
 A weight change would change every composite score. Runs scored with different weights
 do not compare: the regression gate refuses them, and the experiment record keeps the
 weights.
+
+## Result
+
+Computed with `judge-calibration weights` (`weights.json`). The L1 gates and L2 come
+from the current scorer. One segment is capped by a failed gate: s15 (`google`, en→th,
+facts).
+
+**en→th (deciding; graded by the owner, a self-review; 15 segments, 6 accepted)**
+
+| Weighting | MQM / term / COMET | Spearman | 95% interval | vs `default` | 95% interval | AUC accept |
+|---|---|---|---|---|---|---|
+| **`default`** | 0.5 / 0.3 / 0.2 | **0.61** | [0.08, 0.95] | — | — | 0.81 |
+| `equal` | ⅓ / ⅓ / ⅓ | 0.61 | [0.07, 0.94] | −0.01 | [−0.06, 0.00] | 0.81 |
+| `mqm_heavy` | 0.7 / 0.2 / 0.1 | 0.58 | [0.03, 0.93] | −0.04 | [−0.16, 0.00] | 0.78 |
+| `mqm_only` | 1 / 0 / 0 | 0.57 | [0.02, 0.92] | −0.04 | [−0.33, +0.18] | 0.75 |
+| `terminology_heavy` | 0.3 / 0.5 / 0.2 | 0.61 | [0.08, 0.95] | 0.00 | [0.00, 0.00] | 0.81 |
+| `metric_heavy` | 0.3 / 0.2 / 0.5 | 0.60 | [0.06, 0.91] | −0.02 | [−0.12, 0.00] | 0.81 |
+| `no_judge` | 0 / 0.6 / 0.4 | 0.45 | [−0.07, 0.79] | −0.16 | [−0.48, +0.06] | 0.74 |
+
+**Decision: keep the defaults.**
+
+- No weighting gains on `default`, let alone the 0.15 the rule asks for.
+- Four weightings rank these segments almost or exactly as `default` does: `equal`,
+  `terminology_heavy`, `metric_heavy` and `mqm_heavy`.
+  - In en→th, terminology is 100 or did not run on every segment except s15, which is
+    capped anyway. So shifting weight onto terminology changes no rank.
+  - COMET spans only 86 to 96. MQM, 67 to 100, does almost all the ranking under any
+    weighting that keeps it.
+- **Dropping the judge (`no_judge`) is the only clearly worse direction,** at −0.16. Its
+  interval still includes 0.
+- `mqm_only` (0.57) is below the judge's 0.65 from PAR-205 because of the cap. The
+  composite pins s15 at 0, while the judge's own MQM ranks it among the rest.
+
+**Supplementary, never deciding:**
+
+| Weighting | th→en ρ (graded by Opus 5.5, LLM) | Pooled 30 ρ (mixed reviewers) |
+|---|---|---|
+| `default` | 0.58 [0.13, 0.82] | 0.61 [0.35, 0.80] |
+| `equal` | 0.45 | 0.54 |
+| `mqm_heavy` | 0.53 | 0.62 |
+| `mqm_only` | 0.42 | 0.52 |
+| `terminology_heavy` | 0.34 | 0.54 |
+| `metric_heavy` | 0.54 | 0.55 |
+| `no_judge` | 0.16 | 0.31 (−0.31 vs `default`, [−0.54, −0.06]) |
+
+- `default` is the best or within 0.01 of it in every scope.
+- The pooled `no_judge` loss is the only difference whose interval excludes 0. But the
+  th→en half was graded by the judge's own model, which would favour the judge.
+
+**Check: the scorer's stored `overall`** (computed per scoring unit, see the departure)
+gives ρ 0.65 [0.19, 0.95] en→th, 0.61 th→en and 0.61 pooled. That is close to the
+recomputed `default`, so the item-level recomputation does not change the reading.
+
+**How to read it.**
+
+- The en→th reviewer ratings come from one style point, Arabic digits in Thai, and from
+  segment length (see the setup). They are a weak test of any weighting.
+- With 15 segments every interval is about 0.9 wide.
+- What the review does show:
+  - no tried weighting is better than the default on these ratings;
+  - the judge's layer carries most of the signal any weighting has.
+- It does not show that the default is optimal.
+
+The v0.3 references were reviewed by an LLM, not a native speaker, and the set is statute
+text only.
 
 ## Reproduce
 

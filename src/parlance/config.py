@@ -30,6 +30,10 @@ RESERVED_COMPLETION_PARAMS = frozenset(
 )
 
 # Translation scoring defaults (PAR-189, ADR 0014). Fixed, never tuned.
+# Reviewed against reviewer ratings and kept (PAR-210, 2026-12-19): no alternative ranked
+# the 15 reviewer-graded en->th segments clearly better (rho 0.61 for these weights; none
+# gained >= 0.15 with an interval above 0). See
+# docs/results/2026-12-19-weight-review-oic-v0.3/README.md.
 DEFAULT_SCORING_WEIGHTS = {"mqm": 0.5, "terminology": 0.3, "metric": 0.2}
 DEFAULT_MQM_SEVERITY_WEIGHTS = {"minor": 1.0, "major": 5.0, "critical": 25.0}
 DEFAULT_TERMINOLOGY_WEIGHTS = {"adherence": 0.7, "consistency": 0.3}

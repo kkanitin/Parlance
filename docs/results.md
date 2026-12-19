@@ -33,6 +33,7 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [Held-out validation at the tuning milestones](#held-out-validation-at-the-tuning-milestones)
 - [Spot check: critical errors on other domains and languages](#spot-check-critical-errors-on-other-domains-and-languages)
 - [Judge calibration: can the L4 judge be trusted?](#judge-calibration-can-the-l4-judge-be-trusted)
+- [Composite weights: kept after a review against reviewer ratings](#composite-weights-kept-after-a-review-against-reviewer-ratings)
 
 ## Baseline: Sonnet 5.5 on the insurance test set
 
@@ -1377,6 +1378,40 @@ run, nothing spent).
   - All 4 en→th `full` rejections are the digit rule alone.
   - th→en rejections are minor wording points, plus one accuracy major (LLM-graded).
 - **No graded segment was accepted with a major or critical error.**
+
+The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
+statute text only.
+
+## Composite weights: kept after a review against reviewer ratings
+
+PAR-210 (epic PAR-198). Do the default weights of the overall score (0.5 MQM, 0.3
+terminology, 0.2 COMET) rank segments the way the reviewer does? Seven weightings were
+compared on the 30 PAR-205 segments
+([write-up and `weights.json`](results/2026-12-19-weight-review-oic-v0.3/README.md); no
+model call, nothing spent). The reading rule was committed before computing.
+
+| Weighting (MQM / term / COMET) | en→th ρ, deciding (owner, self-review) | vs `default` [95%] | th→en ρ (LLM-graded) |
+|---|---|---|---|
+| **`default` 0.5 / 0.3 / 0.2** | **0.61** [0.08, 0.95] | — | 0.58 |
+| `equal` ⅓ / ⅓ / ⅓ | 0.61 | −0.01 [−0.06, 0.00] | 0.45 |
+| `mqm_heavy` 0.7 / 0.2 / 0.1 | 0.58 | −0.04 [−0.16, 0.00] | 0.53 |
+| `mqm_only` 1 / 0 / 0 | 0.57 | −0.04 [−0.33, +0.18] | 0.42 |
+| `terminology_heavy` 0.3 / 0.5 / 0.2 | 0.61 | 0.00 | 0.34 |
+| `metric_heavy` 0.3 / 0.2 / 0.5 | 0.60 | −0.02 [−0.12, 0.00] | 0.54 |
+| `no_judge` 0 / 0.6 / 0.4 | 0.45 | −0.16 [−0.48, +0.06] | 0.16 |
+
+- **Defaults kept.** The rule needed a gain of 0.15 or more in en→th, with an interval
+  above 0. No weighting gains at all.
+- The reason sits next to `DEFAULT_SCORING_WEIGHTS` in `src/parlance/config.py`.
+- Dropping the judge is the only weighting that is worse in every scope. That fits with
+  MQM doing almost all of the ranking on these segments.
+- **A weak test.**
+  - 15 deciding segments.
+  - Every en→th reviewer error is the Arabic-digit rule.
+  - The composite is recomputed from item-level layers, which differ from the scorer's
+    per-unit score on 9 items. The stored `overall` gives ρ 0.65, so the reading holds.
+
+  It shows that no tried weighting does better, not that the defaults are optimal.
 
 The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
 statute text only.
