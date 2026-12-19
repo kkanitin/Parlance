@@ -7,6 +7,7 @@ import pytest
 from parlance.fact_check import FactReport, check_facts
 from parlance.profiles import get_profile
 from parlance.profiles.facts import NumeralWords, parse_numeral, prepare
+from parlance.scoring.gates import facts_gate, gate_input
 
 
 def check(source: str, target: str, pair: str = "en-th") -> FactReport:
@@ -137,6 +138,38 @@ def test_a_bracketed_year_that_is_neither_reading_stays_a_number() -> None:
 
 def test_a_lowercase_be_after_the_year_is_not_an_era() -> None:
     assert keys("en", "on 1 January 2024 be sure") == [[("d", "2024-01-01"), ("y", "2024")]]
+    assert keys("en", "on 1 January 2024 Be sure") == [[("d", "2024-01-01"), ("y", "2024")]]
+
+
+def test_an_all_caps_be_followed_by_a_word_is_not_an_era() -> None:
+    # "BE SURE" in all-caps text is the verb: the date keeps its year (2024, not 1481).
+    text = "PAYMENT IS DUE ON 1 MAY 2024 BE SURE TO PAY ON TIME."
+    assert keys("en", text) == [[("d", "2024-05-01"), ("y", "2024")]]
+
+
+@pytest.mark.parametrize(
+    "translation", ["PAYMENT IS DUE ON 1 MAY 2024 BE SURE TO PAY ON TIME.", "Pay by 1 May 2024."]
+)
+def test_an_all_caps_be_sure_passes_the_facts_gate(translation: str) -> None:
+    source = "ชำระภายในวันที่ ๑ พฤษภาคม ๒๕๖๗"
+    data = gate_input(source, translation, get_profile("th"), get_profile("en"))
+    assert facts_gate(data) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "from 1 January 2567 BE.",
+        "from 1 January 2567 BE, and",
+        "from 1 January 2567 BE (2024)",
+        "from 1 January 2567 BE",
+        "from 1 January 2567 B.E. The contract",
+    ],
+)
+def test_an_era_after_the_year_before_punctuation_or_the_end_is_an_era(text: str) -> None:
+    # An undotted era must end the date (punctuation, a bracketed year or the end of the
+    # text); a dotted one is an era whatever follows.
+    assert keys("en", text) == [[("d", "2024-01-01"), ("y", "2024")]]
 
 
 def test_spelled_out_word_never_accuses() -> None:

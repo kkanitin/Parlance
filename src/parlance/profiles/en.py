@@ -103,7 +103,11 @@ _DATE_STARTS = (
 # The era marker before or after the year (B.E. 2510, 2510 B.E.), with or without the
 # Common Era year in brackets (2510 (1967)), which says which reading of 2510 is meant.
 # One template per form, as a template holds one {ERA}; the longest match wins.
-_DATE_YEARS = (r"(?:{ERA} )?{Y}", r"{Y} {ERA}")
+# After the year, an undotted era must end the date (2567 BE. / 2567 BE (2024)): in
+# all-caps text "1 MAY 2024 BE SURE" the next word is the verb. B.E. may be followed by
+# anything.
+_ERA_AFTER_YEAR_END = r"(?:(?<=\.)|(?!\s*[^\W\d_]))"
+_DATE_YEARS = (r"(?:{ERA} )?{Y}", r"{Y} {ERA}" + _ERA_AFTER_YEAR_END)
 _DATE_GLOSSES = ("", r" \({CE}\)")
 _FACT_RULES = FactRules(
     currency_words={

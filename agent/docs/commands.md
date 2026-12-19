@@ -61,6 +61,9 @@ uv run parlance eval-score runs/<id>             # PAR-188 scorecard per item ->
 uv run parlance eval-compare runs/<a> runs/<b> --variant full   # B - A per direction and layer, paired, offline
 uv run parlance eval-accept runs/<id> --variant full   # record the accepted run (docs/results/accepted-runs.json; commit it)
 uv run parlance eval-gate runs/<id> --variant full     # exit 1 on a new critical error or an overall drop > 3 points; offline
+uv run parlance judge-calibration sample runs/<id> docs/results/<folder>   # PAR-205: seeded blind sheet for a reviewer (offline)
+uv run parlance judge-calibration import <sheet.csv> docs/results/<folder> --reviewer <name> --date <YYYY-MM-DD>   # --pair-reviewer 'th->en=<name>' if another graded a direction
+uv run parlance judge-calibration report docs/results/<folder>   # judge vs reviewer: Spearman, precision/recall, kappa, no-edits rate
 uv run parlance experiments record runs/<id>     # Postgres: configuration + scores per variant (list, show A B)
 uv run parlance eval-facts --out docs/results/2026-11-25-fact-check-public --labels docs/results/2026-11-25-fact-check-public/labels.csv   # fact check false positives + seeded errors, offline
 uv run parlance eval-write-back --set data/public/v0.2/test_set.jsonl --memory-file data/public/v0.2/translation_memory.csv --glossary-csv data/public/v0.2/glossary.csv   # PAR-63 experiment

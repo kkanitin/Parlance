@@ -29,6 +29,9 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [Tuning round 1: critical gate failures](#tuning-round-1-critical-gate-failures)
 - [Tuning round 2: terminology](#tuning-round-2-terminology)
 - [Tuning round 3: MQM major errors, fluency and style](#tuning-round-3-mqm-major-errors-fluency-and-style)
+- [Model selection: Sonnet 5.5 vs Hy-MT2-7B on the tuned configuration](#model-selection-sonnet-55-vs-hy-mt2-7b-on-the-tuned-configuration)
+- [Held-out validation at the tuning milestones](#held-out-validation-at-the-tuning-milestones)
+- [Spot check: critical errors on other domains and languages](#spot-check-critical-errors-on-other-domains-and-languages)
 
 ## Baseline: Sonnet 5.5 on the insurance test set
 
@@ -1233,3 +1236,106 @@ split, so `document` mode was not tested.
 The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
 statute text only. The critic has not been calibrated against a human reviewer yet
 (PAR-205).
+
+## Model selection: Sonnet 5.5 vs Hy-MT2-7B on the tuned configuration
+
+PAR-209 (epic PAR-198). Both models run round 3's candidate configuration (`full` +
+`stable_prefix`, `translate.v3`, en-US targets), with the critic and the scorecard
+settings fixed. The runs were 2 paired runs on the tuning set
+([write-up and run files](results/2026-12-06-model-selection-oic-v0.3/README.md);
+about $12.80).
+
+| Pair | Model | L1 | Adherence (labels) | Consistency | COMET | Major /500w (run 1 / 2) | Minor /500w | Overall | Cost / 1k items |
+|---|---|---|---|---|---|---|---|---|---|
+| en→th | Sonnet 5.5 | 0 / 0 | 98 | 96.0 | 92.4 / 92.5 | 1.36 / 2.73 (0.19 / 0.19 without PAR-226) | 2.34 | 95.0 / 94.4 | $4.8 |
+| en→th | Hy-MT2-7B | 1 / 1 | 98 | 96.0 | 90.0 | 4.68 / 4.94 | 12.4 / 12.2 | 88.0 / 87.7 | ~$0.15 rented, ~$0.03 power |
+| th→en | Sonnet 5.5 | 0 / 0 | 99 / 98 | 94.3 | 87.7 | 0.28 / 0.84 | 3.40 / 3.18 | 95.4 / 95.1 | $3.4 |
+| th→en | Hy-MT2-7B | 0 / 0 | 95 | 91.4 | 86.2 | 4.74 / 5.02 | 10.71 | 90.2 / 89.8 | ~$0.05 rented, ~$0.01 power |
+
+- **No model meets every target as scored. Sonnet 5.5 is chosen.** Its two misses are
+  scorer artefacts:
+  - en→th major errors (PAR-226). On round 3's single-pass estimate, read by hand, the
+    rate is 0.19 in both runs.
+  - th→en consistency at 94.3: one term in s87, where "Fund Management Committee" is the
+    reference's wording. It is the same case as in round 3.
+- **Sonnet has no critical error in either run,** neither an L1 failure nor an MQM
+  critical. That is the 0-critical-errors part of the stop criteria, which round 3 did
+  not reach.
+- **Hy-MT2-7B is significantly worse on MQM and overall,** in both directions and both
+  runs: overall −5 to −7, and +2 to +4.5 major errors per 500 words. Most of its errors
+  are real: legal terms rendered wrongly ("liquidator" as "bankrupt person") and clauses
+  left out. The tuned prompt barely moved it from its exploratory numbers.
+- **The local model is far cheaper,** about 30× (en→th) to 70× (th→en) less than Sonnet
+  per item at an RTX 3070 rental rate. The rental basis is $0.13 per GPU-hour. The electricity figure is GPU board
+  power only, at about $0.12 per kWh.
+- **Haiku 5.5 was not run** (the owner's choice), so "the cheapest model that meets the
+  targets" is not established. Haiku stays open for PAR-213. The defaults are unchanged.
+- **L2 adherence is judged on the labels.** The runs were scored with round 3's scorer,
+  whose own figure undercounts (PAR-225). Re-scored offline after the PAR-224 and
+  PAR-225 fixes were merged, Sonnet's adherence is 100.0 en→th and 98.8–99.0 th→en, and
+  Hy-MT2's is 99.8 and 97.2. L1 and consistency don't change.
+
+The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
+statute text only. The critic has not been calibrated against a human reviewer yet
+(PAR-205).
+
+## Held-out validation at the tuning milestones
+
+PAR-212 (epic PAR-198). The 50-item held-out set (25 per direction) was not used in
+tuning. Here it is translated once per milestone and compared with the same
+configuration's tuning-set results, on the fixed scorer (PAR-224 and PAR-225)
+([write-up and run files](results/2026-12-06-held-out-oic-v0.3/README.md); about $2.10).
+Round 3's candidate and PAR-209's choice are the same configuration, so one run covers
+both milestones. The round 1 milestone was run after the fact, with round 1's
+configuration.
+
+| Milestone | Pair | Overall: tuning → held-out | Gap [95% interval] | L1 held-out | Major /500w held-out |
+|---|---|---|---|---|---|
+| Round 1 (`full`, v1, en-GB) | en→th | 95.1 → 90.8 | −4.3 [−13.4, +2.1] | 1 (s129, real) | 0.75 |
+| Round 1 | th→en | 95.8 → 95.6 | −0.2 [−1.7, +1.2] | 0 | 0.39 |
+| Round 3 and model selection (Sonnet, v3 + `stable_prefix`, en-US) | en→th | 96.5 → 95.5 | −1.0 [−3.6, +1.3] | 0 | 0.45 |
+| Round 3 and model selection | th→en | 96.1 → 96.7 | +0.5 [−0.4, +1.5] | 0 | 0.00 |
+
+- **No sign of overfitting.** No layer is significantly worse on the held-out set at
+  either milestone. The interval is an unpaired bootstrap, because the sets have
+  different items.
+- **The final configuration meets its targets on the held-out set,** except consistency
+  as scored:
+  - No critical error: no L1 failure and no MQM critical.
+  - Adherence 96.8 and 96.5.
+  - Major errors 0.45 and 0.00 per 500 words. Minor errors 3.16 and 3.93.
+- **The consistency and terminology gaps are checker artefacts, read item by item:**
+  - nested terms: "paragraph one" read as "first paragraph";
+  - labels in another sense: "insured amount", "office" meaning a post, "annual report";
+  - คณะกรรมการ counted inside the names of other committees;
+  - "one year" against the plural "years".
+- **The round 1 failure is real:** a year written with U+0E60, an unassigned character,
+  in place of a Thai digit, as in round 3's s122. The final configuration doesn't have
+  it on this item, but one run doesn't show it is fixed.
+- The held-out outputs were read only to diagnose these misses. No configuration was
+  changed, and later work must not tune on them.
+
+The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
+statute text only. The critic has not been calibrated against a human reviewer yet
+(PAR-205).
+
+## Spot check: critical errors on other domains and languages
+
+PAR-212 (epic PAR-198). The final configuration ran on the seeded S subsets of
+`jlt-insurance-acts` v0.1 (ja), `fleurs-vi-en` v0.1 (vi) and `fleurs-th-en` v0.1
+(th-fleurs). It was checked with the L1 gates only
+([write-up and run files](results/2026-12-06-spot-check/README.md); $0.29).
+
+> **Unreviewed sets, critical errors only, no quality claims.** These results are never
+> averaged with the in-domain insurance results. The failures were classified by Claude,
+> not a native reviewer.
+
+| Set | L1 failed (to English / from English) | Real errors |
+|---|---|---|
+| ja-v0.1 (insurance) | 2 / 2 | 2 Roman item numbers kept in Japanese (value right); 1 added "Article 30" (correct, not in the source) |
+| vi-v0.1 (general) | 1 / 1 | none: time format and negation gate false positives |
+| th-fleurs-v0.1 (general) | 1 / 0 | none: negation gate false positive |
+
+The gates fired on 7 of 150 items. None of them is a wrong value or a reversed meaning.
+4 of the 7 are gate false positives: idioms read as negation ("unique", "unlike",
+"refrain"), and a 24-hour time.

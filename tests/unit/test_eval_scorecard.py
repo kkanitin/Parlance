@@ -13,6 +13,7 @@ from parlance.eval import scoring_cli
 from parlance.eval.dataset import load_dataset
 from parlance.eval.runner import ItemResult
 from parlance.eval.scorecard import (
+    SCORING_METHOD_VERSION,
     ItemScores,
     english_words,
     glossary_sha256,
@@ -62,6 +63,8 @@ def test_eval_score_writes_a_scorecard_per_item_and_a_summary_per_direction(
     assert record["judge_repeats"] == 3  # the default: the LLM judge varies between calls
     assert record["weights"] == {"mqm": 0.5, "terminology": 0.3, "metric": 0.2}
     assert record["dataset_sha256"]
+    # The scorer's method, so runs scored before a scorer change do not compare silently.
+    assert record["scoring_method_version"] == SCORING_METHOD_VERSION == 3
 
 
 def test_scorecard_files_hold_no_segment_text(

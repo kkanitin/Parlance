@@ -12,9 +12,9 @@ explicit command.
   accepted run scored an item this run could not), or when the overall score drops by
   more than the noise threshold (default 3 points) in either direction;
 - **refused** when there is no accepted run for the test set, the items differ, or the
-  run was scored differently (`SCORING_FIELDS`: weights, MQM severity and terminology
-  weights, critical cap, critic model and template, target locales, COMET), since the
-  overall scores would not compare.
+  run was scored differently (`SCORING_FIELDS`: scoring method version, weights, MQM
+  severity and terminology weights, critical cap, critic model and template, target
+  locales, COMET), since the overall scores would not compare.
 
 Offline: reads stored runs, makes no model call, and names items and gates by id only, so
 it can run in the local CI block. The paid eval run that produces a new run is a separate,
@@ -27,7 +27,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from parlance.config import PROJECT_ROOT
 from parlance.eval.run_compare import (
@@ -37,14 +37,16 @@ from parlance.eval.run_compare import (
     ScoredRun,
     compare_runs,
 )
-from parlance.eval.scorecard import ItemScores
+from parlance.eval.scorecard import UNVERSIONED_SCORING_METHOD, ItemScores
 from parlance.eval.significance import SignificanceConfig
 
 ACCEPTED_RUNS = PROJECT_ROOT / "docs" / "results" / "accepted-runs.json"
 # The scorecard.json settings that change a layer score or overall: two runs scored with
-# different values do not compare. `critic_model` is None when the critic did not run.
+# different values do not compare. `scoring_method_version` is the scorer's own method
+# (`scorecard.SCORING_METHOD_VERSION`); `critic_model` is None when the critic did not run.
 # The number of judge repeats is not one: it changes the noise, not what is measured.
 SCORING_FIELDS: tuple[str, ...] = (
+    "scoring_method_version",
     "weights",
     "mqm_severity_weights",
     "terminology_weights",
@@ -57,9 +59,15 @@ SCORING_FIELDS: tuple[str, ...] = (
 
 
 def scoring_basis(scorecard: Mapping[str, Any]) -> dict[str, Any]:
-    """The `SCORING_FIELDS` of a run's scorecard.json (no target locale reads as none)."""
+    """The `SCORING_FIELDS` of a run's scorecard.json.
+
+    No target locale reads as none, and no scoring method version as version 1 (scored
+    before the field existed).
+    """
     basis = {name: scorecard.get(name) for name in SCORING_FIELDS}
     basis["target_locale_overrides"] = basis["target_locale_overrides"] or {}
+    if basis["scoring_method_version"] is None:
+        basis["scoring_method_version"] = UNVERSIONED_SCORING_METHOD
     return basis
 
 
@@ -85,6 +93,12 @@ class AcceptedRun(BaseModel):
     scoring: dict[str, Any]  # `scoring_basis` of the run's scorecard.json
     consistency: dict[str, float | None] = Field(default_factory=dict)
     rows: list[ItemScores]
+
+    @field_validator("scoring")
+    @classmethod
+    def _scoring_basis(cls, scoring: dict[str, Any]) -> dict[str, Any]:
+        """An entry accepted before a field existed reads it as `scoring_basis` does."""
+        return {**scoring, **scoring_basis(scoring)}
 
     def scored_run(self) -> ScoredRun:
         return ScoredRun(

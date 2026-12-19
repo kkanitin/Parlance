@@ -136,8 +136,23 @@ the configured weights. It writes two files into the run folder, holding scores 
 no text:
 
 - `scorecards.jsonl`: one row per item.
-- `scorecard.json`: the scoring configuration (weights, critic model, template, judge
-  repeats) and one summary per variant and direction.
+- `scorecard.json`: the scoring configuration (scoring method version, weights, critic
+  model, template, judge repeats) and one summary per variant and direction.
+
+**Scoring method version.** `scoring_method_version` names the scorer's method
+(`SCORING_METHOD_VERSION` in `src/parlance/eval/scorecard.py`). Bump it, with a line in
+the history there, whenever a change to the scorer changes a layer score or overall for the
+same translations. A scorecard.json without the field reads as version 1.
+
+- **1**: scored before the field existed, so before PAR-224 and PAR-225.
+- **2**: the L1 facts gate reads an era after the year and a CE gloss as one date
+  (PAR-224); L2 scores the item's labelled expected terms (PAR-225).
+- **3**: L2 finds a segment's labels against the whole glossary, so a label inside a longer
+  glossary term is not expected there, and leaves out (with a warning) a label found in no
+  segment; the L1 facts gate reads an all-caps "BE" before a word as the verb, not an era.
+
+`eval-compare` warns and `eval-gate` refuses across versions, as for any other scoring
+setting below.
 
 Each summary has:
 
@@ -185,8 +200,9 @@ accuracy is scored on, not every glossary term the scorer would match in the sou
 scorer credits a target span inside a longer glossary term to the shorter term when the
 source has only the shorter one (ใบอนุญาตเป็นตัวแทนประกันชีวิต for "a life insurance
 agent" with no "life insurance agent license"); term accuracy does not. Runs scored before
-PAR-225 matched the glossary instead; re-score them with `eval-score --no-critic` on a
-copy of the run folder to compare L2 (it overwrites the scorecard files, MQM included).
+PAR-225 matched the glossary instead and read as scoring method version 1; re-score them
+with `eval-score --no-critic` on a copy of the run folder to compare L2 (it overwrites the
+scorecard files, MQM included).
 
 **Glossary.** `eval-score` scores L2 against the glossary the run used. It hashes the
 terms it loads for the run's items, as eval did, and refuses (exit 2) when the hash is not
@@ -202,9 +218,9 @@ uv run parlance eval-compare runs/<baseline> runs/<changed> --variant full --out
 
 It pairs the two scored runs item by item (B minus A) and refuses runs that used
 different test sets (sha256) or different items. It warns, naming each setting, when the
-runs were scored differently (weights, MQM severity or terminology weights, critical cap,
-critic model or template, target locales, COMET): their MQM and overall scores do not
-compare. For each direction and each scorecard
+runs were scored differently (scoring method version, weights, MQM severity or terminology
+weights, critical cap, critic model or template, target locales, COMET): their MQM and
+overall scores do not compare, and across scoring method versions no layer does. For each direction and each scorecard
 layer it reports the difference on the items both runs scored, with a paired bootstrap
 interval and a randomization p-value. These are the seeded statistics from the section
 above, with `--seed`, `--bootstrap-resamples` and `--permutation-trials`. The layers are:
@@ -260,15 +276,53 @@ The gate **fails** when either of these holds:
 - The overall score drops by more than `--noise` (3 points) in either direction.
 
 It **refuses** (exit 2) when there is no accepted run for the test set, the items differ,
-or the run was scored differently from the accepted run: other weights, MQM severity or
-terminology weights, critical cap, critic model or template (`--no-critic` included),
-target locales or COMET settings. The refusal names each setting that differs. The
+or the run was scored differently from the accepted run: another scoring method version,
+other weights, MQM severity or terminology weights, critical cap, critic model or template
+(`--no-critic` included), target locales or COMET settings. An accepted entry without a
+scoring method version reads as version 1. The refusal names each setting that differs. The
 number of judge repeats may differ. The output names the failing items and gates by id.
 
 Run the gate after every eval that tests a change to prompts, context, glossary or model.
 Accept a new run only after reviewing it with `eval-compare`. See
 [commands](../agent/docs/commands.md#quality-regression-gate-par-211) for where the gate
 sits among the local checks.
+
+**Calibrating the judge.** L4 comes from an LLM, so check it against a person before
+relying on it (PAR-205). The three commands make no model call:
+
+```bash
+uv run parlance judge-calibration sample runs/<id> docs/results/<folder>   # seeded sample + blind sheet
+uv run parlance judge-calibration import <sheet.csv> docs/results/<folder> --reviewer <name> --date <YYYY-MM-DD>
+uv run parlance judge-calibration report docs/results/<folder>
+```
+
+- **`sample`** draws, per direction, `--focus-per-direction` outputs (default 10) of
+  `--focus-variant` (default `full`). It adds `--others-per-direction` outputs (default 5)
+  of the other variants, to widen the range of quality, never repeating an item.
+  - It writes `sample.json` (ids, variants and the judge's stored scores, no text) to
+    commit.
+  - It writes a blind sheet with the source and translation to the git-ignored run folder.
+    The sheet has no variant, reference or judge score.
+- **The reviewer** fills `errors` in the judge's own categories and severities
+  (`critique.v2`), e.g. `accuracy/major; fluency/minor/translationese` or `none`. They
+  fill `accept` with yes (ship it with no edits) or no.
+- **`import`** checks that every segment is graded and writes `annotations.jsonl`. It
+  holds no text and no comments.
+  - Each grade records its reviewer. When someone else graded one direction, name them
+    with `--pair-reviewer 'th->en=<name>'` (repeatable), for example a model a
+    reviewer delegated to. `report` then names the reviewer of each direction and warns
+    that the pooled `all` row mixes them.
+- **`report`** compares the two per segment, with no span alignment:
+  - Spearman's ρ of MQM, with a bootstrap interval. The reviewer's MQM uses the judge's
+    formula and word count.
+  - Precision and recall of "has a major or critical error". The judge counts a severity
+    when its mean over the repeats reaches 0.5.
+  - Cohen's κ, unweighted and quadratic, on the worst severity.
+  - The "no edits needed" rate with a Wilson interval, for the focus variant per
+    direction.
+
+The first calibration is in
+[`results/2026-12-06-judge-calibration-oic-v0.3/`](results/2026-12-06-judge-calibration-oic-v0.3/).
 
 ## Document context
 

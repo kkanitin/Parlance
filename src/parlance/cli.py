@@ -25,6 +25,7 @@ from parlance.documents.cli import download_ocr_models, translate_document_comma
 from parlance.domains import DEFAULT_DOMAIN
 from parlance.eval.cli import evaluate, evaluate_flagging, evaluate_write_back
 from parlance.eval.experiments_cli import experiments_app
+from parlance.eval.judge_calibration_cli import judge_calibration_app
 from parlance.eval.scoring_cli import (
     evaluate_accept,
     evaluate_compare,
@@ -250,6 +251,7 @@ app.command("eval-gate")(evaluate_gate)
 app.command("download-speech-models")(download_speech_models)
 app.add_typer(speech_app, name="speech-eval")
 app.add_typer(experiments_app, name="experiments")
+app.add_typer(judge_calibration_app, name="judge-calibration")
 
 
 @app.command("ui")

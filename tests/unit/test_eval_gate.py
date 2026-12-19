@@ -132,6 +132,7 @@ def test_mismatched_datasets_items_or_weights_are_refused(tmp_path: Path) -> Non
         ("critique_template", "critique.v3@00000000"),
         ("target_locale_overrides", {"en": "en-US"}),
         ("comet", {"enabled": False, "model": "m", "qe_model": "q"}),
+        ("scoring_method_version", 2),  # SCORING has no version: it reads as 1
     ],
 )
 def test_a_run_scored_differently_is_refused_and_the_field_named(
@@ -147,6 +148,27 @@ def test_no_target_locale_and_an_empty_override_are_the_same_scoring() -> None:
     assert scoring_basis({"target_locale_overrides": None}) == scoring_basis(
         {"target_locale_overrides": {}}
     )
+
+
+def test_a_scorecard_without_a_scoring_method_version_reads_as_version_1() -> None:
+    """Runs scored before the field existed (before PAR-224 and PAR-225) are version 1."""
+    assert scoring_basis({})["scoring_method_version"] == 1
+    assert scoring_basis({"scoring_method_version": 2})["scoring_method_version"] == 2
+
+
+def test_an_accepted_entry_without_a_scoring_method_version_reads_as_version_1(
+    tmp_path: Path,
+) -> None:
+    path = _accepted(tmp_path, _rows())
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    raw["a" * 64]["scoring"].pop("scoring_method_version", None)  # accepted before the field
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    entry = load_accepted(path)["a" * 64]
+    run = ScoredRun(label="new", dataset_sha256="a" * 64, rows=_rows())
+
+    assert check(entry, run, scoring=SCORING, config=FAST).passed  # a version 1 run compares
+    with pytest.raises(GateRefusedError, match="scoring_method_version: 2 vs 1"):
+        check(entry, run, scoring={**SCORING, "scoring_method_version": 2}, config=FAST)
 
 
 def test_the_accepted_file_holds_no_text_and_one_entry_per_test_set(tmp_path: Path) -> None:
@@ -214,3 +236,26 @@ def test_the_gate_refuses_a_test_set_with_no_accepted_run(
     result = CliRunner().invoke(cli.app, ["eval-gate", str(run_dir), "--accepted", str(missing)])
     assert result.exit_code == 2
     assert "eval-accept" in result.output
+
+
+def test_the_gate_refuses_a_run_scored_with_another_scoring_method(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base = eval_run(tmp_path, monkeypatch, modes="plain")
+    score(base, monkeypatch)
+    rescored = tmp_path / "rescored"
+    shutil.copytree(base, rescored)
+    # The base run was scored before the field existed (version 1, before PAR-224/PAR-225).
+    record = json.loads((base / "scorecard.json").read_text(encoding="utf-8"))
+    del record["scoring_method_version"]
+    (base / "scorecard.json").write_text(json.dumps(record), encoding="utf-8")
+    accepted = tmp_path / "accepted-runs.json"
+    result = CliRunner().invoke(cli.app, ["eval-accept", str(base), "--accepted", str(accepted)])
+    assert result.exit_code == 0, result.output
+    [entry] = json.loads(accepted.read_text(encoding="utf-8")).values()
+    assert entry["scoring"]["scoring_method_version"] == 1
+
+    gate = ["eval-gate", str(rescored), "--accepted", str(accepted)]
+    result = CliRunner().invoke(cli.app, gate)
+    assert result.exit_code == 2
+    assert "scoring_method_version: 3 vs 1" in result.output

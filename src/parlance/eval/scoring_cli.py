@@ -41,6 +41,7 @@ from parlance.eval.scorecard import (
     SCORECARD_NAME,
     SCORECARDS_NAME,
     SCORING_FAILED,
+    SCORING_METHOD_VERSION,
     ItemScores,
     ScoreSummary,
     cached_metrics,
@@ -151,6 +152,7 @@ def scoring_config(
         "scored_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "dataset_sha256": manifest["dataset_sha256"],
         "dataset_version": manifest.get("dataset_version"),
+        "scoring_method_version": SCORING_METHOD_VERSION,
         "target_locale_overrides": manifest.get("target_locale_overrides") or {},
         "weights": dict(settings.scoring_weights),
         "mqm_severity_weights": dict(settings.mqm_severity_weights),
@@ -354,7 +356,8 @@ def evaluate_compare(
     if differences:
         typer.secho(
             "warning: the runs were scored differently (A vs B), so their MQM and overall "
-            "scores do not compare: " + "; ".join(differences),
+            "scores do not compare (no layer does across scoring_method_version): "
+            + "; ".join(differences),
             fg=typer.colors.YELLOW,
             err=True,
         )

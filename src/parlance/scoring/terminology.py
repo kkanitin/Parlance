@@ -7,6 +7,11 @@ match on another word) is not counted. An empty list means "labelled, no term", 
 None. Without labels (`POST /score` with free text) the expected terms are the glossary
 terms terminology QA finds in the source (`TerminologyChecker`, PAR-23). Label ids that
 are not in the glossary for the direction and domain are left out, with a warning.
+Labels are located in each unit's source (its sentences as one text) as `TermLabeller`
+set them: exact match against the whole glossary, so a labelled term inside a longer
+glossary term (ประกันภัย in ผู้เอาประกันภัย) is not expected at that span. A label found
+in no unit (a fuzzy or inflected form, a hand-corrected label) is left out of the document
+too, with a warning, so the document and its segments count the same terms.
 
 - **Adherence** = correct target terms / expected terms, for the document and per scoring
   unit (the expected terms found in the unit's source sentences). Each term is checked in
@@ -51,9 +56,14 @@ NO_TERM = "no glossary term in the source"
 NO_SEGMENT_TERM = "no glossary term in this segment"
 NO_REPEATED_TERM = "no glossary term occurs twice in the source"
 NO_LABELLED_TERM = "no expected term labelled"
+NO_LOCATED_LABEL = "no labelled term found in the source"
 UNKNOWN_LABELS_WARNING = (
     "{count} expected term id(s) not in the glossary for this direction and domain, "
     "not counted: {ids}"
+)
+UNLOCATED_LABELS_WARNING = (
+    "{count} expected term id(s) not found in the source by exact match (outside longer "
+    "glossary terms), not counted: {ids}"
 )
 
 
@@ -121,6 +131,21 @@ def adherence_report(
     return report
 
 
+def locate(
+    sentences: Sequence[str], matcher: GlossaryMatcher, expected_ids: Set[str], separator: str
+) -> list[GlossaryTerm]:
+    """The expected terms ``matcher`` finds in a unit's source, once each.
+
+    The unit's sentences are matched as one text: a term can span the split between two
+    of them (Thai sentences split at a space, as in มีคุณสมบัติ ดังต่อไปนี้).
+    """
+    found: dict[str, GlossaryTerm] = {}
+    for term in matcher.find_terms(separator.join(sentences)):
+        if term.term_id in expected_ids:
+            found.setdefault(term.term_id, term)
+    return list(found.values())
+
+
 def score_terminology(
     *,
     source_text: str,
@@ -165,10 +190,31 @@ def score_terminology(
                 UNKNOWN_LABELS_WARNING.format(count=len(unknown), ids=", ".join(unknown))
             )
         expected = [by_id[tid] for tid in dict.fromkeys(labels) if tid in by_id]
-        # Labels are set by exact match (`TermLabeller`); locate them in units the same way.
-        matcher = GlossaryMatcher(expected, source, fuzzy_threshold=None)
+        # Labels are set by exact match against the whole glossary (`TermLabeller`), so
+        # locate them in units the same way: a labelled term inside a longer glossary term
+        # (ประกันภัย in ผู้เอาประกันภัย) is not expected at that span.
+        matcher = GlossaryMatcher(terms, source, fuzzy_threshold=None)
         no_term = NO_LABELLED_TERM
     expected_ids = {t.term_id for t in expected}
+
+    units_expected = [
+        locate(sentences, matcher, expected_ids, source.sentence_separator)
+        for sentences, _translation in units
+    ]
+    if labels is not None:
+        # A label no unit has (a fuzzy or inflected form, a hand-corrected label, a label
+        # only inside a longer glossary term) would move the document's adherence but no
+        # segment's: count only the located ones, and say so.
+        located = {t.term_id for unit_expected_terms in units_expected for t in unit_expected_terms}
+        unlocated = [t.term_id for t in expected if t.term_id not in located]
+        if unlocated:
+            warnings.append(
+                UNLOCATED_LABELS_WARNING.format(count=len(unlocated), ids=", ".join(unlocated))
+            )
+            expected = [t for t in expected if t.term_id in located]
+            expected_ids = located
+            if not expected:
+                no_term = NO_LOCATED_LABEL
 
     def adherence_of(unit_expected: Sequence[GlossaryTerm], text: str) -> TermReport:
         return adherence_report(
@@ -181,16 +227,11 @@ def score_terminology(
         )
 
     unit_scores = []
-    for sentences, translation in units:
-        unit_expected: dict[str, GlossaryTerm] = {}
-        for sentence in sentences:
-            for term in matcher.find_terms(sentence):
-                if term.term_id in expected_ids:
-                    unit_expected.setdefault(term.term_id, term)
-        if not unit_expected:
+    for unit_expected_terms, (_sentences, translation) in zip(units_expected, units, strict=True):
+        if not unit_expected_terms:
             unit_scores.append(LayerScore.missing(NO_SEGMENT_TERM))
             continue
-        accuracy = adherence_of(list(unit_expected.values()), translation).accuracy
+        accuracy = adherence_of(unit_expected_terms, translation).accuracy
         unit_scores.append(LayerScore.of(100.0 * (accuracy or 0.0)))
     document = adherence_of(expected, target_text)
     adherence = document.accuracy
