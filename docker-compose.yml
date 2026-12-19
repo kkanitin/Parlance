@@ -58,6 +58,13 @@ services:
     environment:
       # Inside the stack Postgres is "postgres", whatever .env says for host-side use.
       <<: *database
+      # Tracing (PAR-216): .env's OTEL_EXPORTER_OTLP_* endpoints are for commands on the
+      # host (localhost:4318), so they are replaced here. An image built with the otel
+      # extra (PARLANCE_OTEL=true) traces to the stack's Jaeger, or to
+      # PARLANCE_DOCKER_OTLP_ENDPOINT; the core image does not trace (and would refuse to
+      # start with an endpoint set).
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${PARLANCE_DOCKER_OTLP_ENDPOINT:-${PARLANCE_OTEL:+http://jaeger:4318}}
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ""
     ports:
       # No authentication: loopback by default. Publish wider only behind your own
       # reverse proxy or VPN (docs/deploy.md).
@@ -82,8 +89,9 @@ services:
   jaeger:
     # OpenTelemetry traces (PAR-216): only with `--profile tracing`. In-memory storage, so
     # traces are gone when it stops. UI at http://localhost:16686; OTLP/HTTP on 4318 (from
-    # the host OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318, in the stack
-    # http://jaeger:4318). Debugging only: the run's own numbers are speed.json.
+    # the host OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318; the app service sends to
+    # http://jaeger:4318 when built with PARLANCE_OTEL=true). Debugging only: the run's own
+    # numbers are speed.json.
     image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
     profiles: ["tracing"]
     restart: "no"  # for debugging sessions: it does not come back with Docker
