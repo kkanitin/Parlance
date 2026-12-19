@@ -3,10 +3,12 @@
 How far can the L4 MQM judge be trusted, and how often would a reviewer ship Parlance's
 translation with no edits?
 
-> **Status: sample drawn, not graded yet.** This folder holds the seeded sample and the
+> **Status: graded, not reported yet.** This folder holds the seeded sample and the
 > rules the result will be read by. Both were committed before any reviewer grade
-> existed, as PAR-204 did with its targets. The result section is added when the
-> graded sheet is imported.
+> existed, as PAR-204 did with its targets. Grading finished on 2026-12-19. One change to
+> the rules was decided after grading but before `report` was run: see
+> [Departure from the plan](#departure-from-the-plan). The result section is added when
+> the graded sheet is imported.
 
 ## Setup
 
@@ -29,8 +31,13 @@ translation with no edits?
     lot.
 
   No item appears twice. The sheet is shuffled within each direction.
-- **Reviewer:** one bilingual Thai/English reviewer who knows insurance. The name and
-  date are recorded at import.
+- **Reviewer:** planned as one bilingual Thai/English reviewer who knows insurance.
+  As graded:
+  - **en→th (s01–s15):** the project's owner, recorded as `owner`.
+  - **th→en (s16–s30):** Claude Opus 5.5 (`claude-opus-5-5`), recorded as
+    `claude-opus-5-5 (LLM, delegated by the owner)`. The owner is not a native English
+    speaker and delegated this direction. The model graded from the same sheet and
+    `grading-guide.md`, without `sample.json`, the judge's scores or any other LLM review.
 - **Blind sheet:** the reviewer sees the segment number, direction, document, the
   preceding provision (`context_before`), the source and the translation. The sheet
   doesn't show the variant, the reference (LLM-reviewed, PAR-21) or the judge's score.
@@ -42,6 +49,9 @@ translation with no edits?
   Google writes Arabic digits where Parlance follows the Thai digits of the statute.
   The result is a self-review. It is never to be described as independent or
   native-verified.
+- **Limitation, th→en:** these grades come from an LLM, and from the judge's own model
+  (Opus 5.5). Agreement on th→en measures a model agreeing with itself, not the judge
+  against a person. It is never to be described as a human or bilingual review.
 
 ## How the result will be read (fixed before grading)
 
@@ -100,13 +110,29 @@ judge is not far off, not as a precise measurement.
 So precision rests on 3 judge flags, all th→en, and en→th has none. 11 of the 30
 segments score MQM 100. Both limit what the result can show.
 
+## Departure from the plan
+
+Decided on 2026-12-19, after grading and before `report` was run, so before any
+agreement figure was seen.
+
+- **The verdict rule is applied to en→th only** (15 segments, graded by the owner), not
+  to the pooled 30. The th→en grades come from the judge's own model, so pooling them
+  would raise agreement for that reason alone.
+- **th→en and the pooled 30 are still reported**, as supplementary rows labelled
+  LLM-graded and mixed. Neither counts toward the verdict.
+- **What follows for en→th:** the rule's other parts are unchanged. Recall is judged only
+  if the reviewer flags at least 4 segments; below that, the verdict rests on ρ and
+  quadratic κ and is at most Advisory. With 15 segments the intervals are wider than the
+  30-segment figures above.
+
 ## Reproduce
 
 ```bash
 uv run parlance judge-calibration sample runs/20261128T030631Z docs/results/2026-12-06-judge-calibration-oic-v0.3
 # grade runs/20261128T030631Z/judge-calibration-sheet.csv, following grading-guide.md
 uv run parlance judge-calibration import runs/20261128T030631Z/judge-calibration-sheet.csv \
-  docs/results/2026-12-06-judge-calibration-oic-v0.3 --reviewer "<name>" --date <YYYY-MM-DD>
+  docs/results/2026-12-06-judge-calibration-oic-v0.3 --reviewer owner --date 2026-12-19 \
+  --pair-reviewer "th->en=claude-opus-5-5 (LLM, delegated by the owner)"
 uv run parlance judge-calibration report docs/results/2026-12-06-judge-calibration-oic-v0.3
 ```
 
@@ -122,4 +148,5 @@ the sample and the sheet, so it refuses without `--force`. Once `sample.json` an
   the run id, dataset sha256, critic, template, severity weights and seed. No text.
 - **`annotations.jsonl`** (after grading): per segment, the reviewer's errors (category,
   severity, subtype), accept yes/no, the reviewer and the date. No text, no comments.
-- **`report.json`** (after grading): the numbers above, as written by `report`.
+- **`report.json`** (after grading): the numbers above and the reviewer of each
+  direction, as written by `report`.
