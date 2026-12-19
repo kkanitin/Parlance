@@ -36,7 +36,7 @@ from opentelemetry.trace import SpanKind as OtelSpanKind
 from opentelemetry.trace import Status, StatusCode
 
 from parlance import __version__
-from parlance.config import Settings, get_settings
+from parlance.config import Settings
 from parlance.models import Usage
 from parlance.pipeline.timing import STAGE_OF_SPAN
 from parlance.tracing import Span, SpanHandle, SpanKind, TracingConfigError
@@ -342,7 +342,9 @@ def instrument_api(app: "FastAPI", settings: Settings | None = None) -> None:
     builds its tracer at start-up.
     """
     try:
-        settings = settings or get_settings()
+        # Not `get_settings()`: filling its cache at import would freeze whatever the
+        # environment holds then (in tests, before fixtures blank the tracing keys).
+        settings = settings or Settings()
         endpoint = settings.otel_traces_endpoint
         if endpoint is None:
             return
