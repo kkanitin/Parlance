@@ -27,6 +27,7 @@ from parlance.corpus.review import (
     sample_items,
     write_relabel_sheet,
 )
+from parlance.corpus.round_trip import RoundTripError, back_items, forward_items, load_native
 from parlance.corpus.split import (
     DEFAULT_HELD_OUT_PER_DIRECTION,
     DEFAULT_SPLIT_SEED,
@@ -35,6 +36,7 @@ from parlance.corpus.split import (
 )
 from parlance.corpus.subset import find_memory_hits, subset_path, write_subsets
 from parlance.eval.dataset import DatasetError, EvalItem, label_problems, load_dataset
+from parlance.eval.runner import ItemResult
 from parlance.glossary.importer import GlossaryImportError, read_glossary_csv, reverse_terms
 from parlance.models import GlossaryTerm
 from parlance.pipeline.factory import build_pipeline
@@ -388,3 +390,58 @@ def review_agreement(
     )
     for (a, b), count in sorted(result.confusion.items()):
         typer.echo(f"  {a:<7} / {b:<7} {count}")
+
+
+FORWARD_NAME = "test_set.forward.jsonl"
+BACK_NAME = "test_set.back.jsonl"
+
+
+@dataset_app.command("round-trip-forward")
+def round_trip_forward(
+    native: Annotated[
+        Path,
+        typer.Argument(exists=True, dir_okay=False, help="Native text with licences (JSON)."),
+    ],
+) -> None:
+    """Write the forward leg of a round trip next to NATIVE (test_set.forward.jsonl).
+
+    One item per native stanza, into the set's other language, with the previous stanza
+    as context and no reference: the forward leg is translated, never scored (PAR-218).
+    Regenerate it rather than editing by hand.
+    """
+    try:
+        items = forward_items(load_native(native))
+    except (RoundTripError, ValueError) as exc:
+        raise _fail(str(exc)) from exc
+    path = native.parent / FORWARD_NAME
+    write_test_set(items, path)
+    typer.echo(f"{path}: {len(items)} items, {dict(Counter(i.pair_label for i in items))}")
+
+
+@dataset_app.command("round-trip-back")
+def round_trip_back(
+    forward_run: Annotated[
+        Path, typer.Argument(exists=True, file_okay=False, help="The eval run of the forward set.")
+    ],
+    variant: Annotated[str, typer.Option(help="The forward run's variant whose outputs to use.")],
+) -> None:
+    """Write the return leg of a round trip next to the forward set (test_set.back.jsonl).
+
+    Each forward output becomes the source of an item back into the native language, with
+    the native stanza as the reference. Every forward item must have an output. Then run
+    eval on the back set and judge it with `eval-naturalness --against-reference`.
+    Regenerate it rather than editing by hand.
+    """
+    manifest = json.loads((forward_run / "manifest.json").read_text(encoding="utf-8"))
+    forward_path = Path(manifest["dataset"])
+    if forward_path.name != FORWARD_NAME or not forward_path.is_file():
+        raise _fail(f"{forward_run} is not a run of a {FORWARD_NAME} here ({forward_path})")
+    lines = (forward_run / "results.jsonl").read_text(encoding="utf-8").splitlines()
+    results = [ItemResult.model_validate_json(line) for line in lines if line.strip()]
+    try:
+        items = back_items(load_dataset(forward_path), results, variant)
+    except (RoundTripError, DatasetError) as exc:
+        raise _fail(str(exc)) from exc
+    path = forward_path.parent / BACK_NAME
+    write_test_set(items, path)
+    typer.echo(f"{path}: {len(items)} items, {dict(Counter(i.pair_label for i in items))}")
