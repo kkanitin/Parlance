@@ -245,7 +245,10 @@ class Scorer:
             return not_run(len(translations), NO_CRITIC)
         sent = [number for number, text in enumerate(translations) if text.strip()]
         pairs = [(sources[number], translations[number]) for number in sent]
-        with self._tracer.span("critique", kind="generation", segments=len(pairs)) as span:
+        # The judge's critique, not the refine feature's (`stage` for OpenTelemetry, PAR-216).
+        with self._tracer.span(
+            "critique", kind="generation", stage="judge", segments=len(pairs)
+        ) as span:
             span.record_content(input=[{"source": s, "translation": t} for s, t in pairs])
             started = time.perf_counter()
             try:

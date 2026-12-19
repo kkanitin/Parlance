@@ -12,8 +12,8 @@
 Python 3.12, managed with `uv`. Always run tools through `uv run`.
 
 ```bash
-uv sync                                   # core deps (torch-free); extras: --extra docs|ocr|embed|comet|langfuse|ui|audio
-                                          # comet and langfuse conflict (protobuf); never sync both
+uv sync                                   # core deps (torch-free); extras: --extra docs|ocr|embed|comet|langfuse|otel|ui|audio
+                                          # comet conflicts with langfuse and otel (protobuf); never sync both
 uv run pytest                             # unit tests (integration excluded by default)
 uv run pytest -n auto --dist worksteal    # same, in parallel (pytest-xdist): faster for the whole
                                           # suite, slower for one test (workers take ~10 s to start)
@@ -57,15 +57,18 @@ uv run parlance eval --set tests/fixtures/smoke.jsonl --modes plain,glossary --c
 uv run parlance translate --quality-estimate "..."   # + LLM judge score per segment (PARLANCE_JUDGE_MODEL); also on eval
 uv run parlance translate --features glossary,refine --refine-scope needs_review "..."   # + MQM critique and refine pass (PARLANCE_CRITIC_MODEL)
 uv run parlance eval-flagging runs/<id> --tune-set data/public/v0.2/test_set.s.jsonl   # flag rate vs bad caught, offline
+uv run parlance eval-speed runs/<id>             # PAR-229: rebuild speed.json (latency, calls, cost) from results.jsonl, offline
 uv run parlance eval-score runs/<id>             # PAR-188 scorecard per item -> scorecards.jsonl, scorecard.json (critic x --judge-repeats 3: paid; --no-critic)
-uv run parlance eval-compare runs/<a> runs/<b> --variant full   # B - A per direction and layer, paired, offline
+docker compose --profile tracing up -d jaeger    # PAR-216: local Jaeger (UI :16686); then `uv sync --extra otel` and
+                                                 # OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 traces translate/eval/eval-score/API (docs/observability.md)
+uv run parlance eval-compare runs/<a> runs/<b> --variant full   # B - A per direction and layer, paired, then speed and cost (>25% rise called out, --guardrail); offline
 uv run parlance eval-accept runs/<id> --variant full   # record the accepted run (docs/results/accepted-runs.json; commit it)
 uv run parlance eval-gate runs/<id> --variant full     # exit 1 on a new critical error or an overall drop > 3 points; offline
 uv run parlance judge-calibration sample runs/<id> docs/results/<folder>   # PAR-205: seeded blind sheet for a reviewer (offline)
 uv run parlance judge-calibration import <sheet.csv> docs/results/<folder> --reviewer <name> --date <YYYY-MM-DD>   # --pair-reviewer 'th->en=<name>' if another graded a direction
 uv run parlance judge-calibration report docs/results/<folder>   # judge vs reviewer: Spearman, precision/recall, kappa, no-edits rate
 uv run parlance judge-calibration weights docs/results/<folder> runs/<id> --rescored <copy> --out <dir>   # PAR-210: composite weightings vs the reviewer (offline)
-uv run parlance experiments record runs/<id>     # Postgres: configuration + scores per variant (list, show A B)
+uv run parlance experiments record runs/<id>     # Postgres: configuration + scores + speed per variant (list, show A B)
 uv run parlance eval-facts --out docs/results/2026-11-25-fact-check-public --labels docs/results/2026-11-25-fact-check-public/labels.csv   # fact check false positives + seeded errors, offline
 uv run parlance eval-write-back --set data/public/v0.2/test_set.jsonl --memory-file data/public/v0.2/translation_memory.csv --glossary-csv data/public/v0.2/glossary.csv   # PAR-63 experiment
 uv run parlance qa --from en --to th "..." "..." --glossary-csv data/glossary.csv   # terminology QA, no model call
@@ -136,6 +139,6 @@ after reviewing it (`eval-compare`): `uv run parlance eval-accept runs/<id> --va
 full`, then commit the file. It holds per-item scores and ids, never text.
 
 `dependency-audit.yml` runs `pip-audit` on the versions in `uv.lock` (the core install, and
-every extra with comet or with langfuse) weekly, after a `uv.lock` change on main, and by
+every extra with comet, or with langfuse and otel) weekly, after a `uv.lock` change on main, and by
 hand. It is not a pull-request check: a failed run means "upgrade", not "this PR broke
 something". `smoke-eval.yml` is manual-only because it calls paid APIs.

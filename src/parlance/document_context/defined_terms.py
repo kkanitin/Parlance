@@ -19,6 +19,7 @@ glossary used; a cache hit returns `Usage()`.
 """
 
 import hashlib
+import time
 from collections.abc import Callable, Mapping, Sequence
 from importlib.resources.abc import Traversable
 
@@ -62,7 +63,16 @@ class DefinedTerms(BaseModel):
     template_id: str
     cached: bool = False
     proposal_failed: bool = False  # the proposal call failed or broke numbering; not cached
+    # Model requests the proposal sent (0 when every term is in the glossary), kept on a
+    # cache hit like `call_usage`; and this caller's time resolving them, 0 on a cache hit.
+    calls: int = 0
+    elapsed_ms: float = 0.0
     warnings: list[str] = Field(default_factory=list)
+
+    @property
+    def reusable(self) -> bool:
+        """Kept in the cache for later callers: a failed proposal is not."""
+        return not self.proposal_failed
 
 
 def merge_renderings(
@@ -168,11 +178,11 @@ class DefinedTermsResolver:
         result, cached = self._cache.get(
             key,
             lambda: self._resolve(chat, text, source, target, glossary),
-            keep=lambda r: not r.proposal_failed,
+            keep=lambda r: r.reusable,
         )
         if not cached:
             return result
-        return result.model_copy(update={"usage": Usage(), "cached": True})
+        return result.model_copy(update={"usage": Usage(), "cached": True, "elapsed_ms": 0.0})
 
     def _resolve(
         self,
@@ -182,6 +192,7 @@ class DefinedTermsResolver:
         target: LanguageProfile,
         glossary: Sequence[GlossaryTerm],
     ) -> DefinedTerms:
+        started = time.perf_counter()
         found = source.find_definitions(text)
         by_source = {source.normalize(t.source_term): t for t in glossary}
         approved = {
@@ -197,7 +208,9 @@ class DefinedTermsResolver:
         usage = Usage()
         model: str | None = None
         warnings: list[str] = []
+        calls = 0
         if chat is not None and to_propose:
+            calls = 1
             names = {"source_name": source.name, "target_name": target.name}
             system = self._template.render("system", **names)
             user = self._template.render(
@@ -232,5 +245,7 @@ class DefinedTermsResolver:
             model=model,
             template_id=self.template_id,
             proposal_failed=bool(warnings),
+            calls=calls,
+            elapsed_ms=round((time.perf_counter() - started) * 1000, 3),
             warnings=[*warnings, *merge_warnings],
         )

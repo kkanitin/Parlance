@@ -20,7 +20,8 @@ The short version is the [quickstart](../README.md#quickstart) in the README.
 - [Development](#development)
 
 Measuring quality is in [Evaluating translations](evaluation.md), tracing in
-[Tracing with Langfuse](tracing.md), and file formats in
+[Tracing with Langfuse](tracing.md) and [Observability](observability.md)
+(OpenTelemetry and Jaeger), and file formats in
 [Data rules and file formats](data-formats.md).
 
 ## Full setup

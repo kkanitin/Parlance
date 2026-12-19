@@ -1,4 +1,4 @@
-"""Experiment records on Postgres (migration 0006). Run with: uv run pytest -m integration"""
+"""Experiment records on Postgres (migrations 0006-0008). Run with: uv run pytest -m integration"""
 
 from collections.abc import Iterator
 from pathlib import Path
@@ -9,11 +9,12 @@ from alembic.config import Config
 from sqlalchemy import delete, inspect, select
 
 from parlance.config import PROJECT_ROOT
-from parlance.db import experiment, experiment_score, get_engine
+from parlance.db import experiment, experiment_score, experiment_speed, get_engine
 from parlance.eval.experiments import PostgresExperimentRepository, experiment_records
 from parlance.eval.runner import ItemResult
 from parlance.eval.scorecard import load_scorecard
 from parlance.eval.scoring_cli import read_manifest
+from parlance.eval.speed import run_speed
 from tests.eval_runs import eval_run, score
 from tests.integration.downgrades import drops_tables
 
@@ -45,10 +46,28 @@ def test_migration_downgrades_and_upgrades_cleanly() -> None:
     finally:
         command.upgrade(_alembic(), "head")
     inspector = inspect(engine)
-    assert {"experiment", "experiment_score"} <= set(inspector.get_table_names())
-    for table in (experiment, experiment_score):
+    assert {"experiment", "experiment_score", "experiment_speed"} <= set(
+        inspector.get_table_names()
+    )
+    for table in (experiment, experiment_score, experiment_speed):
         columns = {column["name"] for column in inspector.get_columns(table.name)}
         assert columns == set(table.c.keys())
+
+
+@drops_tables
+def test_the_speed_migration_downgrades_to_the_judge_cost_named_cost_usd() -> None:
+    engine = get_engine()
+    command.downgrade(_alembic(), "0007")
+    try:
+        inspector = inspect(engine)
+        assert "experiment_speed" not in inspector.get_table_names()
+        scores = {column["name"] for column in inspector.get_columns("experiment_score")}
+        assert "cost_usd" in scores
+        assert "judge_cost_usd" not in scores
+        columns = {column["name"] for column in inspector.get_columns("experiment")}
+        assert not {"concurrency", "measured_on"} & columns
+    finally:
+        command.upgrade(_alembic(), "head")
 
 
 def test_a_scored_fixture_run_is_recorded_and_read_back(
@@ -59,7 +78,10 @@ def test_a_scored_fixture_run_is_recorded_and_read_back(
     # The record's run id is the manifest's, so the fixture's cleanup finds it by prefix.
     manifest = read_manifest(run_dir)
     manifest["run_id"] = test_run_id = f"integration-{run_dir.name}"
-    records = experiment_records(run_dir, manifest, load_scorecard(run_dir))
+    records = experiment_records(
+        run_dir, manifest, load_scorecard(run_dir), run_speed(run_dir, manifest)
+    )
+    assert all(record.speed for record in records)
     for record in records:
         repository.save(record)
     repository.save(records[0])  # recording again replaces the row
@@ -71,6 +93,7 @@ def test_a_scored_fixture_run_is_recorded_and_read_back(
         stored = by_variant[record.experiment.variant]
         assert stored.experiment == record.experiment
         assert stored.scores == sorted(record.scores, key=lambda s: s.pair)
+        assert stored.speed == record.speed
         assert stored.id is not None
         assert stored.recorded_at is not None
 
@@ -80,7 +103,13 @@ def test_a_scored_fixture_run_is_recorded_and_read_back(
             .join(experiment_score, experiment_score.c.experiment_id == experiment.c.id)
             .where(experiment.c.run_id == test_run_id)
         ).all()
-    stored_text = repr(rows)
+        speed_rows = conn.execute(
+            select(experiment_speed)
+            .join(experiment, experiment_speed.c.experiment_id == experiment.c.id)
+            .where(experiment.c.run_id == test_run_id)
+        ).all()
+    assert speed_rows
+    stored_text = repr(rows) + repr(speed_rows)
     for line in (run_dir / "results.jsonl").read_text(encoding="utf-8").splitlines():
         result = ItemResult.model_validate_json(line)
         for text in (result.source, result.reference, result.hypothesis or ""):

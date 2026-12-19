@@ -207,6 +207,10 @@ experiment = Table(
     Column("critical_cap", Float, nullable=False),
     # `eval --target-locale` overrides, as "en=en-US" (comma-separated); NULL = none (0007).
     Column("target_locales", String(64)),
+    # Speed conditions (PAR-229, 0008): calls in flight and the client machine, e.g.
+    # "Windows-11-10.0.26300-SP0, 16 CPUs, 31.7 GB"; NULL in runs made before.
+    Column("concurrency", Integer),
+    Column("measured_on", String(128)),
     UniqueConstraint("run_id", "variant", name="uq_experiment_run_variant"),
 )
 
@@ -238,8 +242,53 @@ experiment_score = Table(
     Column("mqm_minor_per_500_words", Float),
     Column("english_words", Integer, nullable=False),
     Column("overall", Float),
-    Column("cost_usd", Float),
+    Column("judge_cost_usd", Float),  # the scoring critic's cost (named cost_usd before 0008)
     UniqueConstraint("experiment_id", "pair", name="uq_experiment_score_pair"),
+)
+
+# An experiment's speed and translation cost per direction (PAR-229, migration 0008), from
+# the run's speed.json (`eval/speed.py` defines every number). Numbers only; a column is
+# NULL when the run did not record it (runs before PAR-229 have model time and cost only).
+experiment_speed = Table(
+    "experiment_speed",
+    metadata,
+    Column("id", BigInteger, primary_key=True, autoincrement=True),
+    Column(
+        "experiment_id",
+        BigInteger,
+        ForeignKey("experiment.id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    Column("pair", String(16), nullable=False),
+    Column("translated", Integer, nullable=False),
+    Column("segments", Integer, nullable=False),
+    Column("timed", Integer, nullable=False),
+    Column("item_ms_p50", Float),
+    Column("item_ms_p95", Float),
+    Column("segment_ms_p50", Float),
+    Column("segment_ms_p95", Float),
+    Column("model_ms_per_segment_p50", Float),
+    Column("model_ms_per_segment_p95", Float),
+    Column("documents", Integer, nullable=False),
+    Column("document_ms_mean", Float),
+    Column("document_ms_p95", Float),
+    # Milliseconds per segment by stage.
+    Column("document_context_ms_per_segment", Float),
+    Column("retrieve_ms_per_segment", Float),
+    Column("translate_ms_per_segment", Float),
+    Column("critique_ms_per_segment", Float),
+    Column("refine_ms_per_segment", Float),
+    Column("quality_ms_per_segment", Float),
+    Column("check_ms_per_segment", Float),
+    Column("model_calls_per_segment", Float),
+    Column("input_tokens_per_segment", Float),
+    Column("output_tokens_per_segment", Float),
+    Column("translation_cost_usd", Float),
+    Column("cost_usd_per_1k_segments", Float),
+    Column("pricing", String(64)),  # where the costs came from, comma-separated
+    Column("rate_limit_retries", Integer, nullable=False),
+    Column("retry_ms", Float, nullable=False),
+    UniqueConstraint("experiment_id", "pair", name="uq_experiment_speed_pair"),
 )
 
 

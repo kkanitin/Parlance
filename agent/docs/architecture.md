@@ -8,8 +8,8 @@
 > memory, terminology QA, fact check, translation scoring, refine (MQM critique), document context (summary,
 > defined terms, window, `translate.v2`, the `document` mode), translators, sources (including
 > OCR and audio), documents (whole-document translation and DOCX output), Markdown translations
-> (the README's), subtitles, eval, corpus, config, CLI modules, tracing, API (which errors are
-> a 422), UI.
+> (the README's), subtitles, eval (speed and cost per run), corpus, config, CLI modules,
+> tracing (Langfuse and OpenTelemetry), stage timings, API (which errors are a 422), UI.
 
 ## Pipeline
 
@@ -55,6 +55,14 @@ neutral wording is used.
 - `pipeline/runner.py` — `TranslationPipeline`. `prepare()` runs everything
   up to the model call (this is what `--dry-run` shows); `translate()` adds the
   call and the post-check. Back-ends are injected through the constructor.
+- `pipeline/timing.py` (PAR-229) — `TranslationResult.timings`: the call's wall-clock
+  `total_ms`, `stages_ms` per `StageName` and `model_calls`. Every stage span goes through
+  `TranslationPipeline._span`, which opens the tracer span and times it into the call's
+  `StageClock` (`STAGE_OF_SPAN` maps span names to stages; a `generation` span is one model
+  call). `translate()` starts the clock with `clocked()`; it lives in a `ContextVar`, so eval
+  worker threads never share one, and timing never depends on the tracer. **A new stage
+  span must be added to `STAGE_OF_SPAN`** (a `KeyError` otherwise). Tests that compare two
+  results exclude `latency_ms` and `timings` (wall-clock differs).
 - `pipeline/factory.py` — `build_pipeline()` wires real back-ends from
   `Settings`; shared by CLI, API and eval harness, so all three behave the same. It builds one
   chat model per distinct model (default, `llm_models`, `llm_api_bases` keys
@@ -413,8 +421,10 @@ neutral wording is used.
     (`scorecard.json`). Run-level numbers are plain means over scored items, so runs pair
     item by item; MQM error rates are per 500 English-side words (source of en→x,
     reference of x→en). `eval/experiments.py` maps a scored run to `experiment` /
-    `experiment_score` rows (migration 0006, no `Text` column,
-    `tests/unit/test_experiments.py`); `experiments show` diffs `CONFIG_FIELDS`.
+    `experiment_score` / `experiment_speed` rows (migrations 0006-0008, no `Text` column
+    or string over 128, `tests/unit/test_experiments.py`); `experiments show` diffs
+    `CONFIG_FIELDS` (`concurrency` and `measured_on` included). `experiment_score`'s cost
+    is `judge_cost_usd` (the critic's); the translation's is `experiment_speed`'s.
     Judge repeats (PAR-202): `score_run(repeats=N)` calls `Scorer.score` N times with
     `cached_metrics` (the metric runs once) and `averaged` takes the mean MQM / overall /
     error counts with their `Spread`. `eval/run_compare.py` pairs two scored runs by item
@@ -623,7 +633,21 @@ neutral wording is used.
   sufficient statistics, so corpus chrF is recomputed per resample (ADR 0006).
   `tables.py` builds the summary rows (`summarize`) and every results table as
   `Table` cells; `report.py` renders them as summary.md and writes the run's files
-  (`write_run`, `comparisons.json`) and re-exports the table names. PAR-168: `eval
+  (`write_run`, `comparisons.json`, `speed.json`) and re-exports the table names.
+  `speed.py` (PAR-229) turns `ItemResult`s into text-free `SpeedRow`s per (variant,
+  direction): `ItemResult.elapsed_ms` (the counting attempt, document context included),
+  `retry_ms` (rate-limited attempts and backoff), `document_context_ms` (the context calls
+  the item made itself, on any attempt; a cache hit or a wait for another item's call is
+  0 and not in `elapsed_ms`, so it does not grow with `--concurrency`) and
+  `document_context_calls` (on the charged item, the calls that made its document's
+  context; on any item, the failed requests it sent: they are not cached). Each
+  `DocumentSummary`/`DefinedTerms` carries `calls` (kept on a cache hit) and `elapsed_ms`
+  (0 on a hit) and `result.timings`. It imports `ItemResult` and `Table` lazily, so
+  `experiments` reads speed.json without loading the pipeline. `run_speed` reads
+  speed.json or rebuilds it from results.jsonl (`eval-speed`); `machine_info()` goes in the
+  manifest. `speed_compare.py` is `eval-compare`'s run-level speed table with the 25%
+  guardrail (no significance test). Speed never enters `ItemScores` or `ScoreSummary`.
+  PAR-168: `eval
   --compare A:B` (labels, modes or feature sets; every `:` split point is tried because
   model names contain `:`) plus each `refine` variant against the same features without
   `refine` go in `manifest["compare"]`; `comparison_table` (table `comparison`, its own Holm
@@ -766,6 +790,54 @@ neutral wording is used.
   Langfuse records it, sending only the type (provider errors echo requests),
   and exports only its own spans (`should_export_span=is_langfuse_span`).
   `tests/unit/test_tracing_content.py` guards this.
+- `otel_tracer.py` — `OtelTracer` (PAR-216, `otel` extra): the same `Tracer` protocol on an
+  OpenTelemetry `TracerProvider`, chosen by `build_tracer` when
+  `Settings.otel_traces_endpoint` is set (`OTEL_EXPORTER_OTLP_ENDPOINT`/`_TRACES_ENDPOINT`,
+  off with `OTEL_SDK_DISABLED`). The Langfuse keys and an endpoint together raise
+  `TracingConfigError`. Span kwargs become `parlance.*` attributes, and each stage gets
+  `parlance.stage` from `pipeline/timing.STAGE_OF_SPAN` (a span's own `stage=` wins: the
+  scorer's critique is `judge`). A model call adds `gen_ai.*` usage attributes and
+  `parlance.cost_usd`.
+  - **No text, whatever `PARLANCE_TRACE_CONTENT` says.** `record_content` is a no-op, and a
+    failing span records only its exception type: `record_exception=False`, so no event
+    carries the message or stack.
+  - **Scrubbed on export (`otel_scrub.py`, imports the SDK).** The instrumented libraries
+    keep their defaults: psycopg (dbapi) and the ASGI server spans record an `exception`
+    event and a status description with the message (a Postgres error echoes the row),
+    and server spans record the caller's address, User-Agent and Host.
+    `ScrubbingSpanExporter` wraps the OTLP exporter: it drops `exception` events, keeps the
+    type only in an ERROR status, drops `DROPPED_ATTRIBUTES` and strips URL queries and
+    user names. New instrumentation needs no hook of its own, but check its attributes.
+  - **Process-wide state.** `otlp_provider` (cached) builds the provider (batched
+    OTLP/HTTP through the scrubbing exporter, export timeout 2 s), sets it global and
+    instruments httpx (`strip_query` drops the URL query: API keys) and psycopg (no
+    parameters). psycopg is traced from the next connection on, so `instrument_clients`
+    disposes the engine's pool (`drop_pooled_connections`): eval and eval-score read the
+    glossary before they build the tracer.
+  - **Imports.** `otel_tracer` imports only the OpenTelemetry API at module level (a core
+    dependency); the SDK and instrumentations are imported inside functions.
+  - **API.** `instrument_api(app)` runs when `api/app.py` is imported, because middleware
+    cannot be added once the app has started. It never fails the import.
+  - **Tests** never call `create_otel_tracer`/`otlp_provider` (global side effects): build
+    `OtelTracer(TracerProvider())` with an `InMemorySpanExporter` wrapped in
+    `ScrubbingSpanExporter`, as production exports.
+    `tests/conftest.py` blanks the OTLP endpoints at import, before any test imports the
+    app.
+  - **Grouping spans.** `Tracer.start_span`/`within` open spans that outlive a `with` block.
+    `run_eval` uses them for a `document` span per (variant, document, direction) and an
+    `item` span per item (`eval/runner._DocumentSpans`, ended by the last item on any
+    thread). `DetachedSpansOff` makes them no-ops for `NoopTracer` and `LangfuseTracer`,
+    so Langfuse traces stay one per translation.
+  - **eval-score.** `score_run(tracer=, run_id=)` tags each item's `score` spans the same
+    way `run_eval` does. A `TracingConfigError` there is a warning and scoring runs
+    untraced: the `comet` extra cannot sit beside `langfuse` or `otel`, while `.env` may
+    still turn tracing on for `eval`.
+  - **Docker.** The compose `app` service replaces `.env`'s OTLP endpoints (they are the
+    host's): `PARLANCE_DOCKER_OTLP_ENDPOINT`, else the stack's Jaeger when the image is
+    built with `PARLANCE_OTEL=true`, else none (`tests/unit/test_deploy_files.py`).
+
+  `tests/unit/test_tracing_otel.py` guards all of this; docs/observability.md is the user
+  guide.
 - `api/` — FastAPI app (`app.py`) and the back-ends and error mapping it shares with
   the UI (`dependencies.py`). **Only `errors.RequestError` is a 422 with its message**
   (PAR-138): `UnknownLanguageError`, `UnknownRegisterError` (`profiles/registry.py`),

@@ -2,9 +2,12 @@
 
 import json
 import re
+import threading
+import time
 from pathlib import Path
 
 import pytest
+from litellm.exceptions import RateLimitError
 from typer.testing import CliRunner
 
 from parlance import cli
@@ -18,7 +21,7 @@ from parlance.eval.document_state import (
     check_window_allowed,
     ordered_documents,
 )
-from parlance.eval.runner import ItemResult, run_eval
+from parlance.eval.runner import ItemResult, RateLimitBackoff, run_eval
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, Mode, TermReport, Usage
 from parlance.pipeline.modes import FEATURES, feature_variant
@@ -31,6 +34,8 @@ from tests.fakes import FakeChatModel
 PROMPTS = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 FULL = FEATURES[Mode.FULL].enabled
 _LINE = re.compile(r"^\[(\d+)\] (.*)$", re.MULTILINE)
+# Wall-clock time of an item differs between two runs.
+ITEM_TIMING = {"elapsed_ms": True, "retry_ms": True, "document_context_ms": True}
 
 SOURCES = [
     'Section 1 In this Policy, "Insured" means the person named.',
@@ -130,7 +135,9 @@ def _run(
 
 
 def _dump(results: list[ItemResult]) -> list[dict[str, object]]:
-    return [r.model_dump(exclude={"result": {"latency_ms"}}) for r in results]
+    return [
+        r.model_dump(exclude={"result": {"latency_ms", "timings"}, **ITEM_TIMING}) for r in results
+    ]
 
 
 def test_window_uses_the_models_own_output_never_the_reference() -> None:
@@ -161,6 +168,93 @@ def test_the_context_cost_is_charged_once_per_variant_to_its_first_item() -> Non
     for rows in by_variant.values():
         tokens = [r.result.usage.input_tokens for r in rows if r.result]
         assert tokens == [20, 10, 10, 10]  # the first also carries the summary call
+
+
+def test_the_context_calls_are_counted_on_the_item_charged_with_their_cost() -> None:
+    results = _run(_Chat(), ["summary+defined_terms"])
+
+    # The defined term is in the glossary, so only the summary needs a call.
+    assert [r.document_context_calls for r in results] == [1, 0, 0, 0]
+    first = results[0].result
+    assert first is not None
+    assert first.usage.input_tokens == 20
+    # The step is timed on the item that ran it; a cache hit is no call, so 0; a variant
+    # without the step never has it.
+    assert results[0].document_context_ms > 0
+    assert [r.document_context_ms for r in results[1:]] == [0, 0, 0]
+    assert all(r.document_context_ms == 0 for r in _run(_Chat(), ["window"]))
+
+
+class _SlowSummaryChat(_Chat):
+    """A summary call that takes ``seconds``; translation calls rate-limited ``limits`` times."""
+
+    def __init__(self, seconds: float = 0.0, limits: int = 0) -> None:
+        super().__init__()
+        self._seconds = seconds
+        self._limits = limits
+        self._lock = threading.Lock()
+
+    def complete(self, system: str, user: str) -> ChatCompletion:
+        if "write a short brief" in system:
+            time.sleep(self._seconds)
+        elif "A document defines the numbered terms" not in system:
+            with self._lock:
+                limited = self._limits > 0
+                self._limits -= limited
+            if limited:
+                raise RateLimitError(message="slow down", llm_provider="fake", model=self.name)
+        return super().complete(system, user)
+
+
+def test_waiting_for_another_items_context_call_is_not_its_time() -> None:
+    # Four items of one document start at once: one makes the summary call, three wait for it.
+    results = _run(_SlowSummaryChat(seconds=0.3), ["summary"], concurrency=4)
+
+    assert sum(r.document_context_ms > 0 for r in results) == 1
+    assert sum(r.document_context_ms for r in results) < 600  # one call, not four
+    waited = [r for r in results if r.document_context_ms == 0]
+    assert all(r.elapsed_ms is not None and r.elapsed_ms < 250 for r in waited)
+    assert [r.document_context_calls for r in results] == [1, 0, 0, 0]
+
+
+def test_a_rate_limited_attempt_keeps_the_context_call_it_made() -> None:
+    # The first item's summary call succeeds, then its translation is rate-limited once:
+    # the retry finds the summary in the cache, but the item made the call.
+    results = _run(
+        _SlowSummaryChat(seconds=0.2, limits=1),
+        ["summary"],
+        backoff=RateLimitBackoff(max_retries=2, base_seconds=0.0),
+        sleep=lambda _: None,
+    )
+
+    first = results[0]
+    assert first.rate_limit_retries == 1
+    assert first.document_context_ms >= 200
+    assert first.elapsed_ms is not None
+    assert first.elapsed_ms >= 200
+    assert first.retry_ms < 150  # the failed attempt less the summary call
+    assert first.document_context_calls == 1
+    assert first.result is not None
+    assert first.result.usage.input_tokens == 20
+
+
+class _FailingSummaryChat(_Chat):
+    def complete(self, system: str, user: str) -> ChatCompletion:
+        if "write a short brief" in system:
+            self.summaries += 1
+            raise ValueError("server error")
+        return super().complete(system, user)
+
+
+def test_every_failed_context_request_is_counted_on_the_item_that_sent_it() -> None:
+    chat = _FailingSummaryChat()
+    results = _run(chat, ["summary"])
+
+    # A failed summary is not cached: each item asks again, and each request is a call.
+    assert chat.summaries == len(SOURCES)
+    assert [r.document_context_calls for r in results] == [1, 1, 1, 1]
+    assert all(r.document_context_ms > 0 for r in results)
+    assert all(r.error is None for r in results)
 
 
 def test_the_summary_reaches_every_item() -> None:

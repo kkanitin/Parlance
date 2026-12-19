@@ -19,9 +19,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # Dependencies first (cached layer), then the project itself. --frozen fails on a stale
-# uv.lock; --no-dev and no --extra keep the image torch-free.
+# uv.lock; --no-dev and no --extra keep the image torch-free. PARLANCE_OTEL=true adds the
+# light `otel` extra for OpenTelemetry tracing (docs/observability.md), nothing else.
+ARG PARLANCE_OTEL=""
 COPY pyproject.toml uv.lock README.md ./
-RUN uv sync --frozen --no-dev --no-install-project
+RUN uv sync --frozen --no-dev --no-install-project ${PARLANCE_OTEL:+--extra otel}
 
 # The prompt templates ship inside the package (src/parlance/prompts/). runs/ and
 # docs/results/ are relative to the working directory, /app. The editable install keeps
@@ -32,7 +34,7 @@ COPY alembic.ini ./
 COPY docs/results ./docs/results
 COPY data/public ./data/public
 COPY data/glossary.csv data/translation_memory.csv ./data/
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev ${PARLANCE_OTEL:+--extra otel}
 
 # Non-root user with a fixed UID; it owns only runs/ (eval output) and its home
 # (PyThaiNLP's data directory).

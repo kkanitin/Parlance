@@ -235,11 +235,13 @@ above, with `--seed`, `--bootstrap-resamples` and `--permutation-trials`. The la
 Consistency is measured per document, so it gets a difference but no test. A difference
 on a 0-100 metric below `--noise` (default 3 points) is marked **noise**. With ~50 items
 per direction one item is ~2 points, so count it as a gain only if it repeats. Directions
-are reported apart, never averaged. The command makes no model calls.
+are reported apart, never averaged. Then it compares the runs' speed and cost, with a
+latency or cost rise over 25% called out (see [Speed and cost](#speed-and-cost)). The
+command makes no model calls.
 
 `experiments record` stores each variant of a scored run as one experiment in Postgres
-(`experiment`, `experiment_score`, migrations 0006 and 0007). It stores configuration and
-scores only:
+(`experiment`, `experiment_score`, `experiment_speed`, migrations 0006 to 0008). It stores
+configuration, scores and [speed](#speed-and-cost) only:
 
 - run id: the name eval gave the run's folder (`run_id` in the manifest; a run made before
   it is named by its start time), so a committed run renamed `run-1` keeps its own id
@@ -250,12 +252,19 @@ scores only:
 - translation memory limit, minimum score, embedder and snapshot hash
 - glossary source and content hash (`glossary_sha256` in the manifest)
 - critic model, judge repeats, weights, git sha
+- concurrency and the client machine (`measured_on`), the conditions speed was measured
+  under
+- per direction: the scorecard summary, with the critic's cost as `judge_cost_usd` (it
+  was named `cost_usd` before migration 0008), and the run's speed and translation cost
+  from `speed.json` (rebuilt from `results.jsonl` when the run has none; neither: no
+  speed rows)
 
 An eval never needs the database; recording is a separate step. `experiments show A B`
 takes `RUN` or `RUN:variant` (a run with several variants needs the variant). It marks
-the configuration fields that differ and lists each direction's results. It warns when
-the two runs used different test sets or different weights, since their results do not
-compare.
+the configuration fields that differ and lists each direction's results and speed. It
+warns when the two runs used different test sets or different weights, since their results
+do not compare, and when they were measured at another concurrency or on another machine,
+since their speed does not.
 
 **Regression gate.** No change ships that brings back a critical error or lowers quality
 beyond noise compared with the last accepted version (PAR-211):
@@ -338,6 +347,58 @@ The first calibration is in
 and the weight review in
 [`results/2026-12-19-weight-review-oic-v0.3/`](results/2026-12-19-weight-review-oic-v0.3/).
 
+## Speed and cost
+
+Every eval run measures how long it took and what its translations cost, per variant and
+direction (PAR-229), so a quality change shows what it costs in speed and money. Eval
+writes them to `speed.json` next to `results.jsonl` (numbers only, never text), adds a
+**Speed** table and a stage table to `summary.md` and the run page, and records the client
+machine in the manifest (`machine`: OS, CPUs, memory, NVIDIA GPU). For a run made before,
+rebuild the file offline:
+
+```bash
+uv run parlance eval-speed runs/<id>   # writes runs/<id>/speed.json from results.jsonl
+```
+
+A run made before PAR-229 has model time, tokens and cost; its item, document and stage
+times and its model calls show as "–", never as 0.
+
+What each number means (over an item's successful translation; errored items are left
+out):
+
+| Number | Definition |
+|---|---|
+| Item ms p50 / p95 | An item's wall-clock time end to end: the document context calls it made itself (on any attempt), every pipeline stage and check. Rate-limited attempts and backoff waits are not in it, nor any wait for another item's document context call (it depends on `--concurrency`). p50 and p95 are over items. |
+| Segment ms p50 / p95 | An item's time divided by its segments (one call translates all of an item's segments), then p50 and p95 over items. |
+| Model ms / segment | `latency_ms` over segments: the draft, critique and refine calls only. The only latency older runs have. |
+| Document ms | The summed item times of one document (doc id and direction), over documents whose items all translated. Compute time: with `--concurrency` above 1 the items overlap, so the document finishes sooner. |
+| Stage ms per segment | Each stage's total over the timed items, divided by their segments. `document_context` = the summary and defined-terms calls, each counted once, on the item that made it (later items find it cached); `retrieve` = segmenting, glossary lookup, memory retrieval and prompt build; `translate` = the draft call; `critique` and `refine` = the refine pass; `quality` = the quality estimate; `check` = the term, fact and output checks. The stages add up to slightly less than the item time. |
+| Calls / segment | Every model request (draft, critique, refine, quality estimate, failed ones included), plus the document context calls on the item charged with their cost, plus every failed document context request (a failed summary is not cached, so each item that needs it asks again). A machine translator's request counts as a call. |
+| Tokens and cost per segment, cost per 1,000 segments | The translation's usage, every call above included. The judge's cost belongs to scoring (`eval-score`, `judge_cost_usd`), never to the run. |
+| Retries (ms) | Rate-limited attempts and the time spent on them and on backoff waits. |
+
+**Warm-up.** The first items of a run also pay one-off costs, such as loading the Thai
+word segmenter or opening a provider connection. They show in p95 and the mean, not in
+p50; on a small run, read p50.
+
+**Same conditions.** Latency depends on the machine, the network, the provider's load and
+`--concurrency`. Compare runs made at the same concurrency on the same machine; the
+manifest records both, and `experiments show` and `eval-compare` flag a difference. For a
+local model, the server may be another machine: its endpoint and weights are in the
+manifest's `llm_models`, and its cost is the configured rate
+(`PARLANCE_LLM_USD_PER_1K_*`) or "not priced" (each row's `pricing`).
+
+**In `eval-compare`.** After the quality tables, a **Speed and cost** table per direction
+shows A, B, B minus A and the change in percent for segment latency (p50, p95, end to end
+and model time), calls per segment and cost per 1,000 segments. A rise of more than 25%
+(`--guardrail`) in a latency or cost measure is marked and listed under **Guardrail**:
+report it with the quality it bought (PAR-198). These are run-level numbers with no
+significance test, since latency moves with things a resample of items cannot see. A run
+without `speed.json` is rebuilt from `results.jsonl`, or shows "–".
+
+Speed is not part of the scoring method (PAR-188): it never enters a scorecard or the
+overall score. No speed targets are set yet; they come after the first baseline run.
+
 ## Document context
 
 `--modes document`, or a feature set with `summary`, `defined_terms` or `window`
@@ -354,7 +415,8 @@ and the weight review in
   neighbours, and on test sets of unrelated sentences (vi-v0.1, th-fleurs-v0.1).
 - **Cost.** The summary and defined-term calls are made once per document, direction and
   model. Their cost is charged to the first item of each variant's document, so Δ cost
-  per segment includes it.
+  per segment includes it. A failed call is not cached: each item that asks again pays
+  for its own request.
 - **Manifest.** `document_context` holds each document's summary and defined terms.
 
 **Term consistency.** Every summary has a consistency table. For each glossary or

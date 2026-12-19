@@ -55,6 +55,7 @@ from parlance.models import (
     TranslationRequest,
     TranslationResult,
 )
+from parlance.otel_tracer import instrument_api
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles import available_languages, get_profile
 from parlance.scoring.models import ScoreResponse, ScoringRequest
@@ -120,6 +121,8 @@ app = FastAPI(
     description="Context-aware translation for regulated industries.",
     lifespan=lifespan,
 )
+# OpenTelemetry server spans (PAR-216); nothing unless an OTLP endpoint is set.
+instrument_api(app)
 app.mount(ui_routes.STATIC_URL, ui_routes.static_files, name="ui_static")
 app.include_router(ui_routes.router)
 

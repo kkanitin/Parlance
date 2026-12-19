@@ -41,8 +41,10 @@ def test_image_installs_the_torch_free_core_only() -> None:
     for sync in syncs:
         assert "--frozen" in sync
         assert "--no-dev" in sync
-        assert "--extra" not in sync
+        # The one optional extra is `otel` (PAR-216), light and off unless PARLANCE_OTEL is set.
+        assert "--extra" not in sync.replace("${PARLANCE_OTEL:+--extra otel}", "")
         assert "--all-extras" not in sync
+    assert 'ARG PARLANCE_OTEL=""' in DOCKERFILE
 
 
 def test_image_runs_as_a_non_root_user() -> None:
@@ -74,6 +76,16 @@ def test_compose_passes_the_database_as_parts_not_a_url() -> None:
         environment = services[name]["environment"]
         assert environment["PARLANCE_DATABASE_HOST"] == "postgres", name
         assert "PARLANCE_DATABASE_URL" not in environment, name
+
+
+def test_the_app_container_never_takes_the_hosts_tracing_endpoint() -> None:
+    # .env's OTEL endpoint is localhost for host commands; passed to the core image it
+    # would stop the app at start-up (no otel extra) and restart it in a loop.
+    environment = compose("docker-compose.yml")["services"]["app"]["environment"]
+    assert environment["OTEL_EXPORTER_OTLP_ENDPOINT"] == (
+        "${PARLANCE_DOCKER_OTLP_ENDPOINT:-${PARLANCE_OTEL:+http://jaeger:4318}}"
+    )
+    assert environment["OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"] == ""
 
 
 def test_app_is_published_on_loopback_by_default() -> None:

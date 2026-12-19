@@ -84,8 +84,12 @@ def _translator(failing: frozenset[str] = frozenset()) -> FixedTranslator:
     return FixedTranslator(delays, failing)
 
 
+# Wall-clock time differs between two runs of the same items (PAR-229).
+TIMING = {"elapsed_ms": True, "retry_ms": True, "document_context_ms": True}
+
+
 def _dump(results: list[ItemResult]) -> list[str]:
-    return [r.model_dump_json() for r in results]
+    return [r.model_dump_json(exclude=TIMING) for r in results]
 
 
 def test_concurrency_one_calls_in_variant_then_item_order(

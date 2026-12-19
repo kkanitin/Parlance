@@ -1,8 +1,9 @@
 """Tracing hook: every pipeline stage runs inside ``tracer.span(name, **attrs)``.
 
 `NoopTracer` is the default. `build_tracer` returns a `LangfuseTracer`
-(``langfuse`` extra) when the Langfuse keys are set, so tracing needs no
-pipeline changes and the core install never imports Langfuse.
+(``langfuse`` extra) when the Langfuse keys are set, or an `OtelTracer` (``otel`` extra,
+PAR-216) when an OTLP endpoint is set, so tracing needs no pipeline changes and the core
+install never imports either SDK.
 
 Span attributes are metadata only (names, counts, tokens, cost). Customer text
 goes through `Span.record_content`, which a tracer drops unless content
@@ -41,6 +42,18 @@ class Span(Protocol):
         ...
 
 
+class SpanHandle(Protocol):
+    """A span opened with `Tracer.start_span`: ended by `end()`, on any thread."""
+
+    def update(self, **attrs: Any) -> None:
+        """Add or overwrite attributes (metadata only, never text)."""
+        ...
+
+    def end(self) -> None:
+        """End the span (once)."""
+        ...
+
+
 class Tracer(Protocol):
     """Records named spans with attributes. Spans opened inside a span are its children;
     a span opened outside any span starts a new trace."""
@@ -62,9 +75,42 @@ class Tracer(Protocol):
         (an eval run tags its traces with the run and item id this way)."""
         ...
 
+    def start_span(
+        self, name: str, *, parent: SpanHandle | None = None, **attrs: Any
+    ) -> SpanHandle:
+        """A span that outlives a ``with`` block (an eval document, ended when its last item
+        is done), as a child of ``parent`` or a new trace."""
+        ...
+
+    def within(self, handle: SpanHandle) -> AbstractContextManager[None]:
+        """Spans opened in this block on the current thread are children of ``handle``."""
+        ...
+
     def flush(self) -> None:
         """Send buffered spans now (end of a CLI command or eval run)."""
         ...
+
+
+class _NoopHandle:
+    def update(self, **attrs: Any) -> None:
+        pass
+
+    def end(self) -> None:
+        pass
+
+
+class DetachedSpansOff:
+    """`start_span`/`within` that do nothing: a tracer whose traces stay one per call
+    (Langfuse: one trace per translation, grouped by the run's session)."""
+
+    def start_span(
+        self, name: str, *, parent: SpanHandle | None = None, **attrs: Any
+    ) -> SpanHandle:
+        return _NoopHandle()
+
+    @contextmanager
+    def within(self, handle: SpanHandle) -> Iterator[None]:
+        yield
 
 
 class _NoopSpan:
@@ -78,7 +124,7 @@ class _NoopSpan:
         pass
 
 
-class NoopTracer:
+class NoopTracer(DetachedSpansOff):
     """Default tracer: does nothing."""
 
     @contextmanager
@@ -112,13 +158,24 @@ class RecordingTracer(NoopTracer):
 
 
 def build_tracer(settings: Settings) -> Tracer:
-    """`LangfuseTracer` when both Langfuse keys are set, else `NoopTracer`.
+    """`LangfuseTracer` when both Langfuse keys are set, `OtelTracer` when an OTLP endpoint
+    is set (PAR-216), else `NoopTracer`.
 
-    Raises TracingConfigError when only one key is set, or when both are set
-    but the ``langfuse`` extra is not installed.
+    Raises TracingConfigError when only one Langfuse key is set, when both Langfuse and
+    OpenTelemetry are configured, or when the chosen backend's extra is not installed.
     """
     public_key, secret_key = settings.langfuse_public_key, settings.langfuse_secret_key
-    if public_key is None and secret_key is None:
+    langfuse = public_key is not None or secret_key is not None
+    if langfuse and settings.otel_traces_endpoint is not None:
+        raise TracingConfigError(
+            "both Langfuse (LANGFUSE_*_KEY) and OpenTelemetry (OTEL_EXPORTER_OTLP_*ENDPOINT) "
+            "tracing are configured; set only one"
+        )
+    if settings.otel_traces_endpoint is not None:
+        from parlance.otel_tracer import create_otel_tracer  # noqa: PLC0415
+
+        return create_otel_tracer(settings)
+    if not langfuse:
         return NoopTracer()
     if public_key is None or secret_key is None:
         missing = "LANGFUSE_PUBLIC_KEY" if public_key is None else "LANGFUSE_SECRET_KEY"

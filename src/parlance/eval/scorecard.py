@@ -63,6 +63,7 @@ from parlance.scoring.metrics import Metrics, QualityMetric
 from parlance.scoring.models import GATE_NAMES, DocumentScorecard, ScoringRequest
 from parlance.scoring.mqm import target_words
 from parlance.scoring.scorer import Scorer
+from parlance.tracing import NoopTracer, Tracer
 from parlance.translators.base import is_rate_limit
 
 SCORECARDS_NAME = "scorecards.jsonl"
@@ -339,12 +340,17 @@ def score_run(
     backoff: RateLimitBackoff = DEFAULT_BACKOFF,
     sleep: Callable[[float], None] = time.sleep,
     on_progress: Callable[[ItemScores], None] | None = None,
+    tracer: Tracer | None = None,
+    run_id: str | None = None,
 ) -> list[ItemScores]:
     """One `ItemScores` per result, in the run's order; untranslated items are unscored.
 
     With ``repeats`` > 1 each item is scored that many times and the rows averaged
     (`averaged`); give the scorer `cached_metrics` so the metric runs once per item.
+    With a ``tracer`` (the scorer's), each item's `score` spans carry the run id, item id
+    and variant, set inside the worker thread as `run_eval` does.
     """
+    tracing = tracer or NoopTracer()
     if repeats < 1:
         raise ValueError(f"repeats must be at least 1, got {repeats}")
 
@@ -356,9 +362,15 @@ def score_run(
             request = scoring_request(result, item)
             rows: list[ItemScores] = []
             failures: list[Exception] = []
+            metadata = {"item_id": item.id, "variant": result.mode}
+            if run_id is not None:
+                metadata["run_id"] = run_id
             for _ in range(repeats):
                 try:
-                    card = score_with_retries(scorer, request, backoff, sleep)
+                    with tracing.trace_attributes(
+                        session_id=run_id, tags=["eval-score"], metadata=metadata
+                    ):
+                        card = score_with_retries(scorer, request, backoff, sleep)
                 except Exception as exc:  # kept per repeat: the run's other calls are paid
                     failures.append(exc)
                 else:

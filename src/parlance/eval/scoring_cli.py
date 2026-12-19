@@ -54,9 +54,17 @@ from parlance.eval.scorecard import (
     write_scorecards,
 )
 from parlance.eval.significance import DEFAULT_SEED, SignificanceConfig
+from parlance.eval.speed import run_speed
+from parlance.eval.speed_compare import (
+    GUARDRAIL_PERCENT,
+    compare_speed,
+    conditions_differ,
+    render_speed_comparison,
+)
 from parlance.glossary.repository import GlossaryRepository
 from parlance.pipeline.factory import build_critic, build_glossary, build_scorer
 from parlance.scoring.metrics import build_metrics
+from parlance.tracing import NoopTracer, Tracer, TracingConfigError, build_tracer
 
 RESULTS_NAME = "results.jsonl"
 DEFAULT_JUDGE_REPEATS = 3  # PAR-198: run the LLM judge 2-3 times per evaluation and average
@@ -254,8 +262,16 @@ def evaluate_score(
         glossary,
         [items[item_id] for item_id in dict.fromkeys(r.item_id for r in results)],
     )
+    try:
+        tracer: Tracer = build_tracer(settings)  # the judge's spans (PAR-216), when on
+    except TracingConfigError as exc:
+        # The judge's spans are optional: scoring needs the `comet` extra, which cannot be
+        # installed with `langfuse` or `otel`, while .env may still turn tracing on for eval.
+        typer.secho(f"warning: scoring untraced: {exc}", fg=typer.colors.YELLOW, err=True)
+        tracer = NoopTracer()
     scorer = build_scorer(
         settings,
+        tracer,
         glossary=glossary,
         with_critic=critic,
         metrics=cached_metrics(build_metrics(settings)),
@@ -270,9 +286,19 @@ def evaluate_score(
             status = f"overall {row.overall}" if row.scored else (row.reason or "not scored")
             print(f"[{done}/{total}] {row.variant} {row.item_id} {status}", file=sys.stderr)
 
-    scores = score_run(
-        results, items, scorer, concurrency=concurrency, repeats=repeats, on_progress=progress
-    )
+    try:
+        scores = score_run(
+            results,
+            items,
+            scorer,
+            concurrency=concurrency,
+            repeats=repeats,
+            on_progress=progress,
+            tracer=tracer,
+            run_id=run_dir.name,
+        )
+    finally:
+        tracer.flush()
     failed = [row for row in scores if _failed(row)]
     translated = [row for row in scores if row.scored or _failed(row)]
     if failed and len(failed) == len(translated):
@@ -340,13 +366,19 @@ def evaluate_compare(
     seed: Annotated[int, typer.Option(help="Seed for bootstrap and randomization.")] = DEFAULT_SEED,
     bootstrap_resamples: Annotated[int, typer.Option(min=1)] = 1000,
     permutation_trials: Annotated[int, typer.Option(min=1)] = 10000,
+    guardrail: Annotated[
+        float,
+        typer.Option(min=0.0, help="Call out a latency or cost rise above this many percent."),
+    ] = GUARDRAIL_PERCENT,
     out: Annotated[Path | None, typer.Option(dir_okay=False, help="Also write JSON here.")] = None,
 ) -> None:
     """Compare two scored runs item by item: B minus A per direction and scorecard layer.
 
     Both runs must be scored (`eval-score`) on the same test set and items. Each
     difference has a paired bootstrap interval and randomization p-value (seeded); one
-    below --noise points is marked noise unless it repeats. Offline: no model call.
+    below --noise points is marked noise unless it repeats. Then their speed and cost
+    per direction (speed.json, PAR-229), with a latency or cost rise above --guardrail
+    percent called out. Offline: no model call.
     """
     a = load_scored_run(run_a, variant_a or variant)
     b = load_scored_run(run_b, variant_b or variant)
@@ -368,7 +400,19 @@ def evaluate_compare(
         comparisons = compare_runs(a, b, config, noise)
     except RunMismatchError as exc:
         raise fail(str(exc), code=2) from exc
-    typer.echo(render_comparison(a, b, comparisons))
+    speed_a, speed_b = (
+        run_speed(run_a, read_manifest(run_a)),
+        run_speed(run_b, read_manifest(run_b)),
+    )
+    speed = compare_speed(speed_a, a.rows[0].variant, speed_b, b.rows[0].variant, guardrail)
+    typer.echo(
+        "\n".join(
+            [
+                render_comparison(a, b, comparisons),
+                *render_speed_comparison(speed, speed_a, speed_b, guardrail),
+            ]
+        )
+    )
     if out is not None:
         out.write_text(
             json.dumps(
@@ -379,6 +423,9 @@ def evaluate_compare(
                     "noise_points": noise,
                     "significance": config.to_manifest(),
                     "comparisons": [c.model_dump() for c in comparisons],
+                    "guardrail_percent": guardrail,
+                    "speed_conditions_differ": conditions_differ(speed_a, speed_b),
+                    "speed": [c.model_dump() for c in speed],
                 },
                 indent=2,
                 ensure_ascii=False,

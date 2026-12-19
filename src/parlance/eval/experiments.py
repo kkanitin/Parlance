@@ -3,8 +3,9 @@
 A tuning experiment is one variant of a scored eval run (`eval-score`). Its record joins
 what the run's manifest says it was configured with (dataset, prompt template, model,
 features, translation memory, glossary) with how it was scored (`scorecard.json`: judge
-model and repeats, weights) and its scorecard summary per direction. Recording is an
-explicit step (`parlance experiments record RUN`): an eval never needs a database.
+model and repeats, weights), its scorecard summary per direction and its speed and
+translation cost per direction (`speed.json`, PAR-229). Recording is an explicit step
+(`parlance experiments record RUN`): an eval never needs a database.
 
 Only configuration and scores are stored, never source or translated text.
 """
@@ -15,10 +16,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Protocol
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import Engine, delete, insert, select
 
-from parlance.db import experiment, experiment_score
+from parlance.db import experiment, experiment_score, experiment_speed
+from parlance.eval.speed import STAGE_ORDER, SpeedReport, SpeedRow, describe_machine
 from parlance.scoring.models import GATE_NAMES
 
 # The configuration fields `experiments show` compares, in display order.
@@ -49,6 +51,8 @@ CONFIG_FIELDS: tuple[str, ...] = (
     "weight_terminology",
     "weight_metric",
     "critical_cap",
+    "concurrency",
+    "measured_on",
     "git_sha",
 )
 SCORE_FIELDS: tuple[str, ...] = (
@@ -61,7 +65,26 @@ SCORE_FIELDS: tuple[str, ...] = (
     "mqm_major_per_500_words",
     "mqm_minor_per_500_words",
     "overall",
-    "cost_usd",
+    "judge_cost_usd",
+)
+# The speed fields `experiments show` prints, in display order (PAR-229).
+SPEED_FIELDS: tuple[str, ...] = (
+    "translated",
+    "timed",
+    "item_ms_p50",
+    "item_ms_p95",
+    "segment_ms_p50",
+    "segment_ms_p95",
+    "model_ms_per_segment_p50",
+    "document_ms_mean",
+    *(f"{stage}_ms_per_segment" for stage in STAGE_ORDER),
+    "model_calls_per_segment",
+    "input_tokens_per_segment",
+    "output_tokens_per_segment",
+    "translation_cost_usd",
+    "cost_usd_per_1k_segments",
+    "rate_limit_retries",
+    "retry_ms",
 )
 
 
@@ -98,6 +121,8 @@ class Experiment(BaseModel):
     weight_terminology: float
     weight_metric: float
     critical_cap: float
+    concurrency: int | None = None  # speed conditions (PAR-229); None in runs before
+    measured_on: str | None = None
 
 
 class ExperimentScore(BaseModel):
@@ -120,14 +145,76 @@ class ExperimentScore(BaseModel):
     mqm_minor_per_500_words: float | None = None
     english_words: int
     overall: float | None = None
-    cost_usd: float | None = None
+    judge_cost_usd: float | None = None  # the scoring critic's, not the translation's
+
+
+class ExperimentSpeed(BaseModel):
+    """An experiment's speed and translation cost in one direction (`eval/speed.py`)."""
+
+    pair: str
+    translated: int
+    segments: int
+    timed: int
+    item_ms_p50: float | None = None
+    item_ms_p95: float | None = None
+    segment_ms_p50: float | None = None
+    segment_ms_p95: float | None = None
+    model_ms_per_segment_p50: float | None = None
+    model_ms_per_segment_p95: float | None = None
+    documents: int = 0
+    document_ms_mean: float | None = None
+    document_ms_p95: float | None = None
+    document_context_ms_per_segment: float | None = None
+    retrieve_ms_per_segment: float | None = None
+    translate_ms_per_segment: float | None = None
+    critique_ms_per_segment: float | None = None
+    refine_ms_per_segment: float | None = None
+    quality_ms_per_segment: float | None = None
+    check_ms_per_segment: float | None = None
+    model_calls_per_segment: float | None = None
+    input_tokens_per_segment: float | None = None
+    output_tokens_per_segment: float | None = None
+    translation_cost_usd: float | None = None
+    cost_usd_per_1k_segments: float | None = None
+    pricing: str | None = None
+    rate_limit_retries: int = 0
+    retry_ms: float = 0.0
+
+    @classmethod
+    def from_row(cls, row: SpeedRow) -> "ExperimentSpeed":
+        stages = row.stage_ms_per_segment or {}
+        return cls(
+            pair=row.pair,
+            translated=row.translated,
+            segments=row.segments,
+            timed=row.timed,
+            item_ms_p50=row.item_ms_p50,
+            item_ms_p95=row.item_ms_p95,
+            segment_ms_p50=row.segment_ms_p50,
+            segment_ms_p95=row.segment_ms_p95,
+            model_ms_per_segment_p50=row.model_ms_per_segment_p50,
+            model_ms_per_segment_p95=row.model_ms_per_segment_p95,
+            documents=row.documents,
+            document_ms_mean=row.document_ms_mean,
+            document_ms_p95=row.document_ms_p95,
+            **{f"{stage}_ms_per_segment": stages.get(stage) for stage in STAGE_ORDER},
+            model_calls_per_segment=row.model_calls_per_segment,
+            input_tokens_per_segment=row.input_tokens_per_segment,
+            output_tokens_per_segment=row.output_tokens_per_segment,
+            translation_cost_usd=row.cost_usd,
+            cost_usd_per_1k_segments=row.cost_usd_per_1k_segments,
+            pricing=",".join(row.pricing) or None,
+            rate_limit_retries=row.rate_limit_retries,
+            retry_ms=row.retry_ms,
+        )
 
 
 class ExperimentRecord(BaseModel):
-    """An experiment and its scores, as stored."""
+    """An experiment, its scores and its speed, as stored."""
 
     experiment: Experiment
     scores: list[ExperimentScore]
+    speed: list[ExperimentSpeed] = Field(default_factory=list)  # none for a run without
     id: int | None = None
     recorded_at: datetime | None = None
 
@@ -208,9 +295,16 @@ def recorded_run_id(run_dir: Path, manifest: Mapping[str, Any]) -> str:
 
 
 def experiment_records(
-    run_dir: Path, manifest: Mapping[str, Any], scorecard: Mapping[str, Any]
+    run_dir: Path,
+    manifest: Mapping[str, Any],
+    scorecard: Mapping[str, Any],
+    speed: SpeedReport | None = None,
 ) -> list[ExperimentRecord]:
-    """One record per variant of a scored run, from its manifest and scorecard.json."""
+    """One record per variant of a scored run, from its manifest, scorecard.json and its
+    speed (`speed.run_speed`; None for none)."""
+    speed_by_variant: dict[str, list[ExperimentSpeed]] = {}
+    for row in speed.rows if speed is not None else []:
+        speed_by_variant.setdefault(row.variant, []).append(ExperimentSpeed.from_row(row))
     memory = manifest.get("translation_memory") or {}
     snapshot = memory.get("snapshot") or {}
     weights = scorecard["weights"]
@@ -260,8 +354,11 @@ def experiment_records(
                     weight_terminology=weights["terminology"],
                     weight_metric=weights["metric"],
                     critical_cap=scorecard["critical_cap"],
+                    concurrency=manifest.get("concurrency"),
+                    measured_on=describe_machine(manifest.get("machine")),
                 ),
                 scores=[_score(row) for row in rows],
+                speed=sorted(speed_by_variant.get(variant, []), key=lambda s: s.pair),
             )
         )
     return records
@@ -283,7 +380,7 @@ def _score(summary: Mapping[str, Any]) -> ExperimentScore:
         mqm_minor_per_500_words=summary.get("mqm_minor_per_500_words"),
         english_words=summary.get("english_words", 0),
         overall=summary.get("overall"),
-        cost_usd=summary.get("cost_usd"),
+        judge_cost_usd=summary.get("cost_usd"),  # scorecard.json's name for the critic's cost
     )
 
 
@@ -353,6 +450,9 @@ class PostgresExperimentRepository:
             scores = [{"experiment_id": experiment_id, **s.model_dump()} for s in record.scores]
             if scores:
                 conn.execute(insert(experiment_score), scores)
+            speed = [{"experiment_id": experiment_id, **s.model_dump()} for s in record.speed]
+            if speed:
+                conn.execute(insert(experiment_speed), speed)
         return experiment_id
 
     def all(self) -> list[ExperimentRecord]:
@@ -369,7 +469,17 @@ class PostgresExperimentRepository:
             rows = conn.execute(query).mappings().all()
             ids = [row["id"] for row in rows]
             scores: dict[int, list[ExperimentScore]] = {}
+            speed: dict[int, list[ExperimentSpeed]] = {}
             if ids:
+                speed_rows = conn.execute(
+                    select(experiment_speed)
+                    .where(experiment_speed.c.experiment_id.in_(ids))
+                    .order_by(experiment_speed.c.pair)
+                ).mappings()
+                for s in speed_rows:
+                    speed.setdefault(s["experiment_id"], []).append(
+                        ExperimentSpeed.model_validate(dict(s))
+                    )
                 score_rows = conn.execute(
                     select(experiment_score)
                     .where(experiment_score.c.experiment_id.in_(ids))
@@ -383,6 +493,7 @@ class PostgresExperimentRepository:
             ExperimentRecord(
                 experiment=Experiment.model_validate(dict(row)),
                 scores=scores.get(row["id"], []),
+                speed=speed.get(row["id"], []),
                 id=row["id"],
                 recorded_at=row["recorded_at"],
             )
@@ -446,7 +557,9 @@ def render_show(a: ExperimentRecord, b: ExperimentRecord) -> str:
     ]
     scores_a = {s.pair: s for s in a.scores}
     scores_b = {s.pair: s for s in b.scores}
-    for pair in sorted(set(scores_a) | set(scores_b)):
+    speed_a = {s.pair: s for s in a.speed}
+    speed_b = {s.pair: s for s in b.speed}
+    for pair in sorted(set(scores_a) | set(scores_b) | set(speed_a) | set(speed_b)):
         sa, sb = scores_a.get(pair), scores_b.get(pair)
         lines += ["", f"**{pair}**", "", f"| Result | {a.label} | {b.label} |", "|---|---|---|"]
         lines += [
@@ -454,8 +567,24 @@ def render_show(a: ExperimentRecord, b: ExperimentRecord) -> str:
             f"| {_cell(getattr(sb, name) if sb else None)} |"
             for name in SCORE_FIELDS
         ]
+        pa, pb = speed_a.get(pair), speed_b.get(pair)
+        if pa or pb:
+            lines += [
+                f"| {name} | {_cell(getattr(pa, name) if pa else None)} "
+                f"| {_cell(getattr(pb, name) if pb else None)} |"
+                for name in SPEED_FIELDS
+            ]
     if a.experiment.dataset_sha256 != b.experiment.dataset_sha256:
         lines += ["", "> The two runs used different test sets; their results do not compare."]
+    conditions = ("concurrency", "measured_on")
+    if (a.speed or b.speed) and any(
+        getattr(a.experiment, name) != getattr(b.experiment, name) for name in conditions
+    ):
+        lines += [
+            "",
+            "> The two runs were measured at another concurrency or on another machine; "
+            "their speed does not compare.",
+        ]
     if (a.experiment.weight_mqm, a.experiment.weight_terminology, a.experiment.weight_metric) != (
         b.experiment.weight_mqm,
         b.experiment.weight_terminology,
@@ -468,17 +597,21 @@ def render_show(a: ExperimentRecord, b: ExperimentRecord) -> str:
 def render_list(records: Sequence[ExperimentRecord]) -> str:
     """One line per experiment and direction: what it ran on and its overall score."""
     lines = [
-        "| Experiment | Started | Dataset | Model | Features | Pair | L1 failed | Overall |",
-        "|---|---|---|---|---|---|---|---|",
+        "| Experiment | Started | Dataset | Model | Features | Pair | L1 failed | Overall "
+        "| Segment ms p50 | Cost / 1k segments |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for record in records:
         e = record.experiment
         started = e.started_at.strftime("%Y-%m-%d %H:%M") if e.started_at else "–"
         dataset = e.subset or e.dataset_file
-        lines += [
-            f"| {record.label} | {started} | {dataset} | {e.model or '–'} | "
-            f"{e.features or '–'} | {s.pair} | {s.l1_failed_items}/{s.scored} | "
-            f"{_cell(s.overall)} |"
-            for s in record.scores
-        ]
+        speed = {s.pair: s for s in record.speed}
+        for s in record.scores:
+            p = speed.get(s.pair)
+            lines.append(
+                f"| {record.label} | {started} | {dataset} | {e.model or '–'} | "
+                f"{e.features or '–'} | {s.pair} | {s.l1_failed_items}/{s.scored} | "
+                f"{_cell(s.overall)} | {_cell(p.segment_ms_p50 if p else None)} | "
+                f"{_cell(p.cost_usd_per_1k_segments if p else None)} |"
+            )
     return "\n".join(lines)

@@ -13,13 +13,18 @@ below). It is off unless you set both keys, and the core install never depends o
 uv sync --extra langfuse   # not together with --extra comet: they need different protobuf versions
 ```
 
+To send traces to Jaeger or another OpenTelemetry backend instead (never with text,
+with the eval document and item, HTTP and SQL spans), see
+[Observability](observability.md). Use one or the other: both configured is an error.
+
 ```bash
 LANGFUSE_PUBLIC_KEY=pk-lf-...
 LANGFUSE_SECRET_KEY=sk-lf-...
 LANGFUSE_HOST=https://cloud.langfuse.com   # or your own server; this is the default
 ```
 
-`translate` and `eval` then send their traces, and so does the HTTP API.
+`translate`, `eval` and `eval-score` (the judge's scoring) then send their traces, and so
+does the HTTP API.
 Every trace of an eval run has the run id as its session (the same name as
 `runs/<run id>/`), the tag `eval`, and the item id and variant. In Langfuse,
 open the session to see one run. Setting only one key, or setting the keys
