@@ -33,6 +33,7 @@ from parlance.eval.significance import (
     compare_all,
     score_intervals,
 )
+from parlance.eval.speed import SpeedRow, speed_report, speed_table, stage_table, write_speed
 from parlance.eval.tables import (
     CONTRIBUTION_TABLE,
     DIFFERENCE_TABLE,
@@ -106,6 +107,7 @@ def render_summary(
     coverage: Sequence[QualityCoverage] = (),
     *,
     scores: Sequence[ScoreInterval] = (),
+    speed: Sequence[SpeedRow] = (),
 ) -> str:
     """Markdown summary with a caveat when the data is synthetic.
 
@@ -170,6 +172,7 @@ def render_summary(
     lines += render_domain_comparison(rows, comparisons)
     lines += render_comparisons(rows, compared_pairs(manifest), comparisons)
     lines += render_refine(stored_refine_counts(manifest))
+    lines += render_speed(speed, manifest)
     lines += render_consistency(manifest.get("consistency") or [])
     if comparisons:
         lines += _significance_notes(comparisons, manifest.get("significance"))
@@ -430,6 +433,48 @@ def render_refine(counts: Sequence[RefineCounts]) -> list[str]:
     ]
 
 
+def render_speed(rows: Sequence[SpeedRow], manifest: dict[str, Any]) -> list[str]:
+    """How long the run took per item, segment and document, and by stage (PAR-229)."""
+    table = speed_table(rows)
+    if table is None:
+        return []
+    machine = manifest.get("machine") or {}
+    where = ", ".join(
+        str(value)
+        for value in (
+            machine.get("os"),
+            machine.get("cpu_count") and f"{machine['cpu_count']} CPUs",
+        )
+        if value
+    )
+    lines = [
+        "",
+        "## Speed",
+        "",
+        *markdown_table(table),
+        "",
+        "Item ms = an item's wall-clock time end to end (its document's context step when it "
+        "ran it, the translation and every check), without rate-limited attempts and backoff "
+        "waits (Retries). Segment ms = item time over its segments. Model ms = the draft, "
+        "critique and refine calls only. Document ms = the summed item times of a document "
+        "(compute time: with concurrency the items overlap). p50 and p95 are over items. "
+        f"Measured at concurrency {manifest.get('concurrency', '–')}"
+        + (f" on {where}" if where else "")
+        + "; numbers from other machines or concurrency do not compare. Full numbers: "
+        "`speed.json`.",
+    ]
+    stages = stage_table(rows)
+    if stages is not None:
+        lines += [
+            "",
+            "Milliseconds per segment by stage (retrieve = segment, glossary, memory and prompt "
+            "build; check = terms, facts and output checks):",
+            "",
+            *markdown_table(stages),
+        ]
+    return lines
+
+
 def write_run(
     out_dir: Path,
     results: list[ItemResult],
@@ -446,6 +491,8 @@ def write_run(
         for r in results:
             handle.write(r.model_dump_json() + "\n")
     rows = summarize(results)
+    speed = speed_report(results, manifest)
+    write_speed(out_dir, speed)
     compare = compared_pairs(manifest)
     comparisons = compare_all(results, comparison_requests(rows, compare), significance)
     scores = score_intervals(results, significance)
@@ -481,7 +528,9 @@ def write_run(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     (out_dir / "summary.md").write_text(
-        render_summary(rows, manifest, comparisons, flagging, coverage, scores=scores),
+        render_summary(
+            rows, manifest, comparisons, flagging, coverage, scores=scores, speed=speed.rows
+        ),
         encoding="utf-8",
     )
     return rows

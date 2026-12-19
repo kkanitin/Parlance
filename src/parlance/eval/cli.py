@@ -59,6 +59,7 @@ from parlance.eval.report import write_run
 from parlance.eval.runner import DEFAULT_BACKOFF, LEAKAGE_RULE, ItemResult, run_eval
 from parlance.eval.scorecard import glossary_sha256, run_glossary
 from parlance.eval.significance import DEFAULT_SEED, SignificanceConfig
+from parlance.eval.speed import machine_info, speed_report, write_speed
 from parlance.eval.writeback import render_write_back_report, run_write_back_experiment
 from parlance.models import GlossaryTerm
 from parlance.pipeline.factory import build_glossary, memory_source
@@ -478,6 +479,8 @@ def evaluate(
         "modes": [v.label for v in variants],
         # Model calls in flight at once (--concurrency); results are in item order either way.
         "concurrency": concurrency,
+        # Where the run's client ran (PAR-229): speed numbers compare only on the same one.
+        "machine": machine_info(),
         # System messages marked as prompt-cache breakpoints (PAR-175; Anthropic models only).
         "prompt_cache": settings.prompt_cache,
         # Calls retried after a rate limit (HTTP 429), and the backoff used (PAR-54).
@@ -693,6 +696,31 @@ def evaluate_write_back(
     (run_dir / "summary.md").write_text(summary, encoding="utf-8")
     typer.echo(summary)
     typer.echo(f"Wrote {run_dir}")
+
+
+def evaluate_speed(
+    run_dir: Annotated[
+        Path,
+        typer.Argument(exists=True, file_okay=False, help="An eval run directory (results.jsonl)."),
+    ],
+) -> None:
+    """Write the run's speed.json from results.jsonl: latency, calls and cost (PAR-229).
+
+    Eval writes speed.json itself; this rebuilds it, e.g. for a run made before PAR-229,
+    whose item times, stage times and model calls show as "–" (it has model time, tokens
+    and cost). No model call.
+    """
+    results_file, manifest_file = run_dir / "results.jsonl", run_dir / "manifest.json"
+    if not results_file.is_file():
+        typer.secho(f"error: no results.jsonl in {run_dir}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(1)
+    with results_file.open(encoding="utf-8") as handle:
+        results = [ItemResult.model_validate_json(line) for line in handle if line.strip()]
+    manifest = (
+        json.loads(manifest_file.read_text(encoding="utf-8")) if manifest_file.is_file() else {}
+    )
+    path = write_speed(run_dir, speed_report(results, manifest))
+    typer.echo(f"Wrote {path}")
 
 
 DEFAULT_THRESHOLDS_OPTION = ",".join(f"{t:g}" for t in DEFAULT_THRESHOLDS)

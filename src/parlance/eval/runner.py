@@ -5,7 +5,7 @@ import time
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import AbstractContextManager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -58,6 +58,15 @@ class ItemResult(BaseModel):
     error: str | None = None
     comet: float | None = None
     rate_limit_retries: int = 0  # times the call was retried after a rate limit (PAR-54)
+    # Speed (PAR-229), wall-clock milliseconds; None/0 in results written before.
+    # elapsed_ms: the attempt that counted, end to end (document context included, the
+    # rate-limited attempts and backoff waits not). retry_ms: those attempts and waits.
+    elapsed_ms: float | None = None
+    retry_ms: float = 0.0
+    # The document summary / defined-terms step this item ran (time) and the calls it is
+    # charged (only the first item of its document per variant is, as for their cost).
+    document_context_ms: float = 0.0
+    document_context_calls: int = 0
     # The variant's machine translator does not offer this direction (PAR-203): not
     # translated, and counted apart from errors.
     unsupported: bool = False
@@ -128,19 +137,30 @@ def _trace_attributes(
     return call.tracer.trace_attributes(session_id=call.run_id, tags=["eval"], metadata=metadata)
 
 
+@dataclass(frozen=True)
+class _DocumentCharge:
+    """What an item carries of its document's context step: cost, warnings, model calls."""
+
+    usage: Usage = field(default_factory=Usage)
+    warnings: tuple[str, ...] = ()
+    calls: int = 0
+
+
 def _with_document(
     item: EvalItem, variant: Variant, call: _Call, request: TranslationRequest
-) -> tuple[TranslationRequest, Usage, list[str]]:
-    """``request`` with its document's summary and defined terms; the cost and warnings this
-    item carries (only the first item of its document per variant does)."""
+) -> tuple[TranslationRequest, _DocumentCharge]:
+    """``request`` with its document's summary and defined terms; the cost, warnings and
+    calls this item carries (only the first item of its document per variant does)."""
     features = variant.features
     if call.documents is None or not (features.summary or features.defined_terms):
-        return request, Usage(), []
+        return request, _DocumentCharge()
     context = call.documents.context(item, request, variant.model or "default")
     request = request.model_copy(update=context.request_fields())
     if (item.id, variant.label) not in call.charged:
-        return request, Usage(), []
-    return request, context.call_usage, list(context.warnings)
+        return request, _DocumentCharge()
+    steps = (context.summary, context.defined_terms)
+    calls = sum(step is not None and step.call_usage != Usage() for step in steps)
+    return request, _DocumentCharge(context.call_usage, tuple(context.warnings), calls)
 
 
 def _evaluate(
@@ -153,16 +173,22 @@ def _evaluate(
     expected = [call.by_id[tid] for tid in item.expected_terms if tid in call.by_id]
     retries = 0
     unsupported = False
+    retry_ms = 0.0
+    document_ms = 0.0
+    charge = _DocumentCharge()
     while True:
+        started = time.perf_counter()
         try:
             with _trace_attributes(call, item, variant):  # inside the worker thread
-                request, extra, warnings = _with_document(item, variant, call, base)
+                request, charge = _with_document(item, variant, call, base)
+                if variant.features.summary or variant.features.defined_terms:
+                    document_ms = _since(started)
                 result = call.translate(request)
-                if extra != Usage() or warnings:
+                if charge.usage != Usage() or charge.warnings:
                     result = result.model_copy(
                         update={
-                            "usage": result.usage + extra,
-                            "warnings": [*result.warnings, *warnings],
+                            "usage": result.usage + charge.usage,
+                            "warnings": [*result.warnings, *charge.warnings],
                         }
                     )
             hypothesis: str | None = result.text
@@ -170,11 +196,13 @@ def _evaluate(
         except Exception as exc:  # keep going; the summary reports error counts
             if is_rate_limit(exc) and retries < call.backoff.max_retries:
                 call.sleep(call.backoff.delay(retries))
+                retry_ms += _since(started)  # the failed attempt and its wait
                 retries += 1
                 continue
             result, hypothesis, error = None, None, f"{type(exc).__name__}: {exc}"
             unsupported = isinstance(exc, UnsupportedDirectionError)
         break
+    elapsed_ms = _since(started)
     report = (
         check_terms(
             expected,
@@ -207,7 +235,16 @@ def _evaluate(
         error=error,
         rate_limit_retries=retries,
         unsupported=unsupported,
+        elapsed_ms=elapsed_ms,
+        retry_ms=round(retry_ms, 3),
+        document_context_ms=document_ms,
+        document_context_calls=charge.calls,
     )
+
+
+def _since(started: float) -> float:
+    """Milliseconds since ``started`` (a `time.perf_counter` value), to the microsecond."""
+    return round((time.perf_counter() - started) * 1000, 3)
 
 
 def run_eval(

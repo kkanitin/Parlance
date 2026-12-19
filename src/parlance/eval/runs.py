@@ -29,6 +29,7 @@ from parlance.eval.metrics import chrf
 from parlance.eval.report import compared_pairs, stored_refine_counts
 from parlance.eval.runner import ItemResult
 from parlance.eval.significance import Comparison, ScoreInterval
+from parlance.eval.speed import SPEED_FILE, read_speed, speed_table, stage_table
 from parlance.eval.tables import (
     COMPARISON_TABLE,
     CONTRIBUTION_TABLE,
@@ -82,7 +83,9 @@ class RunInfo(BaseModel):
 
 
 class NamedTable(BaseModel):
-    key: str  # "summary", "difference", "contribution", "model", "tokens" or a comparison table
+    # "summary", "difference", "contribution", "model", "tokens", "speed", "stages" or a
+    # comparison table
+    key: str
     title: str
     table: Table
 
@@ -226,6 +229,7 @@ class RunStore:
         refine = refine_table(stored_refine_counts(run.manifest))
         if refine is not None:
             tables.append(NamedTable(key="refine", title="Refine pass", table=refine))
+        tables += _speed_tables(run.path)
         tables += _other_comparison_tables(comparisons)
         tokens = _token_table(rows)
         if tokens is not None:
@@ -420,6 +424,27 @@ def _scores(run_dir: Path) -> list[ScoreInterval]:
     except (OSError, ValueError) as exc:  # ValidationError is a ValueError
         logger.warning("Ignoring unreadable scores in %s: %s", path.name, type(exc).__name__)
         return []
+
+
+def _speed_tables(run_dir: Path) -> list[NamedTable]:
+    """The run's speed and stage tables (PAR-229), as summary.md shows them; none before."""
+    try:
+        speed = read_speed(run_dir)
+    except (OSError, ValueError) as exc:  # ValidationError is a ValueError
+        logger.warning("Ignoring unreadable %s: %s", SPEED_FILE, type(exc).__name__)
+        return []
+    if speed is None:
+        return []
+    tables = []
+    table = speed_table(speed.rows)
+    if table is not None:
+        tables.append(NamedTable(key="speed", title="Speed", table=table))
+    stages = stage_table(speed.rows)
+    if stages is not None:
+        tables.append(
+            NamedTable(key="stages", title="Milliseconds per segment by stage", table=stages)
+        )
+    return tables
 
 
 def _other_comparison_tables(comparisons: list[Comparison]) -> list[NamedTable]:

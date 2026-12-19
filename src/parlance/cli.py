@@ -23,7 +23,7 @@ from parlance.config import get_settings
 from parlance.corpus.cli import dataset_app
 from parlance.documents.cli import download_ocr_models, translate_document_command
 from parlance.domains import DEFAULT_DOMAIN
-from parlance.eval.cli import evaluate, evaluate_flagging, evaluate_write_back
+from parlance.eval.cli import evaluate, evaluate_flagging, evaluate_speed, evaluate_write_back
 from parlance.eval.experiments_cli import experiments_app
 from parlance.eval.judge_calibration_cli import judge_calibration_app
 from parlance.eval.scoring_cli import (
@@ -243,6 +243,7 @@ app.command("eval")(evaluate)
 app.command("eval-write-back")(evaluate_write_back)
 app.command("translate-media")(translate_media)
 app.command("eval-flagging")(evaluate_flagging)
+app.command("eval-speed")(evaluate_speed)
 app.command("eval-facts")(evaluate_facts)
 app.command("eval-score")(evaluate_score)
 app.command("eval-compare")(evaluate_compare)

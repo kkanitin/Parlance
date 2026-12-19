@@ -167,6 +167,19 @@ def test_the_context_cost_is_charged_once_per_variant_to_its_first_item() -> Non
         assert tokens == [20, 10, 10, 10]  # the first also carries the summary call
 
 
+def test_the_context_calls_are_counted_on_the_item_charged_with_their_cost() -> None:
+    results = _run(_Chat(), ["summary+defined_terms"])
+
+    # The defined term is in the glossary, so only the summary needs a call.
+    assert [r.document_context_calls for r in results] == [1, 0, 0, 0]
+    first = results[0].result
+    assert first is not None
+    assert first.usage.input_tokens == 20
+    # The step is timed on every item (a cache hit is fast), never on a variant without it.
+    assert all(r.document_context_ms > 0 for r in results)
+    assert all(r.document_context_ms == 0 for r in _run(_Chat(), ["window"]))
+
+
 def test_the_summary_reaches_every_item() -> None:
     chat = _Chat()
     results = _run(chat, ["summary"])
