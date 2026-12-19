@@ -87,6 +87,28 @@ before this rule was written:
   interval that excludes 0. The expected outcome is to keep the defaults, which the
   ticket prefers unless the difference is clear.
 
+## Departure from the plan
+
+Found while checking the inputs, before any correlation was computed.
+
+- **The composite is computed from the item's layers, not per scoring unit.** The scorer
+  computes an overall score for each scoring unit and takes the item's overall as their
+  word-weighted mean (`scoring/scorer.py`). `scorecards.jsonl` keeps only the item-level
+  layers. So the composite here, `weighted_mean` of the item's MQM, terminology and COMET
+  with the cap, is the scorer's formula applied to whole items.
+- **How far that is from the scorer.** With the default weights and the stored layers,
+  it equals the stored `overall` for 21 of the 30 segments. The other 9 are items with
+  more than one scoring unit, and they differ by:
+  - 4.4 points (s26), 3.3 (s09), 1.8 (s24) and 1.2 (s03);
+  - under 0.5 for the other five.
+- **Why not per unit.** That would need each unit's L4 score, which only a new critic run
+  gives (paid). It would also be a new judge draw, not the one the reviewer was compared
+  with.
+- **What follows.** Every weighting, the default included, is computed the same way, so
+  they compare fairly with each other. As a check, the write-up also gives the ρ of the
+  stored `overall` (the scorer's real default score) next to the recomputed `default`.
+  That check does not decide anything.
+
 A weight change would change every composite score. Runs scored with different weights
 do not compare: the regression gate refuses them, and the experiment record keeps the
 weights.
