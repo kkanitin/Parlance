@@ -31,6 +31,8 @@ from tests.fakes import FakeChatModel
 PROMPTS = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 FULL = FEATURES[Mode.FULL].enabled
 _LINE = re.compile(r"^\[(\d+)\] (.*)$", re.MULTILINE)
+# Wall-clock time of an item differs between two runs.
+ITEM_TIMING = {"elapsed_ms": True, "retry_ms": True, "document_context_ms": True}
 
 SOURCES = [
     'Section 1 In this Policy, "Insured" means the person named.',
@@ -130,7 +132,9 @@ def _run(
 
 
 def _dump(results: list[ItemResult]) -> list[dict[str, object]]:
-    return [r.model_dump(exclude={"result": {"latency_ms"}}) for r in results]
+    return [
+        r.model_dump(exclude={"result": {"latency_ms", "timings"}, **ITEM_TIMING}) for r in results
+    ]
 
 
 def test_window_uses_the_models_own_output_never_the_reference() -> None:

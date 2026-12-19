@@ -127,9 +127,8 @@ def test_flag_off_gives_the_same_result_and_no_extra_call() -> None:
     without = _pipeline(with_refine=False).translate(_request())
     assert critic.prompts == []
     assert with_refine.refine is None
-    assert with_refine.model_dump(exclude={"latency_ms"}) == without.model_dump(
-        exclude={"latency_ms"}
-    )
+    timing = {"latency_ms", "timings"}  # wall-clock time differs between calls
+    assert with_refine.model_dump(exclude=timing) == without.model_dump(exclude=timing)
 
 
 def test_refine_all_fixes_the_flagged_segment_and_rechecks_the_output() -> None:

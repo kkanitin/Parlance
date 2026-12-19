@@ -374,6 +374,27 @@ class RefineReport(BaseModel):
     refine_usage: Usage = Field(default_factory=Usage)
 
 
+# Pipeline stages a translation's time is split into (PAR-229, `pipeline/timing.py`):
+# retrieve = segment, glossary lookup, memory retrieval and prompt build; translate = the
+# draft model call; critique and refine = the refine pass's calls; quality = the quality
+# estimate; check = the post-checks (terms, facts, output).
+StageName = Literal["retrieve", "translate", "critique", "refine", "quality", "check"]
+
+
+class Timings(BaseModel):
+    """Wall-clock time of one translation (PAR-229): numbers only, never text.
+
+    ``total_ms`` is the whole `translate` call. The stages add up to slightly less: the
+    time between stages (deciding flags, assembling text) is in no stage. A stage that
+    did not run is absent. ``model_calls`` counts every model request made, draft,
+    critique, refine and quality estimate, failed ones included.
+    """
+
+    total_ms: float
+    stages_ms: dict[StageName, float] = Field(default_factory=dict)
+    model_calls: int = 0
+
+
 class TranslationResult(BaseModel):
     """Pipeline output with everything needed to compare modes."""
 
@@ -413,6 +434,8 @@ class TranslationResult(BaseModel):
     # checked in the output as glossary terms are. Kept apart from `terms`, so term
     # accuracy and the needs-review flag do not change between variants. None when off.
     defined_terms: TermReport | None = None
+    # Wall-clock time per stage and model calls (PAR-229); None in results written before.
+    timings: Timings | None = None
 
 
 class ReviewDecision(BaseModel):

@@ -27,6 +27,9 @@ from parlance.translation_memory.importer import read_memory_file, reverse_entri
 from parlance.translation_memory.repository import InMemoryTranslationMemoryRepository
 from tests.fakes import FakeChatModel
 
+# Wall-clock time differs between two calls of the same request.
+TIMING = {"latency_ms", "timings"}
+
 ROOT = Path(__file__).resolve().parents[2]
 PROMPTS = ROOT / "src" / "parlance" / "prompts"
 SNAPSHOT = ROOT / "tests" / "fixtures" / "prompts" / "insurance-en-th-full-document-v2.txt"
@@ -109,7 +112,7 @@ def test_with_the_flags_off_the_prompt_and_result_are_as_before(mode: Mode) -> N
     assert after is not None
     assert after.template_id.startswith("translate.v1@")
     first, second = pipeline.translate(plain), pipeline.translate(loaded)
-    assert second.model_dump(exclude={"latency_ms"}) == first.model_dump(exclude={"latency_ms"})
+    assert second.model_dump(exclude=TIMING) == first.model_dump(exclude=TIMING)
     assert second.defined_terms is None
 
 

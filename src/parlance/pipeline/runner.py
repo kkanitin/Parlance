@@ -10,8 +10,10 @@ The runner only branches on *mode features*, never on language.
 
 import time
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass, field
+from typing import Any
 
 from parlance.document_context.defined_terms import DefinedTerms, DefinedTermsResolver
 from parlance.document_context.summary import DocumentSummarizer, DocumentSummary
@@ -46,6 +48,7 @@ from parlance.pipeline.prompt_builder import (
 )
 from parlance.pipeline.segment_signals import build_segment_signals
 from parlance.pipeline.term_checker import check_terms
+from parlance.pipeline.timing import clocked, timed
 from parlance.profiles import LanguageProfile, get_profile, resolve_register
 from parlance.quality.confidence import DEFAULT_REVIEW_THRESHOLD, assess
 from parlance.quality.estimator import QualityEstimator
@@ -53,7 +56,7 @@ from parlance.refine.critic import Critique, MqmCritic
 from parlance.refine.refiner import Refinement, Refiner, flagged
 from parlance.sources.base import Document, Source
 from parlance.sources.plain_text import PlainTextSource
-from parlance.tracing import NoopTracer, Tracer
+from parlance.tracing import NoopTracer, Span, SpanKind, Tracer
 from parlance.translation_memory.repository import TranslationMemoryRepository
 from parlance.translators.base import (
     ChatModel,
@@ -262,6 +265,18 @@ class TranslationPipeline:
         """Send buffered trace spans (call at the end of a CLI command or eval run)."""
         self._tracer.flush()
 
+    @contextmanager
+    def _span(self, name: str, *, kind: SpanKind = "span", **attrs: Any) -> Iterator[Span]:
+        """A stage's trace span, timed into the translation's stage clock (PAR-229).
+
+        A `generation` span is one model call. The time is measured whatever the tracer.
+        """
+        with (
+            timed(name, model_call=kind == "generation"),
+            self._tracer.span(name, kind=kind, **attrs) as span,
+        ):
+            yield span
+
     @property
     def machine_translators_info(self) -> dict[str, dict[str, str | None]]:
         """Each machine translator's model and endpoint host (no path or key), for manifests."""
@@ -385,11 +400,11 @@ class TranslationPipeline:
             target_locale=request.target_locale or target_profile.default_locale,
         )
 
-        with self._tracer.span("segment"):
+        with self._span("segment"):
             document: Document = (source or PlainTextSource(request.text)).load()
             segments = stages.segment(document, source_profile)
 
-        with self._tracer.span("glossary_lookup"):
+        with self._span("glossary_lookup"):
             glossary = self._glossary.terms_for(pair, request.domain)
             terms_by_segment = stages.lookup_terms_by_segment(segments, glossary, source_profile)
             terms = stages.merge_terms(terms_by_segment)
@@ -397,7 +412,7 @@ class TranslationPipeline:
         memory: list[TranslationMemoryMatch] = []
         memory_by_segment: list[list[TranslationMemoryMatch]] | None = None
         if features.memory and self._memory_limit > 0:
-            with self._tracer.span("translation_memory_retrieval"):
+            with self._span("translation_memory_retrieval"):
                 retrieval = stages.retrieve_memory_detailed(
                     segments,
                     self._memory,
@@ -410,7 +425,7 @@ class TranslationPipeline:
 
         prompt = None
         if features.engine == "llm":
-            with self._tracer.span("build_prompt"):
+            with self._span("build_prompt"):
                 prompt = self._prompts.build(
                     segments,
                     source_profile,
@@ -467,7 +482,9 @@ class TranslationPipeline:
             target_lang=request.target_lang,
             domain=request.domain,
         ) as span:
-            result = self._translate(request, variant, source)
+            with clocked() as clock:
+                result = self._translate(request, variant, source)
+                result.timings = clock.timings()
             span.record_content(input=request.text, output=result.text)
             span.update(
                 model=result.model,
@@ -494,7 +511,7 @@ class TranslationPipeline:
         if refining and (self._critic is None or self._refiner is None):
             raise PipelineConfigError("No critic configured for the refine feature")
         started = time.perf_counter()
-        with self._tracer.span(
+        with self._span(
             "model_call",
             kind="generation",
             mode=variant.label,
@@ -520,7 +537,7 @@ class TranslationPipeline:
             span.record_usage(output.model, output.usage)
             span.update(latency_ms=latency_ms, pricing=output.usage.pricing)
 
-        with self._tracer.span("post_check"):
+        with self._span("post_check"):
             checked = self._check(prepared, output.text, output.parts, output.raw, output.warnings)
 
         usage = output.usage
@@ -724,7 +741,7 @@ class TranslationPipeline:
         assert refine.parts is not None  # noqa: S101 - narrows the type for mypy
         text = stages.assemble(prepared.segments, refine.parts, prepared.target)
         raw = "\n".join(answer for answer in (output.raw, refine.raw) if answer is not None)
-        with self._tracer.span("post_check"):
+        with self._span("post_check"):
             checked = self._check(prepared, text, refine.parts, raw, output.warnings)
         if self._quality is None:
             return checked
@@ -755,7 +772,7 @@ class TranslationPipeline:
         a `critique` generation: counts in attributes, the pairs and annotations only as
         content (PAR-167).
         """
-        with self._tracer.span("critique", kind="generation", segments=len(pairs)) as span:
+        with self._span("critique", kind="generation", segments=len(pairs)) as span:
             span.record_content(input=[{"source": s, "draft": d} for s, d in pairs])
             started = time.perf_counter()
             try:
@@ -929,7 +946,7 @@ class TranslationPipeline:
         sent = sum(bool(flagged(segment, self._refine_min_severity)) for segment in errors)
         if not sent:  # no call, so no generation span
             return call()
-        with self._tracer.span("refine", kind="generation", segments=sent) as span:
+        with self._span("refine", kind="generation", segments=sent) as span:
             before = result.latency_ms
             refinement = call()
             span.update(latency_ms=result.latency_ms - before)
@@ -962,7 +979,7 @@ class TranslationPipeline:
         assert self._quality is not None  # noqa: S101 - narrows the type for mypy; an invariant, not input validation
         scored = [s for s in signals if s.translation is not None]
         label = self._quality.name
-        with self._tracer.span("quality_estimate", kind="generation", segments=len(scored)) as span:
+        with self._span("quality_estimate", kind="generation", segments=len(scored)) as span:
             try:
                 estimate = self._quality.estimate(
                     [(s.source, s.translation or "") for s in scored],
