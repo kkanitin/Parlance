@@ -32,6 +32,9 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [Model selection: Sonnet 5.5 vs Hy-MT2-7B on the tuned configuration](#model-selection-sonnet-55-vs-hy-mt2-7b-on-the-tuned-configuration)
 - [Held-out validation at the tuning milestones](#held-out-validation-at-the-tuning-milestones)
 - [Spot check: critical errors on other domains and languages](#spot-check-critical-errors-on-other-domains-and-languages)
+- [Judge calibration: can the L4 judge be trusted?](#judge-calibration-can-the-l4-judge-be-trusted)
+- [Composite weights: kept after a review against reviewer ratings](#composite-weights-kept-after-a-review-against-reviewer-ratings)
+- [Quality tuning: what it achieved and where it holds](#quality-tuning-what-it-achieved-and-where-it-holds)
 
 ## Baseline: Sonnet 5.5 on the insurance test set
 
@@ -985,6 +988,7 @@ The baselines are reference points, not candidates.
   with a bilingual reviewer, not in this run.
 - **The L4 judge is not calibrated yet.** It is an LLM critic (Opus 5.5, `critique.v2`),
   run 3 times per item and averaged. Read its error rates as provisional until PAR-205.
+  **Calibrated later:** [Advisory](#judge-calibration-can-the-l4-judge-be-trusted).
 
 **Run.**
 
@@ -1032,7 +1036,7 @@ statute text only. With 50 items per direction, one item is about 2 points.
   false positive and reports it to the scoring epic.
 - **The L4 numbers are provisional.** The judge was run 3 times per item and averaged.
   Its mean per-item spread is 0.8–2.5 MQM points. It is not yet calibrated against a
-  human reviewer (PAR-205).
+  human reviewer (PAR-205). Calibrated later ([PAR-205](#judge-calibration-can-the-l4-judge-be-trusted)): **Advisory**, so L4 differences are a hint only.
 
 The v0.3 references are LLM-reviewed, not native-reviewed, and the set is statute text
 only.
@@ -1097,7 +1101,7 @@ $7.39 for the critic, no API fee for translation).
 
 The v0.3 references are LLM-reviewed, not native-reviewed, and the set is statute text
 only. The L4 critic is not calibrated against a human reviewer yet (PAR-205), and it
-varied more on Hy-MT2's output (MQM spread 2.9–3.8 in `full`) than on Sonnet's.
+varied more on Hy-MT2's output (MQM spread 2.9–3.8 in `full`) than on Sonnet's. Calibrated later ([PAR-205](#judge-calibration-can-the-l4-judge-be-trusted)): **Advisory**, so L4 differences are a hint only.
 
 ## Tuning round 1: critical gate failures
 
@@ -1137,7 +1141,7 @@ th→en major errors were 0.78 in run 1 and 1.17 in run 2, either side of the �
 with no significant difference. Round 3 should judge that target over more than one run.
 
 The v0.3 references are LLM-reviewed, not native-reviewed, and the set is statute text
-only. The L4 critic is not calibrated against a human reviewer yet (PAR-205).
+only. The L4 critic is not calibrated against a human reviewer yet (PAR-205). Calibrated later ([PAR-205](#judge-calibration-can-the-l4-judge-be-trusted)): **Advisory**, so L4 differences are a hint only.
 
 ## Tuning round 2: terminology
 
@@ -1235,7 +1239,7 @@ split, so `document` mode was not tested.
 
 The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
 statute text only. The critic has not been calibrated against a human reviewer yet
-(PAR-205).
+(PAR-205). Calibrated later ([PAR-205](#judge-calibration-can-the-l4-judge-be-trusted)): **Advisory**, so L4 differences are a hint only.
 
 ## Model selection: Sonnet 5.5 vs Hy-MT2-7B on the tuned configuration
 
@@ -1277,7 +1281,7 @@ about $12.80).
 
 The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
 statute text only. The critic has not been calibrated against a human reviewer yet
-(PAR-205).
+(PAR-205). Calibrated later ([PAR-205](#judge-calibration-can-the-l4-judge-be-trusted)): **Advisory**, so L4 differences are a hint only.
 
 ## Held-out validation at the tuning milestones
 
@@ -1317,7 +1321,7 @@ configuration.
 
 The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
 statute text only. The critic has not been calibrated against a human reviewer yet
-(PAR-205).
+(PAR-205). Calibrated later ([PAR-205](#judge-calibration-can-the-l4-judge-be-trusted)): **Advisory**, so L4 differences are a hint only.
 
 ## Spot check: critical errors on other domains and languages
 
@@ -1339,3 +1343,140 @@ PAR-212 (epic PAR-198). The final configuration ran on the seeded S subsets of
 The gates fired on 7 of 150 items. None of them is a wrong value or a reversed meaning.
 4 of the 7 are gate false positives: idioms read as negation ("unique", "unlike",
 "refrain"), and a 24-hour time.
+
+## Judge calibration: can the L4 judge be trusted?
+
+PAR-205 (epic PAR-198). The L4 MQM judge (Opus 5.5, `critique.v2`, 3 runs averaged) was
+compared with reviewer grades on a seeded, blind sample of 30 outputs from the tuning
+baseline. The sample has 15 per direction, 10 of them `full`. The sample and the reading
+rule were committed before grading
+([write-up and files](results/2026-12-06-judge-calibration-oic-v0.3/README.md); no new
+run, nothing spent).
+
+> **Who graded.** en→th was graded by the project's owner. That is a self-review, not an
+> independent or native review, and the sheet is not fully blind to the variant. th→en
+> was graded by Opus 5.5, the judge's own model, at the owner's request. It is not a
+> human review. The verdict was set on en→th only, before `report` was run.
+
+| Scope | Segments | Spearman (MQM) [95%] | Judge / reviewer major+ | κ quadratic | `full` no edits [95% Wilson] |
+|---|---|---|---|---|---|
+| **en→th** (owner) | 15 | **0.65** [0.07, 0.94] | 0 / 0 | **0.47** | **6 / 10 = 60%** [31%, 83%] |
+| th→en (LLM, supplementary) | 15 | 0.42 [−0.16, 0.83] | 3 / 1 | 0.49 | 5 / 10 = 50% [24%, 76%] |
+
+- **Verdict: Advisory.**
+  - ρ meets the 0.6 bar.
+  - Quadratic κ (0.47) misses it.
+  - Recall can't be measured, because no major error was flagged in en→th.
+
+  The tuning rounds' practice stands: decide on L1 and L2, and read L4 differences only
+  as a hint.
+- **The judge misses a house style point.** All 9 en→th rejections are Arabic digits in
+  a Thai statute, which the owner doesn't accept. The judge scores three of those
+  segments MQM 100.
+- **"No edits needed" is below the ~80% target in both directions.** These rates are
+  for the baseline `full` (`translate.v2`, en-GB), not the final configuration. The
+  intervals are about 50 points wide.
+  - All 4 en→th `full` rejections are the digit rule alone.
+  - th→en rejections are minor wording points, plus one accuracy major (LLM-graded).
+- **No graded segment was accepted with a major or critical error.**
+
+The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
+statute text only.
+
+## Composite weights: kept after a review against reviewer ratings
+
+PAR-210 (epic PAR-198). Do the default weights of the overall score (0.5 MQM, 0.3
+terminology, 0.2 COMET) rank segments the way the reviewer does? Seven weightings were
+compared on the 30 PAR-205 segments
+([write-up and `weights.json`](results/2026-12-19-weight-review-oic-v0.3/README.md); no
+model call, nothing spent). The reading rule was committed before computing.
+
+| Weighting (MQM / term / COMET) | en→th ρ, deciding (owner, self-review) | vs `default` [95%] | th→en ρ (LLM-graded) |
+|---|---|---|---|
+| **`default` 0.5 / 0.3 / 0.2** | **0.61** [0.08, 0.95] | — | 0.58 |
+| `equal` ⅓ / ⅓ / ⅓ | 0.61 | −0.01 [−0.06, 0.00] | 0.45 |
+| `mqm_heavy` 0.7 / 0.2 / 0.1 | 0.58 | −0.04 [−0.16, 0.00] | 0.53 |
+| `mqm_only` 1 / 0 / 0 | 0.57 | −0.04 [−0.33, +0.18] | 0.42 |
+| `terminology_heavy` 0.3 / 0.5 / 0.2 | 0.61 | 0.00 | 0.34 |
+| `metric_heavy` 0.3 / 0.2 / 0.5 | 0.60 | −0.02 [−0.12, 0.00] | 0.54 |
+| `no_judge` 0 / 0.6 / 0.4 | 0.45 | −0.16 [−0.48, +0.06] | 0.16 |
+
+- **Defaults kept.** The rule needed a gain of 0.15 or more in en→th, with an interval
+  above 0. No weighting gains at all.
+- The reason sits next to `DEFAULT_SCORING_WEIGHTS` in `src/parlance/config.py`.
+- Dropping the judge is the only weighting that is worse in every scope. That fits with
+  MQM doing almost all of the ranking on these segments.
+- **A weak test.**
+  - 15 deciding segments.
+  - Every en→th reviewer error is the Arabic-digit rule.
+  - The composite is recomputed from item-level layers, which differ from the scorer's
+    per-unit score on 9 items. The stored `overall` gives ρ 0.65, so the reading holds.
+
+  It shows that no tried weighting does better, not that the defaults are optimal.
+
+The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
+statute text only.
+
+## Quality tuning: what it achieved and where it holds
+
+PAR-213 closes epic PAR-198. It compares the baselines with tuned Parlance, per
+direction. Every number is on one scorer, scoring method version 3: L1, L2 and COMET
+were re-scored offline, MQM is from the committed scorecards, and overall is shifted
+([write-up, targets and `tables.json`](results/2026-12-19-tuning-report-oic-v0.3/README.md);
+no new run, nothing spent).
+
+> **Scope.** Validated on Thai↔English insurance law only. The v0.3 references were
+> reviewed by an LLM, not a native speaker, and the set is statute text only. Other
+> domains and languages were spot-checked for critical errors only and are never
+> averaged in. **L4 (MQM) is Advisory** ([judge calibration](#judge-calibration-can-the-l4-judge-be-trusted)):
+> read every MQM number as a hint.
+
+**Tuned** means Sonnet 5.5 with `full` + `stable_prefix`, `translate.v3` and en-US
+English targets. It is opt-in: the `full` default is unchanged. Its tuning-set figures
+are the range over 4 runs: round 3's two and PAR-209's two.
+
+| Pair | System | L1 | Adherence | Consistency | COMET | Major /500w | Minor /500w | Overall | Tuned − system, overall [95%] |
+|---|---|---|---|---|---|---|---|---|---|
+| en→th | `google` | 3 | 85.9 | 48.0 | 89.0 | 7.34 | 12.22 | 79.9 | +16.7 [+9.9, +24.3] |
+| en→th | `deepl` | 0 | 81.4 | 48.0 | 89.5 | 8.51 | 17.61 | 83.4 | +13.1 [+9.8, +16.5] |
+| en→th | `plain` | 0 | 95.1 | 80.0 | 92.0 | 3.05 | 4.55 | 91.5 | +5.0 [+1.9, +8.9] |
+| en→th | baseline `full` | 0 | 100.0 | 96.0 | 92.5 | 1.75 | 3.51 | 95.3 | +1.2 [−0.2, +3.1] |
+| en→th | **tuned** (4 runs) | **0** | **100.0** | **96.0** | **92.4–92.7** | **1.36–2.73** | **1.62–3.18** | **95.6–97.1** | |
+| en→th | tuned, held-out | 0 | 96.8 | 81.8 | 92.8 | 0.45 | 3.16 | 95.5 | |
+| th→en | `google` | 1 | 83.0 | 60.0 | 85.6 | 4.46 | 15.01 | 85.6 | +10.5 [+6.5, +15.4] |
+| th→en | `deepl` | 1 | 77.5 | 48.6 | 85.5 | 4.52 | 14.84 | 82.5 | +13.6 [+8.8, +19.3] |
+| th→en | `plain` | 0 | 82.5 | 60.0 | 87.0 | 1.06 | 3.35 | 90.8 | +5.4 [+3.1, +8.0] |
+| th→en | baseline `full` | 0 | 99.5 | 100.0 | 87.4 | 0.78 | 8.54 | 95.9 | +0.2 [−0.6, +1.0] |
+| th→en | **tuned** (4 runs) | **0** | **98.8–99.0** | **94.3** | **87.3–87.7** | **0.17–0.84** | **2.96–3.52** | **95.2–96.6** | |
+| th→en | tuned, held-out | 0 | 96.5 | 90.9 | 88.3 | 0.00 | 3.93 | 96.7 | |
+
+- **Tuned beats every external and plain-LLM baseline in both directions,** by +5 to +17
+  overall. Most of the gain is context, which baseline `full` already had.
+- **Tuning added little on top of baseline `full`.** Overall is +1.2 and +0.2, both
+  within noise. What tuning bought:
+  - no L1 failure in any tuned run. One run still had two real critical errors that no
+    gate caught, a dropped "officer" en→th and an added exception clause th→en;
+  - th→en minor errors fell from 8.54 to about 3.3 per 500 words, mostly from judging
+    English as en-US. The th→en MQM of the baselines, judged as en-GB, does not compare
+    cleanly.
+- **The held-out set shows no overfitting** (PAR-212). Its lower consistency and
+  adherence were read item by item, and all are checker artefacts.
+- **Targets, both directions:**
+  - **Met:** 0 L1 failures, adherence ≥ 95%, minor errors ≤ 5 per 500 words, and COMET
+    at or above the best external system.
+  - **Met in 3 of 4 runs:** 0 critical errors. See the two MQM criticals above.
+  - **Met by hand, not as scored:**
+    - en→th major errors: 1.36 and 2.73 as scored, about 0.19 read by hand (PAR-226);
+    - th→en consistency: 94.3, one term that follows the reference's wording.
+  - **Not met:**
+    - the COMET stretch: tuned is not significantly above `plain` en→th;
+    - "no edits needed": 60% en→th (self-review) and 50% th→en (LLM-graded), measured
+      only on baseline `full`. All of the en→th rejections are Arabic digits in Thai.
+- **Targets changed since the baseline:** only the COMET stretch (2026-11-28). The
+  en-US locale (PAR-208), the labelled L2 (PAR-225) and the date gate (PAR-224) changed
+  measurements, not targets. The weights were kept (PAR-210).
+- **The cheapest model that meets the targets is not established.** Haiku 5.5 was not
+  run.
+
+The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
+statute text only.

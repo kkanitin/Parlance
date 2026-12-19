@@ -684,16 +684,12 @@ def _rate(grades: Sequence[SegmentGrade]) -> NoEditsRate:
     )
 
 
-def calibration_report(
-    sample: CalibrationSample,
-    grades: Sequence[SegmentGrade],
-    *,
-    resamples: int = DEFAULT_BOOTSTRAP_RESAMPLES,
-) -> CalibrationReport:
-    """Agreement and the "no edits needed" rate, overall and per direction.
+def check_grades(sample: CalibrationSample, grades: Sequence[SegmentGrade]) -> dict[str, str]:
+    """Check that the grades are this sample's, and return the reviewer of each direction.
 
-    Each grade must be of its segment's output (item, variant and direction), so grades
-    of another draw with the same segment names are refused.
+    Every segment needs exactly one grade, of its own output (item, variant and direction),
+    so grades of another draw with the same segment names are refused. Each direction
+    needs one reviewer.
     """
     by_segment = {grade.segment: grade for grade in grades}
     if len(grades) != len(sample.segments) or set(by_segment) != {
@@ -709,18 +705,34 @@ def calibration_report(
                 f"{segment.item_id} {segment.variant} {segment.pair}; the grades are of "
                 "another draw"
             )
+    reviewers: dict[str, str] = {}
+    for pair in sorted({segment.pair for segment in sample.segments}):
+        names = sorted({grade.reviewer for grade in grades if grade.pair == pair})
+        if len(names) != 1:
+            raise CalibrationError(f"one reviewer per direction expected, {pair} has {names}")
+        reviewers[pair] = names[0]
+    return reviewers
+
+
+def calibration_report(
+    sample: CalibrationSample,
+    grades: Sequence[SegmentGrade],
+    *,
+    resamples: int = DEFAULT_BOOTSTRAP_RESAMPLES,
+) -> CalibrationReport:
+    """Agreement and the "no edits needed" rate, overall and per direction.
+
+    Each grade must be of its segment's output (item, variant and direction), so grades
+    of another draw with the same segment names are refused.
+    """
+    reviewers = check_grades(sample, grades)
+    by_segment = {grade.segment: grade for grade in grades}
     dates = sorted({grade.reviewed_on for grade in grades})
     if len(dates) != 1:
         raise CalibrationError(f"one date expected, got {dates}")
     pairs = [(segment, by_segment[segment.segment]) for segment in sample.segments]
     weights = sample.mqm_severity_weights
     directions = sorted({segment.pair for segment in sample.segments})
-    reviewers: dict[str, str] = {}
-    for pair in directions:
-        names = sorted({grade.reviewer for _, grade in pairs if grade.pair == pair})
-        if len(names) != 1:
-            raise CalibrationError(f"one reviewer per direction expected, {pair} has {names}")
-        reviewers[pair] = names[0]
     agreement = {
         "all": _agreement(pairs, weights, seed=sample.seed, resamples=resamples),
         **{

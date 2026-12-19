@@ -14,6 +14,8 @@ paired item by item with Sonnet 5.5 in the same mode.
 > and the set is **statute text only** (Thai insurance acts). The L4 numbers come from an
 > LLM critic that has not been calibrated against a human reviewer yet (PAR-205). Read
 > them as provisional. With 50 items per direction, one item is about 2 points.
+>
+> **Calibrated later (PAR-205, 2026-12-19): Advisory.** Read L4 differences as a hint only ([result](../2026-12-06-judge-calibration-oic-v0.3/README.md#result)).
 
 ## Setup
 

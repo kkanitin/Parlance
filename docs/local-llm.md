@@ -14,7 +14,8 @@ a cloud API, and how to measure what that costs in quality.
 >   and on the tuned configuration in
 >   [Model selection](results.md#model-selection-sonnet-55-vs-hy-mt2-7b-on-the-tuned-configuration).
 >   It is far cheaper than Sonnet 5.5 but significantly worse on MQM errors, so it was
->   not chosen.
+>   not chosen. The v0.3 references were reviewed by an LLM, not a native speaker, and
+>   the set is statute text only. The MQM judge is Advisory (PAR-205).
 >
 > Other models in this guide are untested. Treat them as candidates to measure, not
 > recommendations.

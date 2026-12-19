@@ -9,6 +9,8 @@ and style, per direction, without losing rounds 1 and 2 (L1 = 0, L2 ≥ 95%).
 > LLM critic that has not been calibrated against a human reviewer** (Opus 5.5,
 > `critique.v2@675b0386`). That calibration is PAR-205, still to do, and needs a bilingual
 > reviewer. With 50 items per direction, one item is about 2 points.
+>
+> **Calibrated later (PAR-205, 2026-12-19): Advisory.** Read L4 differences as a hint only ([result](../2026-12-06-judge-calibration-oic-v0.3/README.md#result)).
 
 ## Result
 

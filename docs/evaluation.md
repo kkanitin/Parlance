@@ -288,12 +288,13 @@ Accept a new run only after reviewing it with `eval-compare`. See
 sits among the local checks.
 
 **Calibrating the judge.** L4 comes from an LLM, so check it against a person before
-relying on it (PAR-205). The three commands make no model call:
+relying on it (PAR-205). The four commands make no model call:
 
 ```bash
 uv run parlance judge-calibration sample runs/<id> docs/results/<folder>   # seeded sample + blind sheet
 uv run parlance judge-calibration import <sheet.csv> docs/results/<folder> --reviewer <name> --date <YYYY-MM-DD>
 uv run parlance judge-calibration report docs/results/<folder>
+uv run parlance judge-calibration weights docs/results/<folder> runs/<id> --rescored <copy> --out docs/results/<review>
 ```
 
 - **`sample`** draws, per direction, `--focus-per-direction` outputs (default 10) of
@@ -321,8 +322,21 @@ uv run parlance judge-calibration report docs/results/<folder>
   - The "no edits needed" rate with a Wilson interval, for the focus variant per
     direction.
 
+- **`weights`** (PAR-210) recomputes each sampled segment's overall score under a fixed
+  set of layer weightings and compares each with the reviewer's MQM. It reports Spearman's
+  ρ, the paired difference from the default with a bootstrap interval, and the AUC of
+  accepted against rejected segments. It writes `weights.json`.
+  - The score is computed by the scorer's rule, applied to the item's layers. For an
+    item with several scoring units it can differ from the stored `overall` by a few
+    points.
+  - `--rescored` takes L1 and L2 from a copy re-scored with `eval-score --no-critic`.
+  - The default changes only if a weighting gains 0.15 or more in ρ in the
+    reviewer-graded direction, with an interval above 0.
+
 The first calibration is in
-[`results/2026-12-06-judge-calibration-oic-v0.3/`](results/2026-12-06-judge-calibration-oic-v0.3/).
+[`results/2026-12-06-judge-calibration-oic-v0.3/`](results/2026-12-06-judge-calibration-oic-v0.3/),
+and the weight review in
+[`results/2026-12-19-weight-review-oic-v0.3/`](results/2026-12-19-weight-review-oic-v0.3/).
 
 ## Document context
 

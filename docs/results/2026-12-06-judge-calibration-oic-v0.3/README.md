@@ -3,12 +3,11 @@
 How far can the L4 MQM judge be trusted, and how often would a reviewer ship Parlance's
 translation with no edits?
 
-> **Status: graded, not reported yet.** This folder holds the seeded sample and the
-> rules the result will be read by. Both were committed before any reviewer grade
-> existed, as PAR-204 did with its targets. Grading finished on 2026-12-19. One change to
-> the rules was decided after grading but before `report` was run: see
-> [Departure from the plan](#departure-from-the-plan). The result section is added when
-> the graded sheet is imported.
+> **Status: reported (2026-12-19).** The seeded sample and the rules the result is read
+> by were committed before any reviewer grade existed, as PAR-204 did with its targets.
+> One change to the rules was decided after grading but before `report` was run: see
+> [Departure from the plan](#departure-from-the-plan). **Verdict: Advisory** (en→th
+> only). See [Result](#result).
 
 ## Setup
 
@@ -124,6 +123,70 @@ agreement figure was seen.
   if the reviewer flags at least 4 segments; below that, the verdict rests on ρ and
   quadratic κ and is at most Advisory. With 15 segments the intervals are wider than the
   30-segment figures above.
+
+## Result
+
+Graded on 2026-12-19:
+
+- **en→th:** a self-review by the owner, not an independent or native review.
+- **th→en:** graded by an LLM, Opus 5.5, the judge's own model. It is not a human
+  review.
+
+Imported with `import` and read with `report` (`report.json`).
+
+| Scope | Graded by | Segments | Spearman (MQM) | 95% interval | Judge major+ | Reviewer major+ | Recall | κ | κ quadratic |
+|---|---|---|---|---|---|---|---|---|---|
+| **en→th** | owner (self-review) | 15 | **0.65** | [0.07, 0.94] | 0 | 0 | not measurable | 0.47 | **0.47** |
+| th→en *(supplementary)* | Opus 5.5 (LLM) | 15 | 0.42 | [−0.16, 0.83] | 3 | 1 | 1.00 (1 of 1) | 0.23 | 0.49 |
+| pooled *(supplementary, mixed)* | both | 30 | 0.55 | [0.17, 0.82] | 3 | 1 | 1.00 (1 of 1) | 0.34 | 0.49 |
+
+**Verdict: Advisory**, on en→th by the rule as amended before the report:
+
+- ρ = 0.65 meets the ≥ 0.6 bar, and its interval is above 0.
+- Quadratic κ = 0.47 misses the ≥ 0.6 bar, but clears the Poor floor of 0.4.
+- Recall can't be measured. The owner flagged no major or critical error in en→th, and
+  neither did the judge, so the verdict could be at most Advisory anyway.
+- Only none and minor occur in en→th, so plain and quadratic κ are the same.
+
+The tuning rounds' handling of L4 stands: decide on L1 and L2, and read L4 differences
+only as a hint.
+
+**Where the judge and the reviewer part, en→th.** All 9 of the owner's rejections in
+en→th have one cause: Arabic digits in a Thai statute, which the owner grades
+`locale/minor` and doesn't accept (the rule in `grading-guide.md`). The judge does not
+treat this as an error:
+
+- It gives three such segments MQM 100: s09 (`plain`), s11 (`deepl`) and s13 (`plain`).
+- The ranks still agree (ρ 0.65), and they disagree mostly at the top, where the owner
+  rejects segments the judge scores 100. κ is low largely for the same reason. Read
+  this way, the judge is blind to a house style point, not to wrong meaning.
+
+**th→en, supplementary.** The one major error the LLM grader found (s20, accuracy) is
+also flagged by the judge. The judge flags two more that the grader scores as minor
+(precision 0.33). This is a model agreeing with itself and is not evidence about the
+judge.
+
+**"No edits needed" rate, `full` outputs.** Measured on the PAR-204 baseline `full`
+(`translate.v2`, en-GB targets). It is not the final tuned configuration
+(`translate.v3` + `stable_prefix`, en-US, PAR-209), which was not graded.
+
+| Outputs | Graded by | Accepted | Rate | 95% Wilson interval | Target ~80% |
+|---|---|---|---|---|---|
+| `full` en→th | owner (self-review) | 6 / 10 | 60% | [31%, 83%] | not met |
+| `full` th→en | Opus 5.5 (LLM) | 5 / 10 | 50% | [24%, 76%] | not met (LLM-graded) |
+| all variants, en→th | owner | 6 / 15 | 40% | [20%, 64%] | not a Parlance figure |
+| all variants, th→en | Opus 5.5 (LLM) | 6 / 15 | 40% | [20%, 64%] | not a Parlance figure |
+
+- **en→th:** all 4 rejected `full` segments (s04, s08, s12, s14) are rejected only for
+  Arabic digits. The owner found no other error in them. Writing the statute's Thai
+  digits would make all 10 acceptable to this reviewer. That is one rule, not 4
+  separate faults, but no run has shown it yet.
+- **th→en:** the 5 rejections are minor terminology, fluency and style points, plus the
+  one accuracy major (s20).
+- **No graded segment was accepted with a major or critical error.**
+
+With 10 segments per direction the intervals are 45–50 points wide. The rates say the
+~80% target is not shown to be met, not that it is far off.
 
 ## Reproduce
 

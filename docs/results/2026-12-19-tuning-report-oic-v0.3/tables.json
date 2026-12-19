@@ -1,0 +1,538 @@
+{
+  "scoring_method_version": 3,
+  "systems": {
+    "google": {
+      "variant": "google",
+      "runs": [
+        "docs/results/2026-11-28-tuning-baseline-oic-v0.3"
+      ],
+      "by_pair": {
+        "en->th": [
+          {
+            "items": 50,
+            "l1_failed_items": 3,
+            "terminology_adherence": 85.86399711399712,
+            "terminology_consistency": 48.0,
+            "metric": 88.96463152624312,
+            "mqm": 82.71764467185272,
+            "mqm_major_per_500_words": 7.342430149447693,
+            "mqm_minor_per_500_words": 12.215724496426251,
+            "mqm_critical_items": 4,
+            "overall": 79.8555176868218
+          }
+        ],
+        "th->en": [
+          {
+            "items": 50,
+            "l1_failed_items": 1,
+            "terminology_adherence": 83.02095631641086,
+            "terminology_consistency": 60.0,
+            "metric": 85.59990352392197,
+            "mqm": 89.72137026529246,
+            "mqm_major_per_500_words": 4.46378752371387,
+            "mqm_minor_per_500_words": 15.009485548487893,
+            "mqm_critical_items": 3,
+            "overall": 85.59835392630777
+          }
+        ]
+      }
+    },
+    "deepl": {
+      "variant": "deepl",
+      "runs": [
+        "docs/results/2026-11-28-tuning-baseline-oic-v0.3"
+      ],
+      "by_pair": {
+        "en->th": [
+          {
+            "items": 50,
+            "l1_failed_items": 0,
+            "terminology_adherence": 81.39069264069263,
+            "terminology_consistency": 48.0,
+            "metric": 89.51292739311855,
+            "mqm": 83.14524360484666,
+            "mqm_major_per_500_words": 8.512020792722547,
+            "mqm_minor_per_500_words": 17.60883690708252,
+            "mqm_critical_items": 4,
+            "overall": 83.43793803219974
+          }
+        ],
+        "th->en": [
+          {
+            "items": 50,
+            "l1_failed_items": 1,
+            "terminology_adherence": 77.45982552800734,
+            "terminology_consistency": 48.57142857142857,
+            "metric": 85.47623925407727,
+            "mqm": 87.95388655581279,
+            "mqm_major_per_500_words": 4.519584867760295,
+            "mqm_minor_per_500_words": 14.842093516348623,
+            "mqm_critical_items": 4,
+            "overall": 82.5202071489999
+          }
+        ]
+      }
+    },
+    "plain": {
+      "variant": "plain",
+      "runs": [
+        "docs/results/2026-11-28-tuning-baseline-oic-v0.3"
+      ],
+      "by_pair": {
+        "en->th": [
+          {
+            "items": 50,
+            "l1_failed_items": 0,
+            "terminology_adherence": 95.05411255411255,
+            "terminology_consistency": 80.0,
+            "metric": 92.01030311981837,
+            "mqm": 91.07862181079864,
+            "mqm_major_per_500_words": 3.0539311241065628,
+            "mqm_minor_per_500_words": 4.548408057179987,
+            "mqm_critical_items": 1,
+            "overall": 91.47938865762868
+          }
+        ],
+        "th->en": [
+          {
+            "items": 50,
+            "l1_failed_items": 0,
+            "terminology_adherence": 82.51836547291093,
+            "terminology_consistency": 60.0,
+            "metric": 86.95630776882172,
+            "mqm": 96.94354291470128,
+            "mqm_major_per_500_words": 1.0601495368820444,
+            "mqm_minor_per_500_words": 3.3478406427854033,
+            "mqm_critical_items": 2,
+            "overall": 90.76238430746704
+          }
+        ]
+      }
+    },
+    "baseline_full": {
+      "variant": "full",
+      "runs": [
+        "docs/results/2026-11-28-tuning-baseline-oic-v0.3"
+      ],
+      "by_pair": {
+        "en->th": [
+          {
+            "items": 50,
+            "l1_failed_items": 0,
+            "terminology_adherence": 100.0,
+            "terminology_consistency": 96.0,
+            "metric": 92.4619379384177,
+            "mqm": 95.07227920991778,
+            "mqm_major_per_500_words": 1.7543859649122806,
+            "mqm_minor_per_500_words": 3.508771929824561,
+            "mqm_critical_items": 0,
+            "overall": 95.27086412402574
+          }
+        ],
+        "th->en": [
+          {
+            "items": 50,
+            "l1_failed_items": 0,
+            "terminology_adherence": 99.54086317722681,
+            "terminology_consistency": 100.0,
+            "metric": 87.36724958817165,
+            "mqm": 97.41832498838816,
+            "mqm_major_per_500_words": 0.7811628166499275,
+            "mqm_minor_per_500_words": 8.536993639102779,
+            "mqm_critical_items": 0,
+            "overall": 95.92427694211828
+          }
+        ]
+      }
+    },
+    "tuned": {
+      "variant": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "runs": [
+        "docs/results/2026-12-06-tuning-r3-oic-v0.3/run-1",
+        "docs/results/2026-12-06-tuning-r3-oic-v0.3/run-2",
+        "docs/results/2026-12-06-model-selection-oic-v0.3/run-1",
+        "docs/results/2026-12-06-model-selection-oic-v0.3/run-2"
+      ],
+      "by_pair": {
+        "en->th": [
+          {
+            "items": 50,
+            "l1_failed_items": 0,
+            "terminology_adherence": 100.0,
+            "terminology_consistency": 96.0,
+            "metric": 92.56051802635193,
+            "mqm": 95.30017679099626,
+            "mqm_major_per_500_words": 1.4294996751137101,
+            "mqm_minor_per_500_words": 3.1838856400259905,
+            "mqm_critical_items": 1,
+            "overall": 95.62589710583396
+          },
+          {
+            "items": 50,
+            "l1_failed_items": 0,
+            "terminology_adherence": 100.0,
+            "terminology_consistency": 96.0,
+            "metric": 92.72971687146595,
+            "mqm": 97.47688945122553,
+            "mqm_major_per_500_words": 1.364522417153996,
+            "mqm_minor_per_500_words": 1.6244314489928526,
+            "mqm_critical_items": 0,
+            "overall": 97.05626962657867
+          },
+          {
+            "items": 50,
+            "l1_failed_items": 0,
+            "terminology_adherence": 100.0,
+            "terminology_consistency": 96.0,
+            "metric": 92.39886978410539,
+            "mqm": 97.30518698058016,
+            "mqm_major_per_500_words": 1.364522417153996,
+            "mqm_minor_per_500_words": 2.3391812865497075,
+            "mqm_critical_items": 0,
+            "overall": 96.9274489269185
+          },
+          {
+            "items": 50,
+            "l1_failed_items": 0,
+            "terminology_adherence": 100.0,
+            "terminology_consistency": 96.0,
+            "metric": 92.52295907054629,
+            "mqm": 96.74352465577014,
+            "mqm_major_per_500_words": 2.729044834307992,
+            "mqm_minor_per_500_words": 2.3391812865497075,
+            "mqm_critical_items": 0,
+            "overall": 96.40013655696808
+          }
+        ],
+        "th->en": [
+          {
+            "items": 50,
+            "l1_failed_items": 0,
+            "terminology_adherence": 98.76164239800605,
+            "terminology_consistency": 94.28571428571429,
+            "metric": 87.26339199145634,
+            "mqm": 96.77412763373123,
+            "mqm_major_per_500_words": 0.16739203213927017,
+            "mqm_minor_per_500_words": 3.5152326749246736,
+            "mqm_critical_items": 1,
+            "overall": 95.18624278127896
+          },
+          {
+            "items": 50,
+            "l1_failed_items": 0,
+            "terminology_adherence": 98.96825396825398,
+            "terminology_consistency": 94.28571428571429,
+            "metric": 87.63112648328145,
+            "mqm": 99.00596793339639,
+            "mqm_major_per_500_words": 0.22318937618569354,
+            "mqm_minor_per_500_words": 2.95725923446044,
+            "mqm_critical_items": 0,
+            "overall": 96.60968413656795
+          },
+          {
+            "items": 50,
+            "l1_failed_items": 0,
+            "terminology_adherence": 98.96825396825398,
+            "terminology_consistency": 94.28571428571429,
+            "metric": 87.66453057527542,
+            "mqm": 98.97919861050579,
+            "mqm_major_per_500_words": 0.2789867202321169,
+            "mqm_minor_per_500_words": 3.4036379868318267,
+            "mqm_critical_items": 0,
+            "overall": 96.51334580512815
+          },
+          {
+            "items": 50,
+            "l1_failed_items": 0,
+            "terminology_adherence": 98.76164239800605,
+            "terminology_consistency": 94.28571428571429,
+            "metric": 87.69867597023647,
+            "mqm": 98.69360281387263,
+            "mqm_major_per_500_words": 0.8369601606963508,
+            "mqm_minor_per_500_words": 3.1804486106461334,
+            "mqm_critical_items": 0,
+            "overall": 96.24076232396965
+          }
+        ]
+      }
+    },
+    "tuned_held_out": {
+      "variant": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "runs": [
+        "docs/results/2026-12-06-held-out-oic-v0.3/run-final"
+      ],
+      "by_pair": {
+        "en->th": [
+          {
+            "items": 25,
+            "l1_failed_items": 0,
+            "terminology_adherence": 96.81818181818181,
+            "terminology_consistency": 81.81818181818181,
+            "metric": 92.8009213924408,
+            "mqm": 96.33290433290433,
+            "mqm_major_per_500_words": 0.45126353790613716,
+            "mqm_minor_per_500_words": 3.1588447653429603,
+            "mqm_critical_items": 0,
+            "overall": 95.4907303433312
+          }
+        ],
+        "th->en": [
+          {
+            "items": 25,
+            "l1_failed_items": 0,
+            "terminology_adherence": 96.51515151515152,
+            "terminology_consistency": 90.9090909090909,
+            "metric": 88.34141878684362,
+            "mqm": 99.06854457887296,
+            "mqm_major_per_500_words": 0.0,
+            "mqm_minor_per_500_words": 3.930817610062893,
+            "mqm_critical_items": 0,
+            "overall": 96.67379706055144
+          }
+        ]
+      }
+    }
+  },
+  "comparisons": {
+    "tuned:google": {
+      "en->th": {
+        "overall": {
+          "items": 50,
+          "difference": 16.646920367253003,
+          "interval": [
+            9.900335740043591,
+            24.30881139048323
+          ],
+          "excludes_zero": true
+        },
+        "mqm": {
+          "items": 50,
+          "difference": 13.988799797790307,
+          "interval": [
+            7.752444203323203,
+            21.188659794743906
+          ],
+          "excludes_zero": true
+        },
+        "metric": {
+          "items": 50,
+          "difference": 3.5883844118742716,
+          "interval": [
+            2.3934835763204667,
+            4.90896561670871
+          ],
+          "excludes_zero": true
+        }
+      },
+      "th->en": {
+        "overall": {
+          "items": 50,
+          "difference": 10.539154835428416,
+          "interval": [
+            6.4778608371006134,
+            15.424407801344236
+          ],
+          "excludes_zero": true
+        },
+        "mqm": {
+          "items": 50,
+          "difference": 8.641853982584047,
+          "interval": [
+            4.601250275843873,
+            13.495097938810403
+          ],
+          "excludes_zero": true
+        },
+        "metric": {
+          "items": 50,
+          "difference": 1.9645277311404548,
+          "interval": [
+            1.3536611398061118,
+            2.5884949266910544
+          ],
+          "excludes_zero": true
+        }
+      }
+    },
+    "tuned:deepl": {
+      "en->th": {
+        "overall": {
+          "items": 50,
+          "difference": 13.064500021875064,
+          "interval": [
+            9.779141070737568,
+            16.50717871506547
+          ],
+          "excludes_zero": true
+        },
+        "mqm": {
+          "items": 50,
+          "difference": 13.561200864796378,
+          "interval": [
+            9.421759437279531,
+            17.89239663745826
+          ],
+          "excludes_zero": true
+        },
+        "metric": {
+          "items": 50,
+          "difference": 3.0400885449988504,
+          "interval": [
+            2.1119545953614374,
+            4.024249068328313
+          ],
+          "excludes_zero": true
+        }
+      },
+      "th->en": {
+        "overall": {
+          "items": 50,
+          "difference": 13.617301612736277,
+          "interval": [
+            8.812259466221015,
+            19.322027192499192
+          ],
+          "excludes_zero": true
+        },
+        "mqm": {
+          "items": 50,
+          "difference": 10.40933769206372,
+          "interval": [
+            5.979278244108596,
+            15.922483503807307
+          ],
+          "excludes_zero": true
+        },
+        "metric": {
+          "items": 50,
+          "difference": 2.0881920009851456,
+          "interval": [
+            1.0306712687015533,
+            3.285985663533211
+          ],
+          "excludes_zero": true
+        }
+      }
+    },
+    "tuned:plain": {
+      "en->th": {
+        "overall": {
+          "items": 50,
+          "difference": 5.023049396446126,
+          "interval": [
+            1.914979079157364,
+            8.86237205545001
+          ],
+          "excludes_zero": true
+        },
+        "mqm": {
+          "items": 50,
+          "difference": 5.627822658844391,
+          "interval": [
+            1.633797613796708,
+            10.481240089307509
+          ],
+          "excludes_zero": true
+        },
+        "metric": {
+          "items": 50,
+          "difference": 0.5427128182990211,
+          "interval": [
+            -0.2619365624019082,
+            1.2465098244803294
+          ],
+          "excludes_zero": false
+        }
+      },
+      "th->en": {
+        "overall": {
+          "items": 50,
+          "difference": 5.3751244542691365,
+          "interval": [
+            3.0914804031365684,
+            7.9565407254591864
+          ],
+          "excludes_zero": true
+        },
+        "mqm": {
+          "items": 50,
+          "difference": 1.4196813331752274,
+          "interval": [
+            -0.4297405639746526,
+            3.3380953538364966
+          ],
+          "excludes_zero": false
+        },
+        "metric": {
+          "items": 50,
+          "difference": 0.6081234862407047,
+          "interval": [
+            0.13422015806039128,
+            1.0880703876415883
+          ],
+          "excludes_zero": true
+        }
+      }
+    },
+    "tuned:baseline_full": {
+      "en->th": {
+        "overall": {
+          "items": 50,
+          "difference": 1.2315739300490722,
+          "interval": [
+            -0.2092336216476835,
+            3.0573185078859457
+          ],
+          "excludes_zero": false
+        },
+        "mqm": {
+          "items": 50,
+          "difference": 1.634165259725242,
+          "interval": [
+            -0.40695276836602173,
+            4.167367349957286
+          ],
+          "excludes_zero": false
+        },
+        "metric": {
+          "items": 50,
+          "difference": 0.09107799969968312,
+          "interval": [
+            -0.3743427104893195,
+            0.6160730591842105
+          ],
+          "excludes_zero": false
+        }
+      },
+      "th->en": {
+        "overall": {
+          "items": 50,
+          "difference": 0.21323181961790227,
+          "interval": [
+            -0.6244773612230281,
+            0.964865176053674
+          ],
+          "excludes_zero": false
+        },
+        "mqm": {
+          "items": 50,
+          "difference": 0.944899259488351,
+          "interval": [
+            -0.5512342260087383,
+            2.330525804194126
+          ],
+          "excludes_zero": false
+        },
+        "metric": {
+          "items": 50,
+          "difference": 0.19718166689078032,
+          "interval": [
+            -0.24417261779308264,
+            0.6190745830535894
+          ],
+          "excludes_zero": false
+        }
+      }
+    }
+  }
+}
