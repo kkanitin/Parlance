@@ -1,0 +1,170 @@
+{
+  "language": "th",
+  "version": 1,
+  "review": {
+    "status": "unreviewed",
+    "reviewer": null,
+    "reviewed_on": null
+  },
+  "patterns": [
+    {
+      "id": "passive_thuk",
+      "category": "part_of_speech",
+      "avoid": "a ถูก passive copied from an English passive, for a neutral or good event",
+      "prefer": "the active voice with the doer as subject, or no passive marker (ถูก is for something that happens to someone, usually unwanted)",
+      "examples": [
+        {
+          "before": "กรมธรรม์นี้ถูกออกโดยบริษัทเมื่อวันที่ 1 มกราคม 2567",
+          "after": "บริษัทออกกรมธรรม์นี้เมื่อวันที่ 1 มกราคม 2567"
+        }
+      ],
+      "regex": "ถูก(?!ต้อง|กว่า|กฎหมาย|ใจ)"
+    },
+    {
+      "id": "nominal_chain",
+      "category": "part_of_speech",
+      "avoid": "chains of การ/ความ nouns copied from English noun phrases (ความล่าช้าในการชำระ)",
+      "prefer": "a verb or a clause (หากชำระล่าช้า)",
+      "examples": [
+        {
+          "before": "ความล่าช้าในการชำระเบี้ยประกันภัยอาจทำให้กรมธรรม์ขาดอายุ",
+          "after": "หากชำระเบี้ยประกันภัยล่าช้า กรมธรรม์อาจขาดอายุ"
+        }
+      ],
+      "regex": "(?:การ|ความ)\\S{1,20}?(?:ของ|ใน|ต่อ)(?:การ|ความ)"
+    },
+    {
+      "id": "padding_verb",
+      "category": "part_of_speech",
+      "avoid": "ทำการ or มีการ in front of a verb that can stand alone",
+      "prefer": "the verb itself",
+      "examples": [
+        {
+          "before": "บริษัทจะทำการตรวจสอบเอกสารและมีการแจ้งผลให้ผู้เอาประกันภัยทราบ",
+          "after": "บริษัทจะตรวจสอบเอกสารแล้วแจ้งผลให้ผู้เอาประกันภัยทราบ"
+        }
+      ],
+      "regex": "(?<!วัน)ทำการ|มีการ"
+    },
+    {
+      "id": "relative_chain",
+      "category": "clause_structure",
+      "avoid": "one ซึ่ง/ที่ clause nested in another, copied from English relative clauses",
+      "prefer": "one relative clause at most, or split the sentence or use ตาม",
+      "examples": [
+        {
+          "before": "ผู้รับประโยชน์ซึ่งเป็นบุคคลที่ระบุไว้ในกรมธรรม์ซึ่งออกโดยบริษัทจะได้รับเงินจำนวนนี้",
+          "after": "ผู้รับประโยชน์ตามที่ระบุไว้ในกรมธรรม์จะได้รับเงินจำนวนนี้"
+        }
+      ],
+      "regex": "ซึ่ง\\S{1,40}?(?:ซึ่ง|ที่)"
+    },
+    {
+      "id": "kept_pronoun",
+      "category": "kept_references",
+      "avoid": "a pronoun or possessive repeated in every clause because English needs one",
+      "prefer": "drop it once the subject or owner is clear",
+      "examples": [
+        {
+          "before": "ท่านต้องแจ้งให้บริษัททราบ และท่านต้องส่งเอกสารของท่านภายใน 30 วัน",
+          "after": "ท่านต้องแจ้งให้บริษัททราบ และส่งเอกสารภายใน 30 วัน"
+        }
+      ],
+      "regex": null
+    },
+    {
+      "id": "stiff_connector",
+      "category": "calques",
+      "avoid": "connectors translated word for word, such as ในแง่ของ (in terms of) or ในขณะที่ for a contrast (whereas)",
+      "prefer": "a plain Thai link such as แต่, ส่วน or สำหรับ, or none",
+      "examples": [
+        {
+          "before": "ในแง่ของความคุ้มครอง กรมธรรม์นี้ครอบคลุมค่ารักษาพยาบาล ในขณะที่ไม่ครอบคลุมค่าทันตกรรม",
+          "after": "กรมธรรม์นี้คุ้มครองค่ารักษาพยาบาล แต่ไม่คุ้มครองค่าทันตกรรม"
+        }
+      ],
+      "regex": "ในแง่ของ|ในขณะที่"
+    },
+    {
+      "id": "calqued_idiom",
+      "category": "calques",
+      "avoid": "English idioms translated word for word, such as เล่นบทบาท (play a role)",
+      "prefer": "the Thai expression, such as มีส่วน or มีบทบาท",
+      "examples": [
+        {
+          "before": "ตัวแทนประกันภัยเล่นบทบาทสำคัญในการให้ข้อมูลแก่ลูกค้า",
+          "after": "ตัวแทนประกันภัยมีส่วนสำคัญในการให้ข้อมูลแก่ลูกค้า"
+        }
+      ],
+      "regex": "เล่นบทบาท"
+    },
+    {
+      "id": "literal_label",
+      "category": "literal_labels",
+      "avoid": "headings and form labels translated word for word from English (Policy Holder Details)",
+      "prefer": "the label a Thai policy or form uses for the same thing",
+      "examples": [
+        {
+          "before": "รายละเอียดของผู้ถือกรมธรรม์",
+          "after": "ข้อมูลผู้เอาประกันภัย"
+        }
+      ],
+      "regex": null
+    },
+    {
+      "id": "khun_in_policy_wording",
+      "category": "register",
+      "avoid": "คุณ for English \"you\" in formal policy wording",
+      "prefer": "the party's name in the policy (ผู้เอาประกันภัย) or ท่าน; คุณ suits informal marketing text",
+      "examples": [
+        {
+          "before": "คุณต้องชำระเบี้ยประกันภัยก่อนวันครบกำหนด",
+          "after": "ผู้เอาประกันภัยต้องชำระเบี้ยประกันภัยก่อนวันครบกำหนด"
+        }
+      ],
+      "regex": "คุณ(?!สมบัติ|ภาพ|ค่า|ประโยชน์|ลักษณะ|วุฒิ)"
+    },
+    {
+      "id": "western_punctuation",
+      "category": "formatting",
+      "avoid": "a comma or full stop after Thai text where English had one",
+      "prefer": "a space between clauses and no full stop at the end of a sentence",
+      "examples": [
+        {
+          "before": "บริษัทจะคืนเบี้ยประกันภัย, หลังหักค่าใช้จ่าย, ภายใน 15 วัน.",
+          "after": "บริษัทจะคืนเบี้ยประกันภัยหลังหักค่าใช้จ่ายภายใน 15 วัน"
+        }
+      ],
+      "regex": "(?<=[ก-๛])[.,](?=\\s|$)"
+    }
+  ],
+  "native_examples": [
+    {
+      "domain": "insurance",
+      "genre": "insurance policy wording",
+      "text": "ในกรณีนี้บริษัทจะคืนเบี้ยประกันภัยให้แก่ผู้เอาประกันภัย โดยหักเบี้ยประกันภัยสำหรับระยะเวลาที่กรมธรรม์ประกันภัยฉบับนี้ได้ใช้บังคับมาแล้วออกตามสัดส่วน",
+      "source": "OIC Registrar order (B.E. 2566) on standard policy wording for personal accident death and critical-illness medical cover for older people, no health declaration, for non-life insurers; attached policy, general conditions, clause 16.1.1",
+      "url": "https://oiceservice.oic.or.th/document/File/Law/469/92eef128-8c82-4e61-9a25-5ca27de69820.pdf",
+      "retrieved": "2026-12-20",
+      "licence": "Not a copyright work: Thai Copyright Act B.E. 2537, section 7(3) (orders and notifications of government agencies). Wording verbatim; only the PDF's line breaks were removed."
+    },
+    {
+      "domain": "insurance",
+      "genre": "insurance policy wording",
+      "text": "การไม่ส่งหลักฐานภายในระยะเวลาดังกล่าว ไม่ทำให้สิทธิในการเรียกร้องเสียไป หากแสดงให้เห็นได้ว่ามีเหตุอันสมควรที่ไม่สามารถส่งหลักฐานดังกล่าวได้ภายในระยะเวลาที่กำหนด แต่ได้ส่งโดยเร็วที่สุดเท่าที่จะกระทำได้แล้ว",
+      "source": "OIC Registrar order (B.E. 2566) on standard policy wording for personal accident death and critical-illness medical cover for older people, no health declaration, for non-life insurers; attached policy, general conditions, clause 12",
+      "url": "https://oiceservice.oic.or.th/document/File/Law/469/92eef128-8c82-4e61-9a25-5ca27de69820.pdf",
+      "retrieved": "2026-12-20",
+      "licence": "Not a copyright work: Thai Copyright Act B.E. 2537, section 7(3) (orders and notifications of government agencies). Wording verbatim; only the PDF's line breaks were removed."
+    },
+    {
+      "domain": "insurance",
+      "genre": "insurance policy wording",
+      "text": "ผู้เอาประกันภัย หรือตัวแทนของผู้เอาประกันภัย แล้วแต่กรณี จะต้องแจ้งให้บริษัททราบถึงการเสียชีวิตจากอุบัติเหตุ หรือการป่วยด้วยโรคร้ายแรงที่คุ้มครอง ที่อาจเป็นเหตุแห่งการเรียกร้องผลประโยชน์ตามกรมธรรม์ประกันภัยนี้โดยไม่ชักช้า ในกรณีที่มีการเสียชีวิตต้องแจ้งให้บริษัททราบในทันที เว้นแต่จะพิสูจน์ได้ว่ามีเหตุจำเป็นอันสมควรจึงไม่อาจแจ้งให้บริษัททราบ ดังที่ได้กล่าวมาแล้วข้างต้นได้ แต่ได้แจ้งโดยเร็วที่สุดเท่าที่จะกระทำได้แล้ว",
+      "source": "OIC Registrar order (B.E. 2566) on standard policy wording for personal accident death and critical-illness medical cover for older people, no health declaration, for non-life insurers; attached policy, general conditions, clause 11",
+      "url": "https://oiceservice.oic.or.th/document/File/Law/469/92eef128-8c82-4e61-9a25-5ca27de69820.pdf",
+      "retrieved": "2026-12-20",
+      "licence": "Not a copyright work: Thai Copyright Act B.E. 2537, section 7(3) (orders and notifications of government agencies). Wording verbatim; only the PDF's line breaks were removed."
+    }
+  ]
+}

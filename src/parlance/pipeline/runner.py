@@ -66,6 +66,7 @@ from parlance.pipeline.segment_signals import build_segment_signals
 from parlance.pipeline.term_checker import check_terms
 from parlance.pipeline.timing import clocked, timed
 from parlance.profiles import LanguageProfile, get_profile, resolve_register
+from parlance.profiles.translationese import pack_for
 from parlance.quality.confidence import DEFAULT_REVIEW_THRESHOLD, assess
 from parlance.quality.estimator import QualityEstimator
 from parlance.refine.critic import Critique, MqmCritic
@@ -915,8 +916,20 @@ class TranslationPipeline:
             result.warnings.append(NATURALIZE_SKIPPED_WARNING)
             return result
         result.report.sent = sum(1 for draft in drafts if draft.strip())  # blanks are not sent
+        pack = pack_for(prepared.target) if resolve(request).features.language_pack else None
+        example = pack.native_example_for(request.domain) if pack is not None else None
+        if pack is not None:
+            result.report.pack, result.report.pack_status = pack.pack_id, pack.review.status
+            result.report.native_example = example is not None
         rewrite = self._run_rewriter(
-            rewriter, prepared, request, chat, drafts=drafts, result=result
+            rewriter,
+            prepared,
+            request,
+            chat,
+            drafts=drafts,
+            result=result,
+            pack=pack.render() if pack is not None else None,
+            native_example=example.text if example is not None else None,
         )
         result.report.usage = rewrite.usage
         result.raw = rewrite.raw
@@ -1013,8 +1026,13 @@ class TranslationPipeline:
         *,
         drafts: list[str],
         result: _NaturalizePass,
+        pack: str | None = None,
+        native_example: str | None = None,
     ) -> Rewrite:
         """The rewriter's answer, traced as a `naturalize` generation.
+
+        ``pack`` and ``native_example``: the target language's translationese pack, rendered,
+        and a native excerpt for the domain (`language_pack`); None without.
 
         Only a rate limit leaves the rewriter: raised as `ModelCallError` when the pipeline
         was built with ``naturalize_raises_rate_limits``, else the drafts are kept with
@@ -1038,6 +1056,8 @@ class TranslationPipeline:
                     else None,
                     register_domain=request.domain,
                     preceding=(request.preceding_target or []) if features.window else [],
+                    pack=pack,
+                    native_example=native_example,
                 )
             except Exception as exc:  # only a rate limit leaves the rewriter
                 if self._naturalize_raises_rate_limits:
@@ -1061,6 +1081,7 @@ class TranslationPipeline:
             span.record_content(input=drafts, output=rewrite.texts)
             span.update(
                 pricing=rewrite.usage.pricing,
+                pack=result.report.pack,
                 segments_rewritten=sum(rewrite.rewritten),
                 warnings=list(rewrite.warnings),
             )

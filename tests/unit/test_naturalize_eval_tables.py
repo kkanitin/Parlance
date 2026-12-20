@@ -235,7 +235,7 @@ def test_an_eval_run_records_the_rewriter_and_what_the_pass_did_only_when_it_nat
     assert SECTION not in plain_summary
 
     natural, natural_summary = run(["glossary", "glossary,naturalize"], tmp_path / "natural")
-    assert natural["naturalize"]["template"].startswith("naturalize.v1@")
+    assert natural["naturalize"]["template"].startswith("naturalize.v2@")
     counts = natural["naturalize_counts"]
     assert {c["mode"] for c in counts} == {NATURAL}  # the variant without it has no row
     assert all(c["sent"] > 0 for c in counts)

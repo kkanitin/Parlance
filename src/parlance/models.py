@@ -391,7 +391,13 @@ class NaturalizeSegment(BaseModel):
 class NaturalizeReport(BaseModel):
     """What the naturalize pass did (PAR-220); set whenever the `naturalize` feature was on."""
 
-    template: str  # e.g. "naturalize.v1@1a2b3c4d"
+    template: str  # e.g. "naturalize.v2@1a2b3c4d"
+    # The target language's translationese pack in the prompt (PAR-219, `language_pack`):
+    # its id (`th.v1@1a2b3c4d`) and review status; None when none was used (feature off, or
+    # the language has no pack). `native_example`: a native excerpt for the domain was shown.
+    pack: str | None = None
+    pack_status: Literal["unreviewed", "reviewed"] | None = None
+    native_example: bool = False
     draft: str  # the translation before the rewrite (after refine, if that was on)
     sent: int = 0  # segments sent to the rewrite
     rewritten: int = 0  # segments the model returned changed (the guard's input)
