@@ -463,11 +463,16 @@ def render_naturalize(counts: Sequence[NaturalizeCounts]) -> list[str]:
         "longer than the draft), `terms` (an expected term the draft had is lost), `forbidden` "
         "(a forbidden variant the draft did not use), `guard_error` (a check failed) or "
         "`document:<gate>` / `document:terms` (the kept rewrites together made the whole text "
-        "worse, so all were dropped); a rewrite with two reasons counts in both. Fallbacks = "
-        "items where the pass kept every draft because the rewrite failed, lost its numbering, "
-        "returned an empty or merged segment or was skipped (not the "
-        "same as nothing to change). Rewrite cost = the rewrite calls only "
-        '(already in the main table\'s cost); "unknown" = some calls had no price.',
+        "worse, so all were dropped), `meaning:added` / `meaning:dropped` / `meaning:changed` "
+        "(the meaning check found the rewrite says something the source does not, and the "
+        "draft did not), `meaning:neighbour` (next to such a rewrite, so kept with it) or "
+        "`meaning_check_error` (the check failed); a rewrite with two reasons counts in both. "
+        "Fallbacks = items where the pass kept every draft because the rewrite or the meaning "
+        "check failed, lost its numbering, returned an empty or merged segment or was skipped "
+        "(not the same as nothing to change). Rewrite cost = the rewrite calls only; "
+        "Meaning-checked = rewrites the guard accepted and the meaning check judged, and its "
+        "cost (both already in the main table's cost); "
+        '"unknown" = some calls had no price.',
     ]
 
 
