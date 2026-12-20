@@ -180,8 +180,7 @@ ignored_imports = [
     # Stage-package CLIs build the whole pipeline: move them up to the entry points.
     "parlance.terminology_qa.cli -> parlance.pipeline.factory",
     "parlance.translation_memory.cli -> parlance.pipeline.factory",
-    # Line joining in corpus, FactReport in fact_check: move each down.
-    "parlance.sources.ocr -> parlance.corpus.extraction",
+    # FactReport lives in fact_check: move it down to models.
     "parlance.models -> parlance.fact_check.check",
 ]
 
@@ -197,8 +196,7 @@ ignored_imports = [
     # Stage-package CLIs build the whole pipeline: move them up to the entry points.
     "parlance.terminology_qa.cli -> parlance.pipeline.factory",
     "parlance.translation_memory.cli -> parlance.pipeline.factory",
-    # Line joining in corpus, FactReport in fact_check: move each down.
-    "parlance.sources.ocr -> parlance.corpus.extraction",
+    # FactReport lives in fact_check: move it down to models.
     "parlance.models -> parlance.fact_check.check",
     # Accepted by design (ADR 0015), not debt: sideways cycles inside one layer.
     # api.app is the composition root: it mounts the UI, and the UI uses api.dependencies.

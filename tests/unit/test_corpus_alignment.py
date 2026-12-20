@@ -14,8 +14,9 @@ from parlance.corpus.alignment import (
     segment_problems,
 )
 from parlance.corpus.build import build_corpus, write_memory_csv, write_test_set
-from parlance.corpus.extraction import clean_text, extraction_problems, join_lines, pdf_lines
+from parlance.corpus.extraction import extraction_problems, pdf_lines
 from parlance.eval.dataset import load_dataset
+from parlance.sources.text import clean_text, join_lines
 from parlance.translation_memory.importer import read_memory_file
 from tests.corpus_samples import EN_LINES, GLOSSARY, TH_LINES, manifest_for, parse, reader
 
