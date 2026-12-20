@@ -26,6 +26,7 @@ from parlance.domains import DEFAULT_DOMAIN
 from parlance.eval.cli import evaluate, evaluate_flagging, evaluate_speed, evaluate_write_back
 from parlance.eval.experiments_cli import experiments_app
 from parlance.eval.judge_calibration_cli import judge_calibration_app
+from parlance.eval.naturalness_cli import evaluate_naturalness
 from parlance.eval.scoring_cli import (
     evaluate_accept,
     evaluate_compare,
@@ -247,6 +248,7 @@ app.command("eval-speed")(evaluate_speed)
 app.command("eval-facts")(evaluate_facts)
 app.command("eval-score")(evaluate_score)
 app.command("eval-compare")(evaluate_compare)
+app.command("eval-naturalness")(evaluate_naturalness)
 app.command("eval-accept")(evaluate_accept)
 app.command("eval-gate")(evaluate_gate)
 app.command("download-speech-models")(download_speech_models)

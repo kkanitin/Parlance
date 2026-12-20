@@ -1,0 +1,364 @@
+{
+  "dataset": "lyrics-native",
+  "version": "0.1",
+  "domain": "song-lyrics",
+  "languages": [
+    "en",
+    "th"
+  ],
+  "review": "unreviewed",
+  "songs": [
+    {
+      "id": "th-wat-bot",
+      "lang": "th",
+      "title": "วัดโบสถ์",
+      "lyricist": "Traditional (anonymous)",
+      "lyricist_died": null,
+      "first_published": null,
+      "public_domain_reason": "Anonymous traditional Thai lullaby/children's rhyme of oral origin. Thai Copyright Act B.E. 2537 s.20: an anonymous work is protected 50 years from creation (or from first publication if published within that window). These were created far more than 50 years before 1996, so the Thai term had expired before 1 Jan 1996 (no US URAA restoration). PD worldwide.",
+      "source_url": "https://th.wikisource.org/wiki/วัดโบสถ์",
+      "source_licence_note": "th.wikisource page carries no licence/PD template; it carries {{ย้ายไป|บทกล่อมเด็ก ปลอบเด็ก เด็กเล่น - ๒๕๑๑.pdf}}, i.e. it is slated to be matched to the scan of 'บทกลอนกล่อมเด็ก บทปลอบเด็ก และบทเด็กเล่น' (กรมศิลปากร, 1968), which is the likely print source. Wikisource site text is CC BY-SA 4.0; the underlying lyric is an anonymous traditional lullaby.",
+      "stanzas": [
+        "วัดเอ๋ยวัดโบสถ์\nปลูกข้าวโพดสาลี\nเจ้าลูกเขยตกยาก\nแม่ยายก็พรากลูกสาวหนี\nต้นข้าวโพดสาลี\nตั้งแต่นี้จะโรยรา"
+      ]
+    },
+    {
+      "id": "th-nok-khamin",
+      "lang": "th",
+      "title": "เจ้านกขมิ้นเหลืองอ่อนเอย",
+      "lyricist": "Traditional (anonymous)",
+      "lyricist_died": null,
+      "first_published": null,
+      "public_domain_reason": "Anonymous traditional Thai lullaby/children's rhyme of oral origin. Thai Copyright Act B.E. 2537 s.20: an anonymous work is protected 50 years from creation (or from first publication if published within that window). These were created far more than 50 years before 1996, so the Thai term had expired before 1 Jan 1996 (no US URAA restoration). PD worldwide.",
+      "source_url": "https://th.wikisource.org/wiki/เจ้านกขมิ้นเหลืองอ่อนเอย",
+      "source_licence_note": "th.wikisource page carries no licence/PD template; it carries {{ย้ายไป|บทกล่อมเด็ก ปลอบเด็ก เด็กเล่น - ๒๕๑๑.pdf}}, i.e. it is slated to be matched to the scan of 'บทกลอนกล่อมเด็ก บทปลอบเด็ก และบทเด็กเล่น' (กรมศิลปากร, 1968), which is the likely print source. Wikisource site text is CC BY-SA 4.0; the underlying lyric is an anonymous traditional lullaby.",
+      "stanzas": [
+        "เจ้านกขมิ้นเหลืองอ่อน เอย\nค่ำแล้วจะนอน ที่ตรงไหน\nจะนอนไหน ก็นอนได้\nสุมทุมพุ่มไม้ก็เคยนอน\nลมพระพาย ชายพัดมาอ่อน ๆ\nเจ้าเคยจร มานอนรังเอย"
+      ]
+    },
+    {
+      "id": "th-chao-nuea-lamun",
+      "lang": "th",
+      "title": "เจ้าเนื้อละมุน",
+      "lyricist": "Traditional (anonymous)",
+      "lyricist_died": null,
+      "first_published": null,
+      "public_domain_reason": "Anonymous traditional Thai lullaby/children's rhyme of oral origin. Thai Copyright Act B.E. 2537 s.20: an anonymous work is protected 50 years from creation (or from first publication if published within that window). These were created far more than 50 years before 1996, so the Thai term had expired before 1 Jan 1996 (no US URAA restoration). PD worldwide.",
+      "source_url": "https://th.wikisource.org/wiki/เจ้าเนื้อละมุน",
+      "source_licence_note": "th.wikisource page carries no licence/PD template; it carries {{ย้ายไป|บทกล่อมเด็ก ปลอบเด็ก เด็กเล่น - ๒๕๑๑.pdf}}, i.e. it is slated to be matched to the scan of 'บทกลอนกล่อมเด็ก บทปลอบเด็ก และบทเด็กเล่น' (กรมศิลปากร, 1968), which is the likely print source. Wikisource site text is CC BY-SA 4.0; the underlying lyric is an anonymous traditional lullaby.",
+      "stanzas": [
+        "เจ้าเนื้อละมุนเอย\nเจ้าเนื้ออุ่นเหมือนสำลี\nแม่มิให้ผู้ใดต้อง\nเนื้อเจ้าจะหมองศรี\nทองดีเจ้าคนเดียวเอย"
+      ]
+    },
+    {
+      "id": "th-chao-nuea-la-iat",
+      "lang": "th",
+      "title": "เจ้าเนื้อละเอียด",
+      "lyricist": "Traditional (anonymous)",
+      "lyricist_died": null,
+      "first_published": null,
+      "public_domain_reason": "Anonymous traditional Thai lullaby/children's rhyme of oral origin. Thai Copyright Act B.E. 2537 s.20: an anonymous work is protected 50 years from creation (or from first publication if published within that window). These were created far more than 50 years before 1996, so the Thai term had expired before 1 Jan 1996 (no US URAA restoration). PD worldwide.",
+      "source_url": "https://th.wikisource.org/wiki/เจ้าเนื้อละเอียด",
+      "source_licence_note": "th.wikisource page carries no licence/PD template; it carries {{ย้ายไป|บทกล่อมเด็ก ปลอบเด็ก เด็กเล่น - ๒๕๑๑.pdf}}, i.e. it is slated to be matched to the scan of 'บทกลอนกล่อมเด็ก บทปลอบเด็ก และบทเด็กเล่น' (กรมศิลปากร, 1968), which is the likely print source. Wikisource site text is CC BY-SA 4.0; the underlying lyric is an anonymous traditional lullaby.",
+      "stanzas": [
+        "เจ้าเนื้อละเอียดเอย\nช้างมันเข้าเพนียด\nแม่ไม่ให้เจ้าไปดู\nช้างมันร้ายมันจะบ่ายหน้าสู้\nเจ้าอย่าไปดูพ่อเอย"
+      ]
+    },
+    {
+      "id": "th-yok-yek",
+      "lang": "th",
+      "title": "โยกเยก",
+      "lyricist": "Traditional (anonymous)",
+      "lyricist_died": null,
+      "first_published": null,
+      "public_domain_reason": "Anonymous traditional Thai lullaby/children's rhyme of oral origin. Thai Copyright Act B.E. 2537 s.20: an anonymous work is protected 50 years from creation (or from first publication if published within that window). These were created far more than 50 years before 1996, so the Thai term had expired before 1 Jan 1996 (no US URAA restoration). PD worldwide.",
+      "source_url": "https://th.wikisource.org/wiki/โยกเยก",
+      "source_licence_note": "th.wikisource page in หมวดหมู่:เพลงกล่อมเด็ก; no licence template and no stated print source. Site text CC BY-SA 4.0; lyric is anonymous traditional.",
+      "stanzas": [
+        "โยกเยกเอย\nน้ำท่วมเมฆ\nกระต่ายลอยคอ\nหมาหางงอ\nกอดคอโยกเยก"
+      ]
+    },
+    {
+      "id": "th-ka-wao",
+      "lang": "th",
+      "title": "กาเหว่า (เจ้านกกาเหว่าเอย)",
+      "lyricist": "Traditional (anonymous)",
+      "lyricist_died": null,
+      "first_published": null,
+      "public_domain_reason": "Anonymous traditional Thai lullaby/children's rhyme of oral origin. Thai Copyright Act B.E. 2537 s.20: an anonymous work is protected 50 years from creation (or from first publication if published within that window). These were created far more than 50 years before 1996, so the Thai term had expired before 1 Jan 1996 (no US URAA restoration). PD worldwide.",
+      "source_url": "https://th.wikisource.org/wiki/กาเหว่า",
+      "source_licence_note": "th.wikisource page carries no licence/PD template; it carries {{ย้ายไป|บทกล่อมเด็ก ปลอบเด็ก เด็กเล่น - ๒๕๑๑.pdf}}, i.e. it is slated to be matched to the scan of 'บทกลอนกล่อมเด็ก บทปลอบเด็ก และบทเด็กเล่น' (กรมศิลปากร, 1968), which is the likely print source. Wikisource site text is CC BY-SA 4.0; the underlying lyric is an anonymous traditional lullaby. NOTE: the source prints the 13 lines as one continuous lullaby (one line per paragraph); the split into 3 stanzas (lines 1-4, 5-9, 10-13) is ours, at sense breaks.",
+      "stanzas": [
+        "เจ้านกกาเหว่าเอย ไข่ไว้ให้แม่กาฟัก\nแม่กาก็หลงรัก คิดว่าลูกในอุทร\nคาบเอาข้าวมาเผื่อ คาบเอาเหยื่อมาป้อน\nถนอมไว้ในรังนอน ซ่อนเหยื่อมาให้กิน",
+        "ปีกเจ้ายังอ่อนคล้อแคล ท้อแท้จะสอนบิน\nแม่กาพาไปกิน ที่ปากน้ำพระคงคา\nตีนเจ้าเหยียบสาหร่าย ปากก็ไซร้หาปลา\nกินกุ้งแลกินกั้ง กินหอยกระพังแมงดา\nกินแล้วก็โผมา จับที่ต้นหว้าโพธิ์ทอง",
+        "ยังมีนายพราน เที่ยวเยี่ยมเยี่ยมมองมอง\nยกปืนขึ้นส่อง จ้องเอาแม่กาดำ\nตัวหนึ่งว่าจะต้ม อีกตัวหนึ่งว่าจะยำ\nกินนางแม่กาดำ ค่ำวันนี้อุแม่นา"
+      ]
+    },
+    {
+      "id": "th-chan-chao",
+      "lang": "th",
+      "title": "จันทร์เจ้า (จันทร์เอ๋ยจันทร์เจ้า)",
+      "lyricist": "Traditional (anonymous)",
+      "lyricist_died": null,
+      "first_published": null,
+      "public_domain_reason": "Anonymous traditional Thai lullaby/children's rhyme of oral origin. Thai Copyright Act B.E. 2537 s.20: an anonymous work is protected 50 years from creation (or from first publication if published within that window). These were created far more than 50 years before 1996, so the Thai term had expired before 1 Jan 1996 (no US URAA restoration). PD worldwide.",
+      "source_url": "https://th.wikisource.org/wiki/จันทร์เจ้า",
+      "source_licence_note": "th.wikisource page carries no licence/PD template; it carries {{ย้ายไป|บทกล่อมเด็ก ปลอบเด็ก เด็กเล่น - ๒๕๑๑.pdf}}, i.e. it is slated to be matched to the scan of 'บทกลอนกล่อมเด็ก บทปลอบเด็ก และบทเด็กเล่น' (กรมศิลปากร, 1968), which is the likely print source. Wikisource site text is CC BY-SA 4.0; the underlying lyric is an anonymous traditional lullaby. Only the first part (before the ---- rule) is taken; the second poem on the page is a later กลอนดอกสร้อย of unknown authorship and is excluded.",
+      "stanzas": [
+        "จันทร์เอ๋ยจันทร์เจ้า ขอข้าวขอแกง\nขอแหวนทองแดง ผูกมือน้องข้า\nขอช้างขอม้า ให้น้องข้าขี่\nขอเก้าอี้ ให้น้องข้านั่ง\nขอเตียงตั่ง ให้น้องข้านอน\nขอละคร ให้น้องข้าดู\nขอยายชู เลี้ยงน้องข้าเถิด\nขอยายเกิด เลี้ยงตัวข้าเอง"
+      ]
+    },
+    {
+      "id": "th-cham-chi-makhuea-pro",
+      "lang": "th",
+      "title": "จ้ำจี้มะเขือเปราะ",
+      "lyricist": "Traditional (anonymous)",
+      "lyricist_died": null,
+      "first_published": null,
+      "public_domain_reason": "Anonymous traditional Thai lullaby/children's rhyme of oral origin. Thai Copyright Act B.E. 2537 s.20: an anonymous work is protected 50 years from creation (or from first publication if published within that window). These were created far more than 50 years before 1996, so the Thai term had expired before 1 Jan 1996 (no US URAA restoration). PD worldwide.",
+      "source_url": "https://th.wikisource.org/wiki/จ้ำจี้มะเขือเปราะ",
+      "source_licence_note": "th.wikisource page in หมวดหมู่:การละเล่นเด็กไทย; no licence template and no stated print source (page is tagged {{ไม่มีที่มา}} = 'no source'). Site text CC BY-SA 4.0; the rhyme is an anonymous traditional children's game song.",
+      "stanzas": [
+        "จ้ำจี้มะเขือเปราะ\nกะเทาะหน้าแว่น พายเรืออกแอ่น\nกระแท่นต้นกุ่ม สาวสาวหนุ่มหนุ่ม\nอาบน้ำท่าไหน อาบน้ำท่าวัด\nเอาแป้งไหนผัด เอากระจกไหนส่อง\nเยี่ยม ๆ มอง ๆ นกขุนทองร้องกรู๊"
+      ]
+    },
+    {
+      "id": "th-ri-ri-khao-san",
+      "lang": "th",
+      "title": "รีรีข้าวสาร",
+      "lyricist": "Traditional (anonymous)",
+      "lyricist_died": null,
+      "first_published": null,
+      "public_domain_reason": "Anonymous traditional Thai lullaby/children's rhyme of oral origin. Thai Copyright Act B.E. 2537 s.20: an anonymous work is protected 50 years from creation (or from first publication if published within that window). These were created far more than 50 years before 1996, so the Thai term had expired before 1 Jan 1996 (no US URAA restoration). PD worldwide.",
+      "source_url": "https://th.wikisource.org/wiki/รีรีข้าวสาร",
+      "source_licence_note": "th.wikisource page in หมวดหมู่:การละเล่นเด็กไทย; no licence template and no stated print source. Site text CC BY-SA 4.0; the rhyme is an anonymous traditional children's game song.",
+      "stanzas": [
+        "รีรีข้าวสาร\nสองทะนานข้าวเปลือก\nเลือกท้องใบลาน\nเก็บเบี้ยใต้ถุนร้าน\nคดข้าวใส่จาน\nพานเอาคนข้างหลังไว้"
+      ]
+    },
+    {
+      "id": "th-mon-son-pha",
+      "lang": "th",
+      "title": "มอญซ่อนผ้า",
+      "lyricist": "Traditional (anonymous)",
+      "lyricist_died": null,
+      "first_published": null,
+      "public_domain_reason": "Anonymous traditional Thai lullaby/children's rhyme of oral origin. Thai Copyright Act B.E. 2537 s.20: an anonymous work is protected 50 years from creation (or from first publication if published within that window). These were created far more than 50 years before 1996, so the Thai term had expired before 1 Jan 1996 (no US URAA restoration). PD worldwide.",
+      "source_url": "https://th.wikisource.org/wiki/มอญซ่อนผ้า",
+      "source_licence_note": "th.wikisource page in หมวดหมู่:การละเล่นเด็กไทย; no licence template and no stated print source. Site text CC BY-SA 4.0; the rhyme is an anonymous traditional children's game song.",
+      "stanzas": [
+        "มอญซ่อนผ้า\nตุ๊กตาอยู่ข้างหลัง\nไว้โน่นไว้นี่\nฉันจะตีก้นเธอ\nใครเห็น ใครอย่าบอก\nใครบอก คนนั้นเป็น"
+      ]
+    },
+    {
+      "id": "th-ta-lok-tok-taek",
+      "lang": "th",
+      "title": "ตะล็อกต๊อกแต๊ก",
+      "lyricist": "Traditional (anonymous)",
+      "lyricist_died": null,
+      "first_published": null,
+      "public_domain_reason": "Anonymous traditional Thai lullaby/children's rhyme of oral origin. Thai Copyright Act B.E. 2537 s.20: an anonymous work is protected 50 years from creation (or from first publication if published within that window). These were created far more than 50 years before 1996, so the Thai term had expired before 1 Jan 1996 (no US URAA restoration). PD worldwide.",
+      "source_url": "https://th.wikisource.org/wiki/ตะล็อกต๊อกแต๊ก",
+      "source_licence_note": "th.wikisource page in หมวดหมู่:เพลง, tagged {{ไม่มีหัวเรื่อง}} (no header/source info); no licence template. Site text CC BY-SA 4.0; traditional call-and-response children's rhyme. Layout spacing ({{spaces}} templates) collapsed to single spaces; words unchanged.",
+      "stanzas": [
+        "ตะล็อกต๊อกแต๊ก มาทำไม\nมาซื้อดอกไม้ ดอกอะไร\nดอกจำปี ไม่มี\nดอกจำปา ไม่มา\nดอกยี่โถ ไม่โต\nดอกแก้ว หมดแล้ว"
+      ]
+    },
+    {
+      "id": "th-dok-soi-suphasit",
+      "lang": "th",
+      "title": "บทดอกสร้อยสุภาษิต (4 of 5 บท: บทเอยบทดอกสร้อย / ตั้งเอ๋ยตั้งไข่ / กะเอยกะเอย / โอเอยโอละเห่)",
+      "lyricist": "สมเด็จพระเจ้าบรมวงศ์เธอ กรมพระยาดำรงราชานุภาพ (Prince Damrong Rajanubhab)",
+      "lyricist_died": 1943,
+      "first_published": 1944,
+      "public_domain_reason": "Written 1890 (ร.ศ. 109; earliest printing confirmed here is the 1944 collection) as sung verses ('ร้องรำ' + named traditional tune) for a children's home; author died Dec 1943. Thai term: life+50 (s.19) ends 1993; if the 1944 collection was the first printing, s.19 para 3 (author died before publication: 50 years from first publication) ends 1994. Either way expired before 1 Jan 1996, so no US URAA restoration; life+70 expired 2013. PD worldwide.",
+      "source_url": "https://th.wikisource.org/wiki/พระกวีนิพนธ์ฯ/เรื่อง_3",
+      "source_licence_note": "th.wikisource transcription (pages proofread, level 3) of 'พระกวีนิพนธ์ของสมเด็จพระเจ้าบรมวงศ์เธอ กรมพระยาดำรงราชานุภาพ' (Bangkok: สำนักพิมพ์อุดม, 1944), scan pp. 36-38; parent work page carries {{ลมท}} (redirects to the Thai 'copyright expired' template ลิขสิทธิ์หมดอายุ-ไทย). Each verse is printed as one run-on paragraph (no line breaks). The third verse (ตุ๊ดเอยตุ๊ดตู่, ร้องรำวิลันดาโอด) is deliberately omitted: ตุ๊ดตู่ is a bird, but ตุ๊ด is a modern Thai slur and the verse ends 'เกลียดนักเอย'. Verse 5 crosses a page break: 'ทั้งผัว' / 'เมีย' joined to 'ทั้งผัวเมีย'.",
+      "stanzas": [
+        "บทเอยบทดอกสร้อย ใช่แต่งให้เด็กน้อยเจ้าสรวลเส จงร้องเล่นเป็นเพลงผ่อนฮาเฮ แทนลำนำลิเกที่จำมา อันลิเกลามกตลกเล่น รำเต้นสิ้นอายขายหน้า ไม่ควรจะจดจำเป็นตำรา มันจะพาเสียคนป่นปี้เอย ฯ",
+        "ตั้งเอ๋ยตั้งไข่ จะตั้งไยไข่กลมก็ล้มสิ้น ถึงว่าไข่ล้มจะต้มกิน ถ้าตกดินเสียก็อดหมดฝีมือ ตั้งใจเรานี้จะดีกว่า อุตส่าห์อ่านเขียนเรียนหนังสือ ทั้งวิชาสารพัตรเพียรหัดปรือ อย่าดึงดื้อตั้งไข่ร่ำไรเอย ฯ",
+        "กะเอยกะเอย อย่าละเลยกุ้งไม้ไว้จนเหม็น มากินข้าวเถิดนะเจ้าข้าวจะเย็น ไปมัวเล่นอยู่ทำไมใช่เวลา ถ้าถึงยามกินนอนผ่อนผัดนัก ก็ขี้มักเจ็บไข้ไม่แกล้งว่า จะท้องขึ้นท้องพองร้องระอา ต้องกินยาน้ำสมอขื่นคอเอย ฯ",
+        "โอเอยโอละเห่ คิดถ่ายเทตื่นนอนแต่ก่อนไก่ ทำขนมแซงม้าหากำไร เกิดขัดใจกันในครัวทั้งผัวเมีย ผัวตีเมียด่าท้าขรม ลืมขนมทิ้งไว้ไม่คนเขี่ย ก้นหม้อเกรียมไหม้ไฟลวกเลีย ขนมเสียเพราะวิวาทขาดทุนเอย ฯ"
+      ]
+    },
+    {
+      "id": "en-amazing-grace",
+      "lang": "en",
+      "title": "Amazing Grace (\"Faith's Review and Expectation\", Olney Hymns Book 1, Hymn 41)",
+      "lyricist": "John Newton",
+      "lyricist_died": 1807,
+      "first_published": 1779,
+      "public_domain_reason": "Lyricist died 1807; first published in Olney Hymns 1779. PD worldwide.",
+      "source_url": "https://en.wikisource.org/wiki/Olney_Hymns_(1840)/Book_1/Hymn_41",
+      "source_licence_note": "en.wikisource proofread transcription of Olney Hymns (1840 edition); work page tagged {{PD-old}}. Leading stanza numbers (1-6) removed; text otherwise as printed (incl. 'snares.' with full stop).",
+      "stanzas": [
+        "Amazing grace! (how sweet the sound!)\nThat saved a wretch like me!\nI once was lost, but now am found,—\nWas blind, but now I see.",
+        "'Twas grace that taught my heart to fear,\nAnd grace my fears relieved;\nHow precious did that grace appear\nThe hour I first believed!",
+        "Through many dangers, toils, and snares.\nI have already come;\n'Tis grace has brought me safe thus far,\nAnd grace will lead me home.",
+        "The Lord has promised good to me,—\nHis word my hope secures;\nHe will my shield and portion be\nAs long as life endures.",
+        "Yes, when this flesh and heart shall fail,\nAnd mortal life shall cease,\nI shall possess, within the veil,\nA life of joy and peace.",
+        "The earth shall soon dissolve like snow,\nThe sun forbear to shine;\nBut God, who call'd me here below,\nWill be for ever mine."
+      ]
+    },
+    {
+      "id": "en-abide-with-me",
+      "lang": "en",
+      "title": "Abide with Me",
+      "lyricist": "Henry Francis Lyte",
+      "lyricist_died": 1847,
+      "first_published": 1847,
+      "public_domain_reason": "Lyricist died 1847. PD worldwide.",
+      "source_url": "https://en.wikisource.org/wiki/The_Army_and_Navy_Hymnal/Hymns/Abide_with_Me!_Fast_Falls_the_Eventide",
+      "source_licence_note": "en.wikisource transcription of The Army and Navy Hymnal (1920); work page tagged {{PD/US|1952}}. Lyte's text is PD everywhere regardless of the hymnal. Source shows 5 of Lyte's original 8 stanzas. Rendered one line per paragraph; grouped into 4-line stanzas by us. Source typos kept ('fail,and', lowercase 'shine'). Trailing 'A-men' omitted.",
+      "stanzas": [
+        "Abide with me! fast falls the eventide;\nThe darkness deepens; Lord, with me abide!\nWhen other helpers fail,and comforts flee,\nHelp of the helpless, O abide with me!",
+        "Swift to its close ebbs out life's little day;\nEarth's joys grow dim, its glories pass away;\nChange and decay in all around I see;\nO thou who changest not, abide with me!",
+        "I need thy presence every passing hour;\nWhat but thy grace can foil the tempter's power?\nWho like thyself my guide and stay can be?\nThrough cloud and sunshine, O abide with me!",
+        "I fear no foe, with thee at hand to bless;\nIlls have no weight, and tears no bitterness:\nWhere is death's sting? where, grave thy victory?\nI triumph still if thou abide with me!",
+        "Hold thou thy cross before my closing eyes,\nshine through the gloom, and point me to the skies:\nHeaven's morning breaks, and earth's vain shadows flee;\nIn life and death, O Lord abide with me!"
+      ]
+    },
+    {
+      "id": "en-scarborough-fair",
+      "lang": "en",
+      "title": "Scarborough Fair",
+      "lyricist": "Traditional (English; Whitby version collected by Frank Kidson)",
+      "lyricist_died": null,
+      "first_published": 1891,
+      "public_domain_reason": "Anonymous traditional ballad (variant of Child 2 'The Elfin Knight'); this text printed 1891 by Frank Kidson (d. 1926), so even the editor's contribution is PD worldwide.",
+      "source_url": "https://archive.org/details/traditionaltunes00rugg",
+      "source_licence_note": "Frank Kidson, 'Traditional Tunes' (Oxford: Taphouse, 1891), pp. 43-44, scanned on archive.org (no licence statement; 1891 publication). Text transcribed by us from the page images (page/43, page/44), NOT from the djvu OCR, which has stray marks ('be*a', 'Or'never', 'to'me') that are print specks in the scan. Book's spacing before ';' and curly quotes kept.",
+      "stanzas": [
+        "“O, where are you going?” “To Scarborough fair,”\nSavoury sage, rosemary, and thyme ;\n“Remember me to a lass who lives there,\nFor once she was a true love of mine.",
+        "“And tell her to make me a cambric shirt,\nSavoury sage, rosemary, and thyme,\nWithout any seam or needlework,\nAnd then she shall be a true love of mine.",
+        "“And tell her to wash it in yonder dry well,\nSavoury sage, rosemary, and thyme,\nWhere no water sprung, nor a drop of rain fell,\nAnd then she shall be a true love of mine.",
+        "“Tell her to dry it on yonder thorn,\nSavoury sage, rosemary, and thyme,\nWhich never bore blossom since Adam was born,\nAnd then she shall be a true love of thine.”",
+        "“O, will you find me an acre of land,\nSavoury sage, rosemary, and thyme,\nBetween the sea foam, the sea sand,\nOr never be a true lover of mine.",
+        "“O, will you plough it with a ram’s horn,\nSavoury sage, rosemary, and thyme,\nAnd sow it all over with one peppercorn,\nOr never be a true lover of mine.",
+        "“O, will you reap it with a sickle of leather,\nSavoury sage, rosemary, and thyme,\nAnd tie it all up with a peacock’s feather,\nOr never be a true lover of mine.",
+        "“And when you have done and finished your work,\nSavoury sage, rosemary, and thyme,\nYou may come to me for your cambric shirt,\nAnd then you shall be a true lover of mine.”"
+      ]
+    },
+    {
+      "id": "en-shenandoah",
+      "lang": "en",
+      "title": "Shenandoah",
+      "lyricist": "Traditional (sea shanty; version of Capt. Robertson, ed. Richard Runciman Terry)",
+      "lyricist_died": null,
+      "first_published": 1921,
+      "public_domain_reason": "Anonymous 19th-century shanty; editor R. R. Terry died 1938 (life+70 expired 2008); published 1921 (PD in US). PD worldwide.",
+      "source_url": "https://www.gutenberg.org/ebooks/20774",
+      "source_licence_note": "Project Gutenberg eBook #20774, 'The Shanty Book, Part I, Sailor Shanties' (Terry, 1921); Gutenberg lists it as public domain in the USA. Only stanzas 1, 4 and 5 taken: the source gives stanzas 2, 3 and 6 as single lines marked '(twice)'. Gutenberg's '[Music illustration:' wrapper removed from stanza 1.",
+      "stanzas": [
+        "Oh Shenandoah, I long to hear you.\nAway you rolling river.\nOh Shenandoah, I long to hear you.\nAway, I'm bound to go\n'Cross the wide Missouri.",
+        "Oh Shenandoah, I took a notion\nTo sail across the stormy ocean.",
+        "Oh Shenandoah, I'm bound to leave you.\nOh Shenandoah, I'll not deceive you."
+      ]
+    },
+    {
+      "id": "en-greensleeves",
+      "lang": "en",
+      "title": "Greensleeves (\"A new Courtly Sonet, of the Lady Greensleeves\", excerpt)",
+      "lyricist": "Anonymous (Elizabethan broadside ballad)",
+      "lyricist_died": null,
+      "first_published": 1584,
+      "public_domain_reason": "Anonymous ballad licensed 1580, printed 1584 in 'A Handefull of Pleasant Delites'; this modernised excerpt from William Chappell (d. 1888), 1855. PD worldwide.",
+      "source_url": "https://en.wikisource.org/wiki/The_Ballad_Literature_and_Popular_Music_of_the_Olden_Time/Volume_1/Reign_of_Elizabeth/Green_Sleeves",
+      "source_licence_note": "en.wikisource transcription of Chappell, 'Popular Music of the Olden Time' (1855); work page tagged {{PD-old}}. Chappell gives an EXCERPT ('A few verses are subjoined') with prose summaries between stanzas (omitted here), an editorial gloss '[thin silk]' and the burden abbreviated 'Greensleeves was all my joy, &c.' — both kept as printed. Indentation stripped.",
+      "editorial_note": "Removed Chappell's repeated burden line 'Greensleeves was all my joy, &c.' and his gloss '[thin silk]': editorial apparatus, not sung text.",
+      "stanzas": [
+        "I have been ready at your hand\nTo grant whatever you would crave,\nI have both waged life and land,\nYour love and good-will for to have.",
+        "I bought thee kerchers to thy head,\nThat were wrought fine and gallantly,\nI kept thee booth at board and bed,\nWhich cost my purse well favoredly.",
+        "I bought thee petticoats of the best,\nThe cloth so fine as might be;\nI gave thee jewels for thy chest,\nAnd all this cost I spent on thee.",
+        "Thy smock of silk, both fair and white,\nWith gold embroidered gargeously;\nThy petticoat of sendal right,\nAnd these I bought thee gladly.",
+        "They set thee up, they took thee down,\nThey serv’d thee with humility;\nThy foot might not once touch the ground,\nAnd yet thou wouldst not love me.",
+        "Well I will pray to God on high,\nThat thou my constancy mayst see,\nAnd that yet once before I die\nThou wilt vouchsafe to love me.",
+        "Greensleeves, now farewell! adieu!\nGod I pray to prosper thee!\nFor I am still thy lover true,\nCome once again and love me."
+      ]
+    },
+    {
+      "id": "en-swing-low-sweet-chariot",
+      "lang": "en",
+      "title": "Swing Low, Sweet Chariot",
+      "lyricist": "Traditional African-American spiritual (often attributed to Wallace Willis)",
+      "lyricist_died": null,
+      "first_published": 1872,
+      "public_domain_reason": "Anonymous spiritual in oral circulation before 1870; this text printed 1872 by the Fisk Jubilee Singers / American Missionary Association. PD worldwide.",
+      "source_url": "https://archive.org/details/jubileesongsassu00jubi",
+      "source_licence_note": "'Jubilee Songs: as sung by the Jubilee Singers of Fisk University' (1872), p. 6, scanned on archive.org (no licence statement; 1872 publication). Transcribed by us from the page image. Stanzas 3-4 are printed as text and copied exactly (chorus cue 'Swing low, &c.' omitted). The chorus and stanzas 1-2 exist only as syllables under the music; we rejoined the hyphenated syllables (e.g. 'char - i - ot' -> 'chariot', 'Com-ing' -> 'Coming') and set line breaks at the musical phrases — wording and punctuation as printed.",
+      "stanzas": [
+        "Swing low, sweet chariot,\nComing for to carry me home,\nSwing low, sweet chariot,\nComing for to carry me home.",
+        "I looked over Jordan, and what did I see,\nComing for to carry me home?\nA band of angels coming after me,\nComing for to carry me home.",
+        "If you get there before I do,\nComing for to carry me home,\nTell all my friends I'm coming too,\nComing for to carry me home.",
+        "The brightest day that ever I saw,\nComing for to carry me home,\nWhen Jesus washed my sins away,\nComing for to carry me home.",
+        "I'm sometimes up and sometimes down,\nComing for to carry me home,\nBut still my soul feels heavenly bound,\nComing for to carry me home."
+      ]
+    },
+    {
+      "id": "en-down-by-the-salley-gardens",
+      "lang": "en",
+      "title": "Down by the Salley Gardens",
+      "lyricist": "W. B. Yeats",
+      "lyricist_died": 1939,
+      "first_published": 1889,
+      "public_domain_reason": "Published 1889 (PD in US as pre-1930); Yeats died Jan 1939, so life+70 expired end of 2009. PD worldwide. Yeats called it an attempt to reconstruct an old folk song; widely sung (setting by Herbert Hughes 1909).",
+      "source_url": "https://en.wikisource.org/wiki/The_Wanderings_of_Oisin_and_Other_Poems/Down_by_the_Salley_Gardens",
+      "source_licence_note": "en.wikisource text of 'The Wanderings of Oisin and Other Poems' (1889); work page tagged {{PD/US|1939}}.",
+      "stanzas": [
+        "Down by the salley gardens my love and I did meet;\nShe passed the salley gardens with little snow-white feet.\nShe bid me take love easy, as the leaves grow on the tree;\nBut I, being young and foolish, with her did not agree.",
+        "In a field by the river my love and I did stand,\nAnd on my leaning shoulder she laid her snow-white hand.\nShe bid me take life easy, as the grass grows on the weirs;\nBut I was young and foolish, and now am full of tears."
+      ]
+    },
+    {
+      "id": "en-the-star",
+      "lang": "en",
+      "title": "The Star (Twinkle, Twinkle, Little Star)",
+      "lyricist": "Jane Taylor",
+      "lyricist_died": 1824,
+      "first_published": 1806,
+      "public_domain_reason": "Lyricist died 1824; published 1806 in 'Rhymes for the Nursery'. PD worldwide.",
+      "source_url": "https://en.wikisource.org/wiki/Rhymes_for_the_Nursery/The_Star",
+      "source_licence_note": "en.wikisource text of 'Rhymes for the Nursery' (1806); no explicit licence tag found on the page; 1806 publication, author d. 1824.",
+      "stanzas": [
+        "Twinkle, twinkle, little star,\nHow I wonder what you are!\nUp above the world so high,\nLike a diamond in the sky.",
+        "When the blazing sun is gone,\nWhen he nothing shines upon,\nThen you show your little light,\nTwinkle, twinkle, all the night.",
+        "Then the trav'ller in the dark,\nThanks you for your tiny spark,\nHe could not see which way to go,\nIf you did not twinkle so.",
+        "In the dark blue sky you keep,\nAnd often thro' my curtains peep,\nFor you never shut your eye,\nTill the sun is in the sky.",
+        "'Tis your bright and tiny spark,\nLights the trav'ller in the dark:\nTho' I know not what you are,\nTwinkle, twinkle, little star."
+      ]
+    },
+    {
+      "id": "en-danny-boy",
+      "lang": "en",
+      "title": "Danny Boy",
+      "lyricist": "Frederic(k) Weatherly",
+      "lyricist_died": 1929,
+      "first_published": 1913,
+      "public_domain_reason": "Published 1913 (PD in US as pre-1930); Weatherly died 7 Sep 1929, life+70 expired end of 1999. PD worldwide. Tune (Londonderry Air) traditional.",
+      "source_url": "https://en.wikisource.org/wiki/Danny_Boy",
+      "source_licence_note": "en.wikisource page tagged {{PD/US|1929}}; no print edition named on the page (header year 1913).",
+      "stanzas": [
+        "Oh, Danny Boy, the pipes, the pipes are calling\nFrom glen to glen, and down the mountain side,\nThe summer's gone, and all the roses falling,\nIt's you, it's you must go and I must bide.\nBut come ye back when summer's in the meadow,\nOr when the valley's hushed and white with snow,\nIt's I'll be here in sunshine or in shadow,\nOh, Danny Boy, oh Danny Boy, I love you so!",
+        "But when ye come, and all the flowers are dying,\nIf I am dead, as dead I well may be,\nYe'll come and find the place where I am lying,\nAnd kneel and say an Ave there for me;\nAnd I shall hear, though soft you tread above me,\nAnd all my grave will warmer, sweeter be,\nFor you will bend and tell me that you love me,\nAnd I shall sleep in peace until you come to me!"
+      ]
+    },
+    {
+      "id": "en-early-one-morning",
+      "lang": "en",
+      "title": "Early One Morning",
+      "lyricist": "Traditional (anonymous English)",
+      "lyricist_died": null,
+      "first_published": null,
+      "public_domain_reason": "Anonymous traditional English folk song with no named author; PD worldwide. (Date of first print not verified here.)",
+      "source_url": "https://en.wikisource.org/wiki/Early_One_Morning_(Anonymous)",
+      "source_licence_note": "en.wikisource page tagged {{PD-US}}, categories Anonymous texts / Folk songs; NO print edition named (weak provenance). Italic markup removed from the refrain; the three 'Refrain' placeholder lines omitted (refrain kept once, as stanza 2).",
+      "stanzas": [
+        "Early one morning,\nJust as the sun was rising,\nI heard a maiden sing,\nIn the valley below.",
+        "O, don't deceive me,\nO, never leave me,\nHow could you use\nA poor maiden so?",
+        "Remember the vows,\nThat you made to your Mary,\nRemember the bower,\nWhere you vowed to be true,",
+        "Gay is the garland,\nAnd fresh are the roses,\nI've culled from the garden,\nTo place upon thy brow.",
+        "Thus sang the poor maiden,\nHer sorrows bewailing,\nThus sang the poor maid,\nIn the valley below."
+      ]
+    }
+  ]
+}

@@ -20,7 +20,12 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    engine = create_engine(_database_url())
+    # As `db.get_engine`: an address that never answers (e.g. localhost resolving to an IPv6
+    # address Docker does not listen on) fails over in seconds instead of hanging silently.
+    engine = create_engine(
+        _database_url(),
+        connect_args={"connect_timeout": get_settings().database_connect_timeout_seconds},
+    )
     with engine.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata)
         with context.begin_transaction():

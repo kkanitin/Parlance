@@ -240,8 +240,9 @@ latency or cost rise over 25% called out (see [Speed and cost](#speed-and-cost))
 command makes no model calls.
 
 `experiments record` stores each variant of a scored run as one experiment in Postgres
-(`experiment`, `experiment_score`, `experiment_speed`, migrations 0006 to 0008). It stores
-configuration, scores and [speed](#speed-and-cost) only:
+(`experiment`, `experiment_score`, `experiment_speed`, `experiment_naturalness`, migrations
+0006 to 0009). It stores configuration, scores, [speed](#speed-and-cost) and
+[naturalness](#naturalness) only:
 
 - run id: the name eval gave the run's folder (`run_id` in the manifest; a run made before
   it is named by its start time), so a committed run renamed `run-1` keeps its own id
@@ -258,6 +259,8 @@ configuration, scores and [speed](#speed-and-cost) only:
   was named `cost_usd` before migration 0008), and the run's speed and translation cost
   from `speed.json` (rebuilt from `results.jsonl` when the run has none; neither: no
   speed rows)
+- per direction and comparison: the run's naturalness against another run or the
+  reference, from its `naturalness/` reports (none: no naturalness rows)
 
 An eval never needs the database; recording is a separate step. `experiments show A B`
 takes `RUN` or `RUN:variant` (a run with several variants needs the variant). It marks
@@ -346,6 +349,62 @@ The first calibration is in
 [`results/2026-12-06-judge-calibration-oic-v0.3/`](results/2026-12-06-judge-calibration-oic-v0.3/),
 and the weight review in
 [`results/2026-12-19-weight-review-oic-v0.3/`](results/2026-12-19-weight-review-oic-v0.3/).
+
+## Naturalness
+
+COMET and chrF don't see translationese, and the MQM critic flags it only as minor
+errors, so naturalness has its own measure (PAR-218, epic PAR-217): a pairwise judge.
+
+```bash
+uv run parlance eval-naturalness runs/<b> --against-reference --genre "song lyrics"
+uv run parlance eval-naturalness runs/<b> --against runs/<a> --genre "song lyrics"
+```
+
+For each item, the judge (default: the critic model) sees the source and two target
+texts: B is the run judged, and A is another run on the same items (`--against`) or the
+dataset reference (`--against-reference`). It answers which text reads more like text
+written natively in the target language for `--genre`, or a tie. Separately, it says
+whether either text changed the meaning. The source is shown only for that check.
+
+- **Language-neutral.** The prompt (`naturalness.v1.md`) names no language and uses no
+  script but Latin. The target language, its locale and the genre come in as
+  placeholders, and a unit test checks this.
+- **Order.** Which text is shown first is a coin drawn from `--seed` per item and repeat.
+  A judge that favours one position cancels out, and how often the first text won is
+  reported as **position bias**.
+- **Layout.** `--flatten-lines` puts each text and the source on one line before
+  judging. When the two sides are laid out differently (a lyric in lines, a translation
+  that comes back as one paragraph), the judge could otherwise win on line breaks alone.
+  Run it as a control, and read the flattened result as the one about wording. Texts that
+  differ only in layout then tie with no call.
+- **Repeats.** Each item is judged `--repeats` times (default 3, each a paid call). Its
+  score is B's share of the judged repeats: a win counts 1, a tie 0.5, a loss 0.
+  Identical texts are a tie with no call.
+- **Per direction:**
+  - B's **win rate** (0-100), with a bootstrap interval over items and a randomization
+    p-value against no preference (50).
+  - The **tie share** and position bias.
+  - The share of items where A or B changed the meaning: flagged in at least half the
+    repeats.
+  - The **verdict**: "B reads more native" only when the interval is above 50 and p is
+    below alpha (0.05), "A reads more native" only when the interval is below 50 and p is
+    below alpha, and otherwise "no difference shown". The p-value rule matters on few
+    items: the interval of one item, or of a few that all agree, is a single point, while
+    p cannot fall below 0.05 with fewer than 6 judged items.
+- **Output.** It writes `naturalness/<B variant>__vs__<A>[__flattened].json` (settings and
+  summaries) and `.jsonl` (counts per item) to B's run folder. They hold ids and numbers only, never
+  the texts or the judge's reasons, since a reason can quote the text.
+  - `eval-compare A B` prints B's naturalness against A in each layout it has been judged
+    in (kept, then flattened), and `--out` lists them under `naturalness`.
+  - `experiments record B` stores it in `experiment_naturalness` (migration 0009), and
+    `experiments show` lists it.
+
+Before trusting the judge, check that it prefers native-written text over a translation
+of the same content. If it doesn't, it can't see translationese. Where no native text in
+the target language exists for a test set (the English side of `oic-insurance-acts` is a
+translation of the Thai Act), use native text and a round trip through the pipeline. The first check, and the baseline the rest of
+PAR-217 measures against, is in
+[`results/2026-12-19-naturalness-baseline-lyrics/`](results/2026-12-19-naturalness-baseline-lyrics/).
 
 ## Speed and cost
 

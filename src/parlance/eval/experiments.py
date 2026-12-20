@@ -4,7 +4,8 @@ A tuning experiment is one variant of a scored eval run (`eval-score`). Its reco
 what the run's manifest says it was configured with (dataset, prompt template, model,
 features, translation memory, glossary) with how it was scored (`scorecard.json`: judge
 model and repeats, weights), its scorecard summary per direction and its speed and
-translation cost per direction (`speed.json`, PAR-229). Recording is an explicit step
+translation cost per direction (`speed.json`, PAR-229) and its naturalness against another
+run or the reference per direction (`naturalness/*.json`, PAR-218). Recording is an explicit step
 (`parlance experiments record RUN`): an eval never needs a database.
 
 Only configuration and scores are stored, never source or translated text.
@@ -19,7 +20,8 @@ from typing import Any, Protocol
 from pydantic import BaseModel, Field
 from sqlalchemy import Engine, delete, insert, select
 
-from parlance.db import experiment, experiment_score, experiment_speed
+from parlance.db import experiment, experiment_naturalness, experiment_score, experiment_speed
+from parlance.eval.naturalness import NaturalnessReport, load_reports
 from parlance.eval.speed import STAGE_ORDER, SpeedReport, SpeedRow, describe_machine
 from parlance.scoring.models import GATE_NAMES
 
@@ -209,12 +211,78 @@ class ExperimentSpeed(BaseModel):
         )
 
 
+class ExperimentNaturalness(BaseModel):
+    """An experiment's (B's) naturalness against A in one direction (`eval/naturalness.py`)."""
+
+    pair: str
+    against_run_id: str | None = None  # None: the dataset reference
+    against_variant: str | None = None
+    genre: str
+    layout: str = "kept"
+    judge_model: str
+    judge_template: str
+    repeats: int
+    seed: int
+    items: int
+    judged: int
+    win_rate: float | None = None
+    ci_low: float | None = None
+    ci_high: float | None = None
+    p_value: float | None = None
+    verdict: str = "none"
+    tie_share: float | None = None
+    first_preferred_share: float | None = None
+    meaning_changed_against: float | None = None
+    meaning_changed_self: float | None = None
+    unparsed: int = 0
+    failed_repeats: int = 0
+    judge_cost_usd: float | None = None
+
+    @property
+    def against(self) -> str:
+        if self.against_run_id is None:
+            return "reference"
+        return f"{self.against_run_id}:{self.against_variant}"
+
+    @classmethod
+    def from_report(cls, report: NaturalnessReport) -> list["ExperimentNaturalness"]:
+        return [
+            cls(
+                pair=s.pair,
+                against_run_id=report.a.run_id,
+                against_variant=report.a.variant,
+                genre=report.genre,
+                layout=report.layout,
+                judge_model=report.judge_model,
+                judge_template=report.judge_template,
+                repeats=report.repeats,
+                seed=report.seed,
+                items=s.items,
+                judged=s.judged,
+                win_rate=s.b_win_rate,
+                ci_low=s.ci_low,
+                ci_high=s.ci_high,
+                p_value=s.p_value,
+                verdict=s.verdict,
+                tie_share=s.tie_share,
+                first_preferred_share=s.first_preferred_share,
+                meaning_changed_against=s.meaning_changed_a,
+                meaning_changed_self=s.meaning_changed_b,
+                unparsed=s.unparsed,
+                failed_repeats=s.failed_repeats,
+                judge_cost_usd=s.cost_usd,
+            )
+            for s in report.summaries
+        ]
+
+
 class ExperimentRecord(BaseModel):
     """An experiment, its scores and its speed, as stored."""
 
     experiment: Experiment
     scores: list[ExperimentScore]
     speed: list[ExperimentSpeed] = Field(default_factory=list)  # none for a run without
+    naturalness: list[ExperimentNaturalness] = Field(default_factory=list)  # PAR-218
     id: int | None = None
     recorded_at: datetime | None = None
 
@@ -305,6 +373,11 @@ def experiment_records(
     speed_by_variant: dict[str, list[ExperimentSpeed]] = {}
     for row in speed.rows if speed is not None else []:
         speed_by_variant.setdefault(row.variant, []).append(ExperimentSpeed.from_row(row))
+    naturalness_by_variant: dict[str, list[ExperimentNaturalness]] = {}
+    for report in load_reports(run_dir):
+        naturalness_by_variant.setdefault(report.b.variant or "", []).extend(
+            ExperimentNaturalness.from_report(report)
+        )
     memory = manifest.get("translation_memory") or {}
     snapshot = memory.get("snapshot") or {}
     weights = scorecard["weights"]
@@ -359,6 +432,10 @@ def experiment_records(
                 ),
                 scores=[_score(row) for row in rows],
                 speed=sorted(speed_by_variant.get(variant, []), key=lambda s: s.pair),
+                naturalness=sorted(
+                    naturalness_by_variant.get(variant, []),
+                    key=lambda n: (n.pair, n.against, n.layout),
+                ),
             )
         )
     return records
@@ -429,7 +506,7 @@ def _order(record: ExperimentRecord) -> tuple[str, str]:
 
 
 class PostgresExperimentRepository:
-    """`experiment` and `experiment_score` rows, written in one transaction."""
+    """`experiment` rows and their score, speed and naturalness rows, in one transaction."""
 
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
@@ -453,6 +530,11 @@ class PostgresExperimentRepository:
             speed = [{"experiment_id": experiment_id, **s.model_dump()} for s in record.speed]
             if speed:
                 conn.execute(insert(experiment_speed), speed)
+            naturalness = [
+                {"experiment_id": experiment_id, **n.model_dump()} for n in record.naturalness
+            ]
+            if naturalness:
+                conn.execute(insert(experiment_naturalness), naturalness)
         return experiment_id
 
     def all(self) -> list[ExperimentRecord]:
@@ -470,7 +552,17 @@ class PostgresExperimentRepository:
             ids = [row["id"] for row in rows]
             scores: dict[int, list[ExperimentScore]] = {}
             speed: dict[int, list[ExperimentSpeed]] = {}
+            naturalness: dict[int, list[ExperimentNaturalness]] = {}
             if ids:
+                naturalness_rows = conn.execute(
+                    select(experiment_naturalness)
+                    .where(experiment_naturalness.c.experiment_id.in_(ids))
+                    .order_by(experiment_naturalness.c.pair, experiment_naturalness.c.id)
+                ).mappings()
+                for n in naturalness_rows:
+                    naturalness.setdefault(n["experiment_id"], []).append(
+                        ExperimentNaturalness.model_validate(dict(n))
+                    )
                 speed_rows = conn.execute(
                     select(experiment_speed)
                     .where(experiment_speed.c.experiment_id.in_(ids))
@@ -494,6 +586,7 @@ class PostgresExperimentRepository:
                 experiment=Experiment.model_validate(dict(row)),
                 scores=scores.get(row["id"], []),
                 speed=speed.get(row["id"], []),
+                naturalness=naturalness.get(row["id"], []),
                 id=row["id"],
                 recorded_at=row["recorded_at"],
             )
@@ -574,6 +667,7 @@ def render_show(a: ExperimentRecord, b: ExperimentRecord) -> str:
                 f"| {_cell(getattr(pb, name) if pb else None)} |"
                 for name in SPEED_FIELDS
             ]
+    lines += _naturalness_lines(a, b)
     if a.experiment.dataset_sha256 != b.experiment.dataset_sha256:
         lines += ["", "> The two runs used different test sets; their results do not compare."]
     conditions = ("concurrency", "measured_on")
@@ -592,6 +686,36 @@ def render_show(a: ExperimentRecord, b: ExperimentRecord) -> str:
     ):
         lines += ["", "> The scoring weights differ, so the overall scores do not compare."]
     return "\n".join(lines)
+
+
+# A naturalness verdict from the experiment's side: it is B, what it was judged against A.
+VERDICTS = {"b": "more native", "a": "less native", "none": "no difference shown"}
+
+
+def _naturalness_lines(a: ExperimentRecord, b: ExperimentRecord) -> list[str]:
+    """Each experiment's naturalness rows (PAR-218): what it was judged against, and how."""
+    rows = [(r.label, n) for r in (a, b) for n in r.naturalness]
+    if not rows:
+        return []
+    lines = [
+        "",
+        "**Naturalness** (pairwise judge; win rate = how often the experiment read more "
+        "native than what it was judged against, ties half)",
+        "",
+        "| Experiment | Pair | Against | Genre | Layout | Judged | Win rate | Interval | Ties % "
+        "| First shown won % | Verdict |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for label, n in rows:
+        interval = (
+            "–" if n.ci_low is None or n.ci_high is None else f"[{n.ci_low:.1f}, {n.ci_high:.1f}]"
+        )
+        lines.append(
+            f"| {label} | {n.pair} | {n.against} | {n.genre} | {n.layout} | {n.judged}/{n.items} "
+            f"| {_cell(n.win_rate)} | {interval} | {_cell(n.tie_share)} "
+            f"| {_cell(n.first_preferred_share)} | {VERDICTS.get(n.verdict, n.verdict)} |"
+        )
+    return lines
 
 
 def render_list(records: Sequence[ExperimentRecord]) -> str:

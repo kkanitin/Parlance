@@ -292,6 +292,47 @@ experiment_speed = Table(
 )
 
 
+# An experiment's naturalness against another run or the reference, per direction (PAR-218,
+# migration 0009), from `eval-naturalness`'s report in the run folder (`eval/naturalness.py`
+# defines every number). Numbers and settings only; the judge's reasons are never kept.
+experiment_naturalness = Table(
+    "experiment_naturalness",
+    metadata,
+    Column("id", BigInteger, primary_key=True, autoincrement=True),
+    Column(
+        "experiment_id",
+        BigInteger,
+        ForeignKey("experiment.id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    Column("pair", String(16), nullable=False),
+    # What the experiment (B) was judged against (A): a run and variant, or NULL for the
+    # dataset reference.
+    Column("against_run_id", String(64)),
+    Column("against_variant", String(128)),
+    Column("genre", String(64), nullable=False),
+    Column("layout", String(16), nullable=False),  # kept | flattened (line breaks removed)
+    Column("judge_model", String(128), nullable=False),
+    Column("judge_template", String(64), nullable=False),  # e.g. naturalness.v1@1a2b3c4d
+    Column("repeats", Integer, nullable=False),
+    Column("seed", BigInteger, nullable=False),
+    Column("items", Integer, nullable=False),
+    Column("judged", Integer, nullable=False),
+    Column("win_rate", Float),  # 0-100: how often B read more native, ties half
+    Column("ci_low", Float),
+    Column("ci_high", Float),
+    Column("p_value", Float),
+    Column("verdict", String(16), nullable=False),  # a | b | none
+    Column("tie_share", Float),
+    Column("first_preferred_share", Float),  # position bias
+    Column("meaning_changed_against", Float),  # % of items: A changed the meaning
+    Column("meaning_changed_self", Float),  # % of items: B changed the meaning
+    Column("unparsed", Integer, nullable=False),
+    Column("failed_repeats", Integer, nullable=False),
+    Column("judge_cost_usd", Float),
+)
+
+
 @lru_cache
 def get_engine() -> Engine:
     """Process-wide engine built from settings.
