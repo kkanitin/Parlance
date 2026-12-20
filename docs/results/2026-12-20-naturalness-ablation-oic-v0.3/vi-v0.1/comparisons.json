@@ -1,0 +1,145 @@
+{
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "comparisons": [
+    {
+      "table": "comparison",
+      "pair": "en->vi",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+stable_prefix]",
+      "baseline": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "metric": "chrf",
+      "n_paired": 25,
+      "delta": -6.596887351644632,
+      "ci_low": -9.02887199596067,
+      "ci_high": -4.304711342020039,
+      "p_value": 9.999000099990002e-05,
+      "p_adjusted": 9.999000099990002e-05,
+      "significant": true
+    },
+    {
+      "table": "comparison",
+      "pair": "en->vi",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+stable_prefix]",
+      "baseline": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "metric": "term_accuracy",
+      "n_paired": 7,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "p_adjusted": 1.0,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "vi->en",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+stable_prefix]",
+      "baseline": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "metric": "chrf",
+      "n_paired": 25,
+      "delta": -4.586373896121955,
+      "ci_low": -6.942496785778835,
+      "ci_high": -2.0139945893126403,
+      "p_value": 0.0023997600239976003,
+      "p_adjusted": 0.0023997600239976003,
+      "significant": true
+    },
+    {
+      "table": "comparison",
+      "pair": "vi->en",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+stable_prefix]",
+      "baseline": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "metric": "term_accuracy",
+      "n_paired": 7,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "p_adjusted": 1.0,
+      "significant": false
+    }
+  ],
+  "scores": [
+    {
+      "pair": "en->vi",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+stable_prefix]",
+      "metric": "chrf",
+      "n": 25,
+      "score": 55.264312918892585,
+      "ci_low": 51.577973623715714,
+      "ci_high": 58.96783743802028
+    },
+    {
+      "pair": "en->vi",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+stable_prefix]",
+      "metric": "term_accuracy",
+      "n": 7,
+      "score": 100.0,
+      "ci_low": 100.0,
+      "ci_high": 100.0
+    },
+    {
+      "pair": "en->vi",
+      "mode": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "metric": "chrf",
+      "n": 25,
+      "score": 61.86120027053722,
+      "ci_low": 58.27623758583378,
+      "ci_high": 65.80041824949053
+    },
+    {
+      "pair": "en->vi",
+      "mode": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "metric": "term_accuracy",
+      "n": 7,
+      "score": 100.0,
+      "ci_low": 100.0,
+      "ci_high": 100.0
+    },
+    {
+      "pair": "vi->en",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+stable_prefix]",
+      "metric": "chrf",
+      "n": 25,
+      "score": 57.03015714715941,
+      "ci_low": 52.02506945924694,
+      "ci_high": 62.03591353445781
+    },
+    {
+      "pair": "vi->en",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+stable_prefix]",
+      "metric": "term_accuracy",
+      "n": 7,
+      "score": 100.0,
+      "ci_low": 100.0,
+      "ci_high": 100.0
+    },
+    {
+      "pair": "vi->en",
+      "mode": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "metric": "chrf",
+      "n": 25,
+      "score": 61.61653104328136,
+      "ci_low": 56.21434689670162,
+      "ci_high": 66.51541896518273
+    },
+    {
+      "pair": "vi->en",
+      "mode": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "metric": "term_accuracy",
+      "n": 7,
+      "score": 100.0,
+      "ci_low": 100.0,
+      "ci_high": 100.0
+    }
+  ]
+}
