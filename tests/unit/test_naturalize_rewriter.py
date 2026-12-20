@@ -23,7 +23,7 @@ from parlance.translators.base import ChatCompletion, ChatModel
 from tests.fakes import FakeChatModel, ScriptedChatModel
 
 PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
-TEMPLATE = PROMPTS_DIR / "naturalize.v1.md"
+TEMPLATE = PROMPTS_DIR / "naturalize.v2.md"
 TH = get_profile("th")
 DRAFTS = [
     "ผู้เอาประกันภัยต้องชำระเบี้ยประกันภัย",
@@ -41,6 +41,7 @@ def _rewrite(
     register_domain: str | None = None,
     preceding: Sequence[str] = (),
     pack: str | None = None,
+    native_example: str | None = None,
 ) -> Rewrite:
     return Rewriter(PROMPTS_DIR).rewrite(
         chat,
@@ -52,6 +53,7 @@ def _rewrite(
         register_domain=register_domain,
         preceding=preceding,
         pack=pack,
+        native_example=native_example,
     )
 
 
@@ -67,7 +69,15 @@ def test_the_prompt_names_no_language_uses_only_latin_script_and_has_no_source()
     # Letters only from the Latin alphabet: no other script carries a language's examples.
     assert all(ord(ch) < 0x250 for ch in raw if ch.isalpha()), "a non-Latin letter"
     template = PromptTemplate(TEMPLATE)
-    assert set(template.sections) == {"system", "user", "genre", "register", "pack", "context"}
+    assert set(template.sections) == {
+        "system",
+        "user",
+        "genre",
+        "register",
+        "pack",
+        "examples",
+        "context",
+    }
     assert "$source" not in raw  # no $source, $source_name or $source_locale
     assert not any("source" in name for name in template.sections)
     for placeholder in ("$target_name", "$target_locale"):
@@ -108,29 +118,42 @@ def test_the_system_message_is_the_same_for_every_call_of_one_document() -> None
         assert draft.strip() not in first_system
 
 
-def test_genre_register_and_pack_appear_only_when_given() -> None:
+def test_genre_register_pack_and_example_appear_only_when_given() -> None:
     register = TH.register_options()[0]
     chat = FakeChatModel(reply=lambda text: text)
     _rewrite(chat)
-    _rewrite(chat, genre="  ", pack="\n")  # blank is not given
+    _rewrite(chat, genre="  ", pack="\n", native_example=" ")  # blank is not given
     _rewrite(
         chat,
         genre="insurance policy",
         register=register,
         register_domain="insurance",
         pack="- pattern one\n- pattern two",
+        native_example="ข้อความที่เขียนเป็นภาษาไทย",
     )
     bare, blank, full = (system for system, _ in chat.prompts)
     assert bare == blank
-    for label in ("Genre:", "Register:", "Language-specific patterns to avoid:"):
+    for label in ("Genre:", "Register:", "Signs of translation", "Text written natively"):
         assert label not in bare
     assert full.startswith(bare + "\n\n")
     assert full.endswith(
         "\n\nGenre: insurance policy"
         f"\n\nRegister: {register.instruction_for('insurance')}"
-        "\n\nLanguage-specific patterns to avoid:\n- pattern one\n- pattern two"
+        "\n\nSigns of translation that are common in Thai, each with the native alternative:"
+        "\n- pattern one\n- pattern two"
+        "\n\nText written natively in Thai in this genre, to show its tone and phrasing. Do not"
+        " copy\nits wording, facts or terms into the texts:\n<<<\nข้อความที่เขียนเป็นภาษาไทย\n>>>"
     )
-    assert all("Genre:" not in user and "Register:" not in user for _, user in chat.prompts)
+    assert all("Genre:" not in user and "<<<" not in user for _, user in chat.prompts)
+
+
+def test_version_one_without_an_examples_section_still_renders_a_pack() -> None:
+    chat = FakeChatModel(reply=lambda text: text)
+    Rewriter(PROMPTS_DIR, version="v1").rewrite(
+        chat, ["เก็บไว้"], TH, target_locale="th-TH", pack="- pattern"
+    )
+    [(system, _)] = chat.prompts
+    assert system.endswith("Language-specific patterns to avoid:\n- pattern")
 
 
 def test_the_preceding_context_is_the_last_segments_flattened() -> None:
@@ -160,7 +183,7 @@ def test_answers_are_mapped_back_by_number() -> None:
     assert result.model == "fake/scripted"
     assert result.usage == Usage(input_tokens=30, output_tokens=12, cost_usd=0.003)
     assert result.raw == answer
-    assert result.template_id.startswith("naturalize.v1@")
+    assert result.template_id.startswith("naturalize.v2@")
 
 
 def test_an_unchanged_answer_keeps_the_draft_byte_for_byte() -> None:

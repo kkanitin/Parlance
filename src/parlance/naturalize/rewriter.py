@@ -13,7 +13,7 @@ from parlance.refine.critic import flatten
 from parlance.translators.base import ChatModel, is_rate_limit
 
 TEMPLATE_NAME = "naturalize"
-DEFAULT_VERSION = "v1"
+DEFAULT_VERSION = "v2"  # v1 has no examples section (PAR-219)
 # The document's earlier target segments shown as context: the last few, nearest kept.
 MAX_PRECEDING_SEGMENTS = 3
 NATURALIZE_FAILED_WARNING = "naturalize failed ({error}); kept the draft"
@@ -73,12 +73,15 @@ class Rewriter:
         register_domain: str | None = None,
         preceding: Sequence[str] = (),
         pack: str | None = None,
+        native_example: str | None = None,
     ) -> Rewrite:
         """Rewrite every draft in one call, numbered 1..n.
 
         ``genre``: what the text is (the document summary or the domain); None = not said.
         ``preceding``: the document's earlier target segments, shown as context only.
-        ``pack``: a language's translationese pack (PAR-219); None = general categories only.
+        ``pack``: a language's translationese patterns, rendered (PAR-219,
+        `profiles.translationese`); None = the general categories only.
+        ``native_example``: a short text written natively in the genre, for tone; None = none.
         A rate limit is raised; any other failure, broken numbering (including a line
         outside the numbering) or an empty or "merged" answer keeps every draft with a
         warning. An answer that only says the text is unchanged keeps that draft. Nothing
@@ -109,6 +112,7 @@ class Rewriter:
             register_domain=register_domain,
             preceding=preceding,
             pack=pack,
+            native_example=native_example,
         )
         try:
             completion = chat.complete(system, user)
@@ -158,10 +162,11 @@ class Rewriter:
         register_domain: str | None,
         preceding: Sequence[str],
         pack: str | None,
+        native_example: str | None,
     ) -> tuple[str, str]:
         """The (system, user) messages. The system message depends only on the document
-        (language, genre, register, pack), so it is identical for every call of one
-        document and can be cached; the context and the texts go in the user message."""
+        (language, genre, register, pack, native example), so it is identical for every call
+        of one document and can be cached; the context and the texts go in the user message."""
         t = self._template
         names = {"target_name": target.name, "target_locale": target_locale}
         system = [t.render("system", **names)]
@@ -172,7 +177,9 @@ class Rewriter:
                 t.render("register", instruction=register.instruction_for(register_domain))
             )
         if pack and pack.strip():
-            system.append(t.render("pack", pack=pack.strip()))
+            system.append(t.render("pack", pack=pack.strip(), **names))
+        if native_example and native_example.strip():
+            system.append(t.render("examples", examples=native_example.strip(), **names))
         optional: list[str] = []
         context = [flatten(text) for text in preceding if text.strip()]
         if context:

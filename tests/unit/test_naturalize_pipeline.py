@@ -127,7 +127,7 @@ def test_a_clean_rewrite_is_kept_and_the_output_is_checked_again() -> None:
     assert result.text.startswith("โปรดอ่านกรมธรรม์ของท่าน")
     assert report.draft.startswith("อ่านกรมธรรม์ของท่าน")
     assert (report.sent, report.rewritten, report.accepted, report.rejected) == (2, 1, 1, 0)
-    assert report.template.startswith("naturalize.v1@")
+    assert report.template.startswith("naturalize.v2@")
     assert result.segment_signals[0].translation == "โปรดอ่านกรมธรรม์ของท่าน"
     assert result.terms.hit == ["premium"]
     assert report.usage.cost_usd is not None
@@ -294,7 +294,7 @@ def test_naturalize_rewrites_the_refined_text_when_refine_is_on_too() -> None:
 def test_naturalize_info_names_the_template() -> None:
     info = _pipeline().naturalize_info
     assert info is not None
-    assert info["template"].startswith("naturalize.v1@")
+    assert info["template"].startswith("naturalize.v2@")
     assert _pipeline(with_rewriter=False).naturalize_info is None
 
 

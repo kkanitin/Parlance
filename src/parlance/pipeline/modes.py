@@ -30,6 +30,10 @@ class ModeFeatures:
     # natively for its genre, and each segment's rewrite is kept only if the L1 gates and
     # L2 term adherence still pass. Like `refine`, never in `full`; ask by feature set.
     naturalize: bool = False
+    # The target language's translationese pack (PAR-219, `profiles/translationese`) in the
+    # naturalize prompt: its patterns and a native excerpt for the domain. Needs `naturalize`;
+    # a language with no pack gets the general categories only, as without this flag.
+    language_pack: bool = False
     # Document-level context (PAR-155). None is in `full` (it would change every `full`
     # baseline, and the window makes an eval run one item at a time per document); the
     # `document` mode is `full` + `summary` + `window` (ADR 0013). Each uses
@@ -197,8 +201,9 @@ def with_domain_label(label: str) -> str | None:
 def parse_features(names: Iterable[str]) -> ModeFeatures:
     """An LLM feature set from names such as ``["glossary", "memory"]``.
 
-    Raises UnknownModeError naming any unknown feature, or when no feature is given (an
-    empty set would silently mean `plain`; ask for that mode by name instead).
+    Raises UnknownModeError naming any unknown feature, when no feature is given (an
+    empty set would silently mean `plain`; ask for that mode by name instead), or for
+    `language_pack` without `naturalize`.
     """
     wanted = {name.strip() for name in names if name.strip()}
     if not wanted:
@@ -208,6 +213,9 @@ def parse_features(names: Iterable[str]) -> ModeFeatures:
     unknown = sorted(wanted - set(FEATURE_NAMES))
     if unknown:
         raise UnknownModeError(f"unknown feature(s) {unknown}; choose from {list(FEATURE_NAMES)}")
+    if "language_pack" in wanted and "naturalize" not in wanted:
+        # Alone it would change nothing but the label.
+        raise UnknownModeError("feature `language_pack` needs `naturalize`")
     flags: dict[str, bool] = dict.fromkeys(wanted, True)
     return ModeFeatures("llm", None, **flags)
 

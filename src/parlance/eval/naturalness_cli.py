@@ -29,10 +29,12 @@ from parlance.eval.naturalness import (
     needs_judging,
     now,
     render_report,
+    report_name,
     summarize,
     write_report,
     write_rows,
 )
+from parlance.eval.pattern_rate import pattern_rates, render_rates, write_rates
 from parlance.eval.run_compare import RunMismatchError
 from parlance.eval.runner import ItemResult
 from parlance.eval.scoring_cli import fail, read_manifest, read_results, run_items
@@ -186,7 +188,9 @@ def evaluate_naturalness(
     for --genre, or a tie; it says apart whether either text changed the meaning. Each item
     is judged --repeats times. Prints B's win rate per direction with its interval, the tie
     share and the position bias, and writes them (ids and numbers only, no text) to
-    naturalness/ in B's run folder, where `experiments record` picks them up. Paid: one
+    naturalness/ in B's run folder, where `experiments record` picks them up. Where the
+    target language has a translationese pack, it also prints both sides' pattern hits per
+    1,000 English-side words (offline; naturalness/patterns/, not recorded). Paid: one
     judge call per item and repeat; identical texts are a tie with no call.
     """
     if (against is None) == (not against_reference):
@@ -255,5 +259,9 @@ def evaluate_naturalness(
     )
     path = write_report(run_b, report)
     typer.echo("\n".join(render_report(report)))
+    # Offline and free: the pack's pattern hits on both sides, where the target has a pack.
+    rates = pattern_rates(paired, items)
+    typer.echo("\n".join(render_rates(rates)))
+    write_rates(run_b, report_name(chosen_b, side_a, layout), rates)
     costs = [s.cost_usd for s in report.summaries if s.cost_usd is not None]
     typer.echo(f"\nJudge cost: {f'${sum(costs):.2f}' if costs else 'unknown'}. Wrote {path}")

@@ -74,6 +74,7 @@ from parlance.pipeline.modes import (
     without_domain,
 )
 from parlance.pipeline.runner import TranslationPipeline
+from parlance.profiles.translationese import packs_info
 from parlance.translation_memory.repository import (
     EmptyTranslationMemoryRepository,
     InMemoryTranslationMemoryRepository,
@@ -261,6 +262,16 @@ def _refine_manifest(settings: Settings, info: dict[str, str] | None) -> dict[st
         "critic_endpoint": model_endpoint(model, settings.api_base_for(model)),
         "critic_completion_params": settings.completion_params_for(model),
     }
+
+
+def _naturalize_manifest(
+    info: dict[str, str] | None, variants: list[Variant]
+) -> dict[str, Any] | None:
+    if info is None or not any(v.features.naturalize for v in variants):
+        return None
+    if not any(v.features.language_pack for v in variants):
+        return dict(info)
+    return {**info, "packs": packs_info()}
 
 
 def _git_sha() -> str | None:
@@ -548,10 +559,10 @@ def evaluate(
         if any(v.features.refine for v in variants)
         else None,
         # Naturalize pass (PAR-220): the rewriter's template id; None when no variant
-        # used `naturalize`. What it did per variant is in `naturalize_counts`.
-        "naturalize": pipeline.naturalize_info
-        if any(v.features.naturalize for v in variants)
-        else None,
+        # used `naturalize`. What it did per variant is in `naturalize_counts`. With a
+        # `language_pack` variant, every shipped translationese pack's id and review
+        # status by language (PAR-219), so a result can say its pack was unreviewed.
+        "naturalize": _naturalize_manifest(pipeline.naturalize_info, variants),
         # Google / DeepL baselines (PAR-203): model and endpoint host only.
         "machine_translators": pipeline.machine_translators_info,
         "glossary_source": glossary_csv.as_posix() if glossary_csv else "postgres",

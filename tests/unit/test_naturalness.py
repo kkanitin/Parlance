@@ -314,7 +314,13 @@ def test_the_command_judges_a_run_against_the_reference_and_writes_no_text(
     assert report.judge_template.startswith("naturalness.v1@")
     for summary in report.summaries:
         assert summary.b_win_rate == 0.0  # the reference always won
-    written = "".join(p.read_text(encoding="utf-8") for p in (run_dir / FOLDER_NAME).iterdir())
+    # The Thai pack's pattern rate (PAR-219) is printed and written next to the report.
+    assert "Translationese pattern rate" in out.output
+    [rates] = (run_dir / FOLDER_NAME / "patterns").iterdir()
+    assert rates.name == "plain__vs__reference.json"
+    written = "".join(
+        p.read_text(encoding="utf-8") for p in (run_dir / FOLDER_NAME).rglob("*") if p.is_file()
+    )
     for row in results:
         for text in (row.source, row.reference, row.hypothesis or ""):
             assert text not in written
