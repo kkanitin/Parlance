@@ -17,7 +17,7 @@ from parlance.profiles.translationese import load_pack
 EN_TH = Direction("en", "th", "en-US", "th-TH", "insurance policy")
 TH_EN = Direction("th", "en", "th-TH", "en-US", "insurance policy")
 SOURCE = "The company will check the documents and inform the insured."  # 10 English words
-TRANSLATED = "บริษัทจะทำการตรวจสอบเอกสารและมีการแจ้งผลให้ผู้เอาประกันภัยทราบ"  # ทำการ, มีการ
+TRANSLATED = "บริษัทจะทำการตรวจสอบเอกสารและมีการแจ้งผลให้ผู้เอาประกันภัยทราบ"  # ทำการ counts
 NATIVE = "บริษัทจะตรวจสอบเอกสารแล้วแจ้งผลให้ผู้เอาประกันภัยทราบ"
 
 
@@ -54,11 +54,11 @@ def test_hits_are_counted_on_both_sides_per_thousand_english_words() -> None:
     assert pack is not None
     assert (rate.pair, rate.pack, rate.pack_status) == ("en->th", pack.pack_id, "unreviewed")
     assert (rate.items, rate.english_words) == (2, 20)
-    assert (rate.hits_a, rate.hits_b) == (4, 2)
-    assert rate.rate_a == pytest.approx(200.0)  # 4 hits in 20 words
-    assert rate.rate_b == pytest.approx(100.0)
-    assert rate.by_pattern_a["padding_verb"] == 4
-    assert rate.by_pattern_b == {**dict.fromkeys(rate.by_pattern_b, 0), "padding_verb": 2}
+    assert (rate.hits_a, rate.hits_b) == (2, 1)
+    assert rate.rate_a == pytest.approx(100.0)  # 2 hits in 20 words
+    assert rate.rate_b == pytest.approx(50.0)
+    assert rate.by_pattern_a["padding_verb"] == 2
+    assert rate.by_pattern_b == {**dict.fromkeys(rate.by_pattern_b, 0), "padding_verb": 1}
 
 
 def test_only_items_with_both_texts_count() -> None:

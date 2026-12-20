@@ -381,7 +381,9 @@ whether either text changed the meaning. The source is shown only for that check
   only so far), the command also prints how often the pack's regex patterns occur in A and
   in B, per 1,000 English-side words, and writes the counts to
   `naturalness/patterns/`. It is offline and free, and only a rough proxy: native text has
-  some hits too, and patterns no regex can see are not counted. It is not stored in the
+  some hits too (the Thai regexes give about 2.3 per 1,000 on the native Thai side of
+  `v0.3`, mostly adverse ถูก passives, which are correct Thai), and patterns no regex can
+  see, or that native text uses as much (มีการ), are not counted. It is not stored in the
   experiment record. The Thai pack is unreviewed until a native speaker checks it, and
   the table says so.
 - **Layout.** `--flatten-lines` puts each text and the source on one line before

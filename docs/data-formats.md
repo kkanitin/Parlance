@@ -69,7 +69,7 @@ no file has no pack, and the naturalize rewrite uses the general categories only
       "avoid": "ทำการ or มีการ in front of a verb that can stand alone",
       "prefer": "the verb itself",
       "examples": [{"before": "บริษัทจะทำการตรวจสอบเอกสาร", "after": "บริษัทจะตรวจสอบเอกสาร"}],
-      "regex": "(?<!วัน)ทำการ|มีการ"
+      "regex": "(?<!วัน)(?<!กระ)ทำการ"
     }
   ],
   "native_examples": [

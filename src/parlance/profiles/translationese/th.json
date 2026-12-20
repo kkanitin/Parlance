@@ -44,7 +44,7 @@
           "after": "บริษัทจะตรวจสอบเอกสารแล้วแจ้งผลให้ผู้เอาประกันภัยทราบ"
         }
       ],
-      "regex": "(?<!วัน)ทำการ|มีการ"
+      "regex": "(?<!วัน)(?<!กระ)(?<!ปิด)(?<!เวลา)ทำการ"
     },
     {
       "id": "relative_chain",
@@ -57,7 +57,7 @@
           "after": "ผู้รับประโยชน์ตามที่ระบุไว้ในกรมธรรม์จะได้รับเงินจำนวนนี้"
         }
       ],
-      "regex": "ซึ่ง\\S{1,40}?(?:ซึ่ง|ที่)"
+      "regex": "ซึ่ง\\S{1,40}?ซึ่ง"
     },
     {
       "id": "kept_pronoun",
@@ -135,7 +135,7 @@
           "after": "บริษัทจะคืนเบี้ยประกันภัยหลังหักค่าใช้จ่ายภายใน 15 วัน"
         }
       ],
-      "regex": "(?<=[ก-๛])[.,](?=\\s|$)"
+      "regex": "(?<=[ก-ฺเ-๎])(?<![\\s.][ก-ฮ])[.,](?=\\s|$)"
     }
   ],
   "native_examples": [
@@ -143,7 +143,7 @@
       "domain": "insurance",
       "genre": "insurance policy wording",
       "text": "ในกรณีนี้บริษัทจะคืนเบี้ยประกันภัยให้แก่ผู้เอาประกันภัย โดยหักเบี้ยประกันภัยสำหรับระยะเวลาที่กรมธรรม์ประกันภัยฉบับนี้ได้ใช้บังคับมาแล้วออกตามสัดส่วน",
-      "source": "OIC Registrar order (B.E. 2566) on standard policy wording for personal accident death and critical-illness medical cover for older people, no health declaration, for non-life insurers; attached policy, general conditions, clause 16.1.1",
+      "source": "OIC Registrar order B.E. 2566 (the PDF on the OIC law search gives no order number: 'ที่ /๒๕66'), on standard policy wording for personal accident death and critical-illness medical cover for older people, no health declaration, for non-life insurers; attached policy, general conditions, clause 16.1.1",
       "url": "https://oiceservice.oic.or.th/document/File/Law/469/92eef128-8c82-4e61-9a25-5ca27de69820.pdf",
       "retrieved": "2026-12-20",
       "licence": "Not a copyright work: Thai Copyright Act B.E. 2537, section 7(3) (orders and notifications of government agencies). Wording verbatim; only the PDF's line breaks were removed."
@@ -152,7 +152,7 @@
       "domain": "insurance",
       "genre": "insurance policy wording",
       "text": "การไม่ส่งหลักฐานภายในระยะเวลาดังกล่าว ไม่ทำให้สิทธิในการเรียกร้องเสียไป หากแสดงให้เห็นได้ว่ามีเหตุอันสมควรที่ไม่สามารถส่งหลักฐานดังกล่าวได้ภายในระยะเวลาที่กำหนด แต่ได้ส่งโดยเร็วที่สุดเท่าที่จะกระทำได้แล้ว",
-      "source": "OIC Registrar order (B.E. 2566) on standard policy wording for personal accident death and critical-illness medical cover for older people, no health declaration, for non-life insurers; attached policy, general conditions, clause 12",
+      "source": "OIC Registrar order B.E. 2566 (the PDF on the OIC law search gives no order number: 'ที่ /๒๕66'), on standard policy wording for personal accident death and critical-illness medical cover for older people, no health declaration, for non-life insurers; attached policy, general conditions, clause 12",
       "url": "https://oiceservice.oic.or.th/document/File/Law/469/92eef128-8c82-4e61-9a25-5ca27de69820.pdf",
       "retrieved": "2026-12-20",
       "licence": "Not a copyright work: Thai Copyright Act B.E. 2537, section 7(3) (orders and notifications of government agencies). Wording verbatim; only the PDF's line breaks were removed."
@@ -161,7 +161,7 @@
       "domain": "insurance",
       "genre": "insurance policy wording",
       "text": "ผู้เอาประกันภัย หรือตัวแทนของผู้เอาประกันภัย แล้วแต่กรณี จะต้องแจ้งให้บริษัททราบถึงการเสียชีวิตจากอุบัติเหตุ หรือการป่วยด้วยโรคร้ายแรงที่คุ้มครอง ที่อาจเป็นเหตุแห่งการเรียกร้องผลประโยชน์ตามกรมธรรม์ประกันภัยนี้โดยไม่ชักช้า ในกรณีที่มีการเสียชีวิตต้องแจ้งให้บริษัททราบในทันที เว้นแต่จะพิสูจน์ได้ว่ามีเหตุจำเป็นอันสมควรจึงไม่อาจแจ้งให้บริษัททราบ ดังที่ได้กล่าวมาแล้วข้างต้นได้ แต่ได้แจ้งโดยเร็วที่สุดเท่าที่จะกระทำได้แล้ว",
-      "source": "OIC Registrar order (B.E. 2566) on standard policy wording for personal accident death and critical-illness medical cover for older people, no health declaration, for non-life insurers; attached policy, general conditions, clause 11",
+      "source": "OIC Registrar order B.E. 2566 (the PDF on the OIC law search gives no order number: 'ที่ /๒๕66'), on standard policy wording for personal accident death and critical-illness medical cover for older people, no health declaration, for non-life insurers; attached policy, general conditions, clause 11",
       "url": "https://oiceservice.oic.or.th/document/File/Law/469/92eef128-8c82-4e61-9a25-5ca27de69820.pdf",
       "retrieved": "2026-12-20",
       "licence": "Not a copyright work: Thai Copyright Act B.E. 2537, section 7(3) (orders and notifications of government agencies). Wording verbatim; only the PDF's line breaks were removed."

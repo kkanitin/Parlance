@@ -157,6 +157,19 @@ def test_pattern_hits_run_on_normalized_text() -> None:
     decomposed = "บริษัทจะทำการตรวจสอบ".replace("\u0e33", "\u0e4d\u0e32")  # sara am in two parts
     assert pattern_hits(one, TH, decomposed) == 1
     assert pattern_hits(one, TH, "ภายใน 5 วันทำการ") == 0  # business days, not padding
+    assert pattern_hits(one, TH, "ผู้มีอำนาจกระทำการแทนบริษัท") == 0  # a legal verb
+
+
+@pytest.mark.parametrize(
+    "native",
+    [
+        "พระราชบัญญัติประกันชีวิต พ.ศ. ๒๕๓๕ ข้อ ๑. ให้",  # abbreviations, a Thai numeral
+        "ภายในวันที่ ๑ ก.พ. ๒๕๖๗",
+        "บริษัทซึ่งมีหน้าที่ชำระเงินที่ค้างอยู่",  # one relative clause
+    ],
+)
+def test_ordinary_native_thai_is_not_counted(native: str) -> None:
+    assert pattern_hits(TH_PACK, TH, native) == 0
 
 
 def test_native_examples_are_sourced_and_not_in_any_test_set() -> None:
