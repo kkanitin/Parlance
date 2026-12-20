@@ -11,9 +11,9 @@ from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, Mode, TranslationRequest
 from parlance.pipeline import stages
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles import get_profile
+from parlance.prompt_template import PromptBuilder
 from parlance.sources.audio import (
     END_KEY,
     REPEATED_TEXT_WARNING,

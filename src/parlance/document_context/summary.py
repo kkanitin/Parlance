@@ -29,8 +29,8 @@ from pydantic import BaseModel, Field
 
 from parlance.document_context.cache import OnceCache
 from parlance.models import Usage
-from parlance.pipeline.prompt_builder import PromptTemplate
 from parlance.profiles import LanguageProfile
+from parlance.prompt_template import PromptTemplate
 from parlance.translators.base import ChatModel, is_rate_limit
 
 __all__ = [

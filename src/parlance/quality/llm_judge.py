@@ -10,8 +10,8 @@ from collections.abc import Sequence
 from importlib.resources.abc import Traversable
 
 from parlance.models import Usage
-from parlance.pipeline.prompt_builder import PromptTemplate
 from parlance.profiles import LanguageProfile
+from parlance.prompt_template import PromptTemplate
 from parlance.quality.estimator import QualityEstimate, SegmentQuality
 from parlance.translators.base import ChatModel
 

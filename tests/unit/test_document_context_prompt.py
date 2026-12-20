@@ -15,13 +15,13 @@ from parlance.pipeline.modes import (
     feature_variant,
     parse_features,
 )
-from parlance.pipeline.prompt_builder import (
+from parlance.pipeline.runner import TranslationPipeline
+from parlance.prompt_template import (
     MAX_WINDOW_CHARS,
     DocumentWindow,
     PromptBuilder,
     format_window,
 )
-from parlance.pipeline.runner import TranslationPipeline
 from parlance.translation_memory.embedder import HashingEmbedder
 from parlance.translation_memory.importer import read_memory_file, reverse_entries
 from parlance.translation_memory.repository import InMemoryTranslationMemoryRepository

@@ -8,9 +8,9 @@ from parlance.eval.runner import ItemResult
 from parlance.fact_check import FactReport, check_facts
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import SegmentSignals, TermReport, TranslationRequest, TranslationResult
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles import get_profile
+from parlance.prompt_template import PromptBuilder
 from parlance.quality.confidence import assess
 from parlance.quality.llm_judge import LLMJudgeEstimator
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository

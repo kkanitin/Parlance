@@ -17,7 +17,6 @@ from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, Mode, TranslationRequest, Usage
 from parlance.pipeline.output_check import MARKDOWN_OUTPUT_WARNING
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import (
     CRITIQUE_CALL_FAILED_WARNING,
     NUMBERING_WARNING,
@@ -27,6 +26,7 @@ from parlance.pipeline.runner import (
     PipelineConfigError,
     TranslationPipeline,
 )
+from parlance.prompt_template import PromptBuilder
 from parlance.quality.llm_judge import LLMJudgeEstimator
 from parlance.refine.critic import CRITIQUE_FAILED_WARNING, MqmCritic
 from parlance.refine.refiner import Refiner

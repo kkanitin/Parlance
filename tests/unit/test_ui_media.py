@@ -21,9 +21,9 @@ from fastapi.testclient import TestClient
 from parlance.api.app import app, get_media_options, get_pipeline
 from parlance.api.upload_limit import ENVELOPE_BYTES
 from parlance.glossary.repository import InMemoryGlossaryRepository
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles import LanguageProfile
+from parlance.prompt_template import PromptBuilder
 from parlance.sources.audio import (
     AUDIO_SETUP_HINT,
     REPEATED_TEXT_WARNING,

@@ -28,8 +28,8 @@ from pydantic import BaseModel, Field
 from parlance.document_context.cache import OnceCache
 from parlance.document_context.summary import document_key
 from parlance.models import DefinedTerm, GlossaryTerm, Usage
-from parlance.pipeline.prompt_builder import PromptTemplate, parse_numbered_output
 from parlance.profiles import LanguageProfile
+from parlance.prompt_template import PromptTemplate, parse_numbered_output
 from parlance.translators.base import ChatModel, is_rate_limit
 
 __all__ = [

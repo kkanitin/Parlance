@@ -172,18 +172,11 @@ layers = [
     "cli_common",
     "pipeline",
     "glossary : translation_memory : document_context : refine : naturalize : quality : scoring : fact_check : terminology_qa : translators : sources : tracing : langfuse_tracer : otel_tracer : otel_scrub",
-    "models : profiles : domains : config : errors : db",
+    "models : profiles : domains : config : errors : db : prompt_template",
 ]
 # Known debt (PAR-228): imports that point up a layer. Remove a line when its helper moves;
 # a stale line fails the check (unmatched-ignore alerting defaults to error).
 ignored_imports = [
-    # Stages build prompts with pipeline.prompt_builder (PromptTemplate): move it to the foundation.
-    "parlance.document_context.defined_terms -> parlance.pipeline.prompt_builder",
-    "parlance.document_context.summary -> parlance.pipeline.prompt_builder",
-    "parlance.naturalize.rewriter -> parlance.pipeline.prompt_builder",
-    "parlance.quality.llm_judge -> parlance.pipeline.prompt_builder",
-    "parlance.refine.critic -> parlance.pipeline.prompt_builder",
-    "parlance.refine.refiner -> parlance.pipeline.prompt_builder",
     # Term matching lives in pipeline.term_checker: move it down to glossary.
     "parlance.naturalize.guard -> parlance.pipeline.term_checker",
     "parlance.scoring.terminology -> parlance.pipeline.term_checker",
@@ -214,13 +207,6 @@ depth = 0
 # The layer debt above closes cycles too, so it is repeated here, plus the sideways
 # imports that close a cycle inside one layer.
 ignored_imports = [
-    # Stages build prompts with pipeline.prompt_builder (PromptTemplate): move it to the foundation.
-    "parlance.document_context.defined_terms -> parlance.pipeline.prompt_builder",
-    "parlance.document_context.summary -> parlance.pipeline.prompt_builder",
-    "parlance.naturalize.rewriter -> parlance.pipeline.prompt_builder",
-    "parlance.quality.llm_judge -> parlance.pipeline.prompt_builder",
-    "parlance.refine.critic -> parlance.pipeline.prompt_builder",
-    "parlance.refine.refiner -> parlance.pipeline.prompt_builder",
     # Term matching lives in pipeline.term_checker: move it down to glossary.
     "parlance.naturalize.guard -> parlance.pipeline.term_checker",
     "parlance.scoring.terminology -> parlance.pipeline.term_checker",

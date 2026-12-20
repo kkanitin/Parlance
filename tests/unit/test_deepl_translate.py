@@ -18,8 +18,8 @@ from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, Mode, TranslationRequest, Usage
 from parlance.pipeline.factory import build_machine_translator, configured_machines
 from parlance.pipeline.modes import machines_for, mode_variant
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
+from parlance.prompt_template import PromptBuilder
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from parlance.translators.base import (
     SegmentTranslation,

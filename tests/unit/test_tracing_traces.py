@@ -11,8 +11,8 @@ from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.langfuse_tracer import LangfuseTracer, usage_details
 from parlance.models import GlossaryTerm, Mode, TranslationRequest, TranslationResult, Usage
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import ModelCallError, TranslationPipeline
+from parlance.prompt_template import PromptBuilder
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from parlance.translators.base import ChatCompletion
 from tests.fakes import FakeChatModel, FakeLangfuseClient, FakeObservation, ScriptedChatModel

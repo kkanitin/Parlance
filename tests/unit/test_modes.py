@@ -16,8 +16,8 @@ from parlance.pipeline.modes import (
     parse_features,
     resolve,
 )
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
+from parlance.prompt_template import PromptBuilder
 from tests.fakes import FakeChatModel
 from tests.unit.test_pipeline import PROMPTS_DIR, OneMatchMemory
 

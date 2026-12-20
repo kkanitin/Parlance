@@ -77,7 +77,7 @@ def tracer(exporter: InMemorySpanExporter) -> Iterator[OtelTracer]:
 
 
 def _pipeline(chat: _Chat, tracer: Tracer) -> TranslationPipeline:
-    from parlance.pipeline.prompt_builder import PromptBuilder  # noqa: PLC0415
+    from parlance.prompt_template import PromptBuilder  # noqa: PLC0415
 
     return TranslationPipeline(
         glossary=InMemoryGlossaryRepository([INSURED, PREMIUM]),

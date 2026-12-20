@@ -3,13 +3,13 @@ from pathlib import Path
 import pytest
 
 from parlance.models import GlossaryTerm, Segment, TranslationMemoryMatch
-from parlance.pipeline.prompt_builder import (
+from parlance.profiles import get_profile, resolve_register
+from parlance.prompt_template import (
     PromptBuilder,
     PromptTemplate,
     PromptTemplateError,
     parse_numbered_output,
 )
-from parlance.profiles import get_profile, resolve_register
 
 PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 EN, TH = get_profile("en"), get_profile("th")

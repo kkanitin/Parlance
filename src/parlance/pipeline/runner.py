@@ -56,17 +56,17 @@ from parlance.naturalize.rewriter import NATURALIZE_FAILED_WARNING, Rewrite, Rew
 from parlance.pipeline import stages
 from parlance.pipeline.modes import ModeFeatures, Variant, resolve
 from parlance.pipeline.output_check import check_output
-from parlance.pipeline.prompt_builder import (
-    BuiltPrompt,
-    DocumentWindow,
-    PromptBuilder,
-    parse_numbered_output,
-)
 from parlance.pipeline.segment_signals import build_segment_signals
 from parlance.pipeline.term_checker import check_terms
 from parlance.pipeline.timing import clocked, timed
 from parlance.profiles import LanguageProfile, get_profile, resolve_register
 from parlance.profiles.translationese import pack_for
+from parlance.prompt_template import (
+    BuiltPrompt,
+    DocumentWindow,
+    PromptBuilder,
+    parse_numbered_output,
+)
 from parlance.quality.confidence import DEFAULT_REVIEW_THRESHOLD, assess
 from parlance.quality.estimator import QualityEstimator
 from parlance.refine.critic import Critique, MqmCritic

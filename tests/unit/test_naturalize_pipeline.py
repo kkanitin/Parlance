@@ -20,13 +20,13 @@ from parlance.naturalize.rewriter import (
 )
 from parlance.pipeline import runner
 from parlance.pipeline.output_check import MARKDOWN_OUTPUT_WARNING
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import (
     NATURALIZE_SKIPPED_WARNING,
     ModelCallError,
     PipelineConfigError,
     TranslationPipeline,
 )
+from parlance.prompt_template import PromptBuilder
 from parlance.refine.critic import MqmCritic
 from parlance.refine.refiner import Refiner
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository

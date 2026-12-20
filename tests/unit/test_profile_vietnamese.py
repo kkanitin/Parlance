@@ -10,11 +10,11 @@ from parlance.glossary.importer import reverse_terms
 from parlance.glossary.matcher import GlossaryMatcher
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, Mode, TranslationRequest
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.pipeline.term_checker import check_terms
 from parlance.profiles import get_profile, resolve_register
 from parlance.profiles.vi import old_tone_placement
+from parlance.prompt_template import PromptBuilder
 from parlance.subtitles.formats import wrap_lines
 from parlance.terminology_qa.check import check_pair
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository

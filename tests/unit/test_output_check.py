@@ -18,9 +18,9 @@ from parlance.pipeline.output_check import (
     OVERLONG_OUTPUT_WARNING,
     check_output,
 )
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles import get_profile
+from parlance.prompt_template import PromptBuilder
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from tests.fakes import FakeChatModel
 

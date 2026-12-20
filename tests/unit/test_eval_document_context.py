@@ -25,8 +25,8 @@ from parlance.eval.runner import ItemResult, RateLimitBackoff, run_eval
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, Mode, TermReport, Usage
 from parlance.pipeline.modes import FEATURES, feature_variant
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
+from parlance.prompt_template import PromptBuilder
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from parlance.translators.base import ChatCompletion
 from tests.fakes import FakeChatModel

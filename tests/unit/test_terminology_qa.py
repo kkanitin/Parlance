@@ -5,9 +5,9 @@ import pytest
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, LangPair, Mode, TranslationRequest
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles.registry import UnknownLanguageError
+from parlance.prompt_template import PromptBuilder
 from parlance.terminology_qa import TerminologyChecker, TerminologyQaRequest, check_pair
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from tests.fakes import FakeChatModel

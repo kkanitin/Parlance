@@ -13,7 +13,6 @@ from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import Mode, TranslationRequest
 from parlance.naturalize.rewriter import Rewriter
 from parlance.pipeline.modes import feature_variant, mode_variant
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles import get_profile
 from parlance.profiles.registry import available_languages
@@ -29,6 +28,7 @@ from parlance.profiles.translationese import (
     pattern_hits,
     shipped_languages,
 )
+from parlance.prompt_template import PromptBuilder
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from tests.fakes import FakeChatModel
 

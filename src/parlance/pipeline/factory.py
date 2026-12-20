@@ -16,8 +16,8 @@ from parlance.glossary.repository import (
 from parlance.naturalize.rewriter import DEFAULT_VERSION as REWRITE_VERSION
 from parlance.naturalize.rewriter import TEMPLATE_NAME as REWRITE_TEMPLATE
 from parlance.naturalize.rewriter import Rewriter
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
+from parlance.prompt_template import PromptBuilder
 from parlance.quality.estimator import QualityEstimator
 from parlance.quality.llm_judge import LLMJudgeEstimator
 from parlance.refine.critic import MqmCritic

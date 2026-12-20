@@ -11,8 +11,8 @@ from sqlalchemy.exc import OperationalError
 from parlance.api.app import MAX_REVIEW_SEGMENTS, app, get_pipeline, get_review_memory
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import TranslationMemoryEntry
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
+from parlance.prompt_template import PromptBuilder
 from parlance.translation_memory.embedder import HashingEmbedder
 from parlance.translation_memory.repository import InMemoryTranslationMemoryRepository
 from tests.fakes import FakeChatModel

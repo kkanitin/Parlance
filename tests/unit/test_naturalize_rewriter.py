@@ -16,9 +16,9 @@ from parlance.naturalize.rewriter import (
     Rewrite,
     Rewriter,
 )
-from parlance.pipeline.prompt_builder import PromptTemplate
 from parlance.profiles import RegisterOption, get_profile
 from parlance.profiles.registry import available_languages
+from parlance.prompt_template import PromptTemplate
 from parlance.translators.base import ChatCompletion, ChatModel
 from tests.fakes import FakeChatModel, ScriptedChatModel
 
