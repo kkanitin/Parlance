@@ -33,3 +33,10 @@ repos:
         language: system
         types: [python]
         pass_filenames: false
+      # Package layers and cycles (ADR 0015); contracts in pyproject.toml.
+      - id: lint-imports
+        name: lint-imports
+        entry: uv run lint-imports --no-logo
+        language: system
+        types: [python]
+        pass_filenames: false
