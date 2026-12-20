@@ -167,6 +167,11 @@ class Settings(BaseSettings):
     # A different model from the default `llm_model`, so by default the translator does not
     # critique its own draft (setting both to one model, or a `@model` variant, still can).
     critic_model: str = "anthropic/claude-opus-5-5"
+    # The naturalize meaning check (PAR-237): the model that checks each accepted rewrite
+    # against its source. None = the request's own translator model. Opus by default: on
+    # PAR-221's rewrites it caught every meaning change read by hand with fewer false flags
+    # than Sonnet (docs/results/2026-12-20-naturalize-meaning-check-oic-v0.3/).
+    naturalize_meaning_model: str | None = "anthropic/claude-opus-5-5"
     # Which segments a `refine` request reviews when it names none: "all", or
     # "needs_review" (those the needs-review flag marks on the draft; without the quality
     # estimate nearly every segment is flagged, so that refines nearly everything).
