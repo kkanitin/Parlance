@@ -291,7 +291,9 @@ These are findings for the go/no-go decision, not the decision itself:
   meaning. The L1/L2 guard cannot see a meaning change that keeps every number, term and
   negation. Making `naturalize` default-on for legal text would need a source-aware
   meaning check on each accepted rewrite first (for example the critic on rewritten
-  segments, or a bilingual entailment check).
+  segments, or a bilingual entailment check). PAR-237 later added one: a check that sees
+  the source rejects all five changes above, and is now part of the naturalize pass
+  ([write-up](../2026-12-20-naturalize-meaning-check-oic-v0.3/README.md)).
 - **A language pack is not shown to help, and may cost accuracy.** On en→th, variant 3
   reads no more native than variant 2 (51.7, no difference). Its output is further from
   the reference (chrF −1.6 [−2.9, −0.3], p 0.050), and the judge flags its rewrites for

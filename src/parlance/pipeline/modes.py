@@ -28,7 +28,8 @@ class ModeFeatures:
     refine: bool = False
     # Naturalize pass (PAR-220): the target draft is rewritten to read as if written
     # natively for its genre, and each segment's rewrite is kept only if the L1 gates and
-    # L2 term adherence still pass. Like `refine`, never in `full`; ask by feature set.
+    # L2 term adherence still pass and a check that sees the source finds no change in
+    # meaning (PAR-237). Like `refine`, never in `full`; ask by feature set.
     naturalize: bool = False
     # The target language's translationese pack (PAR-219, `profiles/translationese`) in the
     # naturalize prompt: its patterns and a native excerpt for the domain. Needs `naturalize`;

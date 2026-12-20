@@ -26,12 +26,14 @@ source does not, or drops or changes something the draft kept, keeps its draft.
 in 3 of 3 calls each, for $2.7 per 1,000 checked rewrites. On th→en it flags 18
 rewrites: 9 real changes (every one found by either model), 5 borderline and 4 false.
 The existing critic misses one of the five, at nearly three times the cost. The check is
-now part of the naturalize pass, on Opus by default.**
+now part of the naturalize pass, on Opus by default. Naturalness with the check on was not
+re-measured: it holds back 29 of PAR-221's 179 accepted th→en rewrites, and PAR-221's win
+rate of 81 is from before it.**
 
 | Done when (PAR-237) | Result |
 |---|---|
 | Rejects the four th→en rewrites read by hand in PAR-221 and the invented clause in `life-act-s115-i03-th-en` | **Met.** 5 of 5, and 3 of 3 calls on each (Opus). Sonnet also 5 of 5 (one call). |
-| False rejections reported | th→en (LLM-graded): 4 false and 5 borderline of 179 accepted rewrites (2.2% and 2.8%). With the neighbour rule, 11 more th→en rewrites keep their draft. en→th: 8 flags, not read. |
+| False rejections reported | th→en (LLM-graded), of 179 accepted rewrites: **13 false (7.3%)**, 4 false flags and 9 neighbours of a flag where nothing crossed the boundary; 5 borderline flags; 2 neighbours rightly held back. en→th: 8 flags and 5 neighbour rejections, not read. |
 | Added cost per segment reported | $2.71 per 1,000 checked rewrites, $1.92 per 1,000 translated segments (the rewrite itself adds $1.2–2.2). One extra call per request with an accepted rewrite. |
 
 ### The candidates
@@ -54,7 +56,7 @@ segment: [`labels-th-en.json`](labels-th-en.json).
   (Sonnet) from checking its own rewrite. Sonnet costs a third as much; set
   `PARLANCE_NATURALIZE_MEANING_MODEL` to use it, or leave it empty for the translator's
   model.
-- **The real changes beyond the five:** `s55` "placed under control" → "supervision" (a
+- **The real changes beyond the five,** three items PAR-221 did not list: `s55` "placed under control" → "supervision" (a
   different regulatory measure), `s14.2` above, `s77` above, and the same "jointly and
   severally" change in variant 3. None was caught by a gate.
 - **The false flags** name an actor the source leaves implied ("the broker", "the
@@ -76,8 +78,8 @@ check would hold back about one rewrite in five, matching what the judge already
 the rewrite changes meaning there too.
 
 On PAR-221's set the judge flagged 6 items (both variants) that the check passed: `s18`
-("with any person" dropped, labelled false above), `s86` (a defined short form added,
-borderline) and two en→th items where the rewrite names the company or "the
+("with any person" dropped, labelled false above), `s86` (a defined short form "(the
+'Commission')" added; not labelled, as neither model flagged it) and two en→th items where the rewrite names the company or "the
 authorities" as the actor, which the prompt treats as no difference.
 
 ## The neighbour rule
@@ -88,12 +90,19 @@ neighbours keeps its draft and the other its rewrite, the moved wording is lost 
 twice, or the sentence breaks. So a meaning rejection spreads over its run of neighbouring
 accepted segments (`meaning:neighbour`).
 
-Of the 8 runs where Opus's rejections spread: in `s88-intro` (both variants) a kept
-neighbour would have made "…shall conduct regular internal audits, conducted, and with
-account books…"; in `s87` variant 2 wording had crossed between two segments of the run;
-in the other 5 nothing crossed. The rule costs 16 rewrites (26 flagged, 42 rejected).
-Spreading only across boundaries that do not end a sentence would have saved 3 of them;
-not done, as Thai segments carry no sentence punctuation to tell.
+The rule spreads over the whole run, not one segment each way: reverting a neighbour makes
+a new draft/rewrite edge further on, which can break in the same way. In `s87` variant 2,
+seg1's draft ends "In entering into the employment contract with the manager," and seg2's
+rewrite has taken that clause in; reverting seg1 alone would say it twice.
+
+What it cost here: Opus's 26 flags become 42 rejections. Of the 16 neighbours held back,
+2 were needed: seg1 of `s88-intro`, where a kept rewrite next to a reverted draft breaks
+the sentence (variant 3: "…shall conduct regular internal audits, conducted, and with
+account books…"; variant 2: "…conduct regular internal audits, and with account
+books…"). In the other 14 (9 th→en, 5 en→th, all of `s07`'s from one flag) nothing
+crossed the boundary next to the flag. This reading rests on drafts cut by alignment:
+every run the rule spread over is one. A spread that looks for wording that crossed, or a
+second call on the neighbours, would keep most of those 14; not done.
 
 ## Method
 
@@ -132,7 +141,7 @@ not done, as Thai segments carry no sentence punctuation to tell.
 | Sonnet, Opus and the critic on PAR-221's 282 rewrites | 3.23 |
 | Opus, 2 repeats on the 5 must-reject items | 0.09 |
 | Opus and Sonnet on PAR-233's 150 rewrites | 0.81 |
-| **Total** | **about 4.3** |
+| **Total** | **about 4.4** |
 
 ## Reproduce
 
