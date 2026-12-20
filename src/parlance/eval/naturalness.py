@@ -57,8 +57,8 @@ from parlance.eval.significance import (
     score_interval,
 )
 from parlance.models import Usage
-from parlance.pipeline.prompt_builder import PromptTemplate
 from parlance.profiles import get_profile
+from parlance.prompt_template import PromptTemplate
 from parlance.translators.base import ChatModel, is_rate_limit
 
 TEMPLATE_NAME = "naturalness"

@@ -26,7 +26,7 @@ from parlance.documents.service import (
 )
 from parlance.documents.translate import DocumentCancelledError, DocumentProgress
 from parlance.domains import DEFAULT_DOMAIN
-from parlance.errors import RequestError
+from parlance.errors import ModelCallError, RequestError
 from parlance.eval.runs import RunNotFoundError, RunStore
 from parlance.glossary.repository import GlossaryRepository
 from parlance.models import ReviewDecision, ReviewOutcome, TranslationRequest, TranslationResult
@@ -37,7 +37,7 @@ from parlance.pipeline.factory import (
     build_writable_memory,
     configured_machines,
 )
-from parlance.pipeline.runner import ModelCallError, PipelineConfigError, TranslationPipeline
+from parlance.pipeline.runner import PipelineConfigError, TranslationPipeline
 from parlance.scoring.models import ScoreResponse, ScoringRequest
 from parlance.scoring.scorer import Scorer
 from parlance.scoring.storage import PostgresScorecardRepository, ScorecardRepository

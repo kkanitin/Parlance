@@ -6,7 +6,7 @@ import pytest
 from markdown_it import MarkdownIt
 
 from parlance.config import PROJECT_ROOT
-from parlance.pipeline.output_check import MARKDOWN_OUTPUT_WARNING, check_output
+from parlance.output_check import MARKDOWN_OUTPUT_WARNING, check_output
 from parlance.profiles import get_profile
 from parlance.sources.markdown import (
     MarkdownSource,

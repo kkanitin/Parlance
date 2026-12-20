@@ -1,6 +1,6 @@
 from parlance.glossary.importer import reverse_terms
+from parlance.glossary.term_checker import check_terms, check_terms_detailed
 from parlance.models import GlossaryTerm
-from parlance.pipeline.term_checker import check_terms, check_terms_detailed
 from parlance.profiles import get_profile
 
 

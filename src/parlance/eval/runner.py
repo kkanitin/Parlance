@@ -18,6 +18,7 @@ from parlance.eval.document_state import (
     document_key,
     needs_documents,
 )
+from parlance.glossary.term_checker import check_terms
 from parlance.models import (
     GlossaryTerm,
     Mode,
@@ -27,7 +28,6 @@ from parlance.models import (
     Usage,
 )
 from parlance.pipeline.modes import Variant, as_variant
-from parlance.pipeline.term_checker import check_terms
 from parlance.profiles import get_profile
 from parlance.tracing import NoopTracer, SpanHandle, Tracer
 from parlance.translators.base import UnsupportedDirectionError, is_rate_limit

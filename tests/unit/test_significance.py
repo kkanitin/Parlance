@@ -9,7 +9,6 @@ from sacrebleu.metrics.chrf import CHRF
 from typer.testing import CliRunner
 
 from parlance import cli
-from parlance.eval.metrics import chrf
 from parlance.eval.runner import ItemResult
 from parlance.eval.significance import (
     ComparisonRequest,
@@ -23,6 +22,7 @@ from parlance.eval.significance import (
     score_intervals,
 )
 from parlance.models import TermReport, TranslationResult, Usage
+from parlance.translation_metrics import chrf
 from tests.fakes import FakeChatModel
 
 ROOT = Path(__file__).resolve().parents[2]

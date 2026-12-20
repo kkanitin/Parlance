@@ -20,9 +20,8 @@ from collections.abc import Collection, Sequence
 
 from pydantic import BaseModel, Field
 
-from parlance.fact_check import FactIssue, FactReport
-from parlance.models import SegmentSignals
-from parlance.pipeline.output_check import EXTRA_TEXT_WARNINGS
+from parlance.models import FactIssue, FactReport, SegmentSignals
+from parlance.output_check import EXTRA_TEXT_WARNINGS
 
 DEFAULT_REVIEW_THRESHOLD = 0.7
 # Confidence of a segment with no graded signal (no quality estimate, no memory match).

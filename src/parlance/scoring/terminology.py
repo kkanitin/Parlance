@@ -44,8 +44,8 @@ from dataclasses import dataclass
 from parlance.glossary.consistency import candidates, occurrences, renderings_used
 from parlance.glossary.matcher import GlossaryMatcher
 from parlance.glossary.repository import GlossaryRepository, InMemoryGlossaryRepository
+from parlance.glossary.term_checker import check_terms_detailed
 from parlance.models import GlossaryTerm, LangPair, TermReport
-from parlance.pipeline.term_checker import check_terms_detailed
 from parlance.profiles import LanguageProfile
 from parlance.scoring.aggregate import weighted_mean
 from parlance.scoring.models import InlineTerm, LayerScore

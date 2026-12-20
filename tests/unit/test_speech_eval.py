@@ -21,9 +21,9 @@ from parlance.eval.speech import (
 from parlance.eval.speech_sample import choose_sample, prepare_sample, read_fleurs_tsv
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import Mode, TranslationRequest
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles import get_profile
+from parlance.prompt_template import PromptBuilder
 from parlance.sources.audio import REPEATED_TEXT_WARNING, TranscriptSegment
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from tests.fakes import FakeChatModel, FakeTranscriber

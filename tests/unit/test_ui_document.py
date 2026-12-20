@@ -30,8 +30,8 @@ from parlance.documents.service import (
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
+from parlance.prompt_template import PromptBuilder
 from parlance.sources.docx_source import DocxSource
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from parlance.translators.base import ChatCompletion

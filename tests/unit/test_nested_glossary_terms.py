@@ -17,9 +17,9 @@ from parlance.eval.runner import run_eval
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import DefinedTerm, GlossaryTerm, Mode, TranslationRequest
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles import get_profile
+from parlance.prompt_template import PromptBuilder
 from parlance.terminology_qa.check import check_pair
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from parlance.ui.highlight import mark_pair

@@ -14,8 +14,9 @@ here as `DocumentFormat` values rather than in the language profiles.
 import re
 from dataclasses import dataclass, field
 
-from parlance.corpus.extraction import extraction_problems, join_lines
+from parlance.corpus.extraction import extraction_problems
 from parlance.corpus.manifest import FormatName
+from parlance.sources.text import join_lines
 
 _THAI_DIGITS = str.maketrans("๐๑๒๓๔๕๖๗๘๙", "0123456789")
 _DIGITS = "[0-9๐-๙]"

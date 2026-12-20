@@ -19,8 +19,8 @@ from parlance.eval.writeback import (
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import Mode, ReviewDecision, TranslationRequest, TranslationResult
 from parlance.pipeline.modes import mode_variant
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
+from parlance.prompt_template import PromptBuilder
 from parlance.translation_memory.embedder import HashingEmbedder
 from parlance.translation_memory.repository import InMemoryTranslationMemoryRepository
 from parlance.translation_memory.review import write_reviews

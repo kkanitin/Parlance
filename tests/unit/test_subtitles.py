@@ -11,9 +11,10 @@ from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, Mode, TranslationRequest
 from parlance.pipeline import stages
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles import get_profile
+from parlance.prompt_template import PromptBuilder
+from parlance.sources import segmentation
 from parlance.sources.audio import (
     END_KEY,
     REPEATED_TEXT_WARNING,
@@ -112,7 +113,7 @@ def test_windows_split_back_to_one_text_per_cue() -> None:
 def test_assemble_keeps_one_chunk_per_block() -> None:
     """translate_captions relies on this: if assemble changes, subtitles misalign."""
     document = _captions(["One. Two.", "Three.", "Four. Five. Six."])
-    segments = stages.segment(document, EN)
+    segments = segmentation.segment(document, EN)
     text = stages.assemble(segments, [s.text for s in segments], EN)
     assert text.split(stages.PARAGRAPH_SEPARATOR) == ["One. Two.", "Three.", "Four. Five. Six."]
 

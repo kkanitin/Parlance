@@ -20,9 +20,10 @@ yes, no further call starts and `CaptionsCancelledError` is raised (nothing is k
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from parlance.errors import ModelCallError
 from parlance.models import TranslationRequest, TranslationResult
 from parlance.pipeline import stages
-from parlance.pipeline.runner import NUMBERING_WARNING, ModelCallError, TranslationPipeline
+from parlance.pipeline.runner import NUMBERING_WARNING, TranslationPipeline
 from parlance.sources.audio import END_KEY, START_KEY, WARNING_KEY
 from parlance.sources.base import Block, Document
 from parlance.subtitles.formats import SubtitleCue, parse_seconds

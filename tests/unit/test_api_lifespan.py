@@ -16,8 +16,8 @@ from fastapi.testclient import TestClient
 from parlance.api import app as app_module
 from parlance.api.app import app, get_pipeline
 from parlance.glossary.repository import InMemoryGlossaryRepository
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
+from parlance.prompt_template import PromptBuilder
 from parlance.tracing import TracingConfigError
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from tests.fakes import FakeChatModel

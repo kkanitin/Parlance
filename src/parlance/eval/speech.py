@@ -26,7 +26,6 @@ from pathlib import Path
 from pydantic import BaseModel, ValidationError
 from rapidfuzz.distance import Levenshtein
 
-from parlance.eval.metrics import chrf
 from parlance.models import TranslationRequest
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles import LanguageProfile, get_profile
@@ -40,6 +39,7 @@ from parlance.sources.audio import (
 )
 from parlance.sources.base import Block, Document
 from parlance.subtitles.translate import translate_captions
+from parlance.translation_metrics import chrf
 
 
 class SpeechSampleError(ValueError):

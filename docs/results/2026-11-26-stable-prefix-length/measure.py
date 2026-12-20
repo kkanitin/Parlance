@@ -27,8 +27,8 @@ from parlance.config import PACKAGED_PROMPTS, PROJECT_ROOT
 from parlance.document_context.summary import SUMMARY_MAX_CHARS
 from parlance.glossary.importer import read_glossary_csv, reverse_terms
 from parlance.models import DefinedTerm, Segment
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.profiles import get_profile, resolve_register
+from parlance.prompt_template import PromptBuilder
 
 MODEL = "anthropic/claude-sonnet-5-5"
 MINIMUM = 512  # tokens: Sonnet 5.5, Haiku 5.5 and Opus 5.5 (Anthropic prompt caching docs)

@@ -6,12 +6,12 @@ from pathlib import Path
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, Mode, TranslationRequest
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
-from parlance.pipeline.timing import STAGE_OF_SPAN, StageClock, clocked, timed
+from parlance.prompt_template import PromptBuilder
 from parlance.quality.llm_judge import LLMJudgeEstimator
 from parlance.refine.critic import MqmCritic
 from parlance.refine.refiner import Refiner
+from parlance.stage_timing import STAGE_OF_SPAN, StageClock, clocked, timed
 from parlance.tracing import RecordingTracer
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from parlance.translators.base import ChatCompletion

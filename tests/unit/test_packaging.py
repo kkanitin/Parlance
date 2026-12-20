@@ -12,7 +12,7 @@ import pytest
 from hatchling.build import build_wheel
 
 from parlance.config import PACKAGED_PROMPTS, PROJECT_ROOT, Settings
-from parlance.pipeline.prompt_builder import PromptTemplate
+from parlance.prompt_template import PromptTemplate
 
 # Template ids recorded in run manifests. A v1 file must never change (a wording change
 # is a new version), so these ids keep old and new runs comparable.

@@ -7,8 +7,8 @@ from importlib.resources.abc import Traversable
 from pydantic import BaseModel, Field
 
 from parlance.models import Usage
-from parlance.pipeline.prompt_builder import PromptTemplate, parse_numbered_output
 from parlance.profiles import LanguageProfile, RegisterOption
+from parlance.prompt_template import PromptTemplate, parse_numbered_output
 from parlance.refine.critic import flatten
 from parlance.translators.base import ChatModel, is_rate_limit
 

@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from parlance.errors import ModelCallError
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, Mode, TranslationRequest, Usage
@@ -18,15 +19,14 @@ from parlance.naturalize.rewriter import (
     NATURALIZE_NUMBERING_WARNING,
     Rewriter,
 )
+from parlance.output_check import MARKDOWN_OUTPUT_WARNING
 from parlance.pipeline import runner
-from parlance.pipeline.output_check import MARKDOWN_OUTPUT_WARNING
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import (
     NATURALIZE_SKIPPED_WARNING,
-    ModelCallError,
     PipelineConfigError,
     TranslationPipeline,
 )
+from parlance.prompt_template import PromptBuilder
 from parlance.refine.critic import MqmCritic
 from parlance.refine.refiner import Refiner
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository

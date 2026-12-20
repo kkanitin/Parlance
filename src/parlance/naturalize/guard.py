@@ -19,7 +19,7 @@ worse does.
   over it (a merged sentence, an added remark) is rejected.
 - **L2** hits as translation scoring's adherence counts them (`scoring.terminology.
   adherence_report`) and as the pipeline's own post-check counts them
-  (`pipeline.term_checker.check_terms_detailed`, which blanks longer glossary targets):
+  (`glossary.term_checker.check_terms_detailed`, which blanks longer glossary targets):
   an expected term the draft hits by either count must stay hit by that count. Forbidden
   variants with `check_terms_detailed` over the document's terms, so a variant of another
   sentence's term is caught too.
@@ -30,8 +30,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import partial
 
+from parlance.glossary.term_checker import check_terms_detailed
 from parlance.models import GlossaryTerm
-from parlance.pipeline.term_checker import check_terms_detailed
 from parlance.profiles import LanguageProfile
 from parlance.scoring.gates import gate_input, negations, run_gates
 from parlance.scoring.models import GateName

@@ -27,13 +27,8 @@ sentences, `scoring/alignment.py`) and for the whole document, and returns
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from parlance.fact_check.check import (
-    FactIssue,
-    FactMention,
-    FactReport,
-    check_facts,
-    compare_facts,
-)
+from parlance.fact_check.check import check_facts, compare_facts
+from parlance.models import FactIssue, FactMention, FactReport
 from parlance.profiles import LanguageProfile
 from parlance.profiles.facts import Fact, prepare
 from parlance.scoring.alignment import Alignment, ScoringUnit, align, scoring_units

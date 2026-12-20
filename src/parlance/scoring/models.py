@@ -128,7 +128,7 @@ class SegmentScore(BaseModel):
     """The scorecard of one scoring unit (an aligned group of source segments)."""
 
     index: int
-    source_indices: list[int]  # source sentences (stages.segment order)
+    source_indices: list[int]  # source sentences (segmentation.segment order)
     target_indices: list[int]  # translation sentences aligned to them
     reference_indices: list[int] = Field(default_factory=list)
     source_words: int

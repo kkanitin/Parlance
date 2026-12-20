@@ -27,10 +27,17 @@ from typing import Any, NamedTuple
 
 from pydantic import BaseModel, Field, ValidationError
 
-from parlance.fact_check.check import FactIssue
-from parlance.models import GlossaryTerm, MqmCategory, MqmError, MqmSeverity, MqmSubtype, Usage
-from parlance.pipeline.prompt_builder import PromptTemplate
+from parlance.models import (
+    FactIssue,
+    GlossaryTerm,
+    MqmCategory,
+    MqmError,
+    MqmSeverity,
+    MqmSubtype,
+    Usage,
+)
 from parlance.profiles import LanguageProfile
+from parlance.prompt_template import PromptTemplate
 from parlance.quality.llm_judge import format_pairs
 from parlance.translators.base import ChatModel
 

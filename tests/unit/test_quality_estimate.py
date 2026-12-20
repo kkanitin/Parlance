@@ -9,13 +9,13 @@ from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, Mode, TranslationRequest
 from parlance.pipeline.factory import build_pipeline
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import (
     NUMBERING_WARNING,
     QUALITY_ESTIMATE_FAILED_WARNING,
     TranslationPipeline,
 )
 from parlance.profiles import get_profile
+from parlance.prompt_template import PromptBuilder
 from parlance.quality.llm_judge import (
     MISSING_JUDGEMENT_WARNING,
     LLMJudgeEstimator,

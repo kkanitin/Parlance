@@ -36,11 +36,12 @@ from parlance.documents.report import (
     DocumentReport,
     build_report,
 )
+from parlance.errors import ModelCallError
 from parlance.models import LangPair, TranslationRequest, Usage
-from parlance.pipeline import stages
 from parlance.pipeline.modes import Variant, resolve
-from parlance.pipeline.runner import DocumentContext, ModelCallError, TranslationPipeline
+from parlance.pipeline.runner import DocumentContext, TranslationPipeline
 from parlance.profiles import get_profile, resolve_register
+from parlance.sources import segmentation
 from parlance.sources.base import Block, Document
 
 # Separates the heading path from the previous block in ``context_before``.
@@ -274,7 +275,7 @@ def _translate_block(
     )
     source = _OneBlock(block)
     # The same split the pipeline makes (no glossary or memory lookup), to count segments.
-    segments = stages.segment(source.load(), get_profile(request.source_lang))
+    segments = segmentation.segment(source.load(), get_profile(request.source_lang))
     if not segments:
         return BlockOutcome(index=index, block=block, status="skipped", text=block.text)
     short = sum(len(s.text) < SHORT_SEGMENT_CHARS for s in segments) if len(segments) > 1 else 0

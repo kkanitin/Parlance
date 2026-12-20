@@ -33,8 +33,8 @@ from parlance.eval.naturalness import (
 )
 from parlance.eval.runner import ItemResult, RateLimitBackoff
 from parlance.models import Usage
-from parlance.pipeline.prompt_builder import PromptTemplate
 from parlance.profiles.registry import available_languages, get_profile
+from parlance.prompt_template import PromptTemplate
 from parlance.translators.base import ChatCompletion
 from tests.eval_runs import SMOKE, eval_run, score
 from tests.fakes import ScriptedChatModel

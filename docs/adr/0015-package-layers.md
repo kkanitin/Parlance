@@ -87,3 +87,26 @@ Langfuse is in `sys.modules`.
   too); moving a helper removes its lines from both.
 - Function-level imports count as dependencies, so a lazy import across layers is
   still a violation; only `TYPE_CHECKING` imports are free.
+
+## Amendment — the layer debt is paid (PAR-240, 2026-12-20)
+All 21 known-debt imports are gone: the layers contract has no `ignored_imports`, and
+the cycle contract keeps only the 11 accepted sideways imports. Each helper moved as it
+was, with no behaviour change:
+
+- To the foundation, as new top-level modules: `prompt_template` (was
+  `pipeline.prompt_builder`), `output_check` (was `pipeline.output_check`),
+  `stage_timing` (was `pipeline.timing`) and `translation_metrics` (was `eval.metrics`;
+  not into `scoring`, which already imports `terminology_qa`, a user of it).
+  `ModelCallError` moved into `errors`, and `FactReport` with `FactIssue`, `FactMention`
+  and `IssueKind` into `models`.
+- Within the stages: `pipeline.term_checker` → `glossary.term_checker`,
+  `pipeline.stages.segment` → `sources.segmentation.segment`, and
+  `corpus.extraction.join_lines`/`clean_text` → `sources.text`.
+- To the entry points: the `qa`, `memory` and `review` commands, which build the
+  pipeline, moved from `terminology_qa.cli` and `translation_memory.cli` to a new
+  `commands` package (`commands.terminology_qa`, `commands.translation_memory`).
+
+The layers are therefore: entry points `cli`, `api`, `ui`, `commands`; foundation
+`models`, `profiles`, `domains`, `config`, `errors`, `db`, `prompt_template`,
+`output_check`, `stage_timing`, `translation_metrics`. The other layers are as in the table.
+A new upward import is now fixed by moving code, never by an `ignored_imports` line.

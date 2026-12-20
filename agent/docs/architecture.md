@@ -4,7 +4,7 @@
 > `src/parlance/` is responsible for, including the invariants not to break.
 >
 > **Contents:** pipeline flow, domains (no domain, the default, adding one), package layers
-> (what may import what, `lint-imports`, known debt), runner and
+> (what may import what, `lint-imports`, no layer debt, accepted cycles), runner and
 > factory, modes and variants, prompt template, language profiles (and translationese packs), glossary, translation
 > memory, terminology QA, fact check, translation scoring, refine (MQM critique), naturalize (native
 > rewrite behind the gates), document context (summary,
@@ -61,7 +61,8 @@ import may close a cycle between top-level packages. `uv run lint-imports` check
 (contracts in `pyproject.toml`, `[tool.importlinter]`; it runs in pre-commit and in the
 local CI block in `agent/docs/commands.md`).
 
-1. **Entry points:** `cli`, `api`, `ui`.
+1. **Entry points:** `cli`, `api`, `ui`, `commands` (the command groups that build the
+   pipeline: `qa`, `memory`, `review`).
 2. **Tools on the library:** `eval`, `corpus`.
 3. **Applications:** `documents`, `subtitles`, `markdown_translation`.
 4. **CLI helpers:** `cli_common` (shared by the CLIs in `cli`, `eval`, `documents`,
@@ -70,20 +71,21 @@ local CI block in `agent/docs/commands.md`).
 6. **Pipeline stages:** `glossary`, `translation_memory`, `document_context`, `refine`,
    `naturalize`, `quality`, `scoring`, `fact_check`, `terminology_qa`, `translators`,
    `sources`, `tracing`, `langfuse_tracer`, `otel_tracer`, `otel_scrub`.
-7. **Foundation:** `models`, `profiles`, `domains`, `config`, `errors`, `db` (and the
+7. **Foundation:** `models`, `profiles`, `domains`, `config`, `errors`, `db`,
+   `prompt_template`, `output_check`, `stage_timing`, `translation_metrics` (and the
    `prompts/` templates, which are data, not a package).
 
 - **A new top-level package must be placed:** the layers contract is exhaustive, so
   `lint-imports` fails until the package is added to a layer in `pyproject.toml` and
   here.
-- **Known debt** is listed in each contract's `ignored_imports`, grouped by the helper
-  that is in the wrong package (mostly `pipeline.prompt_builder`, `pipeline.term_checker`,
-  `pipeline.output_check`, `eval.metrics`). Moving a helper down removes its lines; a
-  line that no longer matches an import fails the check, so the list only shrinks. Never
-  add a line to make new code pass: move the helper, or put the code in a lower layer.
+- **No layer debt:** the layers contract has no `ignored_imports` (PAR-240 moved the
+  misplaced helpers down; ADR 0015's amendment lists them). Never add one to make new
+  code pass: move the helper down, or put the code in a lower layer. A helper a stage
+  needs that imports only the foundation goes in the foundation, not in `pipeline`.
 - **Accepted cycles** inside one layer are listed separately, in the cycle contract only:
   `api.app → ui` (composition root), `tracing →` its backends (lazy factory) and
-  `eval → corpus`. Adding one is an ADR 0015 amendment, not a quick fix.
+  `eval → corpus`. Adding one is an ADR 0015 amendment, not a quick fix. A line that no
+  longer matches an import fails the check.
 - `TYPE_CHECKING` imports are not counted (`exclude_type_checking_imports`); lazy
   (function-level) imports are. Heavy optional libraries are a separate rule, tested by
   `tests/unit/test_import_weight.py` (`agent/docs/conventions.md`).
@@ -93,7 +95,7 @@ local CI block in `agent/docs/commands.md`).
 - `pipeline/runner.py` — `TranslationPipeline`. `prepare()` runs everything
   up to the model call (this is what `--dry-run` shows); `translate()` adds the
   call and the post-check. Back-ends are injected through the constructor.
-- `pipeline/timing.py` (PAR-229) — `TranslationResult.timings`: the call's wall-clock
+- `stage_timing.py` (PAR-229) — `TranslationResult.timings`: the call's wall-clock
   `total_ms`, `stages_ms` per `StageName` and `model_calls`. Every stage span goes through
   `TranslationPipeline._span`, which opens the tracer span and times it into the call's
   `StageClock` (`STAGE_OF_SPAN` maps span names to stages; a `generation` span is one model
@@ -137,9 +139,11 @@ local CI block in `agent/docs/commands.md`).
   `full@m` with `full-minus-*@m` (contribution) and with `X` on the default
   model (model table).
 - `src/parlance/prompts/translate.v1.md` — one template for all LLM modes; optional sections
-  are rendered per feature flags (ADR 0005). Segments go in one call as
-  `[n] text` lines and `parse_numbered_output` refuses to guess if numbering
-  breaks (it returns a warning instead). Changing the template wording means
+  are rendered per feature flags (ADR 0005) by `prompt_template.py` (`PromptTemplate`,
+  `PromptBuilder`). PAR-240 moved it from `pipeline/prompt_builder.py`; some templates'
+  header comments still name that path, because editing them would change their ids.
+  Segments go in one call as `[n] text` lines and `parse_numbered_output` refuses to
+  guess if numbering breaks (it returns a warning instead). Changing the template wording means
   bumping the version; the template id includes a content hash recorded in run
   manifests (`tests/unit/test_packaging.py` pins the v1 ids). The templates are
   package data, read with `importlib.resources` (`config.PACKAGED_PROMPTS`), so a
@@ -183,7 +187,7 @@ local CI block in `agent/docs/commands.md`).
   - `TranslationPipeline.document_context(request, text)` runs what the request's
     features need, with its own model and the pipeline's shared resolvers, and returns
     a `DocumentContext` whose `request_fields()` fill the request.
-- `pipeline/term_checker.py` — the post-check (`check_terms`/`check_terms_detailed`)
+- `glossary/term_checker.py` — the post-check (`check_terms`/`check_terms_detailed`)
   used by the pipeline, segment signals, eval and terminology QA. A target span
   counts only for the longest glossary term it matches, mirroring the source
   matcher (PAR-72): before a term's approved target or a banned variant is
@@ -193,7 +197,7 @@ local CI block in `agent/docs/commands.md`).
   `tests/unit/test_nested_glossary_terms.py` checks every caller.
   `TermCheckDetail.containing` lists the terms blanked; terminology QA keeps them
   in `PairReport.containing_targets` (excluded from JSON) so the QA page marks agree.
-- `pipeline/output_check.py` — flags output that is probably not just a
+- `output_check.py` — flags output that is probably not just a
   translation: much longer than the source needs (`MAX_LENGTH_RATIO` x the
   length expected from the profiles' `relative_length`, plus `LENGTH_SLACK`),
   or markdown the source lacks (looked for in the raw model answer, since
@@ -255,7 +259,7 @@ local CI block in `agent/docs/commands.md`).
   1..k, in one call to the chat model passed in (the request's translator) with
   `src/parlance/prompts/refine.v1.md`: source, the flattened draft the critic's spans were
   checked against, the errors, and the glossary and register sections worded as in
-  `translate.v1.md` (`prompt_builder.glossary_entries` is shared). Every other segment keeps
+  `translate.v1.md` (`prompt_template.glossary_entries` is shared). Every other segment keeps
   its draft string byte for byte. `parse_numbered_output` maps answers back; broken
   numbering (`REFINE_NUMBERING_WARNING`) or a failed call (`REFINE_FAILED_WARNING`, error
   type only) keeps every draft, an empty answer keeps that segment's draft. The call's
@@ -443,17 +447,17 @@ local CI block in `agent/docs/commands.md`).
   summary counts that constant, so never reword the warning elsewhere.
 - `terminology_qa/` — checks existing translations against the glossary with
   no model call (PAR-23). `check.py: TerminologyChecker` runs the pipeline's
-  own stages on the source (`PlainTextSource` → `stages.segment` →
+  own stages on the source (`PlainTextSource` → `segmentation.segment` →
   `GlossaryMatcher` per segment, first occurrence wins, as
-  `stages.lookup_terms`) and `pipeline/term_checker.check_terms_detailed` on
+  `stages.lookup_terms`) and `glossary/term_checker.check_terms_detailed` on
   the target, so a `PairReport.report` equals `TranslationResult.terms` for
   the same target text (`tests/unit/test_terminology_qa.py` checks this). Keep
   the two paths shared: `check_terms` is `check_terms_detailed(...).report`.
   A checker caches glossary terms and the matcher per (direction, domain), so
   use one per request or batch. Finding offsets are into the normalized
   segment text. `batch_file.py` reads CSV/JSONL pairs (all rows validated
-  before any check), `summary.py` aggregates with `eval.metrics`
-  (micro-averaged), `cli.py` is `parlance qa`. `POST /qa` (one pair, or
+  before any check), `summary.py` aggregates with `translation_metrics`
+  (micro-averaged), `commands/terminology_qa.py` is `parlance qa`. `POST /qa` (one pair, or
   `{"pairs": [...]}` up to `MAX_QA_PAIRS`) goes through
   `api/dependencies.py: get_glossary` + `qa_or_http_error` (422 unknown
   language, 503 database, error type logged only); a UI page must use the same.
@@ -463,7 +467,8 @@ local CI block in `agent/docs/commands.md`).
   so regenerate it (command in `docs/results.md`, "Terminology QA on the human references") after changing the matcher,
   post-check or public glossary.
 - `fact_check/` (PAR-156) — compares the facts of a source and its translation with no
-  model call. `check.py: check_facts` runs each side's `find_facts` and compares distinct
+  model call. The report's models (`FactReport`, `FactIssue`, `FactMention`) are in
+  `models.py`, since `TranslationResult` carries them. `check.py: check_facts` runs each side's `find_facts` and compares distinct
   values (a changed digit is one missing and one extra), plus currency and calendar
   issues. A soft fact (a spelled-out number that may be a word: "one of", 一定) only
   excuses; a date matches only a date (a bare year cannot excuse a dropped day), but a
@@ -481,7 +486,7 @@ local CI block in `agent/docs/commands.md`).
   only, never changes a prompt, model, weight or translation. `Scorer.score(ScoringRequest)
   -> DocumentScorecard` (`scorer.py`), back-ends injected (glossary, critic, metrics,
   tracer); `factory.build_scorer` wires them from `Settings`.
-  - `alignment.py`: both texts through `PlainTextSource` -> `stages.segment`, then a
+  - `alignment.py`: both texts through `PlainTextSource` -> `segmentation.segment`, then a
     Gale–Church DP (1:1, 1:0, 0:1, 2:2, n:1/1:n up to 6; length scaled by
     `relative_length`; `find_facts` keys as anchors; paragraphs as anchors when both sides
     have as many). 0:1 beads join a neighbour. `scoring_units` merges the translation's
@@ -504,7 +509,7 @@ local CI block in `agent/docs/commands.md`).
     (shared with `eval/consistency.py`, PAR-176).
   - `metrics.py` (L3): `QualityMetric` protocol; chrF, and COMET / COMET-QE
     (`wmt22-comet-da` / `wmt20-comet-qe-da`, not CometKiwi) with the `comet` extra, loaded
-    lazily once per process (`eval/metrics.comet_predict`), x100 and clamped.
+    lazily once per process (`translation_metrics.comet_predict`), x100 and clamped.
   - `mqm.py` (L4): `critique.v2` annotations -> MQM = max(0, 100 − penalty x 100 / target
     words), `translationese_count`. `parsed=False` is None, never 100.
   - `aggregate.py`: fixed weights, a missing layer's weight spread in proportion, document
@@ -569,6 +574,11 @@ local CI block in `agent/docs/commands.md`).
     is not in the experiment record (no migration).
 - `sources/` — adapters that turn input (plain text, PDF via Docling or
   PyMuPDF fallback, DOCX via python-docx) into `Document` blocks.
+  `segmentation.py: segment` splits a `Document` into sentence `Segment`s with the
+  source profile: the pipeline's first stage, also used by terminology QA, translation
+  scoring and the QA page, so they all see the same segments. `text.py`: `clean_text` and
+  `join_lines` (wrapped lines into running text, no space inside Thai words), shared by
+  `ocr.py` and the corpus builder.
   `docx_source.py` (PAR-79): each block carries `metadata["locator"]` (story,
   then block-item index, `r<row>/c<cell>` inside tables; see the module
   docstring), and `iter_paragraphs` is the **one** walk the reader and any
@@ -741,8 +751,9 @@ local CI block in `agent/docs/commands.md`).
   ffmpeg, 422 no speech or unreadable audio; `media_or_http_error` catches each subclass
   before the base class. CLI: `parlance translate-media` and `download-speech-models`
   (`subtitles/cli.py`).
-- `eval/` — dataset loading, metrics (chrF, terminology accuracy, optional
-  COMET), runner and report writing to `runs/<timestamp>/`. `significance.py`
+- `eval/` — dataset loading, runner and report writing to `runs/<timestamp>/`. The
+  metrics (chrF, terminology accuracy, optional COMET) are `translation_metrics.py`,
+  shared with translation scoring and terminology QA. `significance.py`
   pairs items both modes translated and computes bootstrap intervals and
   approximate-randomization p-values (Holm-corrected) from per-item
   sufficient statistics, so corpus chrF is recomputed per resample (ADR 0006).
@@ -872,13 +883,16 @@ local CI block in `agent/docs/commands.md`).
   tooling (tests, `dataset`, `markdown`, `speech-eval` paths under `data/`).
 - `cli.py` — the `parlance` Typer app: defines `translate`, `ui` and `serve` and registers
   every other command, in the order `parlance --help` lists them (commands, then groups).
-  Each command group lives next to its feature: `glossary/cli.py`, `translation_memory/cli.py`
-  (`memory import`, `review`), `documents/cli.py` (`translate-document`,
-  `download-ocr-models`), `eval/cli.py` (`eval`, `eval-write-back`, `eval-flagging`),
-  `eval/scoring_cli.py` (`eval-score`, `eval-compare`, `eval-accept`, `eval-gate`), `eval/experiments_cli.py` (`experiments`),
+  Each command group lives next to its feature: `glossary/cli.py`, `documents/cli.py`
+  (`translate-document`, `download-ocr-models`), `eval/cli.py` (`eval`, `eval-write-back`,
+  `eval-flagging`), `eval/scoring_cli.py` (`eval-score`, `eval-compare`, `eval-accept`,
+  `eval-gate`), `eval/experiments_cli.py` (`experiments`),
   `eval/judge_calibration_cli.py` (`judge-calibration`),
-  `eval/speech_cli.py`, `subtitles/cli.py`, `corpus/cli.py`, `terminology_qa/cli.py`,
-  `fact_check/cli.py` (`facts`, `eval-facts`), `markdown_translation/cli.py`. `cli_common.py` holds the shared options and helpers
+  `eval/speech_cli.py`, `subtitles/cli.py`, `corpus/cli.py`,
+  `fact_check/cli.py` (`facts`, `eval-facts`), `markdown_translation/cli.py`. A stage
+  package's command group may not build the pipeline (`pipeline.factory` is a layer above
+  it), so the ones that do live in `commands/` (PAR-240): `commands/terminology_qa.py`
+  (`qa`) and `commands/translation_memory.py` (`memory import`, `review`). `cli_common.py` holds the shared options and helpers
   (`build_or_exit`, `new_run_dir`, `flushing_traces`...) and imports no command module.
   Tests patch a name where the command looks it up (e.g. `parlance.eval.cli.get_settings`).
 - `tracing.py` — `Tracer` protocol: `span(name, **attrs)` yields a `Span`
@@ -915,7 +929,7 @@ local CI block in `agent/docs/commands.md`).
   `Settings.otel_traces_endpoint` is set (`OTEL_EXPORTER_OTLP_ENDPOINT`/`_TRACES_ENDPOINT`,
   off with `OTEL_SDK_DISABLED`). The Langfuse keys and an endpoint together raise
   `TracingConfigError`. Span kwargs become `parlance.*` attributes, and each stage gets
-  `parlance.stage` from `pipeline/timing.STAGE_OF_SPAN` (a span's own `stage=` wins: the
+  `parlance.stage` from `stage_timing.STAGE_OF_SPAN` (a span's own `stage=` wins: the
   scorer's critique is `judge`). A model call adds `gen_ai.*` usage attributes and
   `parlance.cost_usd`.
   - **No text, whatever `PARLANCE_TRACE_CONTENT` says.** `record_content` is a no-op, and a

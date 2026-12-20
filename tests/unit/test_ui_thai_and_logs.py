@@ -33,8 +33,8 @@ from parlance.documents.service import DocumentLimits
 from parlance.eval.runs import RunStore
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, LangPair, TranslationMemoryEntry
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
+from parlance.prompt_template import PromptBuilder
 from parlance.sources.audio import TranscriptSegment
 from parlance.subtitles.service import MediaLimits, MediaOptions
 from parlance.translation_memory.embedder import HashingEmbedder

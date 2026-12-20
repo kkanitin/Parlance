@@ -17,8 +17,8 @@ from parlance.api.app import MAX_QA_PAIRS, app, get_glossary
 from parlance.glossary.importer import read_glossary_csv, reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, LangPair
-from parlance.pipeline import stages
 from parlance.profiles import get_profile
+from parlance.sources import segmentation
 from parlance.sources.plain_text import PlainTextSource
 from parlance.terminology_qa import TerminologyChecker
 from parlance.terminology_qa.batch_file import read_pairs_file
@@ -427,7 +427,7 @@ def test_highlights_match_the_qa_result_for_every_par41_demo_pair() -> None:
         assert [f.term_id for f in marked.wrong] == report.report.forbidden_used, pair.id
 
         # What the matcher matched for each finding: its segment's normalized text[start:end].
-        segments = stages.segment(PlainTextSource(pair.source_text).load(), source_profile)
+        segments = segmentation.segment(PlainTextSource(pair.source_text).load(), source_profile)
         matched_text = {
             f.term_id: source_profile.normalize(segments[f.segment].text)[f.start : f.end]
             for f in report.terms

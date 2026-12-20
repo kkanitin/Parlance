@@ -9,8 +9,8 @@ these signals sit next to it.
 from collections.abc import Sequence
 
 from parlance.fact_check import check_facts
+from parlance.glossary.term_checker import check_terms
 from parlance.models import GlossaryTerm, Segment, SegmentSignals, TranslationMemoryMatch
-from parlance.pipeline.term_checker import check_terms
 from parlance.profiles import LanguageProfile
 from parlance.sources.audio import WARNING_KEY
 from parlance.sources.base import Document

@@ -2,7 +2,7 @@
 
 A translation sent for scoring carries no ``[n]`` numbering, so its sentences are matched
 to the source's here. Both texts are split the way the pipeline splits a source
-(`PlainTextSource` -> `stages.segment`, each with its own profile), then aligned by dynamic
+(`PlainTextSource` -> `segmentation.segment`, each with its own profile), then aligned by dynamic
 programming in the style of Gale & Church (1993):
 
 - **Beads** 1:1, 1:0 (an omission candidate), 0:1, 2:1, 1:2, 2:2 and n:1 / 1:n up to 6.
@@ -30,9 +30,9 @@ from dataclasses import dataclass
 from typing import Literal
 
 from parlance.models import Segment
-from parlance.pipeline import stages
-from parlance.pipeline.output_check import LENGTH_SLACK, MAX_LENGTH_RATIO, expected_length
+from parlance.output_check import LENGTH_SLACK, MAX_LENGTH_RATIO, expected_length
 from parlance.profiles import LanguageProfile
+from parlance.sources import segmentation
 from parlance.sources.plain_text import PlainTextSource
 
 LengthFlag = Literal["short", "long"]
@@ -150,7 +150,7 @@ def scoring_units(translation: Alignment, reference: Alignment | None = None) ->
 
 def split(text: str, profile: LanguageProfile) -> list[Segment]:
     """Sentences of ``text`` as the pipeline splits a source (blank lines = blocks)."""
-    return stages.segment(PlainTextSource(text).load(), profile)
+    return segmentation.segment(PlainTextSource(text).load(), profile)
 
 
 def length_flag(

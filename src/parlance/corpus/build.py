@@ -39,8 +39,8 @@ from parlance.corpus.sentence_pairs import (
 from parlance.eval.dataset import EvalItem, load_dataset
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.matcher import GlossaryMatcher
+from parlance.glossary.term_checker import check_terms_detailed
 from parlance.models import GlossaryTerm
-from parlance.pipeline.term_checker import check_terms_detailed
 from parlance.profiles import get_profile
 from parlance.translation_memory.importer import REQUIRED_FIELDS as MEMORY_FIELDS
 

@@ -1,4 +1,4 @@
-"""Evaluation metrics.
+"""Translation metrics, shared by eval, translation scoring and terminology QA.
 
 - chrF (sacrebleu): character n-gram F-score. Works for Thai without word
   segmentation, which is why it is the primary automatic metric here.

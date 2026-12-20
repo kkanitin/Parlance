@@ -15,9 +15,9 @@ from parlance.models import (
     TranslationResult,
     Usage,
 )
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import NUMBERING_WARNING, TranslationPipeline
 from parlance.pipeline.segment_signals import TRANSCRIPTION_WARNING_PREFIX
+from parlance.prompt_template import PromptBuilder
 from parlance.sources.audio import WARNING_KEY
 from parlance.sources.base import Block, Document
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository

@@ -31,9 +31,9 @@ matches are usually wrong.
 from dataclasses import dataclass
 from typing import Literal
 
-from parlance.pipeline import stages
 from parlance.profiles import LanguageProfile
 from parlance.profiles.common import display_text
+from parlance.sources import segmentation
 from parlance.sources.plain_text import PlainTextSource
 from parlance.terminology_qa.check import PairReport, TermFinding
 
@@ -124,7 +124,8 @@ class _Text:
 def _segments(text: str, profile: LanguageProfile) -> list[str]:
     """The source's segments, normalized, exactly as the checker splits and matches them."""
     return [
-        profile.normalize(s.text) for s in stages.segment(PlainTextSource(text).load(), profile)
+        profile.normalize(s.text)
+        for s in segmentation.segment(PlainTextSource(text).load(), profile)
     ]
 
 

@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 
 from parlance.models import GlossaryTerm, Usage
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.profiles import get_profile
+from parlance.prompt_template import PromptBuilder
 from parlance.refine.critic import MqmError
 from parlance.refine.refiner import (
     REFINE_EMPTY_WARNING,

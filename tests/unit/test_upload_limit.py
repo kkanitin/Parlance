@@ -16,8 +16,8 @@ from parlance.api.dependencies import DocumentOptions
 from parlance.api.upload_limit import ENVELOPE_BYTES, UploadLimitMiddleware
 from parlance.documents.service import DocumentLimits
 from parlance.glossary.repository import InMemoryGlossaryRepository
-from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
+from parlance.prompt_template import PromptBuilder
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from tests.fakes import FakeChatModel
 

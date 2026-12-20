@@ -11,8 +11,8 @@ from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, Mode, TranslationRequest
 from parlance.pipeline.factory import build_pipeline
 from parlance.pipeline.modes import FEATURES
-from parlance.pipeline.prompt_builder import PromptBuilder, PromptTemplate
 from parlance.pipeline.runner import TranslationPipeline
+from parlance.prompt_template import PromptBuilder, PromptTemplate
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from tests.fakes import FakeChatModel
 

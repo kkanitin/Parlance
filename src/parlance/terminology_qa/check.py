@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field, computed_field
 from parlance.domains import DEFAULT_DOMAIN, describe_domain
 from parlance.glossary.matcher import GlossaryMatcher
 from parlance.glossary.repository import GlossaryRepository
+from parlance.glossary.term_checker import check_terms_detailed
 from parlance.models import (
     DOMAIN_DESCRIPTION,
     GlossaryTerm,
@@ -22,9 +23,8 @@ from parlance.models import (
     RequestDomain,
     TermReport,
 )
-from parlance.pipeline import stages
-from parlance.pipeline.term_checker import check_terms_detailed
 from parlance.profiles import LanguageProfile, get_profile
+from parlance.sources import segmentation
 from parlance.sources.plain_text import PlainTextSource
 
 TermStatus = Literal["hit", "missed"]
@@ -137,7 +137,9 @@ class TerminologyChecker:
     def check(self, request: TerminologyQaRequest) -> PairReport:
         """Find glossary terms in the source and check the target for each one."""
         direction = self._direction(request)
-        segments = stages.segment(PlainTextSource(request.source_text).load(), direction.source)
+        segments = segmentation.segment(
+            PlainTextSource(request.source_text).load(), direction.source
+        )
 
         # Same lookup as `stages.lookup_terms` (per segment, first occurrence wins), keeping
         # where each term was found.

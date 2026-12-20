@@ -37,7 +37,6 @@ from pathlib import Path
 from typing import Any, ClassVar, Protocol
 
 from parlance.config import Settings
-from parlance.corpus.extraction import join_lines
 from parlance.profiles import LanguageProfile
 from parlance.sources.base import (
     CLAUSE_NUMBER,
@@ -46,6 +45,7 @@ from parlance.sources.base import (
     Document,
     DocumentSourceError,
 )
+from parlance.sources.text import join_lines
 
 logger = logging.getLogger(__name__)
 

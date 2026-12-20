@@ -7,8 +7,8 @@ import pytest
 from typer.testing import CliRunner
 
 from parlance.cli import app
+from parlance.commands import translation_memory as review_cli
 from parlance.models import LangPair
-from parlance.translation_memory import cli as review_cli
 from parlance.translation_memory.embedder import HashingEmbedder
 from parlance.translation_memory.repository import InMemoryTranslationMemoryRepository
 

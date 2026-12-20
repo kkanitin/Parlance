@@ -23,11 +23,13 @@ from typing import Any
 
 from parlance.document_context.defined_terms import DefinedTerms, DefinedTermsResolver
 from parlance.document_context.summary import DocumentSummarizer, DocumentSummary
-from parlance.errors import RequestError
+from parlance.errors import ModelCallError, RequestError
 from parlance.fact_check import check_facts
-from parlance.fact_check.check import FactIssue, FactReport
 from parlance.glossary.repository import DomainSource, GlossaryRepository
+from parlance.glossary.term_checker import check_terms
 from parlance.models import (
+    FactIssue,
+    FactReport,
     GlossaryTerm,
     LangPair,
     MqmError,
@@ -53,26 +55,26 @@ from parlance.naturalize.guard import (
     worse_gates,
 )
 from parlance.naturalize.rewriter import NATURALIZE_FAILED_WARNING, Rewrite, Rewriter
+from parlance.output_check import check_output
 from parlance.pipeline import stages
 from parlance.pipeline.modes import ModeFeatures, Variant, resolve
-from parlance.pipeline.output_check import check_output
-from parlance.pipeline.prompt_builder import (
+from parlance.pipeline.segment_signals import build_segment_signals
+from parlance.profiles import LanguageProfile, get_profile, resolve_register
+from parlance.profiles.translationese import pack_for
+from parlance.prompt_template import (
     BuiltPrompt,
     DocumentWindow,
     PromptBuilder,
     parse_numbered_output,
 )
-from parlance.pipeline.segment_signals import build_segment_signals
-from parlance.pipeline.term_checker import check_terms
-from parlance.pipeline.timing import clocked, timed
-from parlance.profiles import LanguageProfile, get_profile, resolve_register
-from parlance.profiles.translationese import pack_for
 from parlance.quality.confidence import DEFAULT_REVIEW_THRESHOLD, assess
 from parlance.quality.estimator import QualityEstimator
 from parlance.refine.critic import Critique, MqmCritic
 from parlance.refine.refiner import Refinement, Refiner, flagged
+from parlance.sources import segmentation
 from parlance.sources.base import Document, Source
 from parlance.sources.plain_text import PlainTextSource
+from parlance.stage_timing import clocked, timed
 from parlance.tracing import NoopTracer, Span, SpanKind, Tracer
 from parlance.translation_memory.repository import TranslationMemoryRepository
 from parlance.translators.base import (
@@ -107,10 +109,6 @@ class UnknownModelError(RequestError):
 
 class EmptyInputError(RequestError):
     """The request has no text to translate."""
-
-
-class ModelCallError(RuntimeError):
-    """The LLM or machine-translation back-end failed (auth, timeout, rate limit...)."""
 
 
 @dataclass
@@ -451,7 +449,7 @@ class TranslationPipeline:
 
         with self._span("segment"):
             document: Document = (source or PlainTextSource(request.text)).load()
-            segments = stages.segment(document, source_profile)
+            segments = segmentation.segment(document, source_profile)
 
         with self._span("glossary_lookup"):
             glossary = self._glossary.terms_for(pair, request.domain)
