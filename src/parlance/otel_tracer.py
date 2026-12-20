@@ -41,7 +41,7 @@ from opentelemetry.trace import Status, StatusCode
 from parlance import __version__
 from parlance.config import Settings
 from parlance.models import Usage
-from parlance.pipeline.timing import STAGE_OF_SPAN
+from parlance.stage_timing import STAGE_OF_SPAN
 from parlance.tracing import Span, SpanHandle, SpanKind, TracingConfigError
 
 if TYPE_CHECKING:

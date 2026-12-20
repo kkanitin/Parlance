@@ -58,7 +58,6 @@ from parlance.output_check import check_output
 from parlance.pipeline import stages
 from parlance.pipeline.modes import ModeFeatures, Variant, resolve
 from parlance.pipeline.segment_signals import build_segment_signals
-from parlance.pipeline.timing import clocked, timed
 from parlance.profiles import LanguageProfile, get_profile, resolve_register
 from parlance.profiles.translationese import pack_for
 from parlance.prompt_template import (
@@ -74,6 +73,7 @@ from parlance.refine.refiner import Refinement, Refiner, flagged
 from parlance.sources import segmentation
 from parlance.sources.base import Document, Source
 from parlance.sources.plain_text import PlainTextSource
+from parlance.stage_timing import clocked, timed
 from parlance.tracing import NoopTracer, Span, SpanKind, Tracer
 from parlance.translation_memory.repository import TranslationMemoryRepository
 from parlance.translators.base import (

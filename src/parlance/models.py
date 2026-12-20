@@ -410,7 +410,7 @@ class NaturalizeReport(BaseModel):
     usage: Usage = Field(default_factory=Usage)
 
 
-# Pipeline stages a translation's time is split into (PAR-229, `pipeline/timing.py`):
+# Pipeline stages a translation's time is split into (PAR-229, `stage_timing.py`):
 # retrieve = segment, glossary lookup, memory retrieval and prompt build; translate = the
 # draft model call; critique and refine = the refine pass's calls; naturalize = the
 # naturalize rewrite call (PAR-220); quality = the quality estimate; check = the

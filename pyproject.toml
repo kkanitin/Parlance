@@ -172,13 +172,11 @@ layers = [
     "cli_common",
     "pipeline",
     "glossary : translation_memory : document_context : refine : naturalize : quality : scoring : fact_check : terminology_qa : translators : sources : tracing : langfuse_tracer : otel_tracer : otel_scrub",
-    "models : profiles : domains : config : errors : db : prompt_template : output_check",
+    "models : profiles : domains : config : errors : db : prompt_template : output_check : stage_timing",
 ]
 # Known debt (PAR-228): imports that point up a layer. Remove a line when its helper moves;
 # a stale line fails the check (unmatched-ignore alerting defaults to error).
 ignored_imports = [
-    # Stage timings live in pipeline.
-    "parlance.otel_tracer -> parlance.pipeline.timing",
     # Stage-package CLIs build the whole pipeline: move them up to the entry points.
     "parlance.terminology_qa.cli -> parlance.pipeline.factory",
     "parlance.translation_memory.cli -> parlance.pipeline.factory",
@@ -198,8 +196,6 @@ depth = 0
 # The layer debt above closes cycles too, so it is repeated here, plus the sideways
 # imports that close a cycle inside one layer.
 ignored_imports = [
-    # Stage timings live in pipeline.
-    "parlance.otel_tracer -> parlance.pipeline.timing",
     # Stage-package CLIs build the whole pipeline: move them up to the entry points.
     "parlance.terminology_qa.cli -> parlance.pipeline.factory",
     "parlance.translation_memory.cli -> parlance.pipeline.factory",
