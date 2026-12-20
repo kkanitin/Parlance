@@ -19,6 +19,8 @@ from parlance.cli_common import (
     flushing_traces,
     parse_feature_set,
 )
+from parlance.commands.terminology_qa import qa
+from parlance.commands.translation_memory import memory_app, review_app
 from parlance.config import get_settings
 from parlance.corpus.cli import dataset_app
 from parlance.documents.cli import download_ocr_models, translate_document_command
@@ -49,9 +51,7 @@ from parlance.pipeline.runner import PipelineConfigError, UnknownModelError
 from parlance.sources.base import DocumentSourceError, Source
 from parlance.sources.document import DocumentSource
 from parlance.subtitles.cli import download_speech_models, translate_media
-from parlance.terminology_qa.cli import qa
 from parlance.tracing import NoopTracer
-from parlance.translation_memory.cli import memory_app, review_app
 from parlance.ui import desktop
 
 app = typer.Typer(help="Context-aware translation for regulated industries.", no_args_is_help=True)
