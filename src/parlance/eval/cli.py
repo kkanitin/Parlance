@@ -410,6 +410,9 @@ def evaluate(
         memory=memory,
         models=[v.model for v in variants if v.model],
         quality_estimate=quality_estimate,
+        # The eval retries a rate-limited item; a silently kept draft would bias the
+        # naturalize measure.
+        naturalize_raises_rate_limits=True,
     )
     memory_snapshot = memory.snapshot()
     uses_llm = any(v.features.engine == "llm" for v in variants)
@@ -543,6 +546,11 @@ def evaluate(
         # critic's endpoint and completion params; None when no variant used `refine`.
         "refine": _refine_manifest(settings, pipeline.refine_info)
         if any(v.features.refine for v in variants)
+        else None,
+        # Naturalize pass (PAR-220): the rewriter's template id; None when no variant
+        # used `naturalize`. What it did per variant is in `naturalize_counts`.
+        "naturalize": pipeline.naturalize_info
+        if any(v.features.naturalize for v in variants)
         else None,
         # Google / DeepL baselines (PAR-203): model and endpoint host only.
         "machine_translators": pipeline.machine_translators_info,

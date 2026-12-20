@@ -40,6 +40,7 @@ from parlance.eval.tables import (
     DOMAIN_TABLE,
     MODEL_TABLE,
     SIGNIFICANCE_HEADER,
+    NaturalizeCounts,
     RefineCounts,
     SummaryRow,
     Table,
@@ -50,6 +51,8 @@ from parlance.eval.tables import (
     domain_table,
     is_ablation_mode,
     model_table,
+    naturalize_counts,
+    naturalize_table,
     refine_counts,
     refine_table,
     score_table,
@@ -78,6 +81,7 @@ __all__ = [
     "render_contributions",
     "render_domain_comparison",
     "render_model_comparison",
+    "render_naturalize",
     "render_refine",
     "render_score_intervals",
     "render_summary",
@@ -172,6 +176,7 @@ def render_summary(
     lines += render_domain_comparison(rows, comparisons)
     lines += render_comparisons(rows, compared_pairs(manifest), comparisons)
     lines += render_refine(stored_refine_counts(manifest))
+    lines += render_naturalize(stored_naturalize_counts(manifest))
     lines += render_speed(speed, manifest)
     lines += render_consistency(manifest.get("consistency") or [])
     if comparisons:
@@ -389,6 +394,10 @@ def stored_refine_counts(manifest: dict[str, Any]) -> list[RefineCounts]:
     return [RefineCounts.model_validate(c) for c in manifest.get("refine_counts") or []]
 
 
+def stored_naturalize_counts(manifest: dict[str, Any]) -> list[NaturalizeCounts]:
+    return [NaturalizeCounts.model_validate(c) for c in manifest.get("naturalize_counts") or []]
+
+
 def render_comparisons(
     rows: list[SummaryRow],
     compare: Sequence[Sequence[str]],
@@ -406,9 +415,10 @@ def render_comparisons(
         "",
         "Pairs from `--compare A:B`, plus each `refine` variant against the same features "
         "without `refine`. Δ Cost and Δ Avg latency are per segment, over each variant's own "
-        "successful items as in the main table (latency is model time: draft, critic and "
-        "refine calls, not the quality estimate; cost covers every call, the quality estimate "
-        "included); a positive value is what the variant adds. Errored items are excluded.",
+        "successful items as in the main table (latency is model time: draft, critic, "
+        "refine and naturalize calls, not the quality estimate; cost covers every call, the "
+        "quality estimate included); a positive value is what the variant adds. Errored items "
+        "are excluded.",
     ]
 
 
@@ -430,6 +440,34 @@ def render_refine(counts: Sequence[RefineCounts]) -> list[str]:
         "with scope `needs_review`, which decides the draft first; without a quality estimate "
         "every segment without a hard rule has the no-signal confidence (0.5), below the "
         "default threshold, so both counts are near 100% and say little.",
+    ]
+
+
+def render_naturalize(counts: Sequence[NaturalizeCounts]) -> list[str]:
+    """What the naturalize pass did per pair and variant (PAR-220)."""
+    table = naturalize_table(counts)
+    if table is None:
+        return []
+    return [
+        "",
+        "## Naturalize pass (rewrite to read natively, kept only if the checks still pass)",
+        "",
+        *markdown_table(table),
+        "",
+        "Sent = segments sent to the rewrite. Rewritten = segments the model returned changed; "
+        "the guard judged each. Accepted = rewrites kept; Rejected = rewrites refused, whose "
+        "segments keep the draft. Acceptance rate = accepted / rewritten (– when nothing was "
+        "rewritten). Rejection reasons = rejected rewrites per reason, most frequent first: the "
+        "name of a gate that fails on the rewrite with evidence the draft did not have "
+        "(`negation` also when the rewrite adds or drops a negation), `length` (far shorter or "
+        "longer than the draft), `terms` (an expected term the draft had is lost), `forbidden` "
+        "(a forbidden variant the draft did not use), `guard_error` (a check failed) or "
+        "`document:<gate>` / `document:terms` (the kept rewrites together made the whole text "
+        "worse, so all were dropped); a rewrite with two reasons counts in both. Fallbacks = "
+        "items where the pass kept every draft because the rewrite failed, lost its numbering, "
+        "returned an empty or merged segment or was skipped (not the "
+        "same as nothing to change). Rewrite cost = the rewrite calls only "
+        '(already in the main table\'s cost); "unknown" = some calls had no price.',
     ]
 
 
@@ -456,8 +494,8 @@ def render_speed(rows: Sequence[SpeedRow], manifest: dict[str, Any]) -> list[str
         "Item ms = an item's wall-clock time end to end (its document's context step when it "
         "ran it, the translation and every check), without rate-limited attempts and backoff "
         "waits (Retries). Segment ms = item time over its segments. Model ms = the draft, "
-        "critique and refine calls only. Document ms = the summed item times of a document "
-        "(compute time: with concurrency the items overlap). p50 and p95 are over items. "
+        "critique, refine and naturalize calls only. Document ms = the summed item times of a "
+        "document (compute time: with concurrency the items overlap). p50 and p95 are over items. "
         f"Measured at concurrency {manifest.get('concurrency', '–')}"
         + (f" on {where}" if where else "")
         + "; numbers from other machines or concurrency do not compare. Full numbers: "
@@ -468,7 +506,8 @@ def render_speed(rows: Sequence[SpeedRow], manifest: dict[str, Any]) -> list[str
         lines += [
             "",
             "Milliseconds per segment by stage (retrieve = segment, glossary, memory and prompt "
-            "build; check = terms, facts and output checks):",
+            "build; naturalize = the rewrite call; check = terms, facts and output checks and "
+            "the naturalize guard):",
             "",
             *markdown_table(stages),
         ]
@@ -506,6 +545,9 @@ def write_run(
     counts = refine_counts(results)
     if counts:  # what the refine pass did (PAR-168); absent for runs without it
         manifest["refine_counts"] = [c.model_dump() for c in counts]
+    natural = naturalize_counts(results)
+    if natural:  # what the naturalize pass did (PAR-220); absent for runs without it
+        manifest["naturalize_counts"] = [c.model_dump() for c in natural]
     if flagging:  # needs-review flagging (PAR-67); absent for runs without segment signals
         manifest["flagging"] = {
             "bad_chrf_below": BAD_CHRF_BELOW,

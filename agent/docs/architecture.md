@@ -5,7 +5,8 @@
 >
 > **Contents:** pipeline flow, domains (no domain, the default, adding one), runner and
 > factory, modes and variants, prompt template, language profiles, glossary, translation
-> memory, terminology QA, fact check, translation scoring, refine (MQM critique), document context (summary,
+> memory, terminology QA, fact check, translation scoring, refine (MQM critique), naturalize (native
+> rewrite behind the gates), document context (summary,
 > defined terms, window, `translate.v2`, the `document` mode), translators, sources (including
 > OCR and audio), documents (whole-document translation and DOCX output), Markdown translations
 > (the README's), subtitles, eval (speed and cost per run, naturalness judge), corpus, config,
@@ -81,7 +82,8 @@ neutral wording is used.
   (adding a flag to `full` needs a matching `Mode` member). `refine` (PAR-166) is a
   flag but adds no prompt section and is **not** in `full` (it would change every `full`
   baseline and multiply its cost), so it has no `full-minus-refine`; ask for it with
-  `--features glossary,refine` (or `@model`). The document-context flags (PAR-173)
+  `--features glossary,refine` (or `@model`). `naturalize` (PAR-220) is the same kind of
+  flag: a pass after the draft, no prompt section, not in `full`, no `full-minus-naturalize`. The document-context flags (PAR-173)
   `stable_prefix`, `summary`, `defined_terms` and `window` are not in `full` either;
   `document` (ADR 0013) is a named mode = `full` + `summary` + `window`, built from
   `_FULL` and with no `document-minus-*` modes. `ModeFeatures.document_template` is true
@@ -248,6 +250,46 @@ neutral wording is used.
   (`docs/results/2026-11-26-refine-oic-v0.2/`): no significant gain at 1.5–4.2× cost, so
   **ADR 0012 keeps `refine` out of every mode and off by default**. Don't add it to `full`
   or change the default scope without re-measuring.
+- `naturalize/` (PAR-220, epic PAR-217) — optional pass after the draft (and after refine,
+  when both are on): rewrite the target so it reads as if written natively for its genre,
+  then keep each segment's rewrite only if accuracy still holds. Accuracy is protected by
+  the gates, not by asking the model to be careful.
+  `rewriter.py`: `Rewriter.rewrite`, one call with the request's own chat model and
+  `src/parlance/prompts/naturalize.v1.md`. **The source is not in the prompt** (that is
+  what pulls output toward the source's structure); only the numbered target drafts, the
+  genre (`document_summary`, else the domain), the register (with the `register` feature),
+  the preceding target segments (with `window`) and an optional language pack (PAR-219;
+  none yet). The prompt names no language (a unit test checks it) and lists the general
+  kinds of translationese. Everything stable per document is in the system message, first,
+  for prompt caching. The answer is parsed strictly (a line outside the numbering is
+  broken numbering); broken numbering, an empty answer or one saying a segment was
+  merged keeps every draft with a warning; "(unchanged)"-style answers keep that draft.
+  A rate limit is raised to the pipeline, which keeps the draft with
+  `NATURALIZE_FAILED_WARNING` unless built with `naturalize_raises_rate_limits` (the
+  eval, which retries the item); any other failure keeps the draft with a warning.
+  `guard.py`: `check_rewrite` per rewritten segment, no model call. It runs the L1 gates
+  (`scoring.gates.run_gates`) on source+draft and source+rewrite and rejects a gate that
+  fails on the rewrite with evidence the draft did not have (evidence counted, so a
+  second lost placeholder is new). Draft against rewrite directly, it rejects a negation
+  added or dropped (`negation`), a length under half or well over the draft's
+  (`length`), an expected term the draft hit that the rewrite loses by scoring's or the
+  post-check's count (`terms`), and a new forbidden variant of any of the document's
+  terms (`forbidden`). A rejected segment keeps its draft. A check that raises (no
+  alignment for a looping rewrite) rejects with `guard_error`. The kept rewrites are
+  then checked together on the whole text (`worse_gates` and `check_terms`); if that is
+  worse than the drafts (a number the draft moved to a neighbouring segment, then lost)
+  all are dropped (`document:<gate>` / `document:terms`).
+  Pipeline (`runner._naturalize_pass`): after refine, `naturalize` (generation span) then
+  `naturalize_guard` (span, decisions without text), then the post-checks, segment
+  signals and `assess` run again on the final text; only accepted segments are re-scored
+  by the quality estimate, and refine's critique and draft carry over. A draft that lost
+  its numbering is not rewritten (`NATURALIZE_SKIPPED_WARNING`). `TranslationResult.naturalize`
+  (`NaturalizeReport`): template, draft text, sent, rewritten, accepted, rejected,
+  `rejection_reasons`, per-segment decisions (ids only) and the call's usage (in `usage`).
+  Timing stage `naturalize`. Off (the default) means no call and a result identical to
+  before (`tests/unit/test_naturalize_pipeline.py`). The factory builds the rewriter when the prompts folder has its template (a folder made
+  before PAR-220 still builds; only `naturalize` requests are refused);
+  the eval manifest's `naturalize` block is `pipeline.naturalize_info`.
 - `profiles/` — each language implements the `LanguageProfile` protocol
   (`profiles/base.py`): sentence splitting, tokenizing, normalizing, term
   patterns, registers, date formatting, DOCX fonts (`docx_fonts`), the OCR
@@ -422,7 +464,8 @@ neutral wording is used.
     (`scorecard.json`). Run-level numbers are plain means over scored items, so runs pair
     item by item; MQM error rates are per 500 English-side words (source of en→x,
     reference of x→en). `eval/experiments.py` maps a scored run to `experiment` /
-    `experiment_score` / `experiment_speed` rows (migrations 0006-0008, no `Text` column
+    `experiment_score` / `experiment_speed` rows (migrations 0006-0008 and 0010, the
+    naturalize stage time, PAR-220; no `Text` column
     or string over 128, `tests/unit/test_experiments.py`); `experiments show` diffs
     `CONFIG_FIELDS` (`concurrency` and `measured_on` included). `experiment_score`'s cost
     is `judge_cost_usd` (the critic's); the translation's is `experiment_speed`'s.
@@ -665,8 +708,11 @@ neutral wording is used.
   from the rows (`SummaryRow.segments`, None in older manifests). `refine_counts` (critiqued,
   MQM annotations by category and severity, segments changed, fallbacks from
   `REFINE_FALLBACK_WARNINGS`, `RefineReport.draft_flagged` → final flagged) is stored as
-  `manifest["refine_counts"]`. Both tables render from manifest + comparisons.json only, so
-  summary.md and `/ui/results` agree; neither appears when empty. Resampling is
+  `manifest["refine_counts"]`; `naturalize_counts` (PAR-220: sent, rewritten, accepted,
+  rejected, rejection reasons summed per reason, the rewrite calls' cost with
+  `unpriced_calls` for "unknown") as `manifest["naturalize_counts"]`. The tables render
+  from manifest + comparisons.json only, so
+  summary.md and `/ui/results` agree; none appears when empty. Resampling is
   seeded, so keep any new randomness on the configured seed. `run_eval`'s
   `concurrency` runs `translate` on a thread pool but returns results in
   variant-then-item order and calls `on_progress` on the calling thread, so

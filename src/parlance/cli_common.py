@@ -13,7 +13,7 @@ import typer
 
 from parlance.config import Settings
 from parlance.pipeline.factory import build_memory, build_pipeline
-from parlance.pipeline.modes import Variant, feature_variant
+from parlance.pipeline.modes import FEATURE_NAMES, Variant, feature_variant
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.tracing import Tracer, TracingConfigError
 from parlance.translation_memory.embedder import EmbedderUnavailableError
@@ -33,8 +33,7 @@ GlossaryCsvOption = Annotated[
 ]
 FeaturesHelp = (
     "Custom LLM feature set instead of a named mode, e.g. glossary,memory "
-    "(domain, glossary, register, context, memory, refine, stable_prefix, summary, "
-    "defined_terms, window)."
+    f"({', '.join(FEATURE_NAMES)})."
 )
 
 MemoryFileOption = Annotated[
@@ -73,6 +72,7 @@ def build_or_exit(
     models: list[str] | None = None,
     tracer: Tracer | None = None,
     quality_estimate: bool | None = None,
+    naturalize_raises_rate_limits: bool = False,
 ) -> TranslationPipeline:
     try:
         return build_pipeline(
@@ -84,6 +84,7 @@ def build_or_exit(
             models=models or [],
             tracer=tracer,
             quality_estimate=quality_estimate,
+            naturalize_raises_rate_limits=naturalize_raises_rate_limits,
         )
     except (
         GoogleTranslateError,

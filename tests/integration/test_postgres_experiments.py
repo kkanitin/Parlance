@@ -1,4 +1,4 @@
-"""Experiment records on Postgres (migrations 0006-0009). Run with: uv run pytest -m integration"""
+"""Experiment records on Postgres (migrations 0006-0010). Run with: uv run pytest -m integration"""
 
 from collections.abc import Iterator
 from pathlib import Path
@@ -90,6 +90,17 @@ def test_the_naturalness_migration_downgrades_to_no_naturalness_table() -> None:
     command.downgrade(_alembic(), "0008")
     try:
         assert "experiment_naturalness" not in inspect(get_engine()).get_table_names()
+    finally:
+        command.upgrade(_alembic(), "head")
+
+
+@drops_tables
+def test_the_naturalize_stage_migration_downgrades_to_no_naturalize_column() -> None:
+    command.downgrade(_alembic(), "0009")
+    try:
+        columns = {c["name"] for c in inspect(get_engine()).get_columns("experiment_speed")}
+        assert "naturalize_ms_per_segment" not in columns
+        assert "refine_ms_per_segment" in columns
     finally:
         command.upgrade(_alembic(), "head")
 

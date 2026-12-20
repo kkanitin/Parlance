@@ -26,7 +26,7 @@ from pydantic import BaseModel, ValidationError
 
 from parlance.eval.dataset_reviews import DATASET_REVIEWS, ReviewLevel
 from parlance.eval.metrics import chrf
-from parlance.eval.report import compared_pairs, stored_refine_counts
+from parlance.eval.report import compared_pairs, stored_naturalize_counts, stored_refine_counts
 from parlance.eval.runner import ItemResult
 from parlance.eval.significance import Comparison, ScoreInterval
 from parlance.eval.speed import SPEED_FILE, read_speed, speed_table, stage_table
@@ -43,6 +43,7 @@ from parlance.eval.tables import (
     difference_table,
     domain_table,
     model_table,
+    naturalize_table,
     refine_table,
     score_table,
     summary_table,
@@ -229,6 +230,9 @@ class RunStore:
         refine = refine_table(stored_refine_counts(run.manifest))
         if refine is not None:
             tables.append(NamedTable(key="refine", title="Refine pass", table=refine))
+        naturalize = naturalize_table(stored_naturalize_counts(run.manifest))
+        if naturalize is not None:
+            tables.append(NamedTable(key="naturalize", title="Naturalize pass", table=naturalize))
         tables += _speed_tables(run.path)
         tables += _other_comparison_tables(comparisons)
         tokens = _token_table(rows)

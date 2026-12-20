@@ -13,15 +13,15 @@ Definitions (over an item's successful translation; errored items are left out):
 - **Per segment** divides an item's numbers by its segments: one call translates all
   of an item's segments, so a per-segment latency is the item's time over its segments.
   The p50 and p95 are taken over items.
-- **Model time** is `TranslationResult.latency_ms`: the draft, critique and refine calls
-  only. Older runs have only this, so it is shown for every run.
+- **Model time** is `TranslationResult.latency_ms`: the draft, critique, refine and
+  naturalize calls only. Older runs have only this, so it is shown for every run.
 - **Document time** is the sum of the item times of one document (one doc id and
   direction), over documents whose items all translated. It is compute time: with
   ``--concurrency`` above 1 the items overlap, so a document finishes sooner.
 - **Stage time per segment** is the stages' total milliseconds over the timed items,
   divided by their segments; `document_context` is the summary and defined-terms step.
-- **Model calls per segment**: every model request (draft, critique, refine, quality
-  estimate, and the document context calls on the item charged with them).
+- **Model calls per segment**: every model request (draft, critique, refine, naturalize,
+  quality estimate, and the document context calls on the item charged with them).
 - **Cost** is the translation's, every call included; the judge's cost is the
   scorecard's (`eval-score`), never mixed in.
 """
@@ -52,6 +52,7 @@ STAGE_ORDER = (
     "translate",
     "critique",
     "refine",
+    "naturalize",
     "quality",
     "check",
 )

@@ -21,6 +21,7 @@ from parlance.profiles import LanguageProfile, RegisterOption
 
 _SECTION = re.compile(r"^<!-- section: (\w+) -->\s*$", re.MULTILINE)
 _NUMBERED_LINE = re.compile(r"^\s*\[(\d+)\]\s?(.*)$")
+_CODE_FENCE = re.compile(r"^\s*```[\w-]*\s*$")
 REQUIRED_SECTIONS = ("system", "user")
 OPTIONAL_SECTIONS = ("domain", "glossary", "register", "context", "memory")
 # translate.v2 (PAR-173): the stable per-document part goes first, in the system message.
@@ -289,11 +290,14 @@ def format_segments(segments: list[Segment]) -> str:
     return "\n".join(f"[{i}] {' '.join(s.text.split())}" for i, s in enumerate(segments, 1))
 
 
-def parse_numbered_output(output: str, expected: int) -> list[str] | None:
+def parse_numbered_output(output: str, expected: int, *, strict: bool = False) -> list[str] | None:
     """Split "[n] text" lines back into ``expected`` translations.
 
     Returns None if the model did not keep the numbering, so the caller can fall
-    back to the raw output instead of silently misaligning segments.
+    back to the raw output instead of silently misaligning segments. An unnumbered line
+    after a numbered one continues that segment (the model wrapped it over two lines);
+    with ``strict`` it returns None instead, for callers that send one line per segment
+    and must not take a trailing remark as part of the last one.
     """
     found: dict[int, list[str]] = {}
     current: int | None = None
@@ -303,6 +307,10 @@ def parse_numbered_output(output: str, expected: int) -> list[str] | None:
             current = int(match.group(1))
             found[current] = [match.group(2).strip()]
         elif current is not None and line.strip():
+            if strict:
+                if _CODE_FENCE.match(line):
+                    continue  # the model wrapped its list in a code block
+                return None
             found[current].append(line.strip())  # model wrapped a segment over two lines
     if sorted(found) != list(range(1, expected + 1)):
         return None

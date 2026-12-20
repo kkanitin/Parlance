@@ -106,7 +106,12 @@ within that table. It also shows Δ cost and Δ model latency **per segment**: e
 variant's cost and latency over its successful items, divided by their segments.
 Runs with `refine` also get a **Refine pass** table: segments sent to the critic,
 annotations by MQM category and severity, segments changed, fallbacks, and segments
-needing review before and after refine.
+needing review before and after refine. Runs with `naturalize` (PAR-220) get a
+**Naturalize pass** table per variant and direction: segments sent to the rewrite,
+rewritten, accepted and rejected by the guard, the acceptance rate (accepted / rewritten,
+"–" when nothing was rewritten), the rejection reasons summed over items (e.g.
+`facts 3, terms 1`, most frequent first: a gate name, `length`, `terms`, `forbidden`, `guard_error`, or `document:<gate>` / `document:terms` when the kept rewrites together made the whole text worse) and the rewrite calls' cost ("unknown" when
+only some calls had a price). The counts are stored as `naturalize_counts` in the manifest.
 
 `comparisons.json` in the run directory has every comparison: pair, mode,
 baseline, metric, paired N, difference, interval, and raw and adjusted p-values.
@@ -241,8 +246,8 @@ command makes no model calls.
 
 `experiments record` stores each variant of a scored run as one experiment in Postgres
 (`experiment`, `experiment_score`, `experiment_speed`, `experiment_naturalness`, migrations
-0006 to 0009). It stores configuration, scores, [speed](#speed-and-cost) and
-[naturalness](#naturalness) only:
+0006 to 0010; 0010 adds the naturalize stage time). It stores configuration, scores,
+[speed](#speed-and-cost) and [naturalness](#naturalness) only:
 
 - run id: the name eval gave the run's folder (`run_id` in the manifest; a run made before
   it is named by its start time), so a committed run renamed `run-1` keeps its own id
@@ -429,10 +434,10 @@ out):
 |---|---|
 | Item ms p50 / p95 | An item's wall-clock time end to end: the document context calls it made itself (on any attempt), every pipeline stage and check. Rate-limited attempts and backoff waits are not in it, nor any wait for another item's document context call (it depends on `--concurrency`). p50 and p95 are over items. |
 | Segment ms p50 / p95 | An item's time divided by its segments (one call translates all of an item's segments), then p50 and p95 over items. |
-| Model ms / segment | `latency_ms` over segments: the draft, critique and refine calls only. The only latency older runs have. |
+| Model ms / segment | `latency_ms` over segments: the draft, critique, refine and naturalize calls only. The only latency older runs have. |
 | Document ms | The summed item times of one document (doc id and direction), over documents whose items all translated. Compute time: with `--concurrency` above 1 the items overlap, so the document finishes sooner. |
-| Stage ms per segment | Each stage's total over the timed items, divided by their segments. `document_context` = the summary and defined-terms calls, each counted once, on the item that made it (later items find it cached); `retrieve` = segmenting, glossary lookup, memory retrieval and prompt build; `translate` = the draft call; `critique` and `refine` = the refine pass; `quality` = the quality estimate; `check` = the term, fact and output checks. The stages add up to slightly less than the item time. |
-| Calls / segment | Every model request (draft, critique, refine, quality estimate, failed ones included), plus the document context calls on the item charged with their cost, plus every failed document context request (a failed summary is not cached, so each item that needs it asks again). A machine translator's request counts as a call. |
+| Stage ms per segment | Each stage's total over the timed items, divided by their segments. `document_context` = the summary and defined-terms calls, each counted once, on the item that made it (later items find it cached); `retrieve` = segmenting, glossary lookup, memory retrieval and prompt build; `translate` = the draft call; `critique` and `refine` = the refine pass; `naturalize` = the naturalize rewrite call; `quality` = the quality estimate; `check` = the term, fact and output checks and the naturalize guard. The stages add up to slightly less than the item time. |
+| Calls / segment | Every model request (draft, critique, refine, naturalize, quality estimate, failed ones included), plus the document context calls on the item charged with their cost, plus every failed document context request (a failed summary is not cached, so each item that needs it asks again). A machine translator's request counts as a call. |
 | Tokens and cost per segment, cost per 1,000 segments | The translation's usage, every call above included. The judge's cost belongs to scoring (`eval-score`, `judge_cost_usd`), never to the run. |
 | Retries (ms) | Rate-limited attempts and the time spent on them and on backoff waits. |
 

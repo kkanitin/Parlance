@@ -26,6 +26,8 @@ STAGE_OF_SPAN: dict[str, StageName] = {
     "post_check": "check",
     "critique": "critique",
     "refine": "refine",
+    "naturalize": "naturalize",
+    "naturalize_guard": "check",
     "quality_estimate": "quality",
 }
 

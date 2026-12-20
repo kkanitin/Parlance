@@ -171,6 +171,7 @@ class ExperimentSpeed(BaseModel):
     translate_ms_per_segment: float | None = None
     critique_ms_per_segment: float | None = None
     refine_ms_per_segment: float | None = None
+    naturalize_ms_per_segment: float | None = None
     quality_ms_per_segment: float | None = None
     check_ms_per_segment: float | None = None
     model_calls_per_segment: float | None = None
