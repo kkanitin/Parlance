@@ -14,7 +14,8 @@ accuracy, speed and money. It feeds the go/no-go decision in PAR-222.
 >   As for the PAR-212 spot check, only the direction and critical errors are reported
 >   for them, and **no quality claim is made**. They are never averaged with TH↔EN.
 > - **The naturalness judge is an LLM** (Opus 5.5, `naturalness.v1`). Its preference was
->   checked against people on a small blind sample only ([spot check](#spot-check)).
+>   checked on a small blind sample only ([spot check](#spot-check)): en→th by the project
+>   owner (a self-review, not an independent native review), th→en by another LLM.
 > - **The L4 critic is Advisory** (PAR-205): an MQM difference is a hint, not a
 >   measurement to act on alone.
 > - **The Thai pack is unreviewed** (`th.v1`, PAR-219).
@@ -33,7 +34,7 @@ changes.**
 | … and no L2 regression | **Met.** Adherence 100 / 99.2–99.5, consistency the same or higher. |
 | The general rewrite alone improves naturalness on a non-Thai pair | **Met on Vietnamese**, both directions (87.3 and 91.3). Japanese: no difference against variant 1. Against its own draft, ja→en gains (67.4). |
 | Token and latency cost reported against the gain | Reported [below](#rewrite-acceptance-speed-and-cost): about 2× the calls, 1.8–2.7× the time and 1.6–2.1× the cost per segment. |
-| A native spot check agrees with the judge's direction | See [spot check](#spot-check). |
+| A native spot check agrees with the judge's direction | **Partly, on a small sample.** en→th (owner self-review): agrees on 6 of 9 decided items; the reviewer leans to the rewrite slightly (55) where the judge leans away (35). Neither is a clear win, as in the full result. th→en (LLM-graded, not native): 8 of 8. See [spot check](#spot-check). |
 
 **The meaning changes are the main finding.** The rewrite never sees the source (PAR-220's
 design), and on th→en it replaces legal wording with familiar legal-English phrases that
@@ -223,7 +224,42 @@ ja and vi show variant 1's figure in brackets. Acceptance is accepted / rewritte
 
 ## Spot check
 
-PENDING: filled in from `spot_check.json` once the en→th grades are in.
+10 items per direction were drawn at random (seed 20261220) from the 50 items of variant 2
+against variant 1. The grader saw the source and the two outputs in random order, not
+told which was the rewrite, and picked the one that reads more native (or a tie). Grades
+were taken before the key was opened. The th→en grader had seen the judge's vote counts
+per row number, but not which text was which, so not which side the judge took.
+
+| Direction | Grader | Agrees with judge | Both decided, agree | Grader picks (rewrite / baseline / tie) | Prefers the rewrite: grader / judge |
+|---|---|---|---|---|---|
+| en→th | project owner, **self-review** | 6 of 10 | 6 of 9 | 5 / 4 / 1 | 55 / 35 |
+| th→en | Claude (Opus 5.5), **LLM-graded** | 9 of 10 | 8 of 8 | 7 / 1 / 2 | 80 / 80 |
+
+"Prefers the rewrite" counts a tie as half; the judge's figure is the mean of its per-item
+scores over 3 repeats.
+
+- **en→th: neither the reviewer nor the judge finds a clear winner, but they disagree
+  item by item.** Every disagreement goes the same way: on 3 items the reviewer preferred
+  the rewrite where the judge preferred the baseline, and on 1 the reviewer saw a tie
+  where the judge preferred the rewrite. With 10 items this is consistent with the full
+  result (46.7, no difference). It does not show that the judge under-credits Thai
+  rewrites, but it is a reason not to read the en→th result as "the rewrite makes Thai
+  worse".
+- **What the reviewer noted.** The rewrite's text won where its clause was restructured
+  (the Commission as the subject instead of "the rate … increases") and where its phrasing
+  of "anywhere except" was more idiomatic. It lost where it was plainer than a formal
+  clause should be (เมื่อ instead of ในกรณีที่, a shorter closing phrase). The two
+  outputs come from different drafts, so these are differences between the outputs, not
+  necessarily edits the rewrite made. On one item
+  both outputs kept a literal "correctly" (ให้ถูกต้อง) that a native drafter would drop:
+  a pattern the Thai pack could cover.
+- **The judge may weigh a trailing English semicolon.** On the two items where the texts
+  differed in a final `;`, the judge preferred the text without it in 3 of 3 repeats each
+  time, including the item the reviewer called clearly better *with* the semicolon. Two
+  items prove nothing; worth a look when the judge is next calibrated.
+- **th→en agreement is LLM against LLM** (the grader and the judge are the same model
+  family), so it shows consistency, not that people agree. No native English reviewer
+  graded th→en.
 
 ## What this means for PAR-222
 

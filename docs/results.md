@@ -1521,7 +1521,10 @@ marks a verdict beyond noise (interval above 50 and p < 0.05).
   segment. On th→en, $1.2 more per 1,000 segments.
 - **Rewrite acceptance:** 89–96% on TH↔EN and Vietnamese, 43% ja→en (lost glossary
   terms).
-- **Spot check:** PENDING.
+- **Spot check (10 items per direction, blind):** en→th, graded by the project owner as a
+  self-review, agrees with the judge on 6 of 9 decided items and leans slightly to the
+  rewrite (55) where the judge leans away (35): no clear winner either way, as in the full
+  result. th→en, graded by another LLM (not native), agrees on 8 of 8.
 
 The v0.3 references were reviewed by an LLM, not a native speaker, and the TH↔EN set is
 statute text only. The ja and vi sets are unreviewed, so for them only the direction and
