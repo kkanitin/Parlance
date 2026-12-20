@@ -53,7 +53,6 @@ from parlance.eval.flagging import (
     quality_coverage,
     render_flagging,
 )
-from parlance.eval.metrics import CometUnavailableError, comet_scores
 from parlance.eval.progress import ProgressReporter
 from parlance.eval.report import write_run
 from parlance.eval.runner import DEFAULT_BACKOFF, LEAKAGE_RULE, ItemResult, run_eval
@@ -80,6 +79,7 @@ from parlance.translation_memory.repository import (
     InMemoryTranslationMemoryRepository,
     TranslationMemoryRepository,
 )
+from parlance.translation_metrics import CometUnavailableError, comet_scores
 from parlance.translators.local import describe_local_model, model_endpoint
 
 

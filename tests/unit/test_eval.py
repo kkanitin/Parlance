@@ -4,7 +4,6 @@ from pathlib import Path
 import pytest
 
 from parlance.eval.dataset import DatasetError, label_problems, load_dataset
-from parlance.eval.metrics import chrf, term_accuracy
 from parlance.eval.report import summarize, write_run
 from parlance.eval.runner import run_eval
 from parlance.glossary.importer import reverse_terms
@@ -13,6 +12,7 @@ from parlance.models import GlossaryTerm, Mode, TermReport, TranslationRequest, 
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.prompt_template import PromptBuilder
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
+from parlance.translation_metrics import chrf, term_accuracy
 from tests.fakes import FakeChatModel
 
 ROOT = Path(__file__).resolve().parents[2]

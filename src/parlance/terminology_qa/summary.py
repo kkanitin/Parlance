@@ -1,7 +1,7 @@
 """Batch summary: term accuracy, forbidden variants found and the terms missed most often.
 
 Term accuracy is micro-averaged (all hits / all terms found), the same as
-`eval.metrics.term_accuracy`, so QA and eval numbers compare directly.
+`translation_metrics.term_accuracy`, so QA and eval numbers compare directly.
 """
 
 from collections import Counter
@@ -9,8 +9,8 @@ from collections.abc import Sequence
 
 from pydantic import BaseModel, Field
 
-from parlance.eval.metrics import forbidden_count, term_accuracy
 from parlance.terminology_qa.check import PairReport, TermFinding
+from parlance.translation_metrics import forbidden_count, term_accuracy
 
 TOP_TERMS = 10
 

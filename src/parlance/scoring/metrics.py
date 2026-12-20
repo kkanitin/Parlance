@@ -1,6 +1,6 @@
 """L3 automatic metrics (PAR-193): chrF, COMET and reference-free COMET-QE.
 
-- **chrF** (sacrebleu, `eval/metrics.chrf`) whenever there is a reference: sentence chrF
+- **chrF** (sacrebleu, `translation_metrics.chrf`) whenever there is a reference: sentence chrF
   per scoring unit, corpus chrF per document. No BLEU: Thai has no word spaces.
 - **COMET** `Unbabel/wmt22-comet-da` with a reference; **COMET-QE**
   `Unbabel/wmt20-comet-qe-da` (Apache-2.0) without one. Not CometKiwi: it is CC BY-NC-SA
@@ -23,8 +23,8 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from parlance.config import Settings
-from parlance.eval.metrics import chrf, comet_predict
 from parlance.scoring.models import LayerScore
+from parlance.translation_metrics import chrf, comet_predict
 
 NO_REFERENCE = "no reference translation"
 NO_COMET = "no comet extra (uv sync --extra comet)"

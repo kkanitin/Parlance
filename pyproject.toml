@@ -172,7 +172,7 @@ layers = [
     "cli_common",
     "pipeline",
     "glossary : translation_memory : document_context : refine : naturalize : quality : scoring : fact_check : terminology_qa : translators : sources : tracing : langfuse_tracer : otel_tracer : otel_scrub",
-    "models : profiles : domains : config : errors : db : prompt_template : output_check : stage_timing",
+    "models : profiles : domains : config : errors : db : prompt_template : output_check : stage_timing : translation_metrics",
 ]
 # Known debt (PAR-228): imports that point up a layer. Remove a line when its helper moves;
 # a stale line fails the check (unmatched-ignore alerting defaults to error).
@@ -180,9 +180,7 @@ ignored_imports = [
     # Stage-package CLIs build the whole pipeline: move them up to the entry points.
     "parlance.terminology_qa.cli -> parlance.pipeline.factory",
     "parlance.translation_memory.cli -> parlance.pipeline.factory",
-    # Metrics in eval, line joining in corpus, FactReport in fact_check: move each down.
-    "parlance.scoring.metrics -> parlance.eval.metrics",
-    "parlance.terminology_qa.summary -> parlance.eval.metrics",
+    # Line joining in corpus, FactReport in fact_check: move each down.
     "parlance.sources.ocr -> parlance.corpus.extraction",
     "parlance.models -> parlance.fact_check.check",
 ]
@@ -199,9 +197,7 @@ ignored_imports = [
     # Stage-package CLIs build the whole pipeline: move them up to the entry points.
     "parlance.terminology_qa.cli -> parlance.pipeline.factory",
     "parlance.translation_memory.cli -> parlance.pipeline.factory",
-    # Metrics in eval, line joining in corpus, FactReport in fact_check: move each down.
-    "parlance.scoring.metrics -> parlance.eval.metrics",
-    "parlance.terminology_qa.summary -> parlance.eval.metrics",
+    # Line joining in corpus, FactReport in fact_check: move each down.
     "parlance.sources.ocr -> parlance.corpus.extraction",
     "parlance.models -> parlance.fact_check.check",
     # Accepted by design (ADR 0015), not debt: sideways cycles inside one layer.

@@ -15,7 +15,6 @@ from dataclasses import dataclass, field
 
 from pydantic import BaseModel
 
-from parlance.eval.metrics import chrf, forbidden_count, term_accuracy
 from parlance.eval.runner import ItemResult
 from parlance.eval.significance import (
     Comparison,
@@ -50,6 +49,7 @@ from parlance.refine.refiner import (
     REFINE_FAILED_WARNING,
     REFINE_NUMBERING_WARNING,
 )
+from parlance.translation_metrics import chrf, forbidden_count, term_accuracy
 
 DIFFERENCE_TABLE = "difference"
 

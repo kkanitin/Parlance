@@ -22,11 +22,11 @@ from dataclasses import dataclass
 
 from pydantic import BaseModel
 
-from parlance.eval.metrics import chrf
 from parlance.eval.runner import ItemResult
 from parlance.fact_check import FactReport
 from parlance.models import SegmentSignals
 from parlance.quality.confidence import assess
+from parlance.translation_metrics import chrf
 
 BAD_CHRF_BELOW = 60.0
 DEFAULT_THRESHOLDS = (0.5, 0.7, 0.8, 0.85, 0.9, 0.95)
