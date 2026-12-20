@@ -1,0 +1,184 @@
+{
+  "summary": {
+    "en->th": {
+      "grader": "project owner, self-review",
+      "items": 10,
+      "agree": 6,
+      "both_decided": 9,
+      "agree_both_decided": 6,
+      "reviewer_b_rate": 55.0,
+      "judge_b_rate": 35.0,
+      "reviewer": {
+        "B": 5,
+        "A": 4,
+        "tie": 1
+      },
+      "judge": {
+        "B": 3,
+        "A": 7,
+        "tie": 0
+      }
+    },
+    "th->en": {
+      "grader": "Claude (opus-5-5), LLM-graded",
+      "items": 10,
+      "agree": 9,
+      "both_decided": 8,
+      "agree_both_decided": 8,
+      "reviewer_b_rate": 80.0,
+      "judge_b_rate": 80.0,
+      "reviewer": {
+        "B": 7,
+        "A": 1,
+        "tie": 2
+      },
+      "judge": {
+        "B": 8,
+        "A": 1,
+        "tie": 1
+      }
+    }
+  },
+  "items": [
+    {
+      "number": 1,
+      "item_id": "life-act-s120-en-th",
+      "pair": "en->th",
+      "reviewer": "A",
+      "judge": "A"
+    },
+    {
+      "number": 2,
+      "item_id": "life-act-s122-en-th",
+      "pair": "en->th",
+      "reviewer": "B",
+      "judge": "A"
+    },
+    {
+      "number": 3,
+      "item_id": "life-act-s27.1-en-th",
+      "pair": "en->th",
+      "reviewer": "B",
+      "judge": "B"
+    },
+    {
+      "number": 4,
+      "item_id": "life-act-s33-i04-en-th",
+      "pair": "en->th",
+      "reviewer": "B",
+      "judge": "A"
+    },
+    {
+      "number": 5,
+      "item_id": "life-act-s37.1-en-th",
+      "pair": "en->th",
+      "reviewer": "A",
+      "judge": "A"
+    },
+    {
+      "number": 6,
+      "item_id": "life-act-s83.6-en-th",
+      "pair": "en->th",
+      "reviewer": "A",
+      "judge": "A"
+    },
+    {
+      "number": 7,
+      "item_id": "life-act-s83.9-i02-en-th",
+      "pair": "en->th",
+      "reviewer": "B",
+      "judge": "B"
+    },
+    {
+      "number": 8,
+      "item_id": "life-act-s85-i03-en-th",
+      "pair": "en->th",
+      "reviewer": "tie",
+      "judge": "B"
+    },
+    {
+      "number": 9,
+      "item_id": "life-act-s85.2-i01-en-th",
+      "pair": "en->th",
+      "reviewer": "A",
+      "judge": "A"
+    },
+    {
+      "number": 10,
+      "item_id": "life-act-s87.3-intro-en-th",
+      "pair": "en->th",
+      "reviewer": "B",
+      "judge": "A"
+    },
+    {
+      "number": 11,
+      "item_id": "life-act-s08-th-en",
+      "pair": "th->en",
+      "reviewer": "B",
+      "judge": "B"
+    },
+    {
+      "number": 12,
+      "item_id": "life-act-s115-i03-th-en",
+      "pair": "th->en",
+      "reviewer": "B",
+      "judge": "B"
+    },
+    {
+      "number": 13,
+      "item_id": "life-act-s18-th-en",
+      "pair": "th->en",
+      "reviewer": "tie",
+      "judge": "B"
+    },
+    {
+      "number": 14,
+      "item_id": "life-act-s23-th-en",
+      "pair": "th->en",
+      "reviewer": "B",
+      "judge": "B"
+    },
+    {
+      "number": 15,
+      "item_id": "life-act-s27.7-intro-th-en",
+      "pair": "th->en",
+      "reviewer": "tie",
+      "judge": "tie"
+    },
+    {
+      "number": 16,
+      "item_id": "life-act-s33-i15-th-en",
+      "pair": "th->en",
+      "reviewer": "A",
+      "judge": "A"
+    },
+    {
+      "number": 17,
+      "item_id": "life-act-s35-i08-th-en",
+      "pair": "th->en",
+      "reviewer": "B",
+      "judge": "B"
+    },
+    {
+      "number": 18,
+      "item_id": "life-act-s83.6-th-en",
+      "pair": "th->en",
+      "reviewer": "B",
+      "judge": "B"
+    },
+    {
+      "number": 19,
+      "item_id": "life-act-s85.1-i02-th-en",
+      "pair": "th->en",
+      "reviewer": "B",
+      "judge": "B"
+    },
+    {
+      "number": 20,
+      "item_id": "life-act-s88-intro-th-en",
+      "pair": "th->en",
+      "reviewer": "B",
+      "judge": "B"
+    }
+  ]
+}

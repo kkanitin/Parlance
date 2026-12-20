@@ -2,6 +2,7 @@
 
 import json
 import re
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -132,6 +133,34 @@ def _variants() -> list[Any]:
 def test_each_refine_variant_is_compared_with_the_same_features_without_refine() -> None:
     variants = _variants()
     assert _compare_pairs([], variants) == [(variants[1].label, "full")]
+
+
+def _naturalize_variants() -> list[Any]:
+    base = [*FEATURES[Mode.FULL].enabled, "stable_prefix"]
+    return [
+        feature_variant(base),
+        feature_variant([*base, "naturalize"]),
+        feature_variant([*base, "naturalize", "language_pack"]),
+    ]
+
+
+def test_naturalize_and_language_pack_variants_are_compared_one_pass_at_a_time() -> None:
+    base, natural, packed = (v.label for v in _naturalize_variants())
+    # PAR-221's ablation: 2 against 1 and 3 against 2, never 3 against 1 by default
+    assert _compare_pairs([], _naturalize_variants()) == [(natural, base), (packed, natural)]
+
+
+def test_a_language_pack_variant_is_not_paired_with_a_set_that_cannot_exist() -> None:
+    # without the naturalize variant, the pack variant has nothing to pair with: dropping
+    # naturalize alone would leave language_pack without naturalize, which is refused
+    base, _, packed = _naturalize_variants()
+    assert _compare_pairs([], [base, packed]) == []
+
+
+def test_naturalize_pairs_stay_on_the_same_model() -> None:
+    base = [*FEATURES[Mode.FULL].enabled]
+    on_model = replace(feature_variant([*base, "naturalize"]), model="ollama_chat/qwen3:8b")
+    assert _compare_pairs([], [feature_variant(base), on_model]) == []
 
 
 def test_compare_accepts_labels_modes_feature_sets_and_colons_in_model_names() -> None:

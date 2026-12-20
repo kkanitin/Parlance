@@ -1,0 +1,65 @@
+{
+  "a": {
+    "run_id": "20261220T044836Z-drafts",
+    "variant": "llm[domain+glossary+register+context+memory+naturalize+stable_prefix]"
+  },
+  "b": {
+    "run_id": "20261220T044836Z",
+    "variant": "llm[domain+glossary+register+context+memory+naturalize+stable_prefix]"
+  },
+  "dataset_sha256": "9c98a4cf5cf9576d560adf73de8877a31fe53ae7e646743cab859d18b665a55d",
+  "genre": "informational prose (news, travel guides, encyclopedia)",
+  "layout": "kept",
+  "judge_model": "anthropic/claude-opus-5-5",
+  "judge_template": "naturalness.v1@f6c6b862",
+  "repeats": 3,
+  "seed": 20261107,
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "created_at": "2026-12-20T05:12:56.657529Z",
+  "summaries": [
+    {
+      "pair": "en->vi",
+      "items": 25,
+      "judged": 25,
+      "b_win_rate": 92.66666666666667,
+      "ci_low": 86.66666666666666,
+      "ci_high": 98.66666666666666,
+      "p_value": 0.00009999000099990002,
+      "verdict": "b",
+      "tie_share": 9.333333333333334,
+      "first_preferred_share": 38.23529411764706,
+      "meaning_changed_a": 0.0,
+      "meaning_changed_b": 20.0,
+      "unparsed": 0,
+      "failed_repeats": 0,
+      "cost_usd": 0.487464
+    },
+    {
+      "pair": "vi->en",
+      "items": 25,
+      "judged": 25,
+      "b_win_rate": 87.33333333333333,
+      "ci_low": 78.66666666666667,
+      "ci_high": 94.0,
+      "p_value": 0.00009999000099990002,
+      "verdict": "b",
+      "tie_share": 25.333333333333332,
+      "first_preferred_share": 58.92857142857143,
+      "meaning_changed_a": 0.0,
+      "meaning_changed_b": 20.0,
+      "unparsed": 0,
+      "failed_repeats": 0,
+      "cost_usd": 0.35460400000000003
+    }
+  ]
+}

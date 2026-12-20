@@ -35,6 +35,7 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [Judge calibration: can the L4 judge be trusted?](#judge-calibration-can-the-l4-judge-be-trusted)
 - [Composite weights: kept after a review against reviewer ratings](#composite-weights-kept-after-a-review-against-reviewer-ratings)
 - [Quality tuning: what it achieved and where it holds](#quality-tuning-what-it-achieved-and-where-it-holds)
+- [Naturalness: rewrite pass and Thai pack (ablation)](#naturalness-rewrite-pass-and-thai-pack-ablation)
 
 ## Baseline: Sonnet 5.5 on the insurance test set
 
@@ -1480,3 +1481,61 @@ are the range over 4 runs: round 3's two and PAR-209's two.
 
 The v0.3 references were reviewed by an LLM, not a native speaker, and the set is
 statute text only.
+
+## Naturalness: rewrite pass and Thai pack (ablation)
+
+PAR-221 (epic PAR-217). Does the `naturalize` rewrite (PAR-220) make output read more
+native, and does the Thai translationese pack (PAR-219) add to it? Three variants in one
+run on the `oic-insurance-acts` v0.3 tuning set (50 items per direction): 1 the tuned
+configuration, 2 + `naturalize`, 3 + `naturalize,language_pack`. Variants 1 and 2 also
+ran on the ja and vi S subsets as a generality check
+([write-up and run files](results/2026-12-20-naturalness-ablation-oic-v0.3/README.md);
+about $22). The pairwise judge (`eval-naturalness`, Opus 5.5, 3 repeats) compared each
+variant with the one before it, and each rewrite with its own draft.
+
+| Pair | 2 vs 1: win rate | Rewrite vs own draft | 3 vs 2 (Thai pack) | Rewrite changed meaning (judge) | L1 failures (1 / 2 / 3) | Major /500w (1 / 2 / 3) |
+|---|---|---|---|---|---|---|
+| en→th | 46.7 [36.3, 57.3] | 55.7 [46.0, 65.3] | 51.7 [39.3, 62.3] | 5 of 50 (baseline 5); against own draft 4 (draft 2), with pack 8 (draft 1) | 1 / 0 / 0 | 1.82 / 1.75 / 1.75 |
+| th→en | **81.0** [71.0, 89.7] | **80.3** [71.3, 88.3] | 44.7 (control: no pack for English) | **11 of 50** (baseline 1) | 0 / 0 / 0 | 0.28 / **0.78** / **1.00** |
+| en→vi | **87.3** [76.7, 97.3] | **92.7** [86.7, 98.7] | – | 7 of 25 (baseline 1) | 1 / 1 | no critic |
+| vi→en | **91.3** [83.3, 98.0] | **87.3** [78.7, 94.0] | – | 4 of 25 (baseline 1) | 1 / 1 | no critic |
+| en→ja | 55.1 [41.7, 68.6] | 49.4 [39.7, 59.6] | – | 0 of 26 | 2 / 2 | no critic |
+| ja→en | 52.8 [38.2, 68.8] | **67.4** [56.2, 79.2] | – | 1 of 24 (baseline 2) | 1 / 1 | no critic |
+
+B's win rate counts a tie as half; above 50 means the newer text reads more native. Bold
+marks a verdict beyond noise (interval above 50 and p < 0.05).
+
+- **th→en and Vietnamese read clearly more native with the rewrite.** The gain is the
+  rewrite's own: it is the same against its draft as against variant 1.
+- **en→th: no naturalness gain, with or without the Thai pack.** The rewrite changed 53
+  of 88 segments, but the judge prefers neither side. The pack moves the output further
+  from the reference: chrF −1.6 [−2.9, −0.3] against variant 2, p 0.050, just
+  significant.
+- **The rewrite changes the meaning of some sentences, and the guard misses it.** On
+  th→en, the judge flagged 11 items. The four read by hand all change the law, for example
+  "jointly liable" became "jointly and severally liable", and an exception was added that
+  the source does not have. Variant 3 invented a clause ("shall be liable to the same
+  penalty"). No L1 gate fired on any of them; the critic marked some as major or critical.
+  On en→th, against their own drafts, the judge flags variant 2's rewrites on 4 items
+  (drafts 2) and the pack's on 8 (drafts 1). Those were not read by hand.
+- **No regression where the guard looks, on TH↔EN:** no L1 failure in the naturalize
+  variants, terminology adherence and consistency the same or higher. COMET falls
+  0.1–0.5, not significant.
+- **On ja and vi the rewrite adds no L1 failure** (each direction keeps its baseline's 1
+  or 2). The sets are unreviewed, so the rest is direction only: ja→en terminology
+  consistency falls 77.8 → 72.2; en→vi COMET falls 0.96 [−1.89, −0.10], not significant
+  after correction; chrF falls significantly on ja→en (−4.4), en→vi (−6.6) and vi→en
+  (−4.6).
+- **Cost:** about 2× the model calls, 1.8–2.7× the time and 1.6–2.1× the cost per
+  segment. On th→en, $1.2 more per 1,000 segments.
+- **Rewrite acceptance:** 89–96% on TH↔EN and Vietnamese, 43% ja→en (lost glossary
+  terms).
+- **Spot check (10 items per direction, blind):** en→th, graded by the project owner as a
+  self-review, agrees with the judge on 6 of 9 decided items and leans slightly to the
+  rewrite (55) where the judge leans away (35): no clear winner either way, as in the full
+  result. th→en, graded by another LLM (not native), agrees on 8 of 8.
+
+The v0.3 references were reviewed by an LLM, not a native speaker, and the TH↔EN set is
+statute text only. The ja and vi sets are unreviewed, so for them only the direction and
+critical errors are reported, with no quality claim. The judge and the critic are LLMs;
+the critic is Advisory (PAR-205). The Thai pack is unreviewed.

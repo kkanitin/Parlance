@@ -1,0 +1,65 @@
+{
+  "a": {
+    "run_id": "20261220T044641Z",
+    "variant": "llm[domain+glossary+register+context+memory+stable_prefix]"
+  },
+  "b": {
+    "run_id": "20261220T044641Z",
+    "variant": "llm[domain+glossary+register+context+memory+naturalize+stable_prefix]"
+  },
+  "dataset_sha256": "90c6b20728f96850b6980736a8ba11c211fcbd9a84f3d7862e2daf1ab1555cca",
+  "genre": "insurance legislation",
+  "layout": "kept",
+  "judge_model": "anthropic/claude-opus-5-5",
+  "judge_template": "naturalness.v1@f6c6b862",
+  "repeats": 3,
+  "seed": 20261107,
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "created_at": "2026-12-20T04:55:03.904616Z",
+  "summaries": [
+    {
+      "pair": "en->ja",
+      "items": 26,
+      "judged": 26,
+      "b_win_rate": 55.12820512820513,
+      "ci_low": 41.66666666666667,
+      "ci_high": 68.58974358974359,
+      "p_value": 0.5929407059294071,
+      "verdict": "none",
+      "tie_share": 46.15384615384615,
+      "first_preferred_share": 52.38095238095238,
+      "meaning_changed_a": 0.0,
+      "meaning_changed_b": 0.0,
+      "unparsed": 0,
+      "failed_repeats": 0,
+      "cost_usd": 0.366224
+    },
+    {
+      "pair": "ja->en",
+      "items": 24,
+      "judged": 24,
+      "b_win_rate": 52.77777777777778,
+      "ci_low": 38.17708333333335,
+      "ci_high": 68.75,
+      "p_value": 0.8002199780021998,
+      "verdict": "none",
+      "tie_share": 11.11111111111111,
+      "first_preferred_share": 50.0,
+      "meaning_changed_a": 8.333333333333334,
+      "meaning_changed_b": 4.166666666666667,
+      "unparsed": 0,
+      "failed_repeats": 0,
+      "cost_usd": 0.490248
+    }
+  ]
+}

@@ -1,0 +1,406 @@
+{
+  "a": "docs/results/2026-12-20-naturalness-ablation-oic-v0.3/vi-v0.1:llm[domain+glossary+register+context+memory+stable_prefix]",
+  "b": "docs/results/2026-12-20-naturalness-ablation-oic-v0.3/vi-v0.1:llm[domain+glossary+register+context+memory+naturalize+stable_prefix]",
+  "dataset_sha256": "9c98a4cf5cf9576d560adf73de8877a31fe53ae7e646743cab859d18b665a55d",
+  "noise_points": 3.0,
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "comparisons": [
+    {
+      "pair": "en->vi",
+      "metric": "l1_failure_rate",
+      "n_paired": 25,
+      "a": 4.0,
+      "b": 4.0,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "pair": "en->vi",
+      "metric": "terminology_adherence",
+      "n_paired": 7,
+      "a": 100.0,
+      "b": 100.0,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "pair": "en->vi",
+      "metric": "metric",
+      "n_paired": 25,
+      "a": 89.89349496364594,
+      "b": 88.93767964839935,
+      "delta": -0.955815315246582,
+      "ci_low": -1.8862592726945877,
+      "ci_high": -0.10277822613716127,
+      "p_value": 0.0565943405659434,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "pair": "en->vi",
+      "metric": "mqm",
+      "n_paired": 0,
+      "a": null,
+      "b": null,
+      "delta": null,
+      "ci_low": null,
+      "ci_high": null,
+      "p_value": null,
+      "significant": null,
+      "noise": null
+    },
+    {
+      "pair": "en->vi",
+      "metric": "mqm_major_per_500_words",
+      "n_paired": 0,
+      "a": null,
+      "b": null,
+      "delta": null,
+      "ci_low": null,
+      "ci_high": null,
+      "p_value": null,
+      "significant": null,
+      "noise": null
+    },
+    {
+      "pair": "en->vi",
+      "metric": "mqm_minor_per_500_words",
+      "n_paired": 0,
+      "a": null,
+      "b": null,
+      "delta": null,
+      "ci_low": null,
+      "ci_high": null,
+      "p_value": null,
+      "significant": null,
+      "noise": null
+    },
+    {
+      "pair": "en->vi",
+      "metric": "overall",
+      "n_paired": 25,
+      "a": 87.4300228416476,
+      "b": 86.47706733306052,
+      "delta": -0.9529555085870811,
+      "ci_low": -1.9230758909995551,
+      "ci_high": -0.12427854275435987,
+      "p_value": 0.057894210578942104,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "pair": "en->vi",
+      "metric": "terminology_consistency",
+      "n_paired": 0,
+      "a": null,
+      "b": null,
+      "delta": null,
+      "ci_low": null,
+      "ci_high": null,
+      "p_value": null,
+      "significant": null,
+      "noise": null
+    },
+    {
+      "pair": "vi->en",
+      "metric": "l1_failure_rate",
+      "n_paired": 25,
+      "a": 4.0,
+      "b": 4.0,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "pair": "vi->en",
+      "metric": "terminology_adherence",
+      "n_paired": 7,
+      "a": 100.0,
+      "b": 100.0,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "pair": "vi->en",
+      "metric": "metric",
+      "n_paired": 25,
+      "a": 87.63310420513153,
+      "b": 87.34323143959045,
+      "delta": -0.28987276554107666,
+      "ci_low": -0.983994722366333,
+      "ci_high": 0.46357344985008236,
+      "p_value": 0.44085591440855915,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "pair": "vi->en",
+      "metric": "mqm",
+      "n_paired": 0,
+      "a": null,
+      "b": null,
+      "delta": null,
+      "ci_low": null,
+      "ci_high": null,
+      "p_value": null,
+      "significant": null,
+      "noise": null
+    },
+    {
+      "pair": "vi->en",
+      "metric": "mqm_major_per_500_words",
+      "n_paired": 0,
+      "a": null,
+      "b": null,
+      "delta": null,
+      "ci_low": null,
+      "ci_high": null,
+      "p_value": null,
+      "significant": null,
+      "noise": null
+    },
+    {
+      "pair": "vi->en",
+      "metric": "mqm_minor_per_500_words",
+      "n_paired": 0,
+      "a": null,
+      "b": null,
+      "delta": null,
+      "ci_low": null,
+      "ci_high": null,
+      "p_value": null,
+      "significant": null,
+      "noise": null
+    },
+    {
+      "pair": "vi->en",
+      "metric": "overall",
+      "n_paired": 25,
+      "a": 86.11096047191664,
+      "b": 85.87814044011135,
+      "delta": -0.23282003180528932,
+      "ci_low": -0.7801977419297781,
+      "ci_high": 0.3298646064300257,
+      "p_value": 0.41275872412758724,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "pair": "vi->en",
+      "metric": "terminology_consistency",
+      "n_paired": 0,
+      "a": 100.0,
+      "b": 100.0,
+      "delta": 0.0,
+      "ci_low": null,
+      "ci_high": null,
+      "p_value": null,
+      "significant": null,
+      "noise": true
+    }
+  ],
+  "guardrail_percent": 25.0,
+  "speed_conditions_differ": [],
+  "speed": [
+    {
+      "pair": "en->vi",
+      "measure": "segment_ms_p50",
+      "a": 1679.344,
+      "b": 3083.678,
+      "delta": 1404.3339999999998,
+      "change_percent": 83.62396269019331,
+      "over_guardrail": true
+    },
+    {
+      "pair": "en->vi",
+      "measure": "segment_ms_p95",
+      "a": 2282.436,
+      "b": 4679.787,
+      "delta": 2397.351,
+      "change_percent": 105.03475234354873,
+      "over_guardrail": true
+    },
+    {
+      "pair": "en->vi",
+      "measure": "model_ms_per_segment_p50",
+      "a": 1662.0,
+      "b": 3049.0,
+      "delta": 1387.0,
+      "change_percent": 83.45367027677497,
+      "over_guardrail": true
+    },
+    {
+      "pair": "en->vi",
+      "measure": "model_ms_per_segment_p95",
+      "a": 2265.6,
+      "b": 4641.4,
+      "delta": 2375.7999999999997,
+      "change_percent": 104.86405367231637,
+      "over_guardrail": true
+    },
+    {
+      "pair": "en->vi",
+      "measure": "model_calls_per_segment",
+      "a": 0.925926,
+      "b": 1.851852,
+      "delta": 0.925926,
+      "change_percent": 100.0,
+      "over_guardrail": false
+    },
+    {
+      "pair": "en->vi",
+      "measure": "cost_usd_per_1k_segments",
+      "a": 1.867556,
+      "b": 3.726741,
+      "delta": 1.859185,
+      "change_percent": 99.55176712237812,
+      "over_guardrail": true
+    },
+    {
+      "pair": "vi->en",
+      "measure": "segment_ms_p50",
+      "a": 841.068,
+      "b": 2298.396,
+      "delta": 1457.3280000000002,
+      "change_percent": 173.27112671032546,
+      "over_guardrail": true
+    },
+    {
+      "pair": "vi->en",
+      "measure": "segment_ms_p95",
+      "a": 1693.872,
+      "b": 3171.353,
+      "delta": 1477.481,
+      "change_percent": 87.22506777371608,
+      "over_guardrail": true
+    },
+    {
+      "pair": "vi->en",
+      "measure": "model_ms_per_segment_p50",
+      "a": 838.0,
+      "b": 2296.0,
+      "delta": 1458.0,
+      "change_percent": 173.9856801909308,
+      "over_guardrail": true
+    },
+    {
+      "pair": "vi->en",
+      "measure": "model_ms_per_segment_p95",
+      "a": 1691.8,
+      "b": 3153.4,
+      "delta": 1461.6000000000001,
+      "change_percent": 86.39319068447807,
+      "over_guardrail": true
+    },
+    {
+      "pair": "vi->en",
+      "measure": "model_calls_per_segment",
+      "a": 0.806452,
+      "b": 1.612903,
+      "delta": 0.806451,
+      "change_percent": 99.99987600005953,
+      "over_guardrail": false
+    },
+    {
+      "pair": "vi->en",
+      "measure": "cost_usd_per_1k_segments",
+      "a": 1.070065,
+      "b": 2.222968,
+      "delta": 1.1529029999999998,
+      "change_percent": 107.74139888698348,
+      "over_guardrail": true
+    }
+  ],
+  "naturalness": [
+    {
+      "a": {
+        "run_id": "20261220T044836Z",
+        "variant": "llm[domain+glossary+register+context+memory+stable_prefix]"
+      },
+      "b": {
+        "run_id": "20261220T044836Z",
+        "variant": "llm[domain+glossary+register+context+memory+naturalize+stable_prefix]"
+      },
+      "dataset_sha256": "9c98a4cf5cf9576d560adf73de8877a31fe53ae7e646743cab859d18b665a55d",
+      "genre": "informational prose (news, travel guides, encyclopedia)",
+      "layout": "kept",
+      "judge_model": "anthropic/claude-opus-5-5",
+      "judge_template": "naturalness.v1@f6c6b862",
+      "repeats": 3,
+      "seed": 20261107,
+      "significance": {
+        "interval": "paired bootstrap over items, percentile interval",
+        "score_interval": "bootstrap over one mode's items, percentile interval",
+        "test": "paired approximate randomization, two-sided",
+        "correction": "Holm, within each table, language pair and metric",
+        "bootstrap_resamples": 1000,
+        "permutation_trials": 10000,
+        "seed": 20261107,
+        "confidence": 0.95,
+        "alpha": 0.05
+      },
+      "created_at": "2026-12-20T04:55:00.063390Z",
+      "summaries": [
+        {
+          "pair": "en->vi",
+          "items": 25,
+          "judged": 25,
+          "b_win_rate": 87.33333333333333,
+          "ci_low": 76.65,
+          "ci_high": 97.33333333333331,
+          "p_value": 9.999000099990002e-05,
+          "verdict": "b",
+          "tie_share": 4.0,
+          "first_preferred_share": 41.666666666666664,
+          "meaning_changed_a": 4.0,
+          "meaning_changed_b": 28.0,
+          "unparsed": 0,
+          "failed_repeats": 0,
+          "cost_usd": 0.546008
+        },
+        {
+          "pair": "vi->en",
+          "items": 25,
+          "judged": 25,
+          "b_win_rate": 91.33333333333333,
+          "ci_low": 83.33333333333334,
+          "ci_high": 98.0,
+          "p_value": 9.999000099990002e-05,
+          "verdict": "b",
+          "tie_share": 17.333333333333332,
+          "first_preferred_share": 59.67741935483871,
+          "meaning_changed_a": 4.0,
+          "meaning_changed_b": 16.0,
+          "unparsed": 0,
+          "failed_repeats": 0,
+          "cost_usd": 0.40596
+        }
+      ]
+    }
+  ]
+}

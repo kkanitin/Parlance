@@ -1,0 +1,65 @@
+{
+  "a": {
+    "run_id": "20261220T044639Z",
+    "variant": "llm[domain+glossary+register+context+memory+naturalize+stable_prefix]"
+  },
+  "b": {
+    "run_id": "20261220T044639Z",
+    "variant": "llm[domain+glossary+register+context+memory+naturalize+language_pack+stable_prefix]"
+  },
+  "dataset_sha256": "dd5caa261058a4fa91a69bd47ab145905282756cc1ac70e3dba0cb919f0bdec5",
+  "genre": "insurance legislation",
+  "layout": "kept",
+  "judge_model": "anthropic/claude-opus-5-5",
+  "judge_template": "naturalness.v1@f6c6b862",
+  "repeats": 3,
+  "seed": 20261107,
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "created_at": "2026-12-20T05:05:51.446264Z",
+  "summaries": [
+    {
+      "pair": "en->th",
+      "items": 50,
+      "judged": 50,
+      "b_win_rate": 51.66666666666666,
+      "ci_low": 39.333333333333336,
+      "ci_high": 62.33333333333333,
+      "p_value": 0.8235176482351765,
+      "verdict": "none",
+      "tie_share": 15.333333333333334,
+      "first_preferred_share": 51.968503937007874,
+      "meaning_changed_a": 6.0,
+      "meaning_changed_b": 12.0,
+      "unparsed": 0,
+      "failed_repeats": 0,
+      "cost_usd": 1.552704
+    },
+    {
+      "pair": "th->en",
+      "items": 50,
+      "judged": 50,
+      "b_win_rate": 44.666666666666664,
+      "ci_low": 33.65833333333334,
+      "ci_high": 56.33333333333334,
+      "p_value": 0.42295770422957707,
+      "verdict": "none",
+      "tie_share": 21.333333333333332,
+      "first_preferred_share": 39.83050847457627,
+      "meaning_changed_a": 20.0,
+      "meaning_changed_b": 10.0,
+      "unparsed": 0,
+      "failed_repeats": 0,
+      "cost_usd": 1.14666
+    }
+  ]
+}

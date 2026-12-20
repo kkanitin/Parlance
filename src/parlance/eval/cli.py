@@ -150,7 +150,15 @@ def _run_label(text: str, labels: set[str]) -> str | None:
 
 
 def _compare_pairs(values: list[str], variants: list[Variant]) -> list[tuple[str, str]]:
-    """``--compare A:B`` pairs, then each refine variant against the same set without refine.
+    """``--compare A:B`` pairs, then the default pairs for passes added on top of a set.
+
+    The default pairs compare a variant with the same features, model and domain minus
+    one pass, when the run has that variant:
+
+    - a refine variant against the same set without refine;
+    - a naturalize variant against the same set without naturalize (PAR-221); a
+      ``language_pack`` variant has none, because ``language_pack`` needs ``naturalize``;
+    - a ``language_pack`` variant against the same set without the pack.
 
     Model names contain ``:``, so every split point is tried and the one where both sides
     name a variant of this run wins; none or more than one is an error.
@@ -176,12 +184,18 @@ def _compare_pairs(values: list[str], variants: list[Variant]) -> list[tuple[str
             )
         pairs.append(pair)
     for v in variants:
-        if not v.features.refine:
-            continue
-        single = (replace(v.features, refine=False), v.model, v.no_domain)
-        pairs.extend(
-            (v.label, w.label) for w in variants if (w.features, w.model, w.no_domain) == single
-        )
+        bases = []
+        if v.features.refine:
+            bases.append(replace(v.features, refine=False))
+        if v.features.naturalize and not v.features.language_pack:
+            bases.append(replace(v.features, naturalize=False))
+        if v.features.language_pack:
+            bases.append(replace(v.features, language_pack=False))
+        for without in bases:
+            single = (without, v.model, v.no_domain)
+            pairs.extend(
+                (v.label, w.label) for w in variants if (w.features, w.model, w.no_domain) == single
+            )
     return list(dict.fromkeys(pairs))
 
 
@@ -347,8 +361,8 @@ def evaluate(
             help="A:B adds a Comparisons table: variant A minus variant B (chrF and term "
             "accuracy with paired significance, cost and latency per segment). A and B are "
             "labels of this run's variants, modes or feature sets, e.g. full@m:full. Repeat "
-            "for several pairs. Each refine variant is compared with the same features "
-            "without refine anyway.",
+            "for several pairs. Each refine, naturalize or language_pack variant is compared "
+            "with the same features without that pass anyway.",
         ),
     ] = None,
     glossary_csv: GlossaryCsvOption = None,

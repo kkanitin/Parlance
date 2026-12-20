@@ -100,7 +100,10 @@ therefore reads like `+1.8 [+0.4, +3.1] *`:
 
 To compare any two variants, add `--compare A:B` (repeatable; A and B are labels,
 modes or feature sets of the run, e.g. `full@ollama_chat/qwen3:8b:full`). Each
-`refine` variant is compared with the same features without `refine` anyway. The
+`refine` variant is compared with the same features without `refine` anyway, each
+`naturalize` variant with the same features without `naturalize`, and each
+`language_pack` variant with the same features without `language_pack` (PAR-221), when
+the run has that variant. The
 **Comparisons** table shows Δ chrF and Δ Term acc. as above, with Holm correction
 within that table. It also shows Δ cost and Δ model latency **per segment**: each
 variant's cost and latency over its successful items, divided by their segments.
@@ -419,6 +422,11 @@ the target language exists for a test set (the English side of `oic-insurance-ac
 translation of the Thai Act), use native text and a round trip through the pipeline. The first check, and the baseline the rest of
 PAR-217 measures against, is in
 [`results/2026-12-19-naturalness-baseline-lyrics/`](results/2026-12-19-naturalness-baseline-lyrics/).
+The ablation of the rewrite pass and the Thai pack on TH↔EN, with a generality check on
+en↔ja and en↔vi (PAR-221), is in
+[`results/2026-12-20-naturalness-ablation-oic-v0.3/`](results/2026-12-20-naturalness-ablation-oic-v0.3/).
+It also judges each rewrite against its own draft, which removes the draft-to-draft noise
+of comparing two variants.
 
 ## Speed and cost
 
