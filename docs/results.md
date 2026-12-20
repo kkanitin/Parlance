@@ -1549,18 +1549,20 @@ same three variants ran on the 75 en→th items of the `fleurs-th-en` v0.1 M sub
 draft ([write-up and run files](results/2026-12-20-naturalness-general-th-fleurs-v0.1/README.md);
 about $4).
 
-| Genre | Rewrite vs own draft | + Thai pack, vs own draft | Rewrites flagged for meaning (draft) | Of those, change a fact (read by Claude) | chrF / COMET, 2 − 1 |
+| Genre | Rewrite vs own draft | + Thai pack, vs own draft | Rewrites flagged for meaning (draft) | Of those, change a fact (Claude's reading, provisional) | chrF / COMET, 2 − 1 |
 |---|---|---|---|---|---|
-| general (FLEURS) | **88.2** [82.4, 93.6] | **86.9** [81.1, 92.4] | 15 of 75 (1); with pack 7 (0) | 4; with pack 2 | **−5.5** / **−1.8** |
+| general (FLEURS) | **88.2** [82.4, 93.6] | **86.9** [81.1, 92.4] | 15 of 75 (1); with pack 7 (0) | 4; with pack 2 | **−5.5** / −1.8 (below the noise threshold) |
 | statute (PAR-221) | 55.7 [46.0, 65.3] | 52.0 [42.3, 62.3] | 4 of 50 (2); with pack 8 (1) | not read | −0.4 / −0.1 |
 
 - **"No gain on en→th" was a statute result.** On general Thai the rewrite reads clearly
   more native, by the rule set before the run (an own-draft interval clear of 50).
 - **The Thai pack adds nothing** the judge can see, on either genre.
-- **The rewrite changes meaning more on general text,** and no L1 gate catches it: for
+- **The rewrite changes meaning on general text too,** and no L1 gate catches it: for
   example "the FAA claims" became "the FAA states", "apparently heavily medicated" became
   "drugged", and a name was misspelt. The one new L1 failure is a facts-gate false
-  positive ("1800s" as "19th century") already in the draft.
+  positive ("1800s" as "19th century") already in the draft. Whether it changes meaning
+  more than on statutes is not clear: more without the pack (20% against 8% of items),
+  fewer with it (9% against 16%).
 
 The set is unreviewed and probably seen in training, the judge is an LLM checked against a
 native reader on 9 statute items only, and the meaning-change readings are Claude's, not a

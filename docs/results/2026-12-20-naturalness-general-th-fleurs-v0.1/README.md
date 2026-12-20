@@ -18,15 +18,20 @@ statute text only. This run asks whether that was a result about Thai or about s
 > - **No critic.** L1 gates and COMET only (`eval-score --no-critic`), as for the other
 >   unreviewed sets.
 > - **The Thai pack is unreviewed** (`th.v1`, PAR-219).
+> - **The statute comparison rows are PAR-221's,** on `oic-insurance-acts` v0.3, whose
+>   references were **reviewed by an LLM, not a native speaker**.
+> - **The meaning-change readings are Claude's, not a native speaker's.** The owner has
+>   not checked them yet, so the "changes a fact" counts are provisional.
 
 ## Result
 
 **On general Thai the rewrite makes en→th read clearly more native: 88.2 [82.4, 93.6]
 against its own draft, where statute text showed no difference (55.7). PAR-221's "no gain
 on en→th" was a statute result, not a Thai one. The Thai pack adds no naturalness here
-either (86.9 with it). The rewrite also changes meaning more often on general text: the
-judge flags 15 of 75 rewrites without the pack and 7 with it, against 1 and 0 of their
-drafts. Read by hand, 4 and 2 of those change a fact or an attribution.**
+either (86.9 with it). The rewrite also changes meaning: the judge flags 15 of 75
+rewrites without the pack and 7 with it, against 1 and 0 of their drafts. In Claude's
+reading (not a native speaker's), 4 and 2 of those change a fact or an attribution, and
+no L1 gate catches them.**
 
 | Done-when (PAR-233) | Result |
 |---|---|
@@ -117,17 +122,18 @@ The changes to a fact or an attribution:
 | `fleurs-test-s1862-en-th` | 2 | "a system the FAA **claims** would allow…" → "the FAA **states**" (ระบุว่า): the source's doubt is gone |
 | `fleurs-test-s1941-en-th` | 2 | "make an adoption plan for their baby" → "plan to **take their baby as their adopted child**": it reads as the couple adopting, not placing the baby for adoption |
 | `fleurs-test-s1991-en-th` | 2 | "the Church, which had become rich and powerful, came under scrutiny" → "became very rich and powerful, **and so** was scrutinized": a cause the source does not state |
-| `fleurs-test-s1799-en-th` | 3 | the name Carpanedo, คาร์ปาเนโด in the draft → คาร์ปาเนโ**ย** |
+| `fleurs-test-s1799-en-th` | 3 | the name Carpanedo, คาร์ปาเนโด in the draft → คาร์ปาเนโ (the final ด dropped: "คาร์ปาเนโยังลงแข่ง") |
 
 The smaller shifts drop a hedge ("is considered" → "is", s1707), a discourse marker
 ("First,", s1866; "also", s1738), or add a word the source does not have ("more
 conveniently", s1821; "clearly", s1908; "on the walls", s1870). "most successful" became
 "most capable" (s1939), and "the main focus" became "an important spot" (s1742).
 
-- **The rewrite changes meaning more on general text than on statutes.** Flagged rewrites:
-  15 of 75 (20%) against 4 of 50 (8%) on statutes without the pack. With the pack, 7 of 75
-  (9%) against 8 of 50 (16%). The rewrite rewrites more here (70 of 75 items against 35 of
-  50), so there are more chances to drift.
+- **No clear ranking of the genres by meaning changes.** Without the pack, general text
+  has more flagged rewrites than statutes: 15 of 75 (20%) against 4 of 50 (8%). With the
+  pack it has fewer: 7 of 75 (9%) against 8 of 50 (16%). The drafts differ between
+  variants and sets, and the samples are small, so neither genre can be called riskier.
+  The rewrite does rewrite more here (70 of 75 items against 35 of 50).
 - **No L1 gate caught any of them.** The gates check numbers, identifiers, negation,
   length, format and glossary terms. A changed verb, a lost hedge or a misspelt name keeps
   all of those. This is PAR-221's main finding again, on a second genre: a source-aware
@@ -148,7 +154,7 @@ Paired differences, B minus A, 95% bootstrap interval:
 
 | Comparison | COMET | chrF | L1 failure rate |
 |---|---|---|---|
-| 2 − 1 | **−1.79** [−3.32, −0.74], p < 0.001 | **−5.5** [−7.4, −3.7], p < 0.001 | +1.3 [0.0, +4.0] |
+| 2 − 1 | −1.79 [−3.32, −0.74], p < 0.001 (below the 3-point noise threshold) | **−5.5** [−7.4, −3.7], p < 0.001 | +1.3 [0.0, +4.0] |
 | 3 − 2 | +0.48 [−0.08, +1.06] | +0.3 [−1.0, +1.6] | 0.0 |
 
 - **The one new L1 failure is a gate false positive, and it is in the draft.**
@@ -157,8 +163,10 @@ Paired differences, B minus A, 95% bootstrap interval:
   "1800". The meaning is the same, and both variants' drafts already had that wording: the
   rewrite did not cause it. Variant 1's translation kept "1800" (คริสต์ทศวรรษ 1800).
   `fleurs-test-s1872-en-th` fails facts in all three variants.
-- **The rewrite moves the text away from the reference.** chrF falls 5.5 points and COMET
-  1.8, both significant. On statutes the falls were 0.4 chrF and 0.1 COMET. Part of this is
+- **The rewrite moves the text away from the reference.** chrF falls 5.5 points
+  (significant, past the noise threshold). COMET falls 1.8: p < 0.001, but below
+  `eval-compare`'s 3-point noise threshold, so `eval-compare` calls it noise. On statutes
+  the falls were 0.4 chrF and 0.1 COMET. Part of this is
   expected: the rewrite rewords freely, and the references are one translator's wording.
   The meaning changes above show that part of it is not.
 - **Terminology holds:** adherence and consistency stay at 100 (17 items carry glossary
