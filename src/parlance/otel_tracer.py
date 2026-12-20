@@ -3,8 +3,9 @@
 `OtelTracer` turns every pipeline span into an OpenTelemetry span:
 
 - Span names are the pipeline's (`translate`, `model_call`, `post_check`, `critique`,
-  `refine`, `quality_estimate`...), each with a `parlance.stage` attribute (`retrieve`,
-  `translate`, `critique`, `refine`, `quality`, `check`; `judge` for the scorer). An eval
+  `refine`, `naturalize`, `quality_estimate`...), each with a `parlance.stage` attribute
+  (`retrieve`, `translate`, `critique`, `refine`, `naturalize`, `quality`, `check`;
+  `judge` for the scorer). An eval
   run adds a `document` span per (variant, document, direction) and an `item` span per
   test item under it, so a trace reads document → item → translate → stages.
 - Attributes are metadata only, under `parlance.*`; a model call follows the GenAI

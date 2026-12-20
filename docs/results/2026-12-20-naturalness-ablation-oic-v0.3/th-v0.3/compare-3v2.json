@@ -1,0 +1,406 @@
+{
+  "a": "docs/results/2026-12-20-naturalness-ablation-oic-v0.3/th-v0.3:llm[domain+glossary+register+context+memory+naturalize+stable_prefix]",
+  "b": "docs/results/2026-12-20-naturalness-ablation-oic-v0.3/th-v0.3:llm[domain+glossary+register+context+memory+naturalize+language_pack+stable_prefix]",
+  "dataset_sha256": "dd5caa261058a4fa91a69bd47ab145905282756cc1ac70e3dba0cb919f0bdec5",
+  "noise_points": 3.0,
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "comparisons": [
+    {
+      "pair": "en->th",
+      "metric": "l1_failure_rate",
+      "n_paired": 50,
+      "a": 0.0,
+      "b": 0.0,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "pair": "en->th",
+      "metric": "terminology_adherence",
+      "n_paired": 44,
+      "a": 100.0,
+      "b": 100.0,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "pair": "en->th",
+      "metric": "metric",
+      "n_paired": 50,
+      "a": 92.28042643126987,
+      "b": 92.10984232028326,
+      "delta": -0.17058411098660997,
+      "ci_low": -0.894010079616565,
+      "ci_high": 0.6344927111551684,
+      "p_value": 0.6852314768523148,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "pair": "en->th",
+      "metric": "mqm",
+      "n_paired": 50,
+      "a": 96.69764584131741,
+      "b": 95.74356848035357,
+      "delta": -0.9540773609638364,
+      "ci_low": -3.8849528932631556,
+      "ci_high": 1.892304653700159,
+      "p_value": 0.5584441555844416,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "pair": "en->th",
+      "metric": "mqm_major_per_500_words",
+      "n_paired": 50,
+      "a": 1.7543859649122804,
+      "b": 1.7543859649122808,
+      "delta": 4.440892098500626e-16,
+      "ci_low": -1.02256227514996,
+      "ci_high": 1.1093291101249805,
+      "p_value": 1.0,
+      "significant": false,
+      "noise": null
+    },
+    {
+      "pair": "en->th",
+      "metric": "mqm_minor_per_500_words",
+      "n_paired": 50,
+      "a": 2.7940220922677064,
+      "b": 2.0142949967511368,
+      "delta": -0.7797270955165696,
+      "ci_low": -2.4055437809290763,
+      "ci_high": 0.527692971803541,
+      "p_value": 0.28147185281471854,
+      "significant": false,
+      "noise": null
+    },
+    {
+      "pair": "en->th",
+      "metric": "overall",
+      "n_paired": 50,
+      "a": 96.33017319316886,
+      "b": 95.6290120452111,
+      "delta": -0.7011611479577624,
+      "ci_low": -2.610329713337482,
+      "ci_high": 1.0281663651573048,
+      "p_value": 0.5122487751224878,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "pair": "en->th",
+      "metric": "terminology_consistency",
+      "n_paired": 0,
+      "a": 96.0,
+      "b": 96.0,
+      "delta": 0.0,
+      "ci_low": null,
+      "ci_high": null,
+      "p_value": null,
+      "significant": null,
+      "noise": true
+    },
+    {
+      "pair": "th->en",
+      "metric": "l1_failure_rate",
+      "n_paired": 50,
+      "a": 0.0,
+      "b": 0.0,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "pair": "th->en",
+      "metric": "terminology_adherence",
+      "n_paired": 44,
+      "a": 99.21618785255147,
+      "b": 99.54086317722681,
+      "delta": 0.32467532467534,
+      "ci_low": 0.0,
+      "ci_high": 0.9740259740259773,
+      "p_value": 1.0,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "pair": "th->en",
+      "metric": "metric",
+      "n_paired": 50,
+      "a": 87.08679716785747,
+      "b": 86.73985104759535,
+      "delta": -0.3469461202621176,
+      "ci_low": -0.9557764048377393,
+      "ci_high": 0.24917608698211838,
+      "p_value": 0.28487151284871515,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "pair": "th->en",
+      "metric": "mqm",
+      "n_paired": 50,
+      "a": 97.9456235079889,
+      "b": 98.162980292726,
+      "delta": 0.21735678473710607,
+      "ci_low": -1.568349759714233,
+      "ci_high": 2.576728615809261,
+      "p_value": 0.8736126387361264,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "pair": "th->en",
+      "metric": "mqm_major_per_500_words",
+      "n_paired": 50,
+      "a": 0.7811628166499274,
+      "b": 1.004352192835621,
+      "delta": 0.22318937618569357,
+      "ci_low": -0.5609243697478983,
+      "ci_high": 0.9421379414192006,
+      "p_value": 0.7057294270572942,
+      "significant": false,
+      "noise": null
+    },
+    {
+      "pair": "th->en",
+      "metric": "mqm_minor_per_500_words",
+      "n_paired": 50,
+      "a": 3.7384220511103674,
+      "b": 3.4036379868318263,
+      "delta": -0.3347840642785411,
+      "ci_low": -2.14965965373147,
+      "ci_high": 1.3531776450532138,
+      "p_value": 0.7471252874712528,
+      "significant": false,
+      "noise": null
+    },
+    {
+      "pair": "th->en",
+      "metric": "overall",
+      "n_paired": 50,
+      "a": 95.76566731617918,
+      "b": 96.10947443891209,
+      "delta": 0.3438071227329118,
+      "ci_low": -0.8254467118606991,
+      "ci_high": 2.0224300174896164,
+      "p_value": 0.8561143885611439,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "pair": "th->en",
+      "metric": "terminology_consistency",
+      "n_paired": 0,
+      "a": 97.14285714285714,
+      "b": 97.14285714285714,
+      "delta": 0.0,
+      "ci_low": null,
+      "ci_high": null,
+      "p_value": null,
+      "significant": null,
+      "noise": true
+    }
+  ],
+  "guardrail_percent": 25.0,
+  "speed_conditions_differ": [],
+  "speed": [
+    {
+      "pair": "en->th",
+      "measure": "segment_ms_p50",
+      "a": 2509.459,
+      "b": 2649.485,
+      "delta": 140.0260000000003,
+      "change_percent": 5.579927785231809,
+      "over_guardrail": false
+    },
+    {
+      "pair": "en->th",
+      "measure": "segment_ms_p95",
+      "a": 5357.378,
+      "b": 4513.972,
+      "delta": -843.406,
+      "change_percent": -15.742887658851027,
+      "over_guardrail": false
+    },
+    {
+      "pair": "en->th",
+      "measure": "model_ms_per_segment_p50",
+      "a": 2474.5,
+      "b": 2576.0,
+      "delta": 101.5,
+      "change_percent": 4.101838755304102,
+      "over_guardrail": false
+    },
+    {
+      "pair": "en->th",
+      "measure": "model_ms_per_segment_p95",
+      "a": 5265.95,
+      "b": 4474.15,
+      "delta": -791.8000000000002,
+      "change_percent": -15.03622328354808,
+      "over_guardrail": false
+    },
+    {
+      "pair": "en->th",
+      "measure": "model_calls_per_segment",
+      "a": 1.136364,
+      "b": 1.136364,
+      "delta": 0.0,
+      "change_percent": 0.0,
+      "over_guardrail": false
+    },
+    {
+      "pair": "en->th",
+      "measure": "cost_usd_per_1k_segments",
+      "a": 5.150523,
+      "b": 4.674034,
+      "delta": -0.47648899999999994,
+      "change_percent": -9.251274093912405,
+      "over_guardrail": false
+    },
+    {
+      "pair": "th->en",
+      "measure": "segment_ms_p50",
+      "a": 2341.435,
+      "b": 2380.48,
+      "delta": 39.04500000000007,
+      "change_percent": 1.6675671116217223,
+      "over_guardrail": false
+    },
+    {
+      "pair": "th->en",
+      "measure": "segment_ms_p95",
+      "a": 3686.084,
+      "b": 4249.874,
+      "delta": 563.79,
+      "change_percent": 15.295093654946552,
+      "over_guardrail": false
+    },
+    {
+      "pair": "th->en",
+      "measure": "model_ms_per_segment_p50",
+      "a": 2311.5,
+      "b": 2371.0,
+      "delta": 59.5,
+      "change_percent": 2.574086091282717,
+      "over_guardrail": false
+    },
+    {
+      "pair": "th->en",
+      "measure": "model_ms_per_segment_p95",
+      "a": 3588.7,
+      "b": 4209.7,
+      "delta": 621.0,
+      "change_percent": 17.304316326246273,
+      "over_guardrail": false
+    },
+    {
+      "pair": "th->en",
+      "measure": "model_calls_per_segment",
+      "a": 0.900901,
+      "b": 0.900901,
+      "delta": 0.0,
+      "change_percent": 0.0,
+      "over_guardrail": false
+    },
+    {
+      "pair": "th->en",
+      "measure": "cost_usd_per_1k_segments",
+      "a": 2.632468,
+      "b": 2.69164,
+      "delta": 0.059172000000000224,
+      "change_percent": 2.247776611149698,
+      "over_guardrail": false
+    }
+  ],
+  "naturalness": [
+    {
+      "a": {
+        "run_id": "20261220T044639Z",
+        "variant": "llm[domain+glossary+register+context+memory+naturalize+stable_prefix]"
+      },
+      "b": {
+        "run_id": "20261220T044639Z",
+        "variant": "llm[domain+glossary+register+context+memory+naturalize+language_pack+stable_prefix]"
+      },
+      "dataset_sha256": "dd5caa261058a4fa91a69bd47ab145905282756cc1ac70e3dba0cb919f0bdec5",
+      "genre": "insurance legislation",
+      "layout": "kept",
+      "judge_model": "anthropic/claude-opus-5-5",
+      "judge_template": "naturalness.v1@f6c6b862",
+      "repeats": 3,
+      "seed": 20261107,
+      "significance": {
+        "interval": "paired bootstrap over items, percentile interval",
+        "score_interval": "bootstrap over one mode's items, percentile interval",
+        "test": "paired approximate randomization, two-sided",
+        "correction": "Holm, within each table, language pair and metric",
+        "bootstrap_resamples": 1000,
+        "permutation_trials": 10000,
+        "seed": 20261107,
+        "confidence": 0.95,
+        "alpha": 0.05
+      },
+      "created_at": "2026-12-20T05:05:51.446264Z",
+      "summaries": [
+        {
+          "pair": "en->th",
+          "items": 50,
+          "judged": 50,
+          "b_win_rate": 51.66666666666666,
+          "ci_low": 39.333333333333336,
+          "ci_high": 62.33333333333333,
+          "p_value": 0.8235176482351765,
+          "verdict": "none",
+          "tie_share": 15.333333333333334,
+          "first_preferred_share": 51.968503937007874,
+          "meaning_changed_a": 6.0,
+          "meaning_changed_b": 12.0,
+          "unparsed": 0,
+          "failed_repeats": 0,
+          "cost_usd": 1.552704
+        },
+        {
+          "pair": "th->en",
+          "items": 50,
+          "judged": 50,
+          "b_win_rate": 44.666666666666664,
+          "ci_low": 33.65833333333334,
+          "ci_high": 56.33333333333334,
+          "p_value": 0.42295770422957707,
+          "verdict": "none",
+          "tie_share": 21.333333333333332,
+          "first_preferred_share": 39.83050847457627,
+          "meaning_changed_a": 20.0,
+          "meaning_changed_b": 10.0,
+          "unparsed": 0,
+          "failed_repeats": 0,
+          "cost_usd": 1.14666
+        }
+      ]
+    }
+  ]
+}

@@ -23,7 +23,12 @@ from parlance.eval.significance import (
     MetricName,
     ScoreInterval,
 )
-from parlance.models import Mode, TranslationResult
+from parlance.models import Mode, TranslationResult, Usage
+from parlance.naturalize.rewriter import (
+    NATURALIZE_EMPTY_WARNING,
+    NATURALIZE_FAILED_WARNING,
+    NATURALIZE_NUMBERING_WARNING,
+)
 from parlance.pipeline.modes import (
     FEATURES,
     LEAVE_ONE_OUT_PREFIX,
@@ -35,6 +40,7 @@ from parlance.pipeline.modes import (
 from parlance.pipeline.output_check import EXTRA_TEXT_WARNINGS
 from parlance.pipeline.runner import (
     CRITIQUE_CALL_FAILED_WARNING,
+    NATURALIZE_SKIPPED_WARNING,
     NUMBERING_WARNING,
     REFINE_SKIPPED_WARNING,
 )
@@ -66,6 +72,17 @@ REFINE_FALLBACK_WARNINGS = tuple(
         REFINE_FAILED_WARNING,
         REFINE_NUMBERING_WARNING,
         REFINE_EMPTY_WARNING,
+    )
+)
+# Warnings that mean the naturalize pass kept every draft of an item: the rewrite was not
+# made or not usable (PAR-220). Rejections by the guard are counted apart.
+NATURALIZE_FALLBACK_WARNINGS = tuple(
+    warning.partition("{")[0]
+    for warning in (
+        NATURALIZE_SKIPPED_WARNING,
+        NATURALIZE_FAILED_WARNING,
+        NATURALIZE_NUMBERING_WARNING,
+        NATURALIZE_EMPTY_WARNING,
     )
 )
 MQM_CATEGORIES = ("accuracy", "terminology", "fluency", "style")
@@ -726,6 +743,124 @@ def refine_table(counts: Sequence[RefineCounts]) -> Table | None:
             ]
         )
     return table
+
+
+class NaturalizeCounts(BaseModel):
+    """What the naturalize pass did in one (language pair, variant), over successful items.
+
+    Counts and gate names only, never text (PAR-220).
+    """
+
+    pair: str
+    mode: str
+    items: int
+    segments: int
+    sent: int  # segments sent to the rewrite
+    rewritten: int  # segments the model returned changed: what the guard judged
+    accepted: int  # rewrites the guard kept
+    rejected: int  # rewrites the guard refused; those segments kept the draft
+    # Rejected rewrites per reason, summed over items (a rewrite with two reasons counts
+    # in both).
+    rejection_reasons: dict[str, int]
+    # Items where the pass kept every draft because the rewrite failed, lost its
+    # numbering or was skipped (`NATURALIZE_FALLBACK_WARNINGS`): not "nothing to change".
+    fallbacks: int = 0
+    # The rewrite calls' cost over the items whose call had one; None when none had.
+    cost_usd: float | None
+    # Items whose rewrite call made a request but reported no cost (an unpriced model).
+    unpriced_calls: int = 0
+
+
+def naturalize_counts(results: Sequence[ItemResult]) -> list[NaturalizeCounts]:
+    """One `NaturalizeCounts` per (pair, variant) that ran the naturalize pass, sorted."""
+    groups: dict[tuple[str, str], list[TranslationResult]] = defaultdict(list)
+    for r in results:
+        if r.result is not None and r.result.naturalize is not None:
+            groups[(r.pair, r.mode)].append(r.result)
+    counts = []
+    for (pair, mode), translations in sorted(groups.items()):
+        reports = [t.naturalize for t in translations if t.naturalize is not None]
+        reasons: dict[str, int] = defaultdict(int)
+        for report in reports:
+            for reason, count in report.rejection_reasons.items():
+                reasons[reason] += count
+        # `Usage()` is "no call" (nothing was sent): neither a cost nor a missing one.
+        calls = [report.usage for report in reports if report.usage != Usage()]
+        costs = [u.cost_usd for u in calls if u.cost_usd is not None]
+        counts.append(
+            NaturalizeCounts(
+                pair=pair,
+                mode=mode,
+                items=len(translations),
+                segments=sum(t.segments for t in translations),
+                sent=sum(report.sent for report in reports),
+                rewritten=sum(report.rewritten for report in reports),
+                accepted=sum(report.accepted for report in reports),
+                rejected=sum(report.rejected for report in reports),
+                rejection_reasons=dict(sorted(reasons.items())),
+                fallbacks=sum(
+                    any(w.startswith(NATURALIZE_FALLBACK_WARNINGS) for w in t.warnings)
+                    for t in translations
+                ),
+                cost_usd=sum(costs) if costs else None,
+                unpriced_calls=len(calls) - len(costs),
+            )
+        )
+    return counts
+
+
+def naturalize_table(counts: Sequence[NaturalizeCounts]) -> Table | None:
+    """The naturalize pass per pair and variant; None when no variant used it."""
+    if not counts:
+        return None
+    table = Table(
+        [
+            "Pair",
+            "Variant",
+            "Items",
+            "Segments",
+            "Sent",
+            "Rewritten",
+            "Accepted",
+            "Rejected",
+            "Acceptance rate",
+            "Rejection reasons",
+            "Fallbacks",
+            "Rewrite cost (USD)",
+        ]
+    )
+    for c in counts:
+        table.rows.append(
+            [
+                c.pair,
+                c.mode,
+                str(c.items),
+                str(c.segments),
+                str(c.sent),
+                str(c.rewritten),
+                str(c.accepted),
+                str(c.rejected),
+                f"{c.accepted / c.rewritten:.0%}" if c.rewritten else "–",
+                _reasons_cell(c.rejection_reasons),
+                str(c.fallbacks),
+                _rewrite_cost_cell(c),
+            ]
+        )
+    return table
+
+
+def _reasons_cell(reasons: dict[str, int]) -> str:
+    """`facts 3, terms 1`: most frequent first, ties by name; "–" when there are none."""
+    ordered = sorted(((name, n) for name, n in reasons.items() if n), key=lambda x: (-x[1], x[0]))
+    return ", ".join(f"{name} {n}" for name, n in ordered) or "–"
+
+
+def _rewrite_cost_cell(counts: NaturalizeCounts) -> str:
+    if counts.cost_usd is None:
+        return "not priced" if counts.unpriced_calls else "–"
+    if counts.unpriced_calls:  # some calls had a price and some did not: the sum is partial
+        return "unknown"
+    return f"{counts.cost_usd:.4f}"
 
 
 def _share(count: int, total: int) -> str:

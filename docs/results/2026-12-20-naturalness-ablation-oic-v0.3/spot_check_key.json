@@ -1,0 +1,258 @@
+{
+  "run": "20261220T044639Z",
+  "variant_a": "llm[domain+glossary+register+context+memory+stable_prefix]",
+  "variant_b": "llm[domain+glossary+register+context+memory+naturalize+stable_prefix]",
+  "seed": 20261220,
+  "per_direction": 10,
+  "pool": {
+    "en->th": 46,
+    "th->en": 48
+  },
+  "drawn_from_pool": {
+    "en->th": 50,
+    "th->en": 50
+  },
+  "drawn_from_pool_note": "The sheet was drawn before the script dropped pairs of identical texts; the draw pool held 6 (4 en->th, 2 th->en), none drawn.",
+  "items": [
+    {
+      "number": 1,
+      "item_id": "life-act-s120-en-th",
+      "pair": "en->th",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 0,
+        "a_wins": 3,
+        "ties": 0
+      }
+    },
+    {
+      "number": 2,
+      "item_id": "life-act-s122-en-th",
+      "pair": "en->th",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 0,
+        "a_wins": 2,
+        "ties": 1
+      }
+    },
+    {
+      "number": 3,
+      "item_id": "life-act-s27.1-en-th",
+      "pair": "en->th",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0
+      }
+    },
+    {
+      "number": 4,
+      "item_id": "life-act-s33-i04-en-th",
+      "pair": "en->th",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 0,
+        "a_wins": 3,
+        "ties": 0
+      }
+    },
+    {
+      "number": 5,
+      "item_id": "life-act-s37.1-en-th",
+      "pair": "en->th",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 1,
+        "a_wins": 2,
+        "ties": 0
+      }
+    },
+    {
+      "number": 6,
+      "item_id": "life-act-s83.6-en-th",
+      "pair": "en->th",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 0,
+        "a_wins": 3,
+        "ties": 0
+      }
+    },
+    {
+      "number": 7,
+      "item_id": "life-act-s83.9-i02-en-th",
+      "pair": "en->th",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0
+      }
+    },
+    {
+      "number": 8,
+      "item_id": "life-act-s85-i03-en-th",
+      "pair": "en->th",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0
+      }
+    },
+    {
+      "number": 9,
+      "item_id": "life-act-s85.2-i01-en-th",
+      "pair": "en->th",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 0,
+        "a_wins": 3,
+        "ties": 0
+      }
+    },
+    {
+      "number": 10,
+      "item_id": "life-act-s87.3-intro-en-th",
+      "pair": "en->th",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 0,
+        "a_wins": 3,
+        "ties": 0
+      }
+    },
+    {
+      "number": 11,
+      "item_id": "life-act-s08-th-en",
+      "pair": "th->en",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0
+      }
+    },
+    {
+      "number": 12,
+      "item_id": "life-act-s115-i03-th-en",
+      "pair": "th->en",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0
+      }
+    },
+    {
+      "number": 13,
+      "item_id": "life-act-s18-th-en",
+      "pair": "th->en",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 2,
+        "a_wins": 0,
+        "ties": 1
+      }
+    },
+    {
+      "number": 14,
+      "item_id": "life-act-s23-th-en",
+      "pair": "th->en",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0
+      }
+    },
+    {
+      "number": 15,
+      "item_id": "life-act-s27.7-intro-th-en",
+      "pair": "th->en",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 0,
+        "a_wins": 0,
+        "ties": 3
+      }
+    },
+    {
+      "number": 16,
+      "item_id": "life-act-s33-i15-th-en",
+      "pair": "th->en",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 0,
+        "a_wins": 3,
+        "ties": 0
+      }
+    },
+    {
+      "number": 17,
+      "item_id": "life-act-s35-i08-th-en",
+      "pair": "th->en",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0
+      }
+    },
+    {
+      "number": 18,
+      "item_id": "life-act-s83.6-th-en",
+      "pair": "th->en",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0
+      }
+    },
+    {
+      "number": 19,
+      "item_id": "life-act-s85.1-i02-th-en",
+      "pair": "th->en",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 2,
+        "a_wins": 1,
+        "ties": 0
+      }
+    },
+    {
+      "number": 20,
+      "item_id": "life-act-s88-intro-th-en",
+      "pair": "th->en",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0
+      }
+    }
+  ]
+}

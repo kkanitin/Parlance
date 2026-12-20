@@ -100,13 +100,21 @@ therefore reads like `+1.8 [+0.4, +3.1] *`:
 
 To compare any two variants, add `--compare A:B` (repeatable; A and B are labels,
 modes or feature sets of the run, e.g. `full@ollama_chat/qwen3:8b:full`). Each
-`refine` variant is compared with the same features without `refine` anyway. The
+`refine` variant is compared with the same features without `refine` anyway, each
+`naturalize` variant with the same features without `naturalize`, and each
+`language_pack` variant with the same features without `language_pack` (PAR-221), when
+the run has that variant. The
 **Comparisons** table shows Δ chrF and Δ Term acc. as above, with Holm correction
 within that table. It also shows Δ cost and Δ model latency **per segment**: each
 variant's cost and latency over its successful items, divided by their segments.
 Runs with `refine` also get a **Refine pass** table: segments sent to the critic,
 annotations by MQM category and severity, segments changed, fallbacks, and segments
-needing review before and after refine.
+needing review before and after refine. Runs with `naturalize` (PAR-220) get a
+**Naturalize pass** table per variant and direction: segments sent to the rewrite,
+rewritten, accepted and rejected by the guard, the acceptance rate (accepted / rewritten,
+"–" when nothing was rewritten), the rejection reasons summed over items (e.g.
+`facts 3, terms 1`, most frequent first: a gate name, `length`, `terms`, `forbidden`, `guard_error`, or `document:<gate>` / `document:terms` when the kept rewrites together made the whole text worse) and the rewrite calls' cost ("unknown" when
+only some calls had a price). The counts are stored as `naturalize_counts` in the manifest.
 
 `comparisons.json` in the run directory has every comparison: pair, mode,
 baseline, metric, paired N, difference, interval, and raw and adjusted p-values.
@@ -240,8 +248,9 @@ latency or cost rise over 25% called out (see [Speed and cost](#speed-and-cost))
 command makes no model calls.
 
 `experiments record` stores each variant of a scored run as one experiment in Postgres
-(`experiment`, `experiment_score`, `experiment_speed`, migrations 0006 to 0008). It stores
-configuration, scores and [speed](#speed-and-cost) only:
+(`experiment`, `experiment_score`, `experiment_speed`, `experiment_naturalness`, migrations
+0006 to 0010; 0010 adds the naturalize stage time). It stores configuration, scores,
+[speed](#speed-and-cost) and [naturalness](#naturalness) only:
 
 - run id: the name eval gave the run's folder (`run_id` in the manifest; a run made before
   it is named by its start time), so a committed run renamed `run-1` keeps its own id
@@ -258,6 +267,8 @@ configuration, scores and [speed](#speed-and-cost) only:
   was named `cost_usd` before migration 0008), and the run's speed and translation cost
   from `speed.json` (rebuilt from `results.jsonl` when the run has none; neither: no
   speed rows)
+- per direction and comparison: the run's naturalness against another run or the
+  reference, from its `naturalness/` reports (none: no naturalness rows)
 
 An eval never needs the database; recording is a separate step. `experiments show A B`
 takes `RUN` or `RUN:variant` (a run with several variants needs the variant). It marks
@@ -347,6 +358,76 @@ The first calibration is in
 and the weight review in
 [`results/2026-12-19-weight-review-oic-v0.3/`](results/2026-12-19-weight-review-oic-v0.3/).
 
+## Naturalness
+
+COMET and chrF don't see translationese, and the MQM critic flags it only as minor
+errors, so naturalness has its own measure (PAR-218, epic PAR-217): a pairwise judge.
+
+```bash
+uv run parlance eval-naturalness runs/<b> --against-reference --genre "song lyrics"
+uv run parlance eval-naturalness runs/<b> --against runs/<a> --genre "song lyrics"
+```
+
+For each item, the judge (default: the critic model) sees the source and two target
+texts: B is the run judged, and A is another run on the same items (`--against`) or the
+dataset reference (`--against-reference`). It answers which text reads more like text
+written natively in the target language for `--genre`, or a tie. Separately, it says
+whether either text changed the meaning. The source is shown only for that check.
+
+- **Language-neutral.** The prompt (`naturalness.v1.md`) names no language and uses no
+  script but Latin. The target language, its locale and the genre come in as
+  placeholders, and a unit test checks this.
+- **Order.** Which text is shown first is a coin drawn from `--seed` per item and repeat.
+  A judge that favours one position cancels out, and how often the first text won is
+  reported as **position bias**.
+- **Pattern rate.** Where the target language has a translationese pack (PAR-219; Thai
+  only so far), the command also prints how often the pack's regex patterns occur in A and
+  in B, per 1,000 English-side words, and writes the counts to
+  `naturalness/patterns/`. It is offline and free, and only a rough proxy: native text has
+  some hits too (the Thai regexes give about 2.3 per 1,000 on the native Thai side of
+  `v0.3`, mostly adverse ถูก passives, which are correct Thai), and patterns no regex can
+  see, or that native text uses as much (มีการ), are not counted. It is not stored in the
+  experiment record. The Thai pack is unreviewed until a native speaker checks it, and
+  the table says so.
+- **Layout.** `--flatten-lines` puts each text and the source on one line before
+  judging. When the two sides are laid out differently (a lyric in lines, a translation
+  that comes back as one paragraph), the judge could otherwise win on line breaks alone.
+  Run it as a control, and read the flattened result as the one about wording. Texts that
+  differ only in layout then tie with no call.
+- **Repeats.** Each item is judged `--repeats` times (default 3, each a paid call). Its
+  score is B's share of the judged repeats: a win counts 1, a tie 0.5, a loss 0.
+  Identical texts are a tie with no call.
+- **Per direction:**
+  - B's **win rate** (0-100), with a bootstrap interval over items and a randomization
+    p-value against no preference (50).
+  - The **tie share** and position bias.
+  - The share of items where A or B changed the meaning: flagged in at least half the
+    repeats.
+  - The **verdict**: "B reads more native" only when the interval is above 50 and p is
+    below alpha (0.05), "A reads more native" only when the interval is below 50 and p is
+    below alpha, and otherwise "no difference shown". The p-value rule matters on few
+    items: the interval of one item, or of a few that all agree, is a single point, while
+    p cannot fall below 0.05 with fewer than 6 judged items.
+- **Output.** It writes `naturalness/<B variant>__vs__<A>[__flattened].json` (settings and
+  summaries) and `.jsonl` (counts per item) to B's run folder. They hold ids and numbers only, never
+  the texts or the judge's reasons, since a reason can quote the text.
+  - `eval-compare A B` prints B's naturalness against A in each layout it has been judged
+    in (kept, then flattened), and `--out` lists them under `naturalness`.
+  - `experiments record B` stores it in `experiment_naturalness` (migration 0009), and
+    `experiments show` lists it.
+
+Before trusting the judge, check that it prefers native-written text over a translation
+of the same content. If it doesn't, it can't see translationese. Where no native text in
+the target language exists for a test set (the English side of `oic-insurance-acts` is a
+translation of the Thai Act), use native text and a round trip through the pipeline. The first check, and the baseline the rest of
+PAR-217 measures against, is in
+[`results/2026-12-19-naturalness-baseline-lyrics/`](results/2026-12-19-naturalness-baseline-lyrics/).
+The ablation of the rewrite pass and the Thai pack on TH↔EN, with a generality check on
+en↔ja and en↔vi (PAR-221), is in
+[`results/2026-12-20-naturalness-ablation-oic-v0.3/`](results/2026-12-20-naturalness-ablation-oic-v0.3/).
+It also judges each rewrite against its own draft, which removes the draft-to-draft noise
+of comparing two variants.
+
 ## Speed and cost
 
 Every eval run measures how long it took and what its translations cost, per variant and
@@ -370,10 +451,10 @@ out):
 |---|---|
 | Item ms p50 / p95 | An item's wall-clock time end to end: the document context calls it made itself (on any attempt), every pipeline stage and check. Rate-limited attempts and backoff waits are not in it, nor any wait for another item's document context call (it depends on `--concurrency`). p50 and p95 are over items. |
 | Segment ms p50 / p95 | An item's time divided by its segments (one call translates all of an item's segments), then p50 and p95 over items. |
-| Model ms / segment | `latency_ms` over segments: the draft, critique and refine calls only. The only latency older runs have. |
+| Model ms / segment | `latency_ms` over segments: the draft, critique, refine and naturalize calls only. The only latency older runs have. |
 | Document ms | The summed item times of one document (doc id and direction), over documents whose items all translated. Compute time: with `--concurrency` above 1 the items overlap, so the document finishes sooner. |
-| Stage ms per segment | Each stage's total over the timed items, divided by their segments. `document_context` = the summary and defined-terms calls, each counted once, on the item that made it (later items find it cached); `retrieve` = segmenting, glossary lookup, memory retrieval and prompt build; `translate` = the draft call; `critique` and `refine` = the refine pass; `quality` = the quality estimate; `check` = the term, fact and output checks. The stages add up to slightly less than the item time. |
-| Calls / segment | Every model request (draft, critique, refine, quality estimate, failed ones included), plus the document context calls on the item charged with their cost, plus every failed document context request (a failed summary is not cached, so each item that needs it asks again). A machine translator's request counts as a call. |
+| Stage ms per segment | Each stage's total over the timed items, divided by their segments. `document_context` = the summary and defined-terms calls, each counted once, on the item that made it (later items find it cached); `retrieve` = segmenting, glossary lookup, memory retrieval and prompt build; `translate` = the draft call; `critique` and `refine` = the refine pass; `naturalize` = the naturalize rewrite call; `quality` = the quality estimate; `check` = the term, fact and output checks and the naturalize guard. The stages add up to slightly less than the item time. |
+| Calls / segment | Every model request (draft, critique, refine, naturalize, quality estimate, failed ones included), plus the document context calls on the item charged with their cost, plus every failed document context request (a failed summary is not cached, so each item that needs it asks again). A machine translator's request counts as a call. |
 | Tokens and cost per segment, cost per 1,000 segments | The translation's usage, every call above included. The judge's cost belongs to scoring (`eval-score`, `judge_cost_usd`), never to the run. |
 | Retries (ms) | Rate-limited attempts and the time spent on them and on backoff waits. |
 

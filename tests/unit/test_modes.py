@@ -10,6 +10,7 @@ from parlance.pipeline.modes import (
     FEATURES,
     LEAVE_ONE_OUT_MODES,
     ModeFeatures,
+    UnknownModeError,
     feature_variant,
     leave_one_out,
     parse_features,
@@ -35,11 +36,30 @@ def test_every_mode_has_features() -> None:
 
 
 def test_section_markers_cover_every_feature() -> None:
-    # `refine` adds no prompt section: it is a second pass after the draft (PAR-166). The
+    # `refine` and `naturalize` add no prompt section: they are passes after the draft
+    # (PAR-166, PAR-220); `language_pack` changes only the naturalize prompt (PAR-219). The
     # document-context features (PAR-173) render translate.v2 and are tested on their own
     # (`test_document_context_prompt.py`).
     document = {"stable_prefix", "summary", "defined_terms", "window"}
-    assert set(SECTION_MARKERS) == set(FEATURE_NAMES) - {"refine"} - document
+    passes = {"refine", "naturalize", "language_pack"}
+    assert set(SECTION_MARKERS) == set(FEATURE_NAMES) - passes - document
+
+
+def test_naturalize_is_a_feature_but_not_in_full() -> None:
+    assert "naturalize" in FEATURE_NAMES
+    assert not FEATURES[Mode.FULL].naturalize
+    assert "full-minus-naturalize" not in {m.value for m in Mode}
+    assert feature_variant(["naturalize", "glossary"]).label == "llm[glossary+naturalize]"
+
+
+def test_language_pack_is_a_feature_that_needs_naturalize() -> None:
+    assert not FEATURES[Mode.FULL].language_pack
+    assert "full-minus-language_pack" not in {m.value for m in Mode}
+    variant = feature_variant(["glossary", "language_pack", "naturalize"])
+    assert variant.label == "llm[glossary+naturalize+language_pack]"
+    # Alone it would change nothing but the label.
+    with pytest.raises(UnknownModeError, match="`language_pack` needs `naturalize`"):
+        feature_variant(["glossary", "language_pack"])
 
 
 def test_refine_is_a_feature_but_not_in_full() -> None:

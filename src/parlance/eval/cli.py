@@ -74,6 +74,7 @@ from parlance.pipeline.modes import (
     without_domain,
 )
 from parlance.pipeline.runner import TranslationPipeline
+from parlance.profiles.translationese import packs_info
 from parlance.translation_memory.repository import (
     EmptyTranslationMemoryRepository,
     InMemoryTranslationMemoryRepository,
@@ -149,7 +150,15 @@ def _run_label(text: str, labels: set[str]) -> str | None:
 
 
 def _compare_pairs(values: list[str], variants: list[Variant]) -> list[tuple[str, str]]:
-    """``--compare A:B`` pairs, then each refine variant against the same set without refine.
+    """``--compare A:B`` pairs, then the default pairs for passes added on top of a set.
+
+    The default pairs compare a variant with the same features, model and domain minus
+    one pass, when the run has that variant:
+
+    - a refine variant against the same set without refine;
+    - a naturalize variant against the same set without naturalize (PAR-221); a
+      ``language_pack`` variant has none, because ``language_pack`` needs ``naturalize``;
+    - a ``language_pack`` variant against the same set without the pack.
 
     Model names contain ``:``, so every split point is tried and the one where both sides
     name a variant of this run wins; none or more than one is an error.
@@ -175,12 +184,18 @@ def _compare_pairs(values: list[str], variants: list[Variant]) -> list[tuple[str
             )
         pairs.append(pair)
     for v in variants:
-        if not v.features.refine:
-            continue
-        single = (replace(v.features, refine=False), v.model, v.no_domain)
-        pairs.extend(
-            (v.label, w.label) for w in variants if (w.features, w.model, w.no_domain) == single
-        )
+        bases = []
+        if v.features.refine:
+            bases.append(replace(v.features, refine=False))
+        if v.features.naturalize and not v.features.language_pack:
+            bases.append(replace(v.features, naturalize=False))
+        if v.features.language_pack:
+            bases.append(replace(v.features, language_pack=False))
+        for without in bases:
+            single = (without, v.model, v.no_domain)
+            pairs.extend(
+                (v.label, w.label) for w in variants if (w.features, w.model, w.no_domain) == single
+            )
     return list(dict.fromkeys(pairs))
 
 
@@ -263,6 +278,16 @@ def _refine_manifest(settings: Settings, info: dict[str, str] | None) -> dict[st
     }
 
 
+def _naturalize_manifest(
+    info: dict[str, str] | None, variants: list[Variant]
+) -> dict[str, Any] | None:
+    if info is None or not any(v.features.naturalize for v in variants):
+        return None
+    if not any(v.features.language_pack for v in variants):
+        return dict(info)
+    return {**info, "packs": packs_info()}
+
+
 def _git_sha() -> str | None:
     try:
         sha = subprocess.run(
@@ -336,8 +361,8 @@ def evaluate(
             help="A:B adds a Comparisons table: variant A minus variant B (chrF and term "
             "accuracy with paired significance, cost and latency per segment). A and B are "
             "labels of this run's variants, modes or feature sets, e.g. full@m:full. Repeat "
-            "for several pairs. Each refine variant is compared with the same features "
-            "without refine anyway.",
+            "for several pairs. Each refine, naturalize or language_pack variant is compared "
+            "with the same features without that pass anyway.",
         ),
     ] = None,
     glossary_csv: GlossaryCsvOption = None,
@@ -410,6 +435,9 @@ def evaluate(
         memory=memory,
         models=[v.model for v in variants if v.model],
         quality_estimate=quality_estimate,
+        # The eval retries a rate-limited item; a silently kept draft would bias the
+        # naturalize measure.
+        naturalize_raises_rate_limits=True,
     )
     memory_snapshot = memory.snapshot()
     uses_llm = any(v.features.engine == "llm" for v in variants)
@@ -544,6 +572,11 @@ def evaluate(
         "refine": _refine_manifest(settings, pipeline.refine_info)
         if any(v.features.refine for v in variants)
         else None,
+        # Naturalize pass (PAR-220): the rewriter's template id; None when no variant
+        # used `naturalize`. What it did per variant is in `naturalize_counts`. With a
+        # `language_pack` variant, every shipped translationese pack's id and review
+        # status by language (PAR-219), so a result can say its pack was unreviewed.
+        "naturalize": _naturalize_manifest(pipeline.naturalize_info, variants),
         # Google / DeepL baselines (PAR-203): model and endpoint host only.
         "machine_translators": pipeline.machine_translators_info,
         "glossary_source": glossary_csv.as_posix() if glossary_csv else "postgres",

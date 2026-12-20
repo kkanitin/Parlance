@@ -82,7 +82,7 @@ def test_eval_score_uses_the_locale_the_run_was_translated_with(
 ) -> None:
     run_dir = eval_run(tmp_path, monkeypatch, modes="plain", extra=("--target-locale", "en-US"))
     manifest = scoring_cli.read_manifest(run_dir)
-    items = scoring_cli._items(manifest, None)
+    items = scoring_cli.run_items(manifest, None)
     into_english = [i for i in items.values() if i.target_lang == "en"]
     assert into_english
     assert all(i.target_locale == "en-US" for i in into_english)

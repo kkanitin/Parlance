@@ -79,3 +79,12 @@ def test_dry_run_glossary_mode_has_no_memory_section() -> None:
     assert result.exit_code == 0, result.output
     assert "# memory: 0 examples" in result.output
     assert "Approved translations" not in result.output
+
+
+def test_a_prompts_folder_without_the_naturalize_template_still_builds(tmp_path: Path) -> None:
+    for template in (ROOT / "src" / "parlance" / "prompts").glob("*.md"):
+        if not template.name.startswith("naturalize."):
+            (tmp_path / template.name).write_bytes(template.read_bytes())
+    pipeline = build_pipeline(_settings(prompts_dir=tmp_path), glossary_csv=GLOSSARY_CSV)
+    assert pipeline.naturalize_info is None  # only a naturalize request is refused
+    assert build_pipeline(_settings(), glossary_csv=GLOSSARY_CSV).naturalize_info is not None
