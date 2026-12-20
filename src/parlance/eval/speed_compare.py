@@ -129,8 +129,8 @@ def render_speed_comparison(
     lines += [
         "Run-level numbers from speed.json, B minus A; no significance test (latency moves "
         "with the network and the provider's load). Segment ms is end to end, model ms the "
-        f"draft, critique and refine calls. **> +{guardrail:g}%** marks a latency or cost "
-        "rise to report with the quality it bought (PAR-198)."
+        f"draft, critique, refine and naturalize calls. **> +{guardrail:g}%** marks a latency "
+        "or cost rise to report with the quality it bought (PAR-198)."
     ]
     differ = conditions_differ(a, b)
     if differ:

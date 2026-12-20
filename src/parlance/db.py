@@ -278,6 +278,7 @@ experiment_speed = Table(
     Column("translate_ms_per_segment", Float),
     Column("critique_ms_per_segment", Float),
     Column("refine_ms_per_segment", Float),
+    Column("naturalize_ms_per_segment", Float),  # PAR-220, migration 0010
     Column("quality_ms_per_segment", Float),
     Column("check_ms_per_segment", Float),
     Column("model_calls_per_segment", Float),

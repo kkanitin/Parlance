@@ -5,6 +5,11 @@ With the `refine` feature (PAR-166) a second pass follows the draft: an MQM crit
 annotates the draft's segments (all, or those the needs-review flag marks), the translator
 fixes the flagged spans, and every check is re-run on the final text.
 
+With the `naturalize` feature (PAR-220) the draft (refined, if `refine` is on too) is
+rewritten to read natively for its genre, without the source in the prompt; each segment's
+rewrite is kept only if the L1 gates and L2 term adherence still pass on it, and every
+check is re-run on the final text.
+
 The runner only branches on *mode features*, never on language.
 """
 
@@ -27,6 +32,8 @@ from parlance.models import (
     LangPair,
     MqmError,
     MqmSeverity,
+    NaturalizeReport,
+    NaturalizeSegment,
     RefineReport,
     RefineScope,
     ReviewSummary,
@@ -38,6 +45,8 @@ from parlance.models import (
     TranslationResult,
     Usage,
 )
+from parlance.naturalize.guard import check_rewrite
+from parlance.naturalize.rewriter import Rewrite, Rewriter
 from parlance.pipeline import stages
 from parlance.pipeline.modes import ModeFeatures, Variant, resolve
 from parlance.pipeline.output_check import check_output
@@ -74,6 +83,7 @@ QUALITY_ESTIMATE_FAILED_WARNING = "quality estimate failed ({error})"
 # Refine pass (PAR-166). Document-level only: the draft stands with its own checks, so
 # none of these flags a segment for review.
 REFINE_SKIPPED_WARNING = "refine skipped: the draft lost its segment numbering"
+NATURALIZE_SKIPPED_WARNING = "naturalize skipped: the draft lost its segment numbering"
 CRITIQUE_CALL_FAILED_WARNING = "critique failed ({error}); kept the draft"
 REFINE_SAME_MODEL_WARNING = (
     "the critic is the translation model ({model}); it reviews its own draft"
@@ -192,6 +202,18 @@ class _RefinePass:
     latency_ms: int = 0
 
 
+@dataclass
+class _NaturalizePass:
+    """What the naturalize rewrite and its guard changed (PAR-220)."""
+
+    report: NaturalizeReport
+    parts: list[str] | None = None  # the final per-segment translations; None = unchanged
+    raw: str | None = None  # the rewriter's answer before parsing; None = no call
+    changed: list[bool] = field(default_factory=list)  # per segment: rewrite accepted
+    warnings: list[str] = field(default_factory=list)
+    latency_ms: int = 0
+
+
 class TranslationPipeline:
     """Translate requests with the configured repositories and back-ends."""
 
@@ -212,6 +234,7 @@ class TranslationPipeline:
         refiner: Refiner | None = None,
         refine_scope: RefineScope = "all",
         refine_min_severity: MqmSeverity = "minor",
+        rewriter: Rewriter | None = None,
     ) -> None:
         self._glossary = glossary
         self._memory = memory
@@ -232,6 +255,8 @@ class TranslationPipeline:
         self._refiner = refiner
         self._refine_scope = refine_scope  # default for requests that name none
         self._refine_min_severity = refine_min_severity
+        # Naturalize pass (PAR-220): used only by requests with the `naturalize` feature.
+        self._rewriter = rewriter
         # Document context (PAR-174): built on first use, shared by every caller of this
         # pipeline, so their caches make one call per document.
         # Made on first use, under a lock: concurrent eval items must share one cache, or
@@ -315,6 +340,13 @@ class TranslationPipeline:
             "scope": self._refine_scope,
             "min_severity": self._refine_min_severity,
         }
+
+    @property
+    def naturalize_info(self) -> dict[str, str] | None:
+        """The rewrite template, for manifests; None without a rewriter."""
+        if self._rewriter is None:
+            return None
+        return {"template": self._rewriter.template_id}
 
     def domains(self) -> list[str]:
         """Domains with a glossary or translation memory entry, sorted (for a domain picker).
@@ -519,9 +551,7 @@ class TranslationPipeline:
 
         # Chosen before the call so an unknown model is a request error, not a model failure.
         chat = None if prepared.prompt is None else self.chat_model_for(variant.model)
-        refining = variant.features.refine and chat is not None
-        if refining and (self._critic is None or self._refiner is None):
-            raise PipelineConfigError("No critic configured for the refine feature")
+        refining, naturalizing = self._passes(variant, chat)
         started = time.perf_counter()
         with self._span(
             "model_call",
@@ -587,6 +617,23 @@ class TranslationPipeline:
             else stages.assemble(prepared.segments, refine.parts, prepared.target)
         )
 
+        naturalize: _NaturalizePass | None = None
+        if naturalizing and chat is not None:
+            checked, text, naturalize = self._naturalize_pass(
+                prepared,
+                request,
+                chat,
+                output=output,
+                refine=refine,
+                checked=checked,
+                text=text,
+                extra=extra,
+                quality=quality,
+                threshold=threshold,
+            )
+            latency_ms += naturalize.latency_ms
+            usage = usage + naturalize.report.usage
+
         if quality.usage is not None:
             usage = usage + quality.usage
         review = ReviewSummary(
@@ -617,6 +664,7 @@ class TranslationPipeline:
             quality_estimator=quality.label,
             review=review,
             refine=None if refine is None else refine.report,
+            naturalize=None if naturalize is None else naturalize.report,
             defined_terms=self._check_defined_terms(prepared, text),
         )
 
@@ -766,6 +814,214 @@ class TranslationPipeline:
                     new.quality_score, new.quality_reason = old.quality_score, old.quality_reason
             rescore = [s for s, done in zip(checked.signals, refine.refined, strict=True) if done]
         self._add_quality(prepared, rescore, extra, quality)
+        return checked
+
+    def _passes(self, variant: Variant, chat: ChatModel | None) -> tuple[bool, bool]:
+        """Whether this request refines and naturalizes; refused before the draft call
+        when the pipeline lacks what a requested pass needs."""
+        refining = variant.features.refine and chat is not None
+        if refining and (self._critic is None or self._refiner is None):
+            raise PipelineConfigError("No critic configured for the refine feature")
+        naturalizing = variant.features.naturalize and chat is not None
+        if naturalizing and self._rewriter is None:
+            raise PipelineConfigError("No rewriter configured for the naturalize feature")
+        return refining, naturalizing
+
+    def _naturalize_pass(
+        self,
+        prepared: PreparedTranslation,
+        request: TranslationRequest,
+        chat: ChatModel,
+        *,
+        output: ModelCallOutput,
+        refine: _RefinePass | None,
+        checked: _Checked,
+        text: str,
+        extra: list[str],
+        quality: _QualityTotals,
+        threshold: float,
+    ) -> tuple[_Checked, str, _NaturalizePass]:
+        """Naturalize ``text`` (the draft, or refine's output) and check the result again.
+
+        Returns the checks, the final text and what the pass did.
+        """
+        drafts = output.parts if refine is None or refine.parts is None else refine.parts
+        naturalize = self._naturalize(prepared, request, chat, drafts, text)
+        extra.extend(naturalize.warnings)
+        if naturalize.parts is None:
+            return checked, text, naturalize
+        answers = [output.raw, refine.raw if refine else None, naturalize.raw]
+        checked = self._recheck_naturalized(
+            prepared,
+            output,
+            naturalize,
+            raw="\n".join(answer for answer in answers if answer is not None),
+            previous=checked,
+            extra=extra,
+            quality=quality,
+            threshold=threshold,
+        )
+        return (
+            checked,
+            stages.assemble(prepared.segments, naturalize.parts, prepared.target),
+            naturalize,
+        )
+
+    def _naturalize(
+        self,
+        prepared: PreparedTranslation,
+        request: TranslationRequest,
+        chat: ChatModel,
+        drafts: list[str] | None,
+        draft_text: str,
+    ) -> _NaturalizePass:
+        """Rewrite every segment natively, then keep each rewrite only if the guard passes.
+
+        A rate limit is raised as `ModelCallError` (an eval retries it); any other failure
+        keeps the draft with a warning (`Rewriter.rewrite`).
+        """
+        rewriter = self._rewriter
+        if rewriter is None:  # checked before the draft call
+            raise PipelineConfigError("No rewriter configured for the naturalize feature")
+        result = _NaturalizePass(
+            report=NaturalizeReport(template=rewriter.template_id, draft=draft_text),
+            changed=[False] * len(prepared.segments),
+        )
+        if drafts is None:
+            result.warnings.append(NATURALIZE_SKIPPED_WARNING)
+            return result
+        result.report.sent = sum(1 for draft in drafts if draft.strip())  # blanks are not sent
+        rewrite = self._run_rewriter(
+            rewriter, prepared, request, chat, drafts=drafts, result=result
+        )
+        result.report.usage = rewrite.usage
+        result.raw = rewrite.raw
+        result.warnings.extend(rewrite.warnings)
+
+        final = list(drafts)
+        terms = prepared.terms_by_segment
+        reasons: Counter[str] = Counter()
+        with self._span("naturalize_guard") as span:
+            for index, (draft, text, rewritten) in enumerate(
+                zip(drafts, rewrite.texts, rewrite.rewritten, strict=True)
+            ):
+                if not rewritten:
+                    continue
+                verdict = check_rewrite(
+                    prepared.segments[index].text,
+                    draft,
+                    text,
+                    source_profile=prepared.source,
+                    target_profile=prepared.target,
+                    expected_terms=terms[index] if terms is not None else [],
+                    glossary=prepared.glossary,
+                )
+                result.report.segments.append(
+                    NaturalizeSegment(
+                        index=index, accepted=verdict.accepted, reasons=list(verdict.reasons)
+                    )
+                )
+                reasons.update(verdict.reasons)
+                if verdict.accepted:
+                    final[index] = text
+                    result.changed[index] = True
+            report = result.report
+            report.rewritten = len(report.segments)
+            report.accepted = sum(result.changed)
+            report.rejected = report.rewritten - report.accepted
+            report.rejection_reasons = dict(sorted(reasons.items()))
+            span.update(
+                rewritten=report.rewritten,
+                accepted=report.accepted,
+                rejected=report.rejected,
+                rejection_reasons=report.rejection_reasons,
+                decisions=[segment.model_dump() for segment in report.segments],
+            )
+        if report.accepted:
+            result.parts = final
+        return result
+
+    def _run_rewriter(
+        self,
+        rewriter: Rewriter,
+        prepared: PreparedTranslation,
+        request: TranslationRequest,
+        chat: ChatModel,
+        *,
+        drafts: list[str],
+        result: _NaturalizePass,
+    ) -> Rewrite:
+        """The rewriter's answer, traced as a `naturalize` generation.
+
+        Only a rate limit leaves the rewriter; it is raised as `ModelCallError`.
+        """
+        features = resolve(request).features
+        if not any(draft.strip() for draft in drafts):  # nothing to send: no call, no span
+            return rewriter.rewrite(chat, drafts, prepared.target, target_locale="")
+        with self._span("naturalize", kind="generation", segments=len(drafts)) as span:
+            started = time.perf_counter()
+            try:
+                rewrite = rewriter.rewrite(
+                    chat,
+                    drafts,
+                    prepared.target,
+                    target_locale=prepared.pair.target_locale,
+                    # The document's brief says what the text is; else its domain.
+                    genre=request.document_summary or request.domain,
+                    register=resolve_register(prepared.target, request.register_id)
+                    if features.register
+                    else None,
+                    register_domain=request.domain,
+                    preceding=(request.preceding_target or []) if features.window else [],
+                )
+            except Exception as exc:  # only a rate limit leaves the rewriter
+                raise ModelCallError(f"{type(exc).__name__}: {exc}") from exc
+            finally:
+                result.latency_ms = round((time.perf_counter() - started) * 1000)
+            span.update(latency_ms=result.latency_ms)
+            if rewrite.model is not None:
+                span.record_usage(rewrite.model, rewrite.usage)
+            span.record_content(input=drafts, output=rewrite.texts)
+            span.update(
+                pricing=rewrite.usage.pricing,
+                segments_rewritten=sum(rewrite.rewritten),
+                warnings=list(rewrite.warnings),
+            )
+            return rewrite
+
+    def _recheck_naturalized(
+        self,
+        prepared: PreparedTranslation,
+        output: ModelCallOutput,
+        naturalize: _NaturalizePass,
+        *,
+        raw: str,
+        previous: _Checked,
+        extra: list[str],
+        quality: _QualityTotals,
+        threshold: float,
+    ) -> _Checked:
+        """Every check again on the naturalized text, so the flags describe the output.
+
+        Segments whose rewrite was not kept keep their earlier quality score; only the
+        accepted ones are re-scored. The refine pass's critique and draft carry over.
+        """
+        assert naturalize.parts is not None  # noqa: S101 - narrows the type for mypy
+        text = stages.assemble(prepared.segments, naturalize.parts, prepared.target)
+        with self._span("post_check"):
+            checked = self._check(prepared, text, naturalize.parts, raw, output.warnings)
+        for old, new, changed in zip(
+            previous.signals, checked.signals, naturalize.changed, strict=True
+        ):
+            new.critique, new.draft = old.critique, old.draft
+            if not changed:
+                new.quality_score, new.quality_reason = old.quality_score, old.quality_reason
+        rescore = [
+            s for s, changed in zip(checked.signals, naturalize.changed, strict=True) if changed
+        ]
+        if self._quality is not None and rescore:
+            self._add_quality(prepared, rescore, extra, quality)
+        self._decide(checked, extra, threshold)
         return checked
 
     def _critique(

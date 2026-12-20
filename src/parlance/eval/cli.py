@@ -544,6 +544,11 @@ def evaluate(
         "refine": _refine_manifest(settings, pipeline.refine_info)
         if any(v.features.refine for v in variants)
         else None,
+        # Naturalize pass (PAR-220): the rewriter's template id; None when no variant
+        # used `naturalize`. What it did per variant is in `naturalize_counts`.
+        "naturalize": pipeline.naturalize_info
+        if any(v.features.naturalize for v in variants)
+        else None,
         # Google / DeepL baselines (PAR-203): model and endpoint host only.
         "machine_translators": pipeline.machine_translators_info,
         "glossary_source": glossary_csv.as_posix() if glossary_csv else "postgres",

@@ -13,6 +13,7 @@ from parlance.glossary.repository import (
     InMemoryGlossaryRepository,
     PostgresGlossaryRepository,
 )
+from parlance.naturalize.rewriter import Rewriter
 from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.quality.estimator import QualityEstimator
@@ -146,6 +147,8 @@ def build_pipeline(
         refiner=Refiner(settings.prompt_templates),
         refine_scope=settings.refine_scope,
         refine_min_severity=settings.refine_min_severity,
+        # Built always (no call until a request asks for the `naturalize` feature).
+        rewriter=Rewriter(settings.prompt_templates),
     )
 
 
