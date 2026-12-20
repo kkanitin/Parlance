@@ -1,0 +1,513 @@
+{
+  "naturalness": [
+    {
+      "genre": "general (FLEURS)",
+      "variant": "2 +naturalize",
+      "items": 75,
+      "judged": 75,
+      "identical": 5,
+      "win_rate": 88.22222222222223,
+      "ci": [
+        82.44444444444444,
+        93.55555555555554
+      ],
+      "p": 9.999000099990002e-05,
+      "ties": 10.222222222222221,
+      "first_won": 48.01980198019802,
+      "meaning_draft": 1.3333333333333333,
+      "meaning_rewrite": 20.0,
+      "flagged_draft": 1,
+      "flagged_rewrite": [
+        "fleurs-test-s1707-en-th",
+        "fleurs-test-s1742-en-th",
+        "fleurs-test-s1759-en-th",
+        "fleurs-test-s1795-en-th",
+        "fleurs-test-s1821-en-th",
+        "fleurs-test-s1842-en-th",
+        "fleurs-test-s1862-en-th",
+        "fleurs-test-s1870-en-th",
+        "fleurs-test-s1900-en-th",
+        "fleurs-test-s1908-en-th",
+        "fleurs-test-s1939-en-th",
+        "fleurs-test-s1941-en-th",
+        "fleurs-test-s1966-en-th",
+        "fleurs-test-s1991-en-th",
+        "fleurs-test-s2000-en-th"
+      ],
+      "verdict": "rewrite reads more native",
+      "cost_usd": 1.656392
+    },
+    {
+      "genre": "general (FLEURS)",
+      "variant": "3 +naturalize+pack",
+      "items": 75,
+      "judged": 75,
+      "identical": 9,
+      "win_rate": 86.8888888888889,
+      "ci": [
+        81.11111111111111,
+        92.44444444444446
+      ],
+      "p": 9.999000099990002e-05,
+      "ties": 14.666666666666666,
+      "first_won": 48.958333333333336,
+      "meaning_draft": 0.0,
+      "meaning_rewrite": 9.333333333333334,
+      "flagged_draft": 0,
+      "flagged_rewrite": [
+        "fleurs-test-s1687-en-th",
+        "fleurs-test-s1738-en-th",
+        "fleurs-test-s1759-en-th",
+        "fleurs-test-s1799-en-th",
+        "fleurs-test-s1866-en-th",
+        "fleurs-test-s1942-en-th",
+        "fleurs-test-s1966-en-th"
+      ],
+      "verdict": "rewrite reads more native",
+      "cost_usd": 1.533172
+    },
+    {
+      "genre": "statute (PAR-221)",
+      "variant": "2 +naturalize",
+      "items": 50,
+      "judged": 50,
+      "identical": 15,
+      "win_rate": 55.666666666666664,
+      "ci": [
+        46.00000000000001,
+        65.34166666666667
+      ],
+      "p": 0.2926707329267073,
+      "ties": 38.0,
+      "first_won": 41.935483870967744,
+      "meaning_draft": 4.0,
+      "meaning_rewrite": 8.0,
+      "flagged_draft": 2,
+      "flagged_rewrite": [
+        "life-act-s127-i02-en-th",
+        "life-act-s37.1-en-th",
+        "life-act-s66.1-en-th",
+        "life-act-s70.1-en-th"
+      ],
+      "verdict": "no difference shown",
+      "cost_usd": 1.2006480000000002
+    },
+    {
+      "genre": "statute (PAR-221)",
+      "variant": "3 +naturalize+pack",
+      "items": 50,
+      "judged": 50,
+      "identical": 13,
+      "win_rate": 52.0,
+      "ci": [
+        42.33333333333334,
+        62.33333333333333
+      ],
+      "p": 0.7571242875712428,
+      "ties": 36.0,
+      "first_won": 51.041666666666664,
+      "meaning_draft": 2.0,
+      "meaning_rewrite": 16.0,
+      "flagged_draft": 1,
+      "flagged_rewrite": [
+        "life-act-s07-en-th",
+        "life-act-s122-en-th",
+        "life-act-s127-i02-en-th",
+        "life-act-s37.1-en-th",
+        "life-act-s70.1-en-th",
+        "life-act-s85-i04-en-th",
+        "life-act-s85.2-i01-en-th",
+        "life-act-s86.2-i05-en-th"
+      ],
+      "verdict": "no difference shown",
+      "cost_usd": 1.193124
+    }
+  ],
+  "patterns": [
+    {
+      "genre": "general (FLEURS)",
+      "variant": "2 +naturalize",
+      "pack": "th.v1@0d23b6f9 (unreviewed)",
+      "items": 75,
+      "english_words": 1672,
+      "hits_draft": 11,
+      "hits_rewrite": 7,
+      "rate_draft": 6.578947368421052,
+      "rate_rewrite": 4.186602870813397,
+      "by_pattern_draft": {
+        "nominal_chain": 2,
+        "passive_thuk": 6,
+        "western_punctuation": 3
+      },
+      "by_pattern_rewrite": {
+        "nominal_chain": 1,
+        "passive_thuk": 5,
+        "western_punctuation": 1
+      }
+    },
+    {
+      "genre": "general (FLEURS)",
+      "variant": "3 +naturalize+pack",
+      "pack": "th.v1@0d23b6f9 (unreviewed)",
+      "items": 75,
+      "english_words": 1672,
+      "hits_draft": 7,
+      "hits_rewrite": 5,
+      "rate_draft": 4.186602870813397,
+      "rate_rewrite": 2.9904306220095696,
+      "by_pattern_draft": {
+        "nominal_chain": 1,
+        "passive_thuk": 4,
+        "western_punctuation": 2
+      },
+      "by_pattern_rewrite": {
+        "nominal_chain": 2,
+        "passive_thuk": 2,
+        "western_punctuation": 1
+      }
+    },
+    {
+      "genre": "statute (PAR-221)",
+      "variant": "2 +naturalize",
+      "pack": "th.v1@0d23b6f9 (unreviewed)",
+      "items": 50,
+      "english_words": 2565,
+      "hits_draft": 7,
+      "hits_rewrite": 7,
+      "rate_draft": 2.729044834307992,
+      "rate_rewrite": 2.729044834307992,
+      "by_pattern_draft": {
+        "nominal_chain": 1,
+        "passive_thuk": 6
+      },
+      "by_pattern_rewrite": {
+        "nominal_chain": 1,
+        "passive_thuk": 6
+      }
+    },
+    {
+      "genre": "statute (PAR-221)",
+      "variant": "3 +naturalize+pack",
+      "pack": "th.v1@0d23b6f9 (unreviewed)",
+      "items": 50,
+      "english_words": 2565,
+      "hits_draft": 6,
+      "hits_rewrite": 6,
+      "rate_draft": 2.3391812865497075,
+      "rate_rewrite": 2.3391812865497075,
+      "by_pattern_draft": {
+        "passive_thuk": 6
+      },
+      "by_pattern_rewrite": {
+        "padding_verb": 1,
+        "passive_thuk": 5
+      }
+    }
+  ],
+  "scores": [
+    {
+      "variant": "3 +naturalize+pack",
+      "scored": 75,
+      "l1_failed": 2,
+      "adherence": 100.0,
+      "consistency": 100.0,
+      "comet": 88.27389804522197
+    },
+    {
+      "variant": "2 +naturalize",
+      "scored": 75,
+      "l1_failed": 2,
+      "adherence": 100.0,
+      "consistency": 100.0,
+      "comet": 87.79695427417755
+    },
+    {
+      "variant": "1 baseline",
+      "scored": 75,
+      "l1_failed": 1,
+      "adherence": 100.0,
+      "consistency": 100.0,
+      "comet": 89.58883539835612
+    }
+  ],
+  "failed_gates": [
+    {
+      "variant": "1 baseline",
+      "item_id": "fleurs-test-s1872-en-th",
+      "gates": [
+        "facts"
+      ]
+    },
+    {
+      "variant": "2 +naturalize",
+      "item_id": "fleurs-test-s1872-en-th",
+      "gates": [
+        "facts"
+      ]
+    },
+    {
+      "variant": "2 +naturalize",
+      "item_id": "fleurs-test-s1947-en-th",
+      "gates": [
+        "facts"
+      ]
+    },
+    {
+      "variant": "3 +naturalize+pack",
+      "item_id": "fleurs-test-s1872-en-th",
+      "gates": [
+        "facts"
+      ]
+    },
+    {
+      "variant": "3 +naturalize+pack",
+      "item_id": "fleurs-test-s1947-en-th",
+      "gates": [
+        "facts"
+      ]
+    }
+  ],
+  "paired": [
+    {
+      "comparison": "2v1",
+      "pair": "en->th",
+      "metric": "l1_failure_rate",
+      "n_paired": 75,
+      "a": 1.3333333333333335,
+      "b": 2.666666666666667,
+      "delta": 1.3333333333333335,
+      "ci_low": 0.0,
+      "ci_high": 4.0,
+      "p_value": 1.0,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "comparison": "2v1",
+      "pair": "en->th",
+      "metric": "terminology_adherence",
+      "n_paired": 17,
+      "a": 100.0,
+      "b": 100.0,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "comparison": "2v1",
+      "pair": "en->th",
+      "metric": "metric",
+      "n_paired": 75,
+      "a": 89.58883539835612,
+      "b": 87.79695427417755,
+      "delta": -1.7918811241785733,
+      "ci_low": -3.3233878582716017,
+      "ci_high": -0.7406385680039677,
+      "p_value": 9.999000099990002e-05,
+      "significant": true,
+      "noise": true
+    },
+    {
+      "comparison": "2v1",
+      "pair": "en->th",
+      "metric": "overall",
+      "n_paired": 75,
+      "a": 89.82921340006595,
+      "b": 86.92697581114636,
+      "delta": -2.90223758891959,
+      "ci_low": -5.980554947354365,
+      "ci_high": -0.7767279601407493,
+      "p_value": 0.00019998000199980003,
+      "significant": true,
+      "noise": true
+    },
+    {
+      "comparison": "2v1",
+      "pair": "en->th",
+      "metric": "terminology_consistency",
+      "n_paired": 0,
+      "a": 100.0,
+      "b": 100.0,
+      "delta": 0.0,
+      "ci_low": null,
+      "ci_high": null,
+      "p_value": null,
+      "significant": null,
+      "noise": true
+    },
+    {
+      "comparison": "3v2",
+      "pair": "en->th",
+      "metric": "l1_failure_rate",
+      "n_paired": 75,
+      "a": 2.666666666666667,
+      "b": 2.666666666666667,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "comparison": "3v2",
+      "pair": "en->th",
+      "metric": "terminology_adherence",
+      "n_paired": 17,
+      "a": 100.0,
+      "b": 100.0,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "comparison": "3v2",
+      "pair": "en->th",
+      "metric": "metric",
+      "n_paired": 75,
+      "a": 87.79695427417755,
+      "b": 88.27389804522197,
+      "delta": 0.476943771044418,
+      "ci_low": -0.08100816905498961,
+      "ci_high": 1.0602742562691458,
+      "p_value": 0.11078892110788921,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "comparison": "3v2",
+      "pair": "en->th",
+      "metric": "overall",
+      "n_paired": 75,
+      "a": 86.92697581114636,
+      "b": 87.34690294159918,
+      "delta": 0.4199271304528196,
+      "ci_low": -0.14559892076360523,
+      "ci_high": 1.0482720701001376,
+      "p_value": 0.17348265173482652,
+      "significant": false,
+      "noise": true
+    },
+    {
+      "comparison": "3v2",
+      "pair": "en->th",
+      "metric": "terminology_consistency",
+      "n_paired": 0,
+      "a": 100.0,
+      "b": 100.0,
+      "delta": 0.0,
+      "ci_low": null,
+      "ci_high": null,
+      "p_value": null,
+      "significant": null,
+      "noise": true
+    }
+  ],
+  "naturalize": [
+    {
+      "genre": "general (FLEURS)",
+      "variant": "1 baseline",
+      "segments": 85,
+      "rewritten": null,
+      "accepted": null,
+      "rejected": null,
+      "reasons": null,
+      "segment_ms_p50": 1655.57,
+      "calls_per_segment": 0.882353,
+      "output_tokens_per_segment": 118.152941,
+      "cost_usd_per_1k_segments": 1.904776,
+      "translation_cost_usd": 0.161906
+    },
+    {
+      "genre": "general (FLEURS)",
+      "variant": "2 +naturalize",
+      "segments": 85,
+      "rewritten": 83,
+      "accepted": 78,
+      "rejected": 5,
+      "reasons": {
+        "length": 1,
+        "negation": 4
+      },
+      "segment_ms_p50": 3347.968,
+      "calls_per_segment": 1.764706,
+      "output_tokens_per_segment": 233.011765,
+      "cost_usd_per_1k_segments": 4.070612,
+      "translation_cost_usd": 0.346002
+    },
+    {
+      "genre": "general (FLEURS)",
+      "variant": "3 +naturalize+pack",
+      "segments": 85,
+      "rewritten": 78,
+      "accepted": 72,
+      "rejected": 6,
+      "reasons": {
+        "length": 1,
+        "negation": 4,
+        "terms": 1
+      },
+      "segment_ms_p50": 3316.962,
+      "calls_per_segment": 1.764706,
+      "output_tokens_per_segment": 252.588235,
+      "cost_usd_per_1k_segments": 3.815676,
+      "translation_cost_usd": 0.324333
+    },
+    {
+      "genre": "statute (PAR-221)",
+      "variant": "1 baseline",
+      "segments": 88,
+      "rewritten": null,
+      "accepted": null,
+      "rejected": null,
+      "reasons": null,
+      "segment_ms_p50": 1229.412,
+      "calls_per_segment": 0.568182,
+      "output_tokens_per_segment": 162.215909,
+      "cost_usd_per_1k_segments": 2.9305,
+      "translation_cost_usd": 0.257884
+    },
+    {
+      "genre": "statute (PAR-221)",
+      "variant": "2 +naturalize",
+      "segments": 88,
+      "rewritten": 53,
+      "accepted": 50,
+      "rejected": 3,
+      "reasons": {
+        "facts": 1,
+        "identifiers": 1,
+        "negation": 2
+      },
+      "segment_ms_p50": 2509.459,
+      "calls_per_segment": 1.136364,
+      "output_tokens_per_segment": 306.613636,
+      "cost_usd_per_1k_segments": 5.150523,
+      "translation_cost_usd": 0.453246
+    },
+    {
+      "genre": "statute (PAR-221)",
+      "variant": "3 +naturalize+pack",
+      "segments": 88,
+      "rewritten": 56,
+      "accepted": 53,
+      "rejected": 3,
+      "reasons": {
+        "facts": 1,
+        "identifiers": 1,
+        "negation": 2
+      },
+      "segment_ms_p50": 2649.485,
+      "calls_per_segment": 1.136364,
+      "output_tokens_per_segment": 296.113636,
+      "cost_usd_per_1k_segments": 4.674034,
+      "translation_cost_usd": 0.411315
+    }
+  ]
+}

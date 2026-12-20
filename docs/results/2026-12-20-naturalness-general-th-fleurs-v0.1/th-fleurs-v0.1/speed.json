@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "concurrency": 8,
+  "machine": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "architecture": "AMD64",
+    "processor": "Intel64 Family 6 Model 191 Stepping 2, GenuineIntel",
+    "cpu_count": 20,
+    "memory_gb": 31.7,
+    "gpu": [
+      "NVIDIA GeForce RTX 3070"
+    ]
+  },
+  "rows": [
+    {
+      "variant": "llm[domain+glossary+register+context+memory+stable_prefix]",
+      "pair": "en->th",
+      "items": 75,
+      "translated": 75,
+      "segments": 85,
+      "timed": 75,
+      "item_ms_p50": 1767.572,
+      "item_ms_p95": 3152.301,
+      "segment_ms_p50": 1655.57,
+      "segment_ms_p95": 3152.301,
+      "model_ms_per_segment_p50": 1639.0,
+      "model_ms_per_segment_p95": 3119.2,
+      "documents": 1,
+      "document_ms_mean": 147259.292,
+      "document_ms_p95": 147259.292,
+      "stage_ms_per_segment": {
+        "retrieve": 17.241,
+        "translate": 1712.5,
+        "check": 2.381
+      },
+      "model_calls_per_segment": 0.882353,
+      "input_tokens_per_segment": 361.623529,
+      "output_tokens_per_segment": 118.152941,
+      "cost_usd": 0.161906,
+      "cost_usd_per_segment": 0.001905,
+      "cost_usd_per_1k_segments": 1.904776,
+      "pricing": [
+        "provider"
+      ],
+      "rate_limit_retries": 0,
+      "retry_ms": 0.0
+    },
+    {
+      "variant": "llm[domain+glossary+register+context+memory+naturalize+stable_prefix]",
+      "pair": "en->th",
+      "items": 75,
+      "translated": 75,
+      "segments": 85,
+      "timed": 75,
+      "item_ms_p50": 3413.483,
+      "item_ms_p95": 7145.955,
+      "segment_ms_p50": 3347.968,
+      "segment_ms_p95": 7145.955,
+      "model_ms_per_segment_p50": 3311.0,
+      "model_ms_per_segment_p95": 5791.4,
+      "documents": 1,
+      "document_ms_mean": 290475.259,
+      "document_ms_p95": 290475.259,
+      "stage_ms_per_segment": {
+        "retrieve": 13.07,
+        "translate": 1641.339,
+        "naturalize": 1570.721,
+        "check": 189.124
+      },
+      "model_calls_per_segment": 1.764706,
+      "input_tokens_per_segment": 870.247059,
+      "output_tokens_per_segment": 233.011765,
+      "cost_usd": 0.346002,
+      "cost_usd_per_segment": 0.004071,
+      "cost_usd_per_1k_segments": 4.070612,
+      "pricing": [
+        "provider"
+      ],
+      "rate_limit_retries": 0,
+      "retry_ms": 0.0
+    },
+    {
+      "variant": "llm[domain+glossary+register+context+memory+naturalize+language_pack+stable_prefix]",
+      "pair": "en->th",
+      "items": 75,
+      "translated": 75,
+      "segments": 85,
+      "timed": 75,
+      "item_ms_p50": 3521.364,
+      "item_ms_p95": 5382.776,
+      "segment_ms_p50": 3316.962,
+      "segment_ms_p95": 5290.834,
+      "model_ms_per_segment_p50": 3292.0,
+      "model_ms_per_segment_p95": 5269.5,
+      "documents": 1,
+      "document_ms_mean": 278594.02,
+      "document_ms_p95": 278594.02,
+      "stage_ms_per_segment": {
+        "retrieve": 9.548,
+        "translate": 1606.704,
+        "naturalize": 1641.931,
+        "check": 18.563
+      },
+      "model_calls_per_segment": 1.764706,
+      "input_tokens_per_segment": 2309.447059,
+      "output_tokens_per_segment": 252.588235,
+      "cost_usd": 0.324333,
+      "cost_usd_per_segment": 0.003816,
+      "cost_usd_per_1k_segments": 3.815676,
+      "pricing": [
+        "provider"
+      ],
+      "rate_limit_retries": 0,
+      "retry_ms": 0.0
+    }
+  ]
+}

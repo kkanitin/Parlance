@@ -130,7 +130,11 @@ How to read it:
   but the judge prefers neither side. A strong Thai statute draft seems to leave little to
   fix. The pack's regex pattern rate falls from 3.1 to 2.7 to 2.3 hits per 1,000
   English-side words (8, 7 and 6 hits), too few to mean anything. **What a pack is worth
-  is not shown on this set.**
+  is not shown on this set.** PAR-233 later ran the same rewrite on general-domain Thai
+  (FLEURS, unreviewed): there it wins 88.2 [82.4, 93.6] against its own draft, so the
+  en→th result here does not hold for Thai in general. It may come from the statute text
+  or partly from the judge's genre instruction, which differed between the two sets
+  ([write-up](../2026-12-20-naturalness-general-th-fleurs-v0.1/README.md)).
 - **The th→en 3-vs-2 control behaves:** 44.7 with an interval across 50. The judge's
   run-to-run noise on 50 items spans about ±11 points.
 - **Position bias is small:** the text shown first won 39.8–59.7% of the time.
