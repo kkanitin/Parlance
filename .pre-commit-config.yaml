@@ -38,5 +38,5 @@ repos:
         name: lint-imports
         entry: uv run lint-imports --no-logo
         language: system
-        types: [python]
+        files: ^(src/parlance/.*\.py|pyproject\.toml)$  # also when only a contract changes
         pass_filenames: false
