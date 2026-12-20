@@ -4,7 +4,7 @@
 >
 > **Contents:** typing and dependency injection, ruff settings, naming, offline unit
 > tests and fakes, API tests and the app lifespan, integration tests, torch-free core
-> and lazy imports.
+> and lazy imports (and their test), package layers.
 
 ## Rules
 
@@ -24,4 +24,7 @@
   (`tests/unit/test_api_lifespan.py`).
 - Core install, CI and unit tests must stay torch-free; heavy libraries
   (Docling, FlagEmbedding, COMET) belong in optional extras and must be
-  imported lazily.
+  imported lazily. `tests/unit/test_import_weight.py` imports `parlance.cli` and
+  `parlance.api.app` in a fresh interpreter and fails if one of them is loaded.
+- Imports follow the package layers in `agent/docs/architecture.md` (ADR 0015):
+  `uv run lint-imports` fails on an import that points up a layer or closes a cycle.
