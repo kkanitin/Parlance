@@ -1,0 +1,63 @@
+{
+  "segments": {
+    "v2 en->th": 78,
+    "v3 en->th": 72
+  },
+  "aligned": 26,
+  "meaning-anthropic_claude-opus-5-5-meaning_check.v1-6b930df1": {
+    "checked": 150,
+    "calls": 136,
+    "must_reject_caught": {},
+    "recall": null,
+    "must_reject_caught_in_repeats": null,
+    "aligned": "4/26",
+    "not_aligned": "26/124",
+    "flagged": {
+      "v2 en->th": 19,
+      "v3 en->th": 11
+    },
+    "rejected_with_neighbours": {
+      "v2 en->th": 22,
+      "v3 en->th": 14
+    },
+    "reasons": {
+      "meaning:changed": 21,
+      "meaning:dropped": 6,
+      "meaning:added": 3
+    },
+    "usd": 0.6503,
+    "usd_per_1k_segments": 4.335,
+    "tokens_per_segment": {
+      "input": 931.0,
+      "output": 149.0
+    }
+  },
+  "meaning-anthropic_claude-sonnet-5-5-meaning_check.v1-6b930df1": {
+    "checked": 150,
+    "calls": 136,
+    "must_reject_caught": {},
+    "recall": null,
+    "must_reject_caught_in_repeats": null,
+    "aligned": "5/26",
+    "not_aligned": "31/124",
+    "flagged": {
+      "v2 en->th": 24,
+      "v3 en->th": 12
+    },
+    "rejected_with_neighbours": {
+      "v2 en->th": 28,
+      "v3 en->th": 15
+    },
+    "reasons": {
+      "meaning:changed": 29,
+      "meaning:added": 3,
+      "meaning:dropped": 4
+    },
+    "usd": 0.1605,
+    "usd_per_1k_segments": 1.07,
+    "tokens_per_segment": {
+      "input": 931.0,
+      "output": 39.2
+    }
+  }
+}

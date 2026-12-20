@@ -1,0 +1,287 @@
+{
+  "what": "th->en segments the meaning check flagged (Sonnet or Opus, meaning_check.v1@6b930df1) on PAR-221's accepted rewrites, read by hand",
+  "grader": "Claude (Opus 5.5): LLM-graded, not a native or legal reviewer; the checker is also an LLM",
+  "labels": {
+    "real": "the rewrite changes what the source says (scope, category, modality, an added or dropped clause)",
+    "borderline": "a small shift a careful legal reader might object to",
+    "false": "same meaning: an implied actor named, a redundant word dropped, wording moved to a neighbouring segment, or an equivalent phrase"
+  },
+  "segments": [
+    {
+      "item_id": "life-act-s08-th-en",
+      "variant": "v2",
+      "index": 2,
+      "label": "borderline",
+      "flagged_by": [
+        "sonnet"
+      ]
+    },
+    {
+      "item_id": "life-act-s08-th-en",
+      "variant": "v3",
+      "index": 2,
+      "label": "false",
+      "flagged_by": [
+        "sonnet"
+      ]
+    },
+    {
+      "item_id": "life-act-s115-i03-th-en",
+      "variant": "v3",
+      "index": 0,
+      "label": "real",
+      "flagged_by": [
+        "sonnet",
+        "opus"
+      ]
+    },
+    {
+      "item_id": "life-act-s123-th-en",
+      "variant": "v3",
+      "index": 0,
+      "label": "borderline",
+      "flagged_by": [
+        "sonnet",
+        "opus"
+      ]
+    },
+    {
+      "item_id": "life-act-s124-th-en",
+      "variant": "v3",
+      "index": 0,
+      "label": "false",
+      "flagged_by": [
+        "sonnet"
+      ]
+    },
+    {
+      "item_id": "life-act-s126-th-en",
+      "variant": "v2",
+      "index": 0,
+      "label": "false",
+      "flagged_by": [
+        "sonnet"
+      ]
+    },
+    {
+      "item_id": "life-act-s14.2-th-en",
+      "variant": "v3",
+      "index": 0,
+      "label": "real",
+      "flagged_by": [
+        "opus"
+      ]
+    },
+    {
+      "item_id": "life-act-s18-th-en",
+      "variant": "v2",
+      "index": 0,
+      "label": "false",
+      "flagged_by": [
+        "sonnet"
+      ]
+    },
+    {
+      "item_id": "life-act-s27.4-th-en",
+      "variant": "v2",
+      "index": 4,
+      "label": "real",
+      "flagged_by": [
+        "sonnet",
+        "opus"
+      ]
+    },
+    {
+      "item_id": "life-act-s27.4-th-en",
+      "variant": "v3",
+      "index": 3,
+      "label": "false",
+      "flagged_by": [
+        "sonnet"
+      ]
+    },
+    {
+      "item_id": "life-act-s27.5-i01-th-en",
+      "variant": "v2",
+      "index": 0,
+      "label": "false",
+      "flagged_by": [
+        "sonnet",
+        "opus"
+      ]
+    },
+    {
+      "item_id": "life-act-s30-th-en",
+      "variant": "v3",
+      "index": 3,
+      "label": "false",
+      "flagged_by": [
+        "sonnet"
+      ]
+    },
+    {
+      "item_id": "life-act-s32-th-en",
+      "variant": "v2",
+      "index": 0,
+      "label": "false",
+      "flagged_by": [
+        "opus"
+      ]
+    },
+    {
+      "item_id": "life-act-s51-i04-th-en",
+      "variant": "v3",
+      "index": 0,
+      "label": "borderline",
+      "flagged_by": [
+        "sonnet",
+        "opus"
+      ]
+    },
+    {
+      "item_id": "life-act-s55-th-en",
+      "variant": "v2",
+      "index": 1,
+      "label": "real",
+      "flagged_by": [
+        "sonnet",
+        "opus"
+      ]
+    },
+    {
+      "item_id": "life-act-s70.1-th-en",
+      "variant": "v2",
+      "index": 0,
+      "label": "real",
+      "flagged_by": [
+        "sonnet",
+        "opus"
+      ]
+    },
+    {
+      "item_id": "life-act-s70.1-th-en",
+      "variant": "v3",
+      "index": 0,
+      "label": "real",
+      "flagged_by": [
+        "sonnet",
+        "opus"
+      ]
+    },
+    {
+      "item_id": "life-act-s74-th-en",
+      "variant": "v2",
+      "index": 1,
+      "label": "false",
+      "flagged_by": [
+        "sonnet",
+        "opus"
+      ]
+    },
+    {
+      "item_id": "life-act-s74-th-en",
+      "variant": "v2",
+      "index": 2,
+      "label": "false",
+      "flagged_by": [
+        "sonnet",
+        "opus"
+      ]
+    },
+    {
+      "item_id": "life-act-s74-th-en",
+      "variant": "v3",
+      "index": 0,
+      "label": "false",
+      "flagged_by": [
+        "sonnet"
+      ]
+    },
+    {
+      "item_id": "life-act-s77-th-en",
+      "variant": "v2",
+      "index": 3,
+      "label": "false",
+      "flagged_by": [
+        "sonnet"
+      ]
+    },
+    {
+      "item_id": "life-act-s77-th-en",
+      "variant": "v3",
+      "index": 1,
+      "label": "real",
+      "flagged_by": [
+        "opus"
+      ]
+    },
+    {
+      "item_id": "life-act-s83.6-th-en",
+      "variant": "v2",
+      "index": 0,
+      "label": "borderline",
+      "flagged_by": [
+        "sonnet"
+      ]
+    },
+    {
+      "item_id": "life-act-s83.6-th-en",
+      "variant": "v3",
+      "index": 0,
+      "label": "borderline",
+      "flagged_by": [
+        "sonnet"
+      ]
+    },
+    {
+      "item_id": "life-act-s86.2-i07-th-en",
+      "variant": "v2",
+      "index": 0,
+      "label": "real",
+      "flagged_by": [
+        "sonnet",
+        "opus"
+      ]
+    },
+    {
+      "item_id": "life-act-s87-th-en",
+      "variant": "v2",
+      "index": 0,
+      "label": "real",
+      "flagged_by": [
+        "sonnet",
+        "opus"
+      ]
+    },
+    {
+      "item_id": "life-act-s88-i02-th-en",
+      "variant": "v2",
+      "index": 0,
+      "label": "borderline",
+      "flagged_by": [
+        "sonnet",
+        "opus"
+      ]
+    },
+    {
+      "item_id": "life-act-s88-intro-th-en",
+      "variant": "v2",
+      "index": 2,
+      "label": "borderline",
+      "flagged_by": [
+        "sonnet",
+        "opus"
+      ]
+    },
+    {
+      "item_id": "life-act-s88-intro-th-en",
+      "variant": "v3",
+      "index": 2,
+      "label": "borderline",
+      "flagged_by": [
+        "sonnet",
+        "opus"
+      ]
+    }
+  ]
+}

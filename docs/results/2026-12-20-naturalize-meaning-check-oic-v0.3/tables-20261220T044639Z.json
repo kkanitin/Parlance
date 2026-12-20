@@ -1,0 +1,127 @@
+{
+  "segments": {
+    "v2 en->th": 50,
+    "v2 th->en": 91,
+    "v3 en->th": 53,
+    "v3 th->en": 88
+  },
+  "aligned": 157,
+  "critic-anthropic_claude-opus-5-5-critique.v2-675b0386": {
+    "checked": 282,
+    "calls": 326,
+    "must_reject_caught": {
+      "life-act-s27.4-th-en": true,
+      "life-act-s70.1-th-en": true,
+      "life-act-s86.2-i07-th-en": true,
+      "life-act-s87-th-en": false,
+      "life-act-s115-i03-th-en": true
+    },
+    "recall": "4/5",
+    "must_reject_caught_in_repeats": null,
+    "aligned": "3/157",
+    "not_aligned": "4/125",
+    "flagged": {
+      "v2 en->th": 0,
+      "v2 th->en": 3,
+      "v3 en->th": 2,
+      "v3 th->en": 2
+    },
+    "rejected_with_neighbours": {
+      "v2 en->th": 0,
+      "v2 th->en": 5,
+      "v3 en->th": 2,
+      "v3 th->en": 4
+    },
+    "reasons": {
+      "critic:accuracy": 7
+    },
+    "usd": 2.1929,
+    "usd_per_1k_segments": 7.776,
+    "tokens_per_segment": {
+      "input": 1349.7,
+      "output": 296.5
+    }
+  },
+  "meaning-anthropic_claude-opus-5-5-meaning_check.v1-6b930df1": {
+    "checked": 282,
+    "calls": 163,
+    "must_reject_caught": {
+      "life-act-s27.4-th-en": true,
+      "life-act-s70.1-th-en": true,
+      "life-act-s86.2-i07-th-en": true,
+      "life-act-s87-th-en": true,
+      "life-act-s115-i03-th-en": true
+    },
+    "recall": "5/5",
+    "must_reject_caught_in_repeats": {
+      "life-act-s27.4-th-en": "3/3",
+      "life-act-s70.1-th-en": "3/3",
+      "life-act-s86.2-i07-th-en": "3/3",
+      "life-act-s87-th-en": "3/3",
+      "life-act-s115-i03-th-en": "3/3"
+    },
+    "aligned": "10/157",
+    "not_aligned": "16/125",
+    "flagged": {
+      "v2 en->th": 2,
+      "v2 th->en": 11,
+      "v3 en->th": 6,
+      "v3 th->en": 7
+    },
+    "rejected_with_neighbours": {
+      "v2 en->th": 2,
+      "v2 th->en": 18,
+      "v3 en->th": 11,
+      "v3 th->en": 11
+    },
+    "reasons": {
+      "meaning:changed": 15,
+      "meaning:added": 9,
+      "meaning:dropped": 2
+    },
+    "usd": 0.7649,
+    "usd_per_1k_segments": 2.712,
+    "tokens_per_segment": {
+      "input": 683.1,
+      "output": 74.8
+    }
+  },
+  "meaning-anthropic_claude-sonnet-5-5-meaning_check.v1-6b930df1": {
+    "checked": 282,
+    "calls": 163,
+    "must_reject_caught": {
+      "life-act-s27.4-th-en": true,
+      "life-act-s70.1-th-en": true,
+      "life-act-s86.2-i07-th-en": true,
+      "life-act-s87-th-en": true,
+      "life-act-s115-i03-th-en": true
+    },
+    "recall": "5/5",
+    "must_reject_caught_in_repeats": null,
+    "aligned": "14/157",
+    "not_aligned": "23/125",
+    "flagged": {
+      "v2 en->th": 2,
+      "v2 th->en": 15,
+      "v3 en->th": 9,
+      "v3 th->en": 11
+    },
+    "rejected_with_neighbours": {
+      "v2 en->th": 2,
+      "v2 th->en": 28,
+      "v3 en->th": 14,
+      "v3 th->en": 27
+    },
+    "reasons": {
+      "meaning:changed": 24,
+      "meaning:dropped": 3,
+      "meaning:added": 10
+    },
+    "usd": 0.2748,
+    "usd_per_1k_segments": 0.975,
+    "tokens_per_segment": {
+      "input": 683.1,
+      "output": 35.4
+    }
+  }
+}
