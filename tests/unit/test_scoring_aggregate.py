@@ -9,9 +9,9 @@ from parlance.config import (
     DEFAULT_SCORING_WEIGHTS,
     DEFAULT_TERMINOLOGY_WEIGHTS,
 )
+from parlance.errors import ModelCallError
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import Usage
-from parlance.pipeline.runner import ModelCallError
 from parlance.scoring.aggregate import NO_LAYER, document_overall, segment_overall, weighted_mean
 from parlance.scoring.models import GateResult, LayerScore, ScoringRequest
 from parlance.scoring.mqm import NO_CRITIC

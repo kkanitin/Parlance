@@ -22,11 +22,12 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
     InMemorySpanExporter,
 )
 
+from parlance.errors import ModelCallError
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.langfuse_tracer import LangfuseClient, LangfuseTracer, PropagateAttributes
 from parlance.models import GlossaryTerm, Mode, TranslationRequest
-from parlance.pipeline.runner import ModelCallError, TranslationPipeline
+from parlance.pipeline.runner import TranslationPipeline
 from parlance.prompt_template import PromptBuilder
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from parlance.translators.base import ChatCompletion

@@ -22,6 +22,7 @@ from opentelemetry.trace import StatusCode
 
 from parlance import otel_tracer
 from parlance.config import Settings
+from parlance.errors import ModelCallError
 from parlance.eval.dataset import load_dataset
 from parlance.eval.document_state import EvalDocuments, ordered_documents
 from parlance.eval.runner import ItemResult, run_eval
@@ -31,7 +32,7 @@ from parlance.models import Mode, TranslationRequest
 from parlance.otel_scrub import ScrubbingSpanExporter
 from parlance.otel_tracer import OtelTracer, instrument_app, strip_query
 from parlance.pipeline.modes import feature_variant
-from parlance.pipeline.runner import ModelCallError, TranslationPipeline
+from parlance.pipeline.runner import TranslationPipeline
 from parlance.tracing import NoopTracer, Tracer, TracingConfigError, build_tracer
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from parlance.translators.base import ChatCompletion

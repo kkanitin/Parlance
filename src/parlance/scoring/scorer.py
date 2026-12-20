@@ -15,9 +15,9 @@ import time
 from collections import Counter
 from collections.abc import Mapping, Sequence
 
+from parlance.errors import ModelCallError
 from parlance.glossary.repository import GlossaryRepository
 from parlance.models import LangPair
-from parlance.pipeline.runner import ModelCallError
 from parlance.profiles import LanguageProfile, get_profile
 from parlance.refine.critic import MqmCritic
 from parlance.scoring.aggregate import document_overall, segment_overall

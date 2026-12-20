@@ -23,6 +23,7 @@ from parlance.config import get_settings
 from parlance.corpus.cli import dataset_app
 from parlance.documents.cli import download_ocr_models, translate_document_command
 from parlance.domains import DEFAULT_DOMAIN
+from parlance.errors import ModelCallError
 from parlance.eval.cli import evaluate, evaluate_flagging, evaluate_speed, evaluate_write_back
 from parlance.eval.experiments_cli import experiments_app
 from parlance.eval.judge_calibration_cli import judge_calibration_app
@@ -44,7 +45,7 @@ from parlance.pipeline.modes import (
     mode_variant,
     with_model,
 )
-from parlance.pipeline.runner import ModelCallError, PipelineConfigError, UnknownModelError
+from parlance.pipeline.runner import PipelineConfigError, UnknownModelError
 from parlance.sources.base import DocumentSourceError, Source
 from parlance.sources.document import DocumentSource
 from parlance.subtitles.cli import download_speech_models, translate_media

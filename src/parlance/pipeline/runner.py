@@ -23,7 +23,7 @@ from typing import Any
 
 from parlance.document_context.defined_terms import DefinedTerms, DefinedTermsResolver
 from parlance.document_context.summary import DocumentSummarizer, DocumentSummary
-from parlance.errors import RequestError
+from parlance.errors import ModelCallError, RequestError
 from parlance.fact_check import check_facts
 from parlance.fact_check.check import FactIssue, FactReport
 from parlance.glossary.repository import DomainSource, GlossaryRepository
@@ -108,10 +108,6 @@ class UnknownModelError(RequestError):
 
 class EmptyInputError(RequestError):
     """The request has no text to translate."""
-
-
-class ModelCallError(RuntimeError):
-    """The LLM or machine-translation back-end failed (auth, timeout, rate limit...)."""
 
 
 @dataclass

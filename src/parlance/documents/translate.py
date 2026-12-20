@@ -36,9 +36,10 @@ from parlance.documents.report import (
     DocumentReport,
     build_report,
 )
+from parlance.errors import ModelCallError
 from parlance.models import LangPair, TranslationRequest, Usage
 from parlance.pipeline.modes import Variant, resolve
-from parlance.pipeline.runner import DocumentContext, ModelCallError, TranslationPipeline
+from parlance.pipeline.runner import DocumentContext, TranslationPipeline
 from parlance.profiles import get_profile, resolve_register
 from parlance.sources import segmentation
 from parlance.sources.base import Block, Document

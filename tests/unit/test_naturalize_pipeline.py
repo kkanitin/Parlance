@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from parlance.errors import ModelCallError
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, Mode, TranslationRequest, Usage
@@ -22,7 +23,6 @@ from parlance.output_check import MARKDOWN_OUTPUT_WARNING
 from parlance.pipeline import runner
 from parlance.pipeline.runner import (
     NATURALIZE_SKIPPED_WARNING,
-    ModelCallError,
     PipelineConfigError,
     TranslationPipeline,
 )

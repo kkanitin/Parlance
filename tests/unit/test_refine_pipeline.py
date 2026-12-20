@@ -13,6 +13,7 @@ from typer.testing import CliRunner
 from parlance import cli
 from parlance.api.app import app, get_pipeline
 from parlance.config import Settings
+from parlance.errors import ModelCallError
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, Mode, TranslationRequest, Usage
@@ -22,7 +23,6 @@ from parlance.pipeline.runner import (
     NUMBERING_WARNING,
     REFINE_SAME_MODEL_WARNING,
     REFINE_SKIPPED_WARNING,
-    ModelCallError,
     PipelineConfigError,
     TranslationPipeline,
 )
