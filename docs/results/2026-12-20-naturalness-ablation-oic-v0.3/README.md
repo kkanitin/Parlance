@@ -23,8 +23,10 @@ accuracy, speed and money. It feeds the go/no-go decision in PAR-222.
 ## Result
 
 **The general rewrite makes th→en and Vietnamese read clearly more native, and en→th not
-at all. The Thai pack adds nothing measurable. On th→en and en→vi the rewrite also
-changes the meaning of some sentences, and the accuracy guard catches none of those
+at all. The Thai pack adds no naturalness, and its output moves further from the
+reference (chrF −1.6, just significant). The rewrite also changes the meaning of some
+sentences: clearly on th→en and Vietnamese, and on en→th when each rewrite is set against
+its own draft, most of all with the pack. The accuracy guard catches none of those
 changes.**
 
 | Done-when (epic PAR-217) | Result |
@@ -166,7 +168,10 @@ significant after correction):
   Terminology consistency rises on th→en (91.4 → 97.1): the rewrite evens out wording.
 - **COMET falls a little, as expected,** by 0.1–0.5. None of these drops is significant.
   chrF, from the eval summary, falls 4.1 points on th→en (significant): the rewrite moves
-  the wording away from the reference.
+  the wording away from the reference. On en→th the rewrite alone barely moves it
+  (−0.4 [−1.6, +0.7]), but the pack does: variant 3 minus variant 2 is
+  −1.6 [−2.9, −0.3], p 0.050, significant after correction. chrF measures distance from
+  LLM-reviewed references, so this is a hint of a cost, not a quality verdict.
 - **th→en major errors rise, 0.28 → 0.78 → 1.00 per 500 words.** The interval of 2 − 1
   still includes 0 on 50 items. With the meaning changes below, it reads as a real cost.
 - **The critical items:** in variant 3 th→en, the invented clause in
@@ -188,8 +193,13 @@ against what scoring saw on the same items:
 | vi-v0.1 | en→vi | 25 | **7** | 1 | 1 (the PAR-212 time-format false positive) | no critic |
 | vi-v0.1 | vi→en | 25 | **4** | 1 | 0 | no critic |
 
-- **en→th:** as many flags with the rewrite as without (5 and 5), so no sign of new
-  meaning changes there.
+- **en→th: as many flags against variant 1 (5 and 5), but more against the rewrite's own
+  draft, most of all with the pack.** Variant 2's rewrites are flagged on 4 items against
+  2 for their drafts, and variant 3's on 8 against 1 (the own-draft rows of the
+  [naturalness table](#naturalness): meaning % 8.0 / 4.0 and 16.0 / 2.0). Variant 3
+  against variant 2 is 6 against 3. The own-draft comparison is the cleaner one: in 2 vs 1
+  the two drafts also differ ([setup](#setup)). The en→th flags were not read by hand, so
+  they are a warning sign, not a measured error rate.
 - **th→en and vi:** many more flags with the rewrite. On th→en, 4 of the 11 were read by
   hand ([table above](#result)), and all 4 change the legal meaning. The critic marked 2
   of the 11 as major. The L1 gates caught none of them.
@@ -224,8 +234,11 @@ ja and vi show variant 1's figure in brackets. Acceptance is accepted / rewritte
 
 ## Spot check
 
-10 items per direction were drawn at random (seed 20261220) from the 50 items of variant 2
-against variant 1. The grader saw the source and the two outputs in random order, not
+10 items per direction were drawn at random (seed 20261220) from the items of variant 2
+against variant 1 whose two texts differ: 46 en→th and 48 th→en. The draw was made from
+all 50 per direction, which held 6 pairs of identical texts that the judge counts as ties
+without a call. None was drawn, so the sheet and its grades stand. `spot_check.py` now
+leaves those pairs out, so the seed no longer reproduces this sheet. The grader saw the source and the two outputs in random order, not
 told which was the rewrite, and picked the one that reads more native (or a tie). Grades
 were taken before the key was opened. The th→en grader had seen the judge's vote counts
 per row number, but not which text was which, so not which side the judge took.
@@ -266,15 +279,21 @@ scores over 3 repeats.
 These are findings for the go/no-go decision, not the decision itself:
 
 - **The general rewrite works where the draft reads as translated** (th→en, Vietnamese)
-  and does nothing measurable where it already reads natively (en→th statute text).
+  and gains nothing in naturalness where the draft already reads natively (en→th statute
+  text). There the judge still flags some rewrites for meaning changes against their
+  drafts (4 against 2).
 - **It is not safe as an accuracy-preserving pass on legal text.** The source-blind design
   removes the source's pull on wording, as intended, and also removes the check on
   meaning. The L1/L2 guard cannot see a meaning change that keeps every number, term and
   negation. Making `naturalize` default-on for legal text would need a source-aware
   meaning check on each accepted rewrite first (for example the critic on rewritten
   segments, or a bilingual entailment check).
-- **A language pack is not shown to help:** variant 3 equals variant 2 within noise on
-  en→th. The pack is unreviewed, and statute Thai may be the wrong genre for it.
+- **A language pack is not shown to help, and may cost accuracy.** On en→th, variant 3
+  reads no more native than variant 2 (51.7, no difference). Its output is further from
+  the reference (chrF −1.6 [−2.9, −0.3], p 0.050), and the judge flags its rewrites for
+  meaning changes on 8 of 50 items against 1 for their drafts (variant 2: 4 against 2).
+  Neither signal was checked by hand. The pack is unreviewed, and statute Thai may be the
+  wrong genre for it.
 
 ## Other findings
 

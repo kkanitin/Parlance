@@ -1495,7 +1495,7 @@ variant with the one before it, and each rewrite with its own draft.
 
 | Pair | 2 vs 1: win rate | Rewrite vs own draft | 3 vs 2 (Thai pack) | Rewrite changed meaning (judge) | L1 failures (1 / 2 / 3) | Major /500w (1 / 2 / 3) |
 |---|---|---|---|---|---|---|
-| en→th | 46.7 [36.3, 57.3] | 55.7 [46.0, 65.3] | 51.7 [39.3, 62.3] | 5 of 50 (baseline 5) | 1 / 0 / 0 | 1.82 / 1.75 / 1.75 |
+| en→th | 46.7 [36.3, 57.3] | 55.7 [46.0, 65.3] | 51.7 [39.3, 62.3] | 5 of 50 (baseline 5); against own draft 4 (draft 2), with pack 8 (draft 1) | 1 / 0 / 0 | 1.82 / 1.75 / 1.75 |
 | th→en | **81.0** [71.0, 89.7] | **80.3** [71.3, 88.3] | 44.7 (control: no pack for English) | **11 of 50** (baseline 1) | 0 / 0 / 0 | 0.28 / **0.78** / **1.00** |
 | en→vi | **87.3** [76.7, 97.3] | **92.7** [86.7, 98.7] | – | 7 of 25 (baseline 1) | 1 / 1 | no critic |
 | vi→en | **91.3** [83.3, 98.0] | **87.3** [78.7, 94.0] | – | 4 of 25 (baseline 1) | 1 / 1 | no critic |
@@ -1507,16 +1507,25 @@ marks a verdict beyond noise (interval above 50 and p < 0.05).
 
 - **th→en and Vietnamese read clearly more native with the rewrite.** The gain is the
   rewrite's own: it is the same against its draft as against variant 1.
-- **en→th: no gain, and the Thai pack adds nothing measurable.** The rewrite changed 53
-  of 88 segments, but the judge prefers neither side.
+- **en→th: no naturalness gain, with or without the Thai pack.** The rewrite changed 53
+  of 88 segments, but the judge prefers neither side. The pack moves the output further
+  from the reference: chrF −1.6 [−2.9, −0.3] against variant 2, p 0.050, just
+  significant.
 - **The rewrite changes the meaning of some sentences, and the guard misses it.** On
   th→en, the judge flagged 11 items. The four read by hand all change the law, for example
   "jointly liable" became "jointly and severally liable", and an exception was added that
   the source does not have. Variant 3 invented a clause ("shall be liable to the same
   penalty"). No L1 gate fired on any of them; the critic marked some as major or critical.
-- **No regression where the guard looks:** 0 L1 failures in the naturalize variants,
-  terminology adherence and consistency the same or higher. COMET falls 0.1–0.5, not
-  significant.
+  On en→th, against their own drafts, the judge flags variant 2's rewrites on 4 items
+  (drafts 2) and the pack's on 8 (drafts 1). Those were not read by hand.
+- **No regression where the guard looks, on TH↔EN:** no L1 failure in the naturalize
+  variants, terminology adherence and consistency the same or higher. COMET falls
+  0.1–0.5, not significant.
+- **On ja and vi the rewrite adds no L1 failure** (each direction keeps its baseline's 1
+  or 2). The sets are unreviewed, so the rest is direction only: ja→en terminology
+  consistency falls 77.8 → 72.2; en→vi COMET falls 0.96 [−1.89, −0.10], not significant
+  after correction; chrF falls significantly on ja→en (−4.4), en→vi (−6.6) and vi→en
+  (−4.6).
 - **Cost:** about 2× the model calls, 1.8–2.7× the time and 1.6–2.1× the cost per
   segment. On th→en, $1.2 more per 1,000 segments.
 - **Rewrite acceptance:** 89–96% on TH↔EN and Vietnamese, 43% ja→en (lost glossary
