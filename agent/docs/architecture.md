@@ -729,7 +729,9 @@ neutral wording is used.
   PAR-168: `eval
   --compare A:B` (labels, modes or feature sets; every `:` split point is tried because
   model names contain `:`) plus each `refine` variant against the same features without
-  `refine` go in `manifest["compare"]`; `comparison_table` (table `comparison`, its own Holm
+  `refine` (PAR-221: each `naturalize` variant without `naturalize`, each `language_pack`
+  variant without `language_pack`; never pack against no naturalize) go in
+  `manifest["compare"]`; `comparison_table` (table `comparison`, its own Holm
   family) shows Δ chrF and Δ term accuracy paired, and Δ cost and latency **per segment**
   from the rows (`SummaryRow.segments`, None in older manifests). `refine_counts` (critiqued,
   MQM annotations by category and severity, segments changed, fallbacks from
