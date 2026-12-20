@@ -1,4 +1,8 @@
-"""Pipeline stages as small pure functions (each unit-testable on its own)."""
+"""Pipeline stages as small pure functions (each unit-testable on its own).
+
+The first stage, splitting a document into segments, is `sources.segmentation.segment`:
+terminology QA and translation scoring use it too, from below this layer.
+"""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -6,27 +10,9 @@ from dataclasses import dataclass
 from parlance.glossary.matcher import GlossaryMatcher
 from parlance.models import GlossaryTerm, LangPair, Segment, TranslationMemoryMatch
 from parlance.profiles import LanguageProfile
-from parlance.sources.base import Document
 from parlance.translation_memory.repository import TranslationMemoryRepository
 
 PARAGRAPH_SEPARATOR = "\n\n"
-
-
-def segment(document: Document, profile: LanguageProfile) -> list[Segment]:
-    """Split every block into sentences, remembering the block each came from."""
-    segments: list[Segment] = []
-    for block_index, block in enumerate(document.blocks):
-        for sentence in profile.split_sentences(block.text):
-            segments.append(
-                Segment(
-                    index=len(segments),
-                    text=sentence,
-                    block_index=block_index,
-                    block_kind=block.kind,
-                    block_path=block.path,
-                )
-            )
-    return segments
 
 
 def lookup_terms_by_segment(

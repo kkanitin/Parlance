@@ -23,8 +23,8 @@ from parlance.models import (
     RequestDomain,
     TermReport,
 )
-from parlance.pipeline import stages
 from parlance.profiles import LanguageProfile, get_profile
+from parlance.sources import segmentation
 from parlance.sources.plain_text import PlainTextSource
 
 TermStatus = Literal["hit", "missed"]
@@ -137,7 +137,9 @@ class TerminologyChecker:
     def check(self, request: TerminologyQaRequest) -> PairReport:
         """Find glossary terms in the source and check the target for each one."""
         direction = self._direction(request)
-        segments = stages.segment(PlainTextSource(request.source_text).load(), direction.source)
+        segments = segmentation.segment(
+            PlainTextSource(request.source_text).load(), direction.source
+        )
 
         # Same lookup as `stages.lookup_terms` (per segment, first occurrence wins), keeping
         # where each term was found.

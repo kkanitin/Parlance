@@ -71,6 +71,7 @@ from parlance.quality.confidence import DEFAULT_REVIEW_THRESHOLD, assess
 from parlance.quality.estimator import QualityEstimator
 from parlance.refine.critic import Critique, MqmCritic
 from parlance.refine.refiner import Refinement, Refiner, flagged
+from parlance.sources import segmentation
 from parlance.sources.base import Document, Source
 from parlance.sources.plain_text import PlainTextSource
 from parlance.tracing import NoopTracer, Span, SpanKind, Tracer
@@ -451,7 +452,7 @@ class TranslationPipeline:
 
         with self._span("segment"):
             document: Document = (source or PlainTextSource(request.text)).load()
-            segments = stages.segment(document, source_profile)
+            segments = segmentation.segment(document, source_profile)
 
         with self._span("glossary_lookup"):
             glossary = self._glossary.terms_for(pair, request.domain)

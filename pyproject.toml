@@ -177,9 +177,7 @@ layers = [
 # Known debt (PAR-228): imports that point up a layer. Remove a line when its helper moves;
 # a stale line fails the check (unmatched-ignore alerting defaults to error).
 ignored_imports = [
-    # Segment stages, ModelCallError and stage timings live in pipeline.
-    "parlance.scoring.alignment -> parlance.pipeline.stages",
-    "parlance.terminology_qa.check -> parlance.pipeline.stages",
+    # ModelCallError and stage timings live in pipeline.
     "parlance.scoring.scorer -> parlance.pipeline.runner",
     "parlance.otel_tracer -> parlance.pipeline.timing",
     # Stage-package CLIs build the whole pipeline: move them up to the entry points.
@@ -201,9 +199,7 @@ depth = 0
 # The layer debt above closes cycles too, so it is repeated here, plus the sideways
 # imports that close a cycle inside one layer.
 ignored_imports = [
-    # Segment stages, ModelCallError and stage timings live in pipeline.
-    "parlance.scoring.alignment -> parlance.pipeline.stages",
-    "parlance.terminology_qa.check -> parlance.pipeline.stages",
+    # ModelCallError and stage timings live in pipeline.
     "parlance.scoring.scorer -> parlance.pipeline.runner",
     "parlance.otel_tracer -> parlance.pipeline.timing",
     # Stage-package CLIs build the whole pipeline: move them up to the entry points.
