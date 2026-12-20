@@ -3,7 +3,8 @@
 > **Summary:** How the translation pipeline is built and what each module under
 > `src/parlance/` is responsible for, including the invariants not to break.
 >
-> **Contents:** pipeline flow, domains (no domain, the default, adding one), runner and
+> **Contents:** pipeline flow, domains (no domain, the default, adding one), package layers
+> (what may import what, `lint-imports`, known debt), runner and
 > factory, modes and variants, prompt template, language profiles (and translationese packs), glossary, translation
 > memory, terminology QA, fact check, translation scoring, refine (MQM critique), naturalize (native
 > rewrite behind the gates), document context (summary,
@@ -51,6 +52,41 @@ the UI picker lists it from the data (`TranslationPipeline.domains()`). Optional
 add wording to the register options in each target profile
 (`domain_instructions={"<name>": "<complete instruction>"}`); without it the
 neutral wording is used.
+
+## Package layers
+
+Top-level packages under `src/parlance/` sit in seven layers (ADR 0015). A package may
+import from its own layer and the layers below it, never from a layer above, and no
+import may close a cycle between top-level packages. `uv run lint-imports` checks both
+(contracts in `pyproject.toml`, `[tool.importlinter]`; it runs in pre-commit and in the
+local CI block in `agent/docs/commands.md`).
+
+1. **Entry points:** `cli`, `api`, `ui`.
+2. **Tools on the library:** `eval`, `corpus`.
+3. **Applications:** `documents`, `subtitles`, `markdown_translation`.
+4. **CLI helpers:** `cli_common` (shared by the CLIs in `cli`, `eval`, `documents`,
+   `subtitles`).
+5. **Orchestration:** `pipeline`.
+6. **Pipeline stages:** `glossary`, `translation_memory`, `document_context`, `refine`,
+   `naturalize`, `quality`, `scoring`, `fact_check`, `terminology_qa`, `translators`,
+   `sources`, `tracing`, `langfuse_tracer`, `otel_tracer`, `otel_scrub`.
+7. **Foundation:** `models`, `profiles`, `domains`, `config`, `errors`, `db` (and the
+   `prompts/` templates, which are data, not a package).
+
+- **A new top-level package must be placed:** the layers contract is exhaustive, so
+  `lint-imports` fails until the package is added to a layer in `pyproject.toml` and
+  here.
+- **Known debt** is listed in each contract's `ignored_imports`, grouped by the helper
+  that is in the wrong package (mostly `pipeline.prompt_builder`, `pipeline.term_checker`,
+  `pipeline.output_check`, `eval.metrics`). Moving a helper down removes its lines; a
+  line that no longer matches an import fails the check, so the list only shrinks. Never
+  add a line to make new code pass: move the helper, or put the code in a lower layer.
+- **Accepted cycles** inside one layer are listed separately, in the cycle contract only:
+  `api.app → ui` (composition root), `tracing →` its backends (lazy factory) and
+  `eval → corpus`. Adding one is an ADR 0015 amendment, not a quick fix.
+- `TYPE_CHECKING` imports are not counted (`exclude_type_checking_imports`); lazy
+  (function-level) imports are. Heavy optional libraries are a separate rule, tested by
+  `tests/unit/test_import_weight.py` (`agent/docs/conventions.md`).
 
 ## Modules
 

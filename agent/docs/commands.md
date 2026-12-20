@@ -3,7 +3,8 @@
 > **Summary:** How to install, test, lint, type-check and run Parlance, and what CI
 > expects.
 >
-> **Contents:** dev tooling (`uv`, pytest, parallel runs, coverage, ruff, mypy), running the
+> **Contents:** dev tooling (`uv`, pytest, parallel runs, coverage, ruff, mypy,
+> lint-imports), the local CI block to run before a push, running the
 > CLI/API/eval and dataset build, running without Postgres, Alembic migrations, CI, the
 > quality regression gate, the dependency audit and `uv.lock`.
 
@@ -33,7 +34,24 @@ uv run --extra comet pytest -m comet      # real COMET + COMET-QE on one pair (d
 uv run pytest -m live_llm -s              # paid: critique.v2 on the translationese fixtures; by hand only
 uv run ruff check . && uv run ruff format --check .
 uv run mypy                               # strict, covers src/ and tests/
+uv run lint-imports                       # package layers and cycles (ADR 0015); also in pre-commit
 ```
+
+### Local CI block
+
+GitHub Actions is turned off for this repository, so before a push run what CI would run,
+with CI's environment, and push only when all of it passes:
+
+```bash
+UV_FROZEN=1 uv sync                                   # build: fails if uv.lock is out of date
+uv run ruff check . && uv run ruff format --check .
+uv run mypy
+uv run lint-imports                                   # package layers and cycles (ADR 0015)
+GITHUB_ACTIONS=true UV_FROZEN=1 uv run pytest         # unit tests as CI runs them
+```
+
+`GITHUB_ACTIONS=true` makes Typer force coloured Rich output, as in CI, so tests that check
+CLI text fail here if they would fail there.
 
 ## Running the app
 

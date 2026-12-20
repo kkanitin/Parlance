@@ -77,6 +77,7 @@ dev = [
     "opentelemetry-instrumentation-fastapi>=0.61b0",
     "opentelemetry-instrumentation-httpx>=0.61b0",
     "opentelemetry-instrumentation-psycopg>=0.61b0",
+    "import-linter>=2.18",  # package layers and cycles, `lint-imports` (PAR-228, ADR 0015)
 ]
 
 [build-system]
@@ -153,3 +154,105 @@ show_missing = true
 # COMET pins protobuf<5; Langfuse's OpenTelemetry exporter needs protobuf>=5.
 # Install comet or one of the tracing extras (`--extra langfuse`, `--extra otel`), not both.
 conflicts = [[{ extra = "comet" }, { extra = "langfuse" }], [{ extra = "comet" }, { extra = "otel" }]]
+
+[tool.importlinter]
+root_package = "parlance"
+exclude_type_checking_imports = true
+
+[[tool.importlinter.contracts]]
+id = "layers"
+name = "Package layers (ADR 0015)"
+type = "layers"
+containers = ["parlance"]
+exhaustive = true
+layers = [
+    "cli : api : ui",
+    "eval : corpus",
+    "documents : subtitles : markdown_translation",
+    "cli_common",
+    "pipeline",
+    "glossary : translation_memory : document_context : refine : naturalize : quality : scoring : fact_check : terminology_qa : translators : sources : tracing : langfuse_tracer : otel_tracer : otel_scrub",
+    "models : profiles : domains : config : errors : db",
+]
+# Known debt (PAR-228): imports that point up a layer. Remove a line when its helper moves;
+# a stale line fails the check (unmatched-ignore alerting defaults to error).
+ignored_imports = [
+    # Stages build prompts with pipeline.prompt_builder (PromptTemplate): move it to the foundation.
+    "parlance.document_context.defined_terms -> parlance.pipeline.prompt_builder",
+    "parlance.document_context.summary -> parlance.pipeline.prompt_builder",
+    "parlance.naturalize.rewriter -> parlance.pipeline.prompt_builder",
+    "parlance.quality.llm_judge -> parlance.pipeline.prompt_builder",
+    "parlance.refine.critic -> parlance.pipeline.prompt_builder",
+    "parlance.refine.refiner -> parlance.pipeline.prompt_builder",
+    # Term matching lives in pipeline.term_checker: move it down to glossary.
+    "parlance.naturalize.guard -> parlance.pipeline.term_checker",
+    "parlance.scoring.terminology -> parlance.pipeline.term_checker",
+    "parlance.terminology_qa.check -> parlance.pipeline.term_checker",
+    # Output-check constants, segment stages, ModelCallError and stage timings live in pipeline.
+    "parlance.quality.confidence -> parlance.pipeline.output_check",
+    "parlance.scoring.alignment -> parlance.pipeline.output_check",
+    "parlance.scoring.alignment -> parlance.pipeline.stages",
+    "parlance.terminology_qa.check -> parlance.pipeline.stages",
+    "parlance.scoring.scorer -> parlance.pipeline.runner",
+    "parlance.otel_tracer -> parlance.pipeline.timing",
+    # Stage-package CLIs build the whole pipeline: move them up to the entry points.
+    "parlance.terminology_qa.cli -> parlance.pipeline.factory",
+    "parlance.translation_memory.cli -> parlance.pipeline.factory",
+    # Metrics in eval, line joining in corpus, FactReport in fact_check: move each down.
+    "parlance.scoring.metrics -> parlance.eval.metrics",
+    "parlance.terminology_qa.summary -> parlance.eval.metrics",
+    "parlance.sources.ocr -> parlance.corpus.extraction",
+    "parlance.models -> parlance.fact_check.check",
+]
+
+[[tool.importlinter.contracts]]
+id = "acyclic"
+name = "No cycles between top-level packages (ADR 0015)"
+type = "acyclic_siblings"
+ancestors = ["parlance"]
+depth = 0
+# The layer debt above closes cycles too, so it is repeated here, plus the sideways
+# imports that close a cycle inside one layer.
+ignored_imports = [
+    # Stages build prompts with pipeline.prompt_builder (PromptTemplate): move it to the foundation.
+    "parlance.document_context.defined_terms -> parlance.pipeline.prompt_builder",
+    "parlance.document_context.summary -> parlance.pipeline.prompt_builder",
+    "parlance.naturalize.rewriter -> parlance.pipeline.prompt_builder",
+    "parlance.quality.llm_judge -> parlance.pipeline.prompt_builder",
+    "parlance.refine.critic -> parlance.pipeline.prompt_builder",
+    "parlance.refine.refiner -> parlance.pipeline.prompt_builder",
+    # Term matching lives in pipeline.term_checker: move it down to glossary.
+    "parlance.naturalize.guard -> parlance.pipeline.term_checker",
+    "parlance.scoring.terminology -> parlance.pipeline.term_checker",
+    "parlance.terminology_qa.check -> parlance.pipeline.term_checker",
+    # Output-check constants, segment stages, ModelCallError and stage timings live in pipeline.
+    "parlance.quality.confidence -> parlance.pipeline.output_check",
+    "parlance.scoring.alignment -> parlance.pipeline.output_check",
+    "parlance.scoring.alignment -> parlance.pipeline.stages",
+    "parlance.terminology_qa.check -> parlance.pipeline.stages",
+    "parlance.scoring.scorer -> parlance.pipeline.runner",
+    "parlance.otel_tracer -> parlance.pipeline.timing",
+    # Stage-package CLIs build the whole pipeline: move them up to the entry points.
+    "parlance.terminology_qa.cli -> parlance.pipeline.factory",
+    "parlance.translation_memory.cli -> parlance.pipeline.factory",
+    # Metrics in eval, line joining in corpus, FactReport in fact_check: move each down.
+    "parlance.scoring.metrics -> parlance.eval.metrics",
+    "parlance.terminology_qa.summary -> parlance.eval.metrics",
+    "parlance.sources.ocr -> parlance.corpus.extraction",
+    "parlance.models -> parlance.fact_check.check",
+    # Accepted by design (ADR 0015), not debt: sideways cycles inside one layer.
+    # api.app is the composition root: it mounts the UI, and the UI uses api.dependencies.
+    "parlance.api.app -> parlance.ui.common",
+    "parlance.api.app -> parlance.ui.document_store",
+    "parlance.api.app -> parlance.ui.media",
+    "parlance.api.app -> parlance.ui.media_store",
+    "parlance.api.app -> parlance.ui.routes",
+    # corpus builds test sets in eval's format; eval reuses corpus subsets and manifests.
+    "parlance.eval.cli -> parlance.corpus.manifest",
+    "parlance.eval.cli -> parlance.corpus.subset",
+    "parlance.eval.document_state -> parlance.corpus.sentence_pairs",
+    "parlance.eval.document_state -> parlance.corpus.subset",
+    # tracing's factory picks a backend lazily; the backends implement tracing.Tracer.
+    "parlance.tracing -> parlance.langfuse_tracer",
+    "parlance.tracing -> parlance.otel_tracer",
+]
