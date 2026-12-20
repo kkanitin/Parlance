@@ -26,6 +26,7 @@ from parlance.eval.naturalness import (
     judge_item,
     judge_items,
     load_reports,
+    needs_judging,
     parse_answer,
     report_name,
     summarize,
@@ -35,7 +36,7 @@ from parlance.models import Usage
 from parlance.pipeline.prompt_builder import PromptTemplate
 from parlance.profiles.registry import available_languages, get_profile
 from parlance.translators.base import ChatCompletion
-from tests.eval_runs import eval_run, score
+from tests.eval_runs import SMOKE, eval_run, score
 from tests.fakes import ScriptedChatModel
 
 PROMPTS = PROJECT_ROOT / "src" / "parlance" / "prompts"
@@ -173,6 +174,18 @@ def test_an_untranslated_item_is_not_judged() -> None:
     assert chat.prompts == []
 
 
+@pytest.mark.parametrize("blank", ["", "  \n "])
+def test_blank_text_is_not_judged_and_not_counted_as_a_paid_call(blank: str) -> None:
+    judge, chat = _judge(_answer("1"))
+    for item in (_item(a=blank), _item(b=blank)):
+        assert not needs_judging(item)
+        row = judge_item(judge, item, repeats=3, seed=1)
+        assert (row.score, row.reason) == (None, NOT_TRANSLATED)
+    assert chat.prompts == []
+    assert needs_judging(_item())
+    assert not needs_judging(_item(a="same", b=" same "))
+
+
 class _Failing:
     name = "fake/failing"
 
@@ -231,6 +244,20 @@ def test_the_summary_is_per_direction_with_an_interval() -> None:
     assert th_en.b_win_rate == pytest.approx(100 / 6)
     assert th_en.verdict == "a"
     assert th_en.tie_share == pytest.approx(100 / 3)
+
+
+@pytest.mark.parametrize("items", [1, 3, 5])
+def test_a_few_items_that_agree_get_no_verdict(items: int) -> None:
+    # Their bootstrap interval is the single point 100, but the test cannot pass yet.
+    rows = [
+        ItemNaturalness(item_id=f"e{n}", pair="en->th", repeats=3, judged=3, b_wins=3)
+        for n in range(items)
+    ]
+    [summary] = summarize(rows)
+    assert (summary.ci_low, summary.ci_high) == (100.0, 100.0)
+    assert summary.p_value is not None
+    assert summary.p_value >= 0.05
+    assert summary.verdict == "none"
 
 
 def test_flattening_puts_each_text_on_one_line_and_names_the_report_apart() -> None:
@@ -371,3 +398,99 @@ def test_runs_on_other_test_sets_are_refused(
     )
     assert out.exit_code == 2
     assert "different test sets" in out.output
+
+
+def test_a_run_without_references_is_refused_against_the_reference(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # As a forward round-trip set: every reference is empty by design.
+    blank_set = tmp_path / "no_references.jsonl"
+    rows = [json.loads(line) for line in SMOKE.read_text(encoding="utf-8").splitlines()]
+    blank_set.write_text(
+        "".join(
+            json.dumps({**row, "reference": "", "expected_terms": []}, ensure_ascii=False) + "\n"
+            for row in rows
+        ),
+        encoding="utf-8",
+    )
+    run_dir = eval_run(
+        tmp_path / "runs", monkeypatch, modes="plain", extra=("--set", str(blank_set))
+    )
+    chat = ScriptedChatModel(_answer("1"))
+    _patch_judge(monkeypatch, chat)
+    out = CliRunner().invoke(
+        cli.app, ["eval-naturalness", str(run_dir), "--against-reference", "--genre", "x"]
+    )
+    assert out.exit_code == 2
+    assert "no references" in out.output
+    assert chat.prompts == []
+
+
+@pytest.mark.parametrize("seed", ["-5", str(2**63)])
+def test_a_seed_numpy_or_the_record_cannot_hold_is_refused_before_any_call(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, seed: str
+) -> None:
+    run_dir = eval_run(tmp_path, monkeypatch, modes="plain")
+    chat = ScriptedChatModel(_answer("1"))
+    _patch_judge(monkeypatch, chat)
+    out = CliRunner().invoke(
+        cli.app,
+        ["eval-naturalness", str(run_dir), "--against-reference", "--genre", "x", "--seed", seed],
+    )
+    assert out.exit_code == 2
+    assert chat.prompts == []
+
+
+def test_the_judged_rows_are_kept_if_the_summary_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(tmp_path, monkeypatch, modes="plain")
+    _patch_judge(monkeypatch, ScriptedChatModel(_answer("1")))
+
+    def broken(*_: object, **__: object) -> None:
+        raise RuntimeError("summary failed")
+
+    monkeypatch.setattr(naturalness_cli, "summarize", broken)
+    out = CliRunner().invoke(
+        cli.app, ["eval-naturalness", str(run_dir), "--against-reference", "--genre", "x"]
+    )
+    assert out.exit_code != 0
+    rows = (run_dir / FOLDER_NAME / "plain__vs__reference.jsonl").read_text(encoding="utf-8")
+    assert len(rows.splitlines()) == len(_results(run_dir))
+    assert not (run_dir / FOLDER_NAME / "plain__vs__reference.json").exists()
+
+
+def test_eval_compare_shows_each_layout_judged(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first = eval_run(tmp_path, monkeypatch, modes="plain")
+    second = eval_run(tmp_path, monkeypatch, modes="glossary", reply=lambda s: s.lower())
+    _patch_judge(monkeypatch, ScriptedChatModel(_answer("1")))
+    for run_dir in (first, second):
+        score(run_dir, monkeypatch)
+    judge = [*("eval-naturalness", str(second), "--against", str(first), "--genre", "x")]
+    heading = f"## Naturalness: {second.name}:glossary (B) vs {first.name}:plain (A)"
+
+    flat = CliRunner().invoke(cli.app, [*judge, "--flatten-lines", "--quiet"])
+    assert flat.exit_code == 0, flat.output
+    out = tmp_path / "compare.json"
+    compared = CliRunner().invoke(
+        cli.app, ["eval-compare", str(first), str(second), "--out", str(out)]
+    )
+    assert compared.exit_code == 0, compared.output
+    assert f"{heading}, lines flattened" in compared.output
+    assert compared.output.count("## Naturalness:") == 1
+    assert [r["layout"] for r in json.loads(out.read_text(encoding="utf-8"))["naturalness"]] == [
+        "flattened"
+    ]
+
+    kept = CliRunner().invoke(cli.app, [*judge, "--quiet"])
+    assert kept.exit_code == 0, kept.output
+    compared = CliRunner().invoke(
+        cli.app, ["eval-compare", str(first), str(second), "--out", str(out)]
+    )
+    assert compared.output.count("## Naturalness:") == 2
+    assert [r["layout"] for r in json.loads(out.read_text(encoding="utf-8"))["naturalness"]] == [
+        "kept",
+        "flattened",
+    ]

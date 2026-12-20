@@ -24,6 +24,7 @@ from parlance.eval.naturalness import (
     now,
     summarize,
     write_report,
+    write_rows,
 )
 from parlance.eval.runner import ItemResult
 from parlance.eval.scorecard import load_scorecard
@@ -113,7 +114,8 @@ def _naturalness(run_dir: Path, variant: str) -> None:
         created_at=now(),
         summaries=summarize(rows),
     )
-    write_report(run_dir, report, rows)
+    write_rows(run_dir, variant, report.a, report.layout, rows)
+    write_report(run_dir, report)
 
 
 def test_a_scored_fixture_run_is_recorded_and_read_back(

@@ -7,7 +7,7 @@ reference (A), as `eval-compare` pairs runs (PAR-202), and asks the naturalness 
 
 import sys
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -19,16 +19,19 @@ from parlance.eval.naturalness import (
     DEFAULT_VERSION,
     Direction,
     ItemNaturalness,
+    Layout,
     NaturalnessJudge,
     NaturalnessReport,
     PairedItem,
     SideSpec,
     flattened,
     judge_items,
+    needs_judging,
     now,
     render_report,
     summarize,
     write_report,
+    write_rows,
 )
 from parlance.eval.run_compare import RunMismatchError
 from parlance.eval.runner import ItemResult
@@ -38,6 +41,7 @@ from parlance.pipeline.factory import build_chat_model
 from parlance.profiles import get_profile
 
 GENRE_MAX_LENGTH = 64  # stored in the experiment record
+SEED_MAX = 2**63 - 1  # experiment_naturalness.seed is a BigInteger
 
 
 def _variant(results: list[ItemResult], variant: str | None, label: str) -> str:
@@ -90,6 +94,35 @@ def paired_items(
     ]
 
 
+def _side_a(
+    run_b: Path,
+    manifest_b: dict[str, Any],
+    b_rows: list[ItemResult],
+    side_b: SideSpec,
+    against: Path | None,
+    variant_a: str | None,
+) -> tuple[SideSpec, dict[str, str | None]]:
+    """A's side and its text per item: the reference (``against`` None) or another run's."""
+    if against is None:
+        if not any(r.reference.strip() for r in b_rows):
+            raise RunMismatchError(
+                f"{run_b}'s test set has no references (a forward round-trip set?); "
+                "there is nothing to compare B with"
+            )
+        return SideSpec(), {r.item_id: r.reference for r in b_rows}
+    manifest_a = read_manifest(against)
+    if manifest_a["dataset_sha256"] != manifest_b["dataset_sha256"]:
+        raise RunMismatchError(
+            f"{against} and {run_b} ran on different test sets; they cannot be paired"
+        )
+    results_a = read_results(against)
+    chosen_a = _variant(results_a, variant_a, str(against))
+    side_a = SideSpec(run_id=recorded_run_id(against, manifest_a), variant=chosen_a)
+    if side_a == side_b:
+        raise RunMismatchError("A and B are the same run and variant")
+    return side_a, {r.item_id: r.hypothesis for r in results_a if r.mode == chosen_a}
+
+
 def evaluate_naturalness(
     run_b: Annotated[
         Path, typer.Argument(exists=True, file_okay=False, help="The run judged (B).")
@@ -135,9 +168,11 @@ def evaluate_naturalness(
     template_version: Annotated[str, typer.Option(help="naturalness.<version>.md")] = (
         DEFAULT_VERSION
     ),
-    seed: Annotated[int, typer.Option(help="Seed for the order and the statistics.")] = (
-        DEFAULT_SEED
-    ),
+    seed: Annotated[
+        int,
+        # numpy's generator needs a seed >= 0; the experiment record stores it as a BigInteger.
+        typer.Option(min=0, max=SEED_MAX, help="Seed for the order and the statistics."),
+    ] = DEFAULT_SEED,
     bootstrap_resamples: Annotated[int, typer.Option(min=1)] = 1000,
     permutation_trials: Annotated[int, typer.Option(min=1)] = 10000,
     concurrency: Annotated[int, typer.Option(min=1, help="Items judged at once.")] = 1,
@@ -164,21 +199,7 @@ def evaluate_naturalness(
         chosen_b = _variant(results_b, variant_b or variant, str(run_b))
         b_rows = [r for r in results_b if r.mode == chosen_b]
         side_b = SideSpec(run_id=recorded_run_id(run_b, manifest_b), variant=chosen_b)
-        if against is None:
-            side_a = SideSpec()
-            a_texts: dict[str, str | None] = {r.item_id: r.reference for r in b_rows}
-        else:
-            manifest_a = read_manifest(against)
-            if manifest_a["dataset_sha256"] != manifest_b["dataset_sha256"]:
-                raise RunMismatchError(
-                    f"{against} and {run_b} ran on different test sets; they cannot be paired"
-                )
-            results_a = read_results(against)
-            chosen_a = _variant(results_a, variant_a or variant, str(against))
-            side_a = SideSpec(run_id=recorded_run_id(against, manifest_a), variant=chosen_a)
-            if side_a == side_b:
-                raise RunMismatchError("A and B are the same run and variant")
-            a_texts = {r.item_id: r.hypothesis for r in results_a if r.mode == chosen_a}
+        side_a, a_texts = _side_a(run_b, manifest_b, b_rows, side_b, against, variant_a or variant)
         items = run_items(manifest_b, test_set)
         paired = paired_items(b_rows, a_texts, items, genre.strip())
         if flatten_lines:
@@ -191,7 +212,7 @@ def evaluate_naturalness(
     judge = NaturalnessJudge(
         build_chat_model(settings, model), settings.prompt_templates, template_version
     )
-    calls = repeats * sum(1 for p in paired if p.a and p.b and p.a.strip() != p.b.strip())
+    calls = repeats * sum(1 for p in paired if needs_judging(p))
     typer.echo(
         f"Judging {side_b.label} (B) against {side_a.label} (A): {len(paired)} items, "
         f"up to {calls} paid calls to {model}.",
@@ -213,6 +234,8 @@ def evaluate_naturalness(
     rows = judge_items(
         judge, paired, repeats=repeats, seed=seed, concurrency=concurrency, on_progress=progress
     )
+    layout: Layout = "flattened" if flatten_lines else "kept"
+    write_rows(run_b, chosen_b, side_a, layout, rows)  # the paid judgements, kept first
     config = SignificanceConfig(
         bootstrap_resamples=bootstrap_resamples, permutation_trials=permutation_trials, seed=seed
     )
@@ -221,7 +244,7 @@ def evaluate_naturalness(
         b=side_b,
         dataset_sha256=manifest_b["dataset_sha256"],
         genre=genre.strip(),
-        layout="flattened" if flatten_lines else "kept",
+        layout=layout,
         judge_model=model,
         judge_template=judge.template_id,
         repeats=repeats,
@@ -230,7 +253,7 @@ def evaluate_naturalness(
         created_at=now(),
         summaries=summarize(rows, config),
     )
-    path = write_report(run_b, report, rows)
+    path = write_report(run_b, report)
     typer.echo("\n".join(render_report(report)))
     costs = [s.cost_usd for s in report.summaries if s.cost_usd is not None]
     typer.echo(f"\nJudge cost: {f'${sum(costs):.2f}' if costs else 'unknown'}. Wrote {path}")

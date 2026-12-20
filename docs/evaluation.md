@@ -386,12 +386,16 @@ whether either text changed the meaning. The source is shown only for that check
   - The **tie share** and position bias.
   - The share of items where A or B changed the meaning: flagged in at least half the
     repeats.
-  - The **verdict**: "B reads more native" only when the interval is above 50, "A reads
-    more native" only when it is below 50, and otherwise "no difference shown".
+  - The **verdict**: "B reads more native" only when the interval is above 50 and p is
+    below alpha (0.05), "A reads more native" only when the interval is below 50 and p is
+    below alpha, and otherwise "no difference shown". The p-value rule matters on few
+    items: the interval of one item, or of a few that all agree, is a single point, while
+    p cannot fall below 0.05 with fewer than 6 judged items.
 - **Output.** It writes `naturalness/<B variant>__vs__<A>[__flattened].json` (settings and
   summaries) and `.jsonl` (counts per item) to B's run folder. They hold ids and numbers only, never
   the texts or the judge's reasons, since a reason can quote the text.
-  - `eval-compare A B` prints B's naturalness against A when it has been judged.
+  - `eval-compare A B` prints B's naturalness against A in each layout it has been judged
+    in (kept, then flattened), and `--out` lists them under `naturalness`.
   - `experiments record B` stores it in `experiment_naturalness` (migration 0009), and
     `experiments show` lists it.
 

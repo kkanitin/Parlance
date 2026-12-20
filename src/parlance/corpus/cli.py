@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
+from pydantic import ValidationError
 
 from parlance.config import PROJECT_ROOT, get_settings
 from parlance.corpus.build import (
@@ -36,7 +37,7 @@ from parlance.corpus.split import (
 )
 from parlance.corpus.subset import find_memory_hits, subset_path, write_subsets
 from parlance.eval.dataset import DatasetError, EvalItem, label_problems, load_dataset
-from parlance.eval.runner import ItemResult
+from parlance.eval.scoring_cli import read_manifest, read_results, run_items
 from parlance.glossary.importer import GlossaryImportError, read_glossary_csv, reverse_terms
 from parlance.models import GlossaryTerm
 from parlance.pipeline.factory import build_pipeline
@@ -424,22 +425,30 @@ def round_trip_back(
         Path, typer.Argument(exists=True, file_okay=False, help="The eval run of the forward set.")
     ],
     variant: Annotated[str, typer.Option(help="The forward run's variant whose outputs to use.")],
+    test_set: Annotated[
+        Path | None,
+        typer.Option("--set", dir_okay=False, help="The forward set, if not at the run's path."),
+    ] = None,
 ) -> None:
     """Write the return leg of a round trip next to the forward set (test_set.back.jsonl).
 
     Each forward output becomes the source of an item back into the native language, with
-    the native stanza as the reference. Every forward item must have an output. Then run
-    eval on the back set and judge it with `eval-naturalness --against-reference`.
-    Regenerate it rather than editing by hand.
+    the native stanza as the reference. Every forward item must have an output, and the
+    forward set must be the one the run translated (its sha256), or a changed stanza would
+    be paired with a translation of the old one. Then run eval on the back set and judge it
+    with `eval-naturalness --against-reference`. Regenerate it rather than editing by hand.
     """
-    manifest = json.loads((forward_run / "manifest.json").read_text(encoding="utf-8"))
-    forward_path = Path(manifest["dataset"])
-    if forward_path.name != FORWARD_NAME or not forward_path.is_file():
-        raise _fail(f"{forward_run} is not a run of a {FORWARD_NAME} here ({forward_path})")
-    lines = (forward_run / "results.jsonl").read_text(encoding="utf-8").splitlines()
-    results = [ItemResult.model_validate_json(line) for line in lines if line.strip()]
+    manifest = read_manifest(forward_run)
+    forward_path = test_set or Path(manifest["dataset"])
+    if forward_path.name != FORWARD_NAME:
+        raise _fail(f"{forward_run} is not a run of a {FORWARD_NAME} ({forward_path})")
+    forward = list(run_items(manifest, forward_path).values())
     try:
-        items = back_items(load_dataset(forward_path), results, variant)
+        results = read_results(forward_run)
+    except ValidationError as exc:
+        raise _fail(f"{forward_run}'s results.jsonl has a line that is not a result") from exc
+    try:
+        items = back_items(forward, results, variant)
     except (RoundTripError, DatasetError) as exc:
         raise _fail(str(exc)) from exc
     path = forward_path.parent / BACK_NAME

@@ -182,6 +182,16 @@ class ItemNaturalness(BaseModel):
         return (self.b_wins + 0.5 * self.ties) / self.judged
 
 
+def needs_judging(item: PairedItem) -> bool:
+    """Whether judging ``item`` takes model calls: both sides have text, and they differ.
+
+    Empty or blank text counts as no text: a forward round-trip item's reference is ``""``
+    by design, and comparing a text with nothing would be a paid, meaningless call.
+    """
+    a, b = (item.a or "").strip(), (item.b or "").strip()
+    return bool(a and b) and a != b
+
+
 def flatten(text: str) -> str:
     """Line breaks and runs of whitespace as single spaces."""
     return " ".join(text.split())
@@ -241,7 +251,7 @@ def judge_item(
 ) -> ItemNaturalness:
     """Judge one item ``repeats`` times, shuffling which text is shown first."""
     row = ItemNaturalness(item_id=item.item_id, pair=item.pair, repeats=repeats)
-    if item.a is None or item.b is None:
+    if item.a is None or item.b is None or not item.a.strip() or not item.b.strip():
         return row.model_copy(update={"reason": NOT_TRANSLATED})
     if item.a.strip() == item.b.strip():
         return row.model_copy(update={"judged": repeats, "ties": repeats})
@@ -379,16 +389,22 @@ def summarize(
 
             low, high = score_interval(stats_b, _rate, config)
             win_rate = 100 * statistics.fmean(scores)
-            verdict: Verdict = "b" if low > 50 else "a" if high < 50 else "none"
+            # Swapping A and B per item is "no preference": B's and A's win rates trade
+            # places, so the test is the paired randomization test of `run_compare` on B's
+            # and A's per-item shares.
+            p_value = randomization_p_value(stats_b, stats_a, _rate, config)
+            # The percentile interval collapses to a point when every item scores the same,
+            # so it alone would call one item a verdict; the test must also pass (it cannot
+            # below 6 items at alpha 0.05).
+            verdict: Verdict = "none"
+            if p_value < config.alpha:
+                verdict = "b" if low > 50 else "a" if high < 50 else "none"
             summary = summary.model_copy(
                 update={
                     "b_win_rate": win_rate,
                     "ci_low": low,
                     "ci_high": high,
-                    # Swapping A and B per item is "no preference": B's and A's win rates
-                    # trade places, so the test is the paired randomization test of
-                    # `run_compare` on B's and A's per-item shares.
-                    "p_value": randomization_p_value(stats_b, stats_a, _rate, config),
+                    "p_value": p_value,
                     "verdict": verdict,
                 }
             )
@@ -433,14 +449,26 @@ def report_name(b_variant: str, a: SideSpec, layout: Layout = "kept") -> str:
     return stem + ("__flattened" if layout == "flattened" else "")
 
 
-def write_report(run_dir: Path, report: NaturalnessReport, rows: Sequence[ItemNaturalness]) -> Path:
-    """Write the report and its per-item rows into B's run folder; returns the JSON path."""
+def write_rows(
+    run_dir: Path, b_variant: str, a: SideSpec, layout: Layout, rows: Sequence[ItemNaturalness]
+) -> Path:
+    """Write the per-item rows into B's run folder; returns the JSONL path.
+
+    Written as soon as judging ends, before anything is computed from them, so the paid
+    judgements are kept even if the summary fails.
+    """
+    folder = run_dir / FOLDER_NAME
+    folder.mkdir(exist_ok=True)
+    path = folder / f"{report_name(b_variant, a, layout)}.jsonl"
+    path.write_text("".join(row.model_dump_json() + "\n" for row in rows), encoding="utf-8")
+    return path
+
+
+def write_report(run_dir: Path, report: NaturalnessReport) -> Path:
+    """Write the report next to its rows (`write_rows`); returns the JSON path."""
     folder = run_dir / FOLDER_NAME
     folder.mkdir(exist_ok=True)
     stem = report_name(report.b.variant or "", report.a, report.layout)
-    (folder / f"{stem}.jsonl").write_text(
-        "".join(row.model_dump_json() + "\n" for row in rows), encoding="utf-8"
-    )
     path = folder / f"{stem}.json"
     path.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
     return path
@@ -486,7 +514,8 @@ def render_report(report: NaturalnessReport) -> list[str]:
     """Markdown lines: one row per direction."""
     lines = [
         "",
-        f"## Naturalness: {report.b.label} (B) vs {report.a.label} (A)",
+        f"## Naturalness: {report.b.label} (B) vs {report.a.label} (A)"
+        + (", lines flattened" if report.layout == "flattened" else ""),
         "",
         f"Pairwise judge {report.judge_model} ({report.judge_template}), genre "
         f"{report.genre!r}, layout {report.layout}, {report.repeats} repeats with the order "

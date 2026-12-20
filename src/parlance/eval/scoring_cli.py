@@ -4,7 +4,7 @@ import json
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, get_args
 
 import typer
 
@@ -27,7 +27,7 @@ from parlance.eval.gate import (
     scoring_basis,
     scoring_differences,
 )
-from parlance.eval.naturalness import SideSpec, find_report, render_report
+from parlance.eval.naturalness import Layout, SideSpec, find_report, render_report
 from parlance.eval.run_compare import (
     DEFAULT_NOISE_POINTS,
     RunMismatchError,
@@ -407,17 +407,21 @@ def evaluate_compare(
         run_speed(run_b, read_manifest(run_b)),
     )
     speed = compare_speed(speed_a, a.rows[0].variant, speed_b, b.rows[0].variant, guardrail)
-    # B's naturalness against A, if `eval-naturalness` judged the pair (PAR-218).
-    naturalness = find_report(
-        run_b,
-        b.rows[0].variant,
-        SideSpec(run_id=recorded_run_id(run_a, read_manifest(run_a)), variant=a.rows[0].variant),
+    # B's naturalness against A in each layout `eval-naturalness` judged the pair (PAR-218);
+    # with layouts that differ, the flattened one is the result about wording.
+    side_a = SideSpec(
+        run_id=recorded_run_id(run_a, read_manifest(run_a)), variant=a.rows[0].variant
     )
+    naturalness = [
+        report
+        for layout in get_args(Layout)
+        if (report := find_report(run_b, b.rows[0].variant, side_a, layout)) is not None
+    ]
     typer.echo(
         "\n".join(
             [
                 render_comparison(a, b, comparisons),
-                *(render_report(naturalness) if naturalness else []),
+                *(line for report in naturalness for line in render_report(report)),
                 *render_speed_comparison(speed, speed_a, speed_b, guardrail),
             ]
         )
@@ -435,7 +439,7 @@ def evaluate_compare(
                     "guardrail_percent": guardrail,
                     "speed_conditions_differ": conditions_differ(speed_a, speed_b),
                     "speed": [c.model_dump() for c in speed],
-                    "naturalness": naturalness.model_dump(mode="json") if naturalness else None,
+                    "naturalness": [report.model_dump(mode="json") for report in naturalness],
                 },
                 indent=2,
                 ensure_ascii=False,

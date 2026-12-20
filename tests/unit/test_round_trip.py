@@ -158,3 +158,48 @@ def test_the_committed_lyrics_sets_match_a_fresh_build() -> None:
         assert {i.id.removesuffix("-back"): i.reference for i in back} == stanzas
     manifest = json.loads((LYRICS / "lyrics.json").read_text(encoding="utf-8"))
     assert manifest["review"] == "unreviewed"
+
+
+def test_a_back_set_is_refused_when_the_forward_set_changed_since_the_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    native_path = tmp_path / "set" / "lyrics.json"
+    native_path.parent.mkdir()
+    native_path.write_text(_native().model_dump_json(), encoding="utf-8")
+    CliRunner().invoke(cli.app, ["dataset", "round-trip-forward", str(native_path)])
+    forward_path = native_path.parent / "test_set.forward.jsonl"
+    run_dir = eval_run(
+        tmp_path / "runs", monkeypatch, modes="plain", extra=("--set", str(forward_path))
+    )
+    # A stanza edited and the forward set rebuilt: the ids stay, the text does not.
+    edited = _native()
+    edited.songs[0].stanzas[0] = "First verse, edited"
+    native_path.write_text(edited.model_dump_json(), encoding="utf-8")
+    CliRunner().invoke(cli.app, ["dataset", "round-trip-forward", str(native_path)])
+
+    back = CliRunner().invoke(
+        cli.app, ["dataset", "round-trip-back", str(run_dir), "--variant", "plain"]
+    )
+    assert back.exit_code == 2
+    assert "sha256 differs" in back.output
+    assert not (native_path.parent / "test_set.back.jsonl").exists()
+
+
+def test_a_forward_run_with_a_broken_results_line_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    native_path = tmp_path / "set" / "lyrics.json"
+    native_path.parent.mkdir()
+    native_path.write_text(_native().model_dump_json(), encoding="utf-8")
+    CliRunner().invoke(cli.app, ["dataset", "round-trip-forward", str(native_path)])
+    forward_path = native_path.parent / "test_set.forward.jsonl"
+    run_dir = eval_run(
+        tmp_path / "runs", monkeypatch, modes="plain", extra=("--set", str(forward_path))
+    )
+    with (run_dir / "results.jsonl").open("a", encoding="utf-8") as handle:
+        handle.write("{not a result}\n")
+    back = CliRunner().invoke(
+        cli.app, ["dataset", "round-trip-back", str(run_dir), "--variant", "plain"]
+    )
+    assert back.exit_code == 1
+    assert "not a result" in back.output
