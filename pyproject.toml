@@ -174,10 +174,8 @@ layers = [
     "glossary : translation_memory : document_context : refine : naturalize : quality : scoring : fact_check : terminology_qa : translators : sources : tracing : langfuse_tracer : otel_tracer : otel_scrub",
     "models : profiles : domains : config : errors : db : prompt_template : output_check : stage_timing : translation_metrics",
 ]
-# Known debt (PAR-228): imports that point up a layer. Remove a line when its helper moves;
-# a stale line fails the check (unmatched-ignore alerting defaults to error).
-ignored_imports = [
-]
+# No ignored imports: the layer debt PAR-228 recorded was paid in PAR-240. Never add one
+# to make new code pass; move the helper down, or put the code in a lower layer.
 
 [[tool.importlinter.contracts]]
 id = "acyclic"
@@ -185,8 +183,9 @@ name = "No cycles between top-level packages (ADR 0015)"
 type = "acyclic_siblings"
 ancestors = ["parlance"]
 depth = 0
-# The layer debt above closes cycles too, so it is repeated here, plus the sideways
-# imports that close a cycle inside one layer.
+# Only the sideways imports that close a cycle inside one layer, accepted in ADR 0015.
+# Adding one is an ADR amendment. A stale line fails the check (unmatched-ignore alerting
+# defaults to error).
 ignored_imports = [
     # Accepted by design (ADR 0015), not debt: sideways cycles inside one layer.
     # api.app is the composition root: it mounts the UI, and the UI uses api.dependencies.
