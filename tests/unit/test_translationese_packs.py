@@ -166,10 +166,41 @@ def test_pattern_hits_run_on_normalized_text() -> None:
         "พระราชบัญญัติประกันชีวิต พ.ศ. ๒๕๓๕ ข้อ ๑. ให้",  # abbreviations, a Thai numeral
         "ภายในวันที่ ๑ ก.พ. ๒๕๖๗",
         "บริษัทซึ่งมีหน้าที่ชำระเงินที่ค้างอยู่",  # one relative clause
+        "ขอบคุณที่ใช้บริการ",  # คุณ is not counted: a regex cannot see the register
+        "คุณธรรมและบุญคุณ",
+        "สำนักงาน คปภ. แจ้งว่า",  # abbreviations of two and three letters
+        "บมจ. ไทยประกันชีวิต ออกกรมธรรม์",
+        "บจก. เอบีซี",
+        "ดร. สมชาย",
+        "เด็กทำการบ้านทุกวัน",  # ทำการ in fixed compounds
+        "เกษตรกรทำการเกษตร",
+        "ร้านนี้ทำการค้ามานาน",
+        "สินค้าราคาถูก และราคาถูกลงทุกปี",  # ถูก meaning cheap
+        "ความรับผิดของบริษัทในการชดใช้",  # a possessor between the nouns
+        "ในขณะที่รอผลการพิจารณา",  # ในขณะที่ for time, not a contrast
     ],
 )
 def test_ordinary_native_thai_is_not_counted(native: str) -> None:
     assert pattern_hits(TH_PACK, TH, native) == 0
+
+
+@pytest.mark.parametrize(
+    ("pattern_id", "translated"),
+    [
+        ("western_punctuation", "ผู้เอาประกันภัยต้องแจ้งบริษัท."),  # after a whole word
+        ("western_punctuation", "ผม, คุณ และเขา"),  # a comma after a short word
+        ("padding_verb", "บริษัทจะทำการตรวจสอบ"),
+        ("passive_thuk", "กรมธรรม์ถูกออกโดยบริษัท"),
+        ("nominal_chain", "ความล่าช้าในการชำระ"),
+    ],
+)
+def test_translationese_next_to_the_native_cases_is_still_counted(
+    pattern_id: str, translated: str
+) -> None:
+    one = TH_PACK.model_copy(
+        update={"patterns": [p for p in TH_PACK.patterns if p.id == pattern_id]}
+    )
+    assert pattern_hits(one, TH, translated) == 1
 
 
 def test_native_examples_are_sourced_and_not_in_any_test_set() -> None:
