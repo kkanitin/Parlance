@@ -68,6 +68,14 @@ def test_only_items_with_both_texts_count() -> None:
     assert pattern_rates([_paired("e3", TRANSLATED, None)], ITEMS) == []
 
 
+@pytest.mark.parametrize("blank", ["", "  \n"])
+def test_blank_text_counts_as_no_text(blank: str) -> None:
+    paired = [_paired("e1", TRANSLATED, NATIVE), _paired("e3", blank, TRANSLATED)]
+    [rate] = pattern_rates(paired, ITEMS)
+    assert (rate.items, rate.english_words, rate.hits_b) == (1, 10, 0)
+    assert pattern_rates([_paired("e3", TRANSLATED, blank)], ITEMS) == []
+
+
 def test_a_target_with_no_pack_gets_no_rate() -> None:
     paired = [_paired("t1", "The company checks.", "The company checks.", TH_EN)]
     assert pattern_rates(paired, ITEMS) == []

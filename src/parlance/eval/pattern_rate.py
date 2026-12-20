@@ -4,8 +4,9 @@ For each direction whose target language has a translationese pack
 (`profiles.translationese`), the pack's counted patterns (those with a regex) are matched on
 both sides' texts, A and B, and the hits are divided by the items' English-side words (the
 source of en→x, the reference of x→en: `scorecard.english_words`, as the MQM rates of
-PAR-198), times 1,000. Only items where both sides have a text count, so A and B are measured
-on the same words. A direction with no pack, or no English side, gets no rate.
+PAR-198), times 1,000. Only items where both sides have a text count (empty or blank text is
+none, as in `needs_judging`), so A and B are measured on the same words. A direction with no
+pack, or no English side, gets no rate.
 
 It is a rough proxy, offline and free: a regex sees a word, not whether a native writer would
 have used it there (native text also has some), and patterns no regex can see (a pronoun that
@@ -49,7 +50,7 @@ def pattern_rates(paired: Sequence[PairedItem], items: Mapping[str, EvalItem]) -
     """One rate per direction (sorted) whose target language has a pack."""
     rates = []
     for pair in sorted({p.pair for p in paired}):
-        in_pair = [p for p in paired if p.pair == pair and p.a is not None and p.b is not None]
+        in_pair = [p for p in paired if p.pair == pair and _has_both_texts(p)]
         if not in_pair:
             continue
         target = get_profile(in_pair[0].direction.target_lang)
@@ -79,6 +80,11 @@ def pattern_rates(paired: Sequence[PairedItem], items: Mapping[str, EvalItem]) -
             )
         )
     return rates
+
+
+def _has_both_texts(item: PairedItem) -> bool:
+    """Both sides have text; empty or blank counts as none, as in `needs_judging`."""
+    return bool((item.a or "").strip() and (item.b or "").strip())
 
 
 def render_rates(rates: Sequence[PatternRate]) -> list[str]:
