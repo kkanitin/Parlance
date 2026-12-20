@@ -18,6 +18,11 @@ present and different) from the judge's per-item rows for B against A
 - `spot_check_key.json` next to this script: per sheet number the item id, which text is
   B, and the judge's counts. Ids and numbers only.
 
+The committed key was drawn before `sample` dropped pairs of identical texts (the judge
+counts those as judged ties without a call), from a pool of 50 per direction that held 6
+of them; none was drawn. With the smaller pool, the same seed now draws a different sheet,
+so do not re-run `sample` on that run: the committed key is the graded one.
+
 `report` reads the graded sheet and writes `spot_check.json` next to this script: each
 choice as A, B or tie (no text, no note), and per direction the agreement with the judge.
 The judge prefers B when its score (B's share of its repeats, a tie counting half) is
@@ -33,6 +38,7 @@ from pathlib import Path
 
 from parlance.eval.experiments import recorded_run_id
 from parlance.eval.naturalness import FOLDER_NAME, ItemNaturalness, SideSpec, report_name
+from parlance.eval.runner import ItemResult
 from parlance.eval.scoring_cli import read_manifest, read_results
 
 HERE = Path(__file__).resolve().parent
@@ -57,13 +63,31 @@ def _judge_prefers(row: dict[str, int]) -> str:
     return "B" if score > 0.5 else "A" if score < 0.5 else "tie"
 
 
+def _differ(
+    texts: dict[tuple[str, str], ItemResult], item_id: str, variant_a: str, variant_b: str
+) -> bool:
+    """Both texts present and different, the rule of `naturalness.needs_judging`.
+
+    The judge counts identical texts as tied in every repeat without a call, so `judged`
+    alone would put pairs of identical texts on the sheet.
+    """
+    a, b = (texts.get((item_id, v)) for v in (variant_a, variant_b))
+    text_a = ((a.hypothesis if a else None) or "").strip()
+    text_b = ((b.hypothesis if b else None) or "").strip()
+    return bool(text_a and text_b) and text_a != text_b
+
+
 def sample(args: argparse.Namespace) -> None:
     if KEY.exists() and not args.force:
         sys.exit(f"{KEY} exists; a new sample would replace the graded one (--force)")
     run: Path = args.run
-    judged = [r for r in _rows(run, args.variant_a, args.variant_b) if r.judged]
     results = read_results(run)
     texts = {(r.item_id, r.mode): r for r in results}
+    judged = [
+        r
+        for r in _rows(run, args.variant_a, args.variant_b)
+        if r.judged and _differ(texts, r.item_id, args.variant_a, args.variant_b)
+    ]
     rng = random.Random(args.seed)  # noqa: S311 - a seeded sample, not a secret
     chosen: list[ItemNaturalness] = []
     for pair in sorted({r.pair for r in judged}):

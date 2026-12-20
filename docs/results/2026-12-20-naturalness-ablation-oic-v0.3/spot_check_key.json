@@ -5,9 +5,14 @@
   "seed": 20261220,
   "per_direction": 10,
   "pool": {
+    "en->th": 46,
+    "th->en": 48
+  },
+  "drawn_from_pool": {
     "en->th": 50,
     "th->en": 50
   },
+  "drawn_from_pool_note": "The sheet was drawn before the script dropped pairs of identical texts; the draw pool held 6 (4 en->th, 2 th->en), none drawn.",
   "items": [
     {
       "number": 1,
