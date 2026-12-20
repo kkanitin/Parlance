@@ -23,8 +23,7 @@ from dataclasses import dataclass
 from pydantic import BaseModel
 
 from parlance.eval.runner import ItemResult
-from parlance.fact_check import FactReport
-from parlance.models import SegmentSignals
+from parlance.models import FactReport, SegmentSignals
 from parlance.quality.confidence import assess
 from parlance.translation_metrics import chrf
 

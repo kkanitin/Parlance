@@ -25,10 +25,11 @@ from parlance.document_context.defined_terms import DefinedTerms, DefinedTermsRe
 from parlance.document_context.summary import DocumentSummarizer, DocumentSummary
 from parlance.errors import ModelCallError, RequestError
 from parlance.fact_check import check_facts
-from parlance.fact_check.check import FactIssue, FactReport
 from parlance.glossary.repository import DomainSource, GlossaryRepository
 from parlance.glossary.term_checker import check_terms
 from parlance.models import (
+    FactIssue,
+    FactReport,
     GlossaryTerm,
     LangPair,
     MqmError,

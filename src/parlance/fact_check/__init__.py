@@ -1,11 +1,8 @@
-"""Deterministic source-target checks of numbers, amounts, IDs and dates (PAR-156)."""
+"""Deterministic source-target checks of numbers, amounts, IDs and dates (PAR-156).
 
-from parlance.fact_check.check import (
-    FactIssue,
-    FactMention,
-    FactReport,
-    check_facts,
-    compare_facts,
-)
+The report's models (`FactReport`, `FactIssue`, `FactMention`) are in `parlance.models`.
+"""
 
-__all__ = ["FactIssue", "FactMention", "FactReport", "check_facts", "compare_facts"]
+from parlance.fact_check.check import check_facts, compare_facts
+
+__all__ = ["check_facts", "compare_facts"]

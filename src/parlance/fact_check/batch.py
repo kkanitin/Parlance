@@ -10,8 +10,8 @@ from typing import get_args
 
 from pydantic import BaseModel, Field
 
-from parlance.fact_check.check import FactReport, IssueKind, check_facts
-from parlance.models import LangPair
+from parlance.fact_check.check import check_facts
+from parlance.models import FactReport, IssueKind, LangPair
 from parlance.profiles import get_profile
 from parlance.terminology_qa.check import TerminologyQaRequest
 

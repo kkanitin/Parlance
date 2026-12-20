@@ -4,7 +4,8 @@ from decimal import Decimal
 
 import pytest
 
-from parlance.fact_check import FactReport, check_facts
+from parlance.fact_check import check_facts
+from parlance.models import FactReport
 from parlance.profiles import get_profile
 from parlance.profiles.facts import NumeralWords, parse_numeral, prepare
 from parlance.scoring.gates import facts_gate, gate_input

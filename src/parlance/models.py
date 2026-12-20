@@ -14,11 +14,12 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    computed_field,
     model_validator,
 )
 
 from parlance.domains import DEFAULT_DOMAIN, normalize_domain
-from parlance.fact_check.check import FactReport
+from parlance.profiles.facts import Fact, FactKind
 
 # A language code or locale in a request (`th`, `th-TH`, `ja-JP-u-ca-japanese`): letters,
 # digits and hyphens only, so no request value can carry a quote, separator or line
@@ -35,6 +36,58 @@ DOMAIN_DESCRIPTION = (
     "or memory and neutral register wording. Any other name selects that domain's data "
     "and works even when it has none."
 )
+
+
+# The fact check's report (PAR-156). The comparison itself is `parlance.fact_check`; the
+# report lives here because `TranslationResult` and `SegmentSignals` carry it.
+IssueKind = Literal["missing", "extra", "currency", "calendar"]
+
+
+class FactMention(BaseModel):
+    """A fact as written on one side."""
+
+    kind: FactKind
+    text: str
+    currency: str | None = None
+    # Its language-neutral values ("n:100000", "y:1992"), so a segment's issue can be
+    # matched with the whole document's (`parlance.quality.confidence`).
+    values: list[str] = Field(default_factory=list)
+
+    @classmethod
+    def of(cls, fact: Fact) -> "FactMention":
+        return cls(
+            kind=fact.kind,
+            text=fact.text,
+            currency=fact.currency,
+            values=sorted(f"{name}:{value}" for name, value in fact.keys),
+        )
+
+
+class FactIssue(BaseModel):
+    """Something a reviewer must check: the fact concerned and why."""
+
+    kind: IssueKind
+    # The source fact for missing and currency issues, the translation's for extra and
+    # calendar issues.
+    fact: FactMention
+    message: str
+
+
+class FactReport(BaseModel):
+    """Facts of one source and its translation, and what does not agree."""
+
+    source_facts: list[FactMention] = Field(default_factory=list)
+    target_facts: list[FactMention] = Field(default_factory=list)
+    issues: list[FactIssue] = Field(default_factory=list)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def ok(self) -> bool:
+        return not self.issues
+
+    def reasons(self) -> list[str]:
+        """One line per issue, for a needs-review flag."""
+        return [issue.message for issue in self.issues]
 
 
 class Mode(StrEnum):

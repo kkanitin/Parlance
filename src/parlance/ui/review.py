@@ -22,8 +22,8 @@ from pydantic import BaseModel, ValidationError
 
 from parlance.api.dependencies import MAX_REVIEW_SEGMENTS, ReviewMemoryDep, review_or_http_error
 from parlance.domains import DEFAULT_DOMAIN
-from parlance.fact_check import FactIssue, check_facts
-from parlance.models import ReviewDecision
+from parlance.fact_check import check_facts
+from parlance.models import FactIssue, ReviewDecision
 from parlance.profiles import UnknownLanguageError, get_profile
 from parlance.translation_memory.review_file import ReviewFileError, read_sheet_rows
 from parlance.ui.common import (

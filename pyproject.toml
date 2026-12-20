@@ -180,8 +180,6 @@ ignored_imports = [
     # Stage-package CLIs build the whole pipeline: move them up to the entry points.
     "parlance.terminology_qa.cli -> parlance.pipeline.factory",
     "parlance.translation_memory.cli -> parlance.pipeline.factory",
-    # FactReport lives in fact_check: move it down to models.
-    "parlance.models -> parlance.fact_check.check",
 ]
 
 [[tool.importlinter.contracts]]
@@ -196,8 +194,6 @@ ignored_imports = [
     # Stage-package CLIs build the whole pipeline: move them up to the entry points.
     "parlance.terminology_qa.cli -> parlance.pipeline.factory",
     "parlance.translation_memory.cli -> parlance.pipeline.factory",
-    # FactReport lives in fact_check: move it down to models.
-    "parlance.models -> parlance.fact_check.check",
     # Accepted by design (ADR 0015), not debt: sideways cycles inside one layer.
     # api.app is the composition root: it mounts the UI, and the UI uses api.dependencies.
     "parlance.api.app -> parlance.ui.common",
