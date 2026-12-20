@@ -240,6 +240,7 @@ ignored_imports = [
     "parlance.terminology_qa.summary -> parlance.eval.metrics",
     "parlance.sources.ocr -> parlance.corpus.extraction",
     "parlance.models -> parlance.fact_check.check",
+    # Accepted by design (ADR 0015), not debt: sideways cycles inside one layer.
     # api.app is the composition root: it mounts the UI, and the UI uses api.dependencies.
     "parlance.api.app -> parlance.ui.common",
     "parlance.api.app -> parlance.ui.document_store",

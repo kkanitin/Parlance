@@ -81,6 +81,9 @@ local CI block in `agent/docs/commands.md`).
   `pipeline.output_check`, `eval.metrics`). Moving a helper down removes its lines; a
   line that no longer matches an import fails the check, so the list only shrinks. Never
   add a line to make new code pass: move the helper, or put the code in a lower layer.
+- **Accepted cycles** inside one layer are listed separately, in the cycle contract only:
+  `api.app → ui` (composition root), `tracing →` its backends (lazy factory) and
+  `eval → corpus`. Adding one is an ADR 0015 amendment, not a quick fix.
 - `TYPE_CHECKING` imports are not counted (`exclude_type_checking_imports`); lazy
   (function-level) imports are. Heavy optional libraries are a separate rule, tested by
   `tests/unit/test_import_weight.py` (`agent/docs/conventions.md`).

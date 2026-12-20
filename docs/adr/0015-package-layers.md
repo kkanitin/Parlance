@@ -41,8 +41,9 @@ Judgement calls:
   every CLI, including those in `eval`, `documents` and `subtitles`, and imports nothing
   above `pipeline`.
 - **`sources` is a stage:** it turns files into segments for the pipeline.
-- **`api` and `ui` share a layer**, but not a cycle: `api.app` is the composition root
-  that mounts the UI, and the UI uses `api.dependencies`.
+- **`api` and `ui` share a layer.** They form a cycle that is accepted: `api.app` is the
+  composition root that mounts the UI, and the UI uses `api.dependencies`. The
+  `api.app → ui` imports are ignored in the cycle contract.
 - `prompts/` holds templates, not code, so it is not in a layer.
 
 **Checked by import-linter** (`uv run lint-imports`), configured in `pyproject.toml`:
@@ -51,11 +52,18 @@ it is placed, and an `acyclic_siblings` contract on `parlance` at depth 0 (top-l
 packages; cycles inside a package are out of scope). `TYPE_CHECKING` imports are not
 counted. It runs in pre-commit and in the local CI block.
 
-**Today's violations are known debt, listed in `ignored_imports`,** one line per module
-import, grouped by the helper to move. The check passes from day one and fails on any
-new violation. An entry that no longer matches an import is an error, so the list can
-only shrink. Paying it down is a set of small refactors after this one, starting with
-the `pipeline` helpers, which cause most of the cycles.
+**Today's violations are listed in `ignored_imports`,** one line per module import. The
+check passes from day one and fails on any new violation, and an entry that no longer
+matches an import is an error. The lines are of two kinds:
+
+- **Known debt:** the 21 imports that point up a layer, grouped by the helper to move.
+  This part only shrinks. Paying it down is a set of small refactors after this one,
+  starting with the `pipeline` helpers, which cause most of the cycles.
+- **Accepted by design:** 11 sideways imports, ignored in the cycle contract only, that
+  close a cycle inside one layer. They are `api.app → ui` (the composition root),
+  `tracing → langfuse_tracer` and `tracing → otel_tracer` (the factory picks a backend
+  lazily; the backends implement `tracing.Tracer`), and `eval → corpus` (eval reuses
+  corpus subsets and manifests; corpus builds test sets in eval's format).
 
 **Heavy optional libraries are a separate rule.** import-linter cannot tell a lazy
 (function-level) import from a module-level one, so `tests/unit/test_import_weight.py`
