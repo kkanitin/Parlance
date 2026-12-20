@@ -410,6 +410,9 @@ def evaluate(
         memory=memory,
         models=[v.model for v in variants if v.model],
         quality_estimate=quality_estimate,
+        # The eval retries a rate-limited item; a silently kept draft would bias the
+        # naturalize measure.
+        naturalize_raises_rate_limits=True,
     )
     memory_snapshot = memory.snapshot()
     uses_llm = any(v.features.engine == "llm" for v in variants)

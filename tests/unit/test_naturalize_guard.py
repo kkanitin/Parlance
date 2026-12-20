@@ -4,7 +4,14 @@ import pytest
 
 from parlance.models import GlossaryTerm
 from parlance.naturalize import guard
-from parlance.naturalize.guard import FORBIDDEN_USED, TERMS_LOST, GuardVerdict, check_rewrite
+from parlance.naturalize.guard import (
+    FORBIDDEN_USED,
+    LENGTH_CHANGED,
+    NEGATION_CHANGED,
+    TERMS_LOST,
+    GuardVerdict,
+    check_rewrite,
+)
 from parlance.profiles import LanguageProfile, get_profile
 from parlance.scoring.gates import GateInput, GateRun
 from parlance.scoring.models import GATE_NAMES, GateEvidence, GateResult
@@ -52,6 +59,8 @@ def _check(
     source_profile: LanguageProfile = EN,
     target_profile: LanguageProfile = TH,
     terms: list[GlossaryTerm] | None = None,
+    glossary: list[GlossaryTerm] | None = None,
+    document_terms: list[GlossaryTerm] | None = None,
 ) -> GuardVerdict:
     expected = [] if terms is None else terms
     return check_rewrite(
@@ -61,7 +70,8 @@ def _check(
         source_profile=source_profile,
         target_profile=target_profile,
         expected_terms=expected,
-        glossary=expected,
+        glossary=expected if glossary is None else glossary,
+        document_terms=document_terms,
     )
 
 
@@ -249,3 +259,138 @@ def test_a_gate_not_run_never_rejects(monkeypatch: pytest.MonkeyPatch) -> None:
     not_run = GateResult(gate="format", passed=None, reason="not run", evidence=evidence)
     _fake_runs(monkeypatch, _passing(), _passing(but=not_run))
     assert _check("source", "draft", "rewrite").accepted
+
+
+# --- Draft against rewrite (PAR-220 review) ----------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("source", "draft", "rewrite", "source_profile", "target_profile"),
+    [
+        (
+            "The policy covers flood damage.",
+            "กรมธรรม์คุ้มครองความเสียหายจากน้ำท่วม",
+            "กรมธรรม์ไม่คุ้มครองความเสียหายจากน้ำท่วม",
+            EN,
+            TH,
+        ),
+        (
+            "กรมธรรม์คุ้มครองความเสียหายจากน้ำท่วม",
+            "The policy covers flood damage.",
+            "The policy does not cover flood damage.",
+            TH,
+            EN,
+        ),
+        (
+            "ผู้เอาประกันภัยต้องแจ้งผู้รับประกันภัย",
+            "The insured must notify the insurer.",
+            "The insured need not notify the insurer.",
+            TH,
+            EN,
+        ),
+    ],
+    ids=["en-th", "th-en", "need-not"],
+)
+def test_an_added_negation_is_rejected(
+    source: str,
+    draft: str,
+    rewrite: str,
+    source_profile: LanguageProfile,
+    target_profile: LanguageProfile,
+) -> None:
+    verdict = _check(
+        source, draft, rewrite, source_profile=source_profile, target_profile=target_profile
+    )
+    assert not verdict.accepted
+    assert NEGATION_CHANGED in verdict.reasons
+
+
+@pytest.mark.parametrize(
+    "rewrite",
+    ["อ่าน", "...", "-", "\u200b", "อ่าน\u200b"],
+)
+def test_a_fragment_of_the_draft_is_rejected_for_length(rewrite: str) -> None:
+    verdict = _check("Read your policy.", "อ่านกรมธรรม์ของท่าน", rewrite)
+    assert LENGTH_CHANGED in verdict.reasons
+
+
+def test_most_of_a_longer_draft_dropped_is_rejected_for_length() -> None:
+    verdict = _check(
+        "Please keep this document in a safe place for future reference.",
+        "โปรดเก็บเอกสารฉบับนี้ไว้ในที่ปลอดภัยเพื่อใช้อ้างอิงในอนาคต",
+        "โปรดเก็บเอกสาร",
+    )
+    assert not verdict.accepted
+    assert LENGTH_CHANGED in verdict.reasons
+
+
+@pytest.mark.parametrize(
+    ("source", "draft", "rewrite"),
+    [
+        (  # the next sentence merged in
+            "Read your policy carefully.",
+            "อ่านกรมธรรม์ของท่านอย่างละเอียด",
+            "อ่านกรมธรรม์ของท่านอย่างละเอียดแล้วเก็บไว้ในที่ปลอดภัย",
+        ),
+        (  # invented wording ("within seven working days"), no digits to catch
+            "Pay the premium.",
+            "ชำระเบี้ยประกันภัย",
+            "ชำระเบี้ยประกันภัยภายในเจ็ดวันทำการ",
+        ),
+    ],
+    ids=["merged", "invented"],
+)
+def test_a_rewrite_well_over_its_draft_is_rejected_for_length(
+    source: str, draft: str, rewrite: str
+) -> None:
+    assert _check(source, draft, rewrite) == GuardVerdict(accepted=False, reasons=(LENGTH_CHANGED,))
+
+
+def test_a_short_draft_may_gain_a_polite_word() -> None:
+    verdict = _check("Pay the premium.", "ชำระเบี้ยประกันภัย", "กรุณาชำระเบี้ยประกันภัยด้วย")
+    assert verdict == GuardVerdict(accepted=True, reasons=())
+
+
+def test_a_second_lost_placeholder_is_new_evidence() -> None:
+    verdict = _check(
+        "Dear {name}, we will send {name} a new card.",
+        "เรียน {name} เราจะส่งบัตรใหม่ให้คุณ",  # one {name} already lost
+        "เรียนคุณ เราจะส่งบัตรใหม่ให้คุณ",  # both lost
+    )
+    assert verdict == GuardVerdict(accepted=False, reasons=("format",))
+
+
+def test_an_already_short_draft_made_shorter_fails_omission(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    short = GateResult(
+        gate="omission", passed=False, evidence=[GateEvidence(kind="short translation")]
+    )
+    _fake_runs(monkeypatch, _passing(but=short), _passing(but=short))
+    assert _check("source", "draft", "drft").reasons == ("omission",)
+    assert _check("source", "draft", "drafts").accepted  # not shorter: the same problem
+
+
+def test_a_forbidden_variant_of_another_segments_term_is_rejected() -> None:
+    verdict = _check(
+        "The company is based in Bangkok.",
+        "บริษัทตั้งอยู่ในกรุงเทพฯ",
+        "บริษัทประกันตั้งอยู่ในกรุงเทพฯ",
+        glossary=EN_TH_GLOSSARY,
+        document_terms=[INSURER],  # the insurer is in the document's other sentence
+    )
+    assert verdict == GuardVerdict(accepted=False, reasons=(FORBIDDEN_USED,))
+
+
+def test_a_term_folded_into_a_longer_glossary_term_is_lost() -> None:
+    # The pipeline's post-check blanks the longer target term, so premium would be missed.
+    premium = _term("premium", "premium", "เบี้ยประกันภัย")
+    premium_rate = _term("premium rate", "premium rate", "อัตราเบี้ยประกันภัย")
+    verdict = _check(
+        "The rate of the premium depends on your age.",
+        "อัตราของเบี้ยประกันภัยขึ้นอยู่กับอายุของท่าน",
+        "อัตราเบี้ยประกันภัยขึ้นอยู่กับอายุของท่าน",
+        terms=[premium],
+        glossary=[premium, premium_rate],
+    )
+    assert verdict == GuardVerdict(accepted=False, reasons=(TERMS_LOST,))

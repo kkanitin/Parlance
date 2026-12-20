@@ -24,7 +24,11 @@ from parlance.eval.significance import (
     ScoreInterval,
 )
 from parlance.models import Mode, TranslationResult, Usage
-from parlance.naturalize.rewriter import NATURALIZE_FAILED_WARNING, NATURALIZE_NUMBERING_WARNING
+from parlance.naturalize.rewriter import (
+    NATURALIZE_EMPTY_WARNING,
+    NATURALIZE_FAILED_WARNING,
+    NATURALIZE_NUMBERING_WARNING,
+)
 from parlance.pipeline.modes import (
     FEATURES,
     LEAVE_ONE_OUT_PREFIX,
@@ -78,6 +82,7 @@ NATURALIZE_FALLBACK_WARNINGS = tuple(
         NATURALIZE_SKIPPED_WARNING,
         NATURALIZE_FAILED_WARNING,
         NATURALIZE_NUMBERING_WARNING,
+        NATURALIZE_EMPTY_WARNING,
     )
 )
 MQM_CATEGORIES = ("accuracy", "terminology", "fluency", "style")

@@ -379,9 +379,12 @@ class NaturalizeSegment(BaseModel):
 
     index: int  # the segment's position in the translation
     accepted: bool
-    # Why the rewrite was rejected, sorted: a gate name (`scoring.models.GATE_NAMES`)
-    # that fails on the rewrite with evidence the draft did not have, `TERMS_LOST` or
-    # `FORBIDDEN_USED`. Empty when accepted.
+    # Why the rewrite was rejected, sorted (`naturalize.guard`): a gate name
+    # (`scoring.models.GATE_NAMES`) that fails on the rewrite with evidence the draft did
+    # not have (`negation` also for a negation added or dropped against the draft),
+    # `length`, `terms`, `forbidden`, `guard_error`, or `document:<gate>` /
+    # `document:terms` when the kept rewrites together made the whole text worse.
+    # Empty when accepted.
     reasons: list[str] = Field(default_factory=list)
 
 
@@ -415,7 +418,7 @@ class Timings(BaseModel):
     ``total_ms`` is the whole `translate` call. The stages add up to slightly less: the
     time between stages (deciding flags, assembling text) is in no stage. A stage that
     did not run is absent. ``model_calls`` counts every model request made, draft,
-    critique, refine and quality estimate, failed ones included.
+    critique, refine, naturalize and quality estimate, failed ones included.
     """
 
     total_ms: float

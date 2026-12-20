@@ -110,7 +110,7 @@ needing review before and after refine. Runs with `naturalize` (PAR-220) get a
 **Naturalize pass** table per variant and direction: segments sent to the rewrite,
 rewritten, accepted and rejected by the guard, the acceptance rate (accepted / rewritten,
 "–" when nothing was rewritten), the rejection reasons summed over items (e.g.
-`facts 3, terms 1`, most frequent first: a gate name, `terms` or `forbidden`) and the rewrite calls' cost ("unknown" when
+`facts 3, terms 1`, most frequent first: a gate name, `length`, `terms`, `forbidden`, `guard_error`, or `document:<gate>` / `document:terms` when the kept rewrites together made the whole text worse) and the rewrite calls' cost ("unknown" when
 only some calls had a price). The counts are stored as `naturalize_counts` in the manifest.
 
 `comparisons.json` in the run directory has every comparison: pair, mode,

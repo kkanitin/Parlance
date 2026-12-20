@@ -458,10 +458,14 @@ def render_naturalize(counts: Sequence[NaturalizeCounts]) -> list[str]:
         "the guard judged each. Accepted = rewrites kept; Rejected = rewrites refused, whose "
         "segments keep the draft. Acceptance rate = accepted / rewritten (– when nothing was "
         "rewritten). Rejection reasons = rejected rewrites per reason, most frequent first: the "
-        "name of a gate that fails on the rewrite but not on the draft, `terms` (an expected "
-        "term the draft had is lost) or `forbidden` (a forbidden variant the draft did not "
-        "use); a rewrite with two reasons counts in both. Fallbacks = items where the pass kept "
-        "every draft because the rewrite failed, lost its numbering or was skipped (not the "
+        "name of a gate that fails on the rewrite with evidence the draft did not have "
+        "(`negation` also when the rewrite adds or drops a negation), `length` (far shorter or "
+        "longer than the draft), `terms` (an expected term the draft had is lost), `forbidden` "
+        "(a forbidden variant the draft did not use), `guard_error` (a check failed) or "
+        "`document:<gate>` / `document:terms` (the kept rewrites together made the whole text "
+        "worse, so all were dropped); a rewrite with two reasons counts in both. Fallbacks = "
+        "items where the pass kept every draft because the rewrite failed, lost its numbering, "
+        "returned an empty or merged segment or was skipped (not the "
         "same as nothing to change). Rewrite cost = the rewrite calls only "
         '(already in the main table\'s cost); "unknown" = some calls had no price.',
     ]

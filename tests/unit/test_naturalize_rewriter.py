@@ -172,11 +172,60 @@ def test_an_unchanged_answer_keeps_the_draft_byte_for_byte() -> None:
     assert result.warnings == []
 
 
-def test_an_empty_answer_keeps_that_draft_and_warns() -> None:
-    result = _rewrite(ScriptedChatModel("[1]\n[2] อ่านกรมธรรม์ของคุณ\n[3]   "))
+@pytest.mark.parametrize(
+    ("answer", "count"),
+    [
+        ("[1]\n[2] อ่านกรมธรรม์ของคุณ\n[3]   ", 2),
+        ("[1] ...\n[2] อ่านกรมธรรม์ของคุณ\n[3] -", 2),
+        ("[1] \u200b\n[2] อ่านกรมธรรม์ของคุณ\n[3] เก็บไว้", 1),
+        # Text moved into segment 1: keeping 2's draft would say it twice.
+        ("[1] ผู้เอาประกันภัยต้องจ่ายเบี้ยและอ่านกรมธรรม์\n[2] (merged with 1)\n[3] เก็บไว้", 1),
+        ("[1] ผู้เอาประกันภัยต้องจ่ายเบี้ยและอ่านกรมธรรม์\n[2] (merged)\n[3] เก็บไว้", 1),
+    ],
+    ids=["blank", "punctuation", "zero-width", "merged-with", "merged"],
+)
+def test_an_empty_or_merged_answer_keeps_every_draft_and_warns(answer: str, count: int) -> None:
+    result = _rewrite(ScriptedChatModel(answer))
+    assert result.texts == DRAFTS
+    assert result.rewritten == [False, False, False]
+    assert result.warnings == [NATURALIZE_EMPTY_WARNING.format(count=count)]
+
+
+@pytest.mark.parametrize(
+    "marker", ["(unchanged)", "Unchanged.", "No change needed.", "[no changes]", "*same*"]
+)
+def test_an_answer_that_says_unchanged_keeps_that_draft(marker: str) -> None:
+    result = _rewrite(ScriptedChatModel(f"[1] {marker}\n[2] อ่านกรมธรรม์ของคุณ\n[3] {marker}"))
     assert result.texts == [DRAFTS[0], "อ่านกรมธรรม์ของคุณ", DRAFTS[2]]
     assert result.rewritten == [False, True, False]
-    assert result.warnings == [NATURALIZE_EMPTY_WARNING.format(count=2)]
+    assert result.warnings == []
+
+
+def test_a_punctuation_only_draft_echoed_back_does_not_stop_the_others() -> None:
+    drafts = ["อ่านกรมธรรม์ของท่าน", "♪", "ชำระเบี้ยประกันภัย"]
+    answer = "[1] โปรดอ่านกรมธรรม์ของท่าน\n[2] ♪\n[3] ชำระเบี้ยประกันภัย"
+    result = _rewrite(ScriptedChatModel(answer), drafts)
+    assert result.texts == ["โปรดอ่านกรมธรรม์ของท่าน", "♪", "ชำระเบี้ยประกันภัย"]
+    assert result.rewritten == [True, False, False]
+    assert result.warnings == []
+
+
+def test_a_list_wrapped_in_a_code_block_is_parsed() -> None:
+    answer = "```text\n[1] ผู้เอาประกันภัยต้องจ่ายเบี้ย\n[2] อ่านกรมธรรม์ของท่าน\n[3] เก็บไว้\n```"
+    result = _rewrite(ScriptedChatModel(answer))
+    assert result.rewritten == [True, False, False]
+    assert result.warnings == []
+
+
+def test_a_remark_after_the_list_is_broken_numbering_not_part_of_the_last_text() -> None:
+    answer = (
+        "[1] ผู้เอาประกันภัยต้องจ่ายเบี้ย\n[2] อ่านกรมธรรม์ของคุณ\n[3] เก็บไว้ให้ดี\n\n"
+        "Note: only the first text needed a change."
+    )
+    result = _rewrite(ScriptedChatModel(answer))
+    assert result.texts == DRAFTS
+    assert result.rewritten == [False, False, False]
+    assert result.warnings == [NATURALIZE_NUMBERING_WARNING]
 
 
 @pytest.mark.parametrize(

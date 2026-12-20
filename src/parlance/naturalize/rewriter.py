@@ -1,9 +1,6 @@
-"""Naturalize rewrite (PAR-220): the target drafts rewritten to read natively. CONTRACT.
+"""Naturalize rewrite (PAR-220): the target drafts rewritten to read natively."""
 
-Agent A fills in the bodies; the signatures and models are fixed (the runner and the
-eval depend on them).
-"""
-
+import re
 from collections.abc import Sequence
 from importlib.resources.abc import Traversable
 
@@ -21,7 +18,25 @@ DEFAULT_VERSION = "v1"
 MAX_PRECEDING_SEGMENTS = 3
 NATURALIZE_FAILED_WARNING = "naturalize failed ({error}); kept the draft"
 NATURALIZE_NUMBERING_WARNING = "naturalize answer lost the segment numbering; kept the draft"
-NATURALIZE_EMPTY_WARNING = "naturalize returned {count} empty segment(s); kept their draft"
+NATURALIZE_EMPTY_WARNING = (
+    "naturalize returned {count} empty or merged segment(s); kept every draft"
+)
+
+# An answer that is a note about the text, not a text: "(unchanged)", "No change needed."
+_UNCHANGED = re.compile(
+    r"(unchanged|no changes?( (needed|required|made))?|same( as (before|above|the draft))?"
+    r"|keep( as is)?|kept|as is|ok|n/?a|none)",
+    re.IGNORECASE,
+)
+# ... or one saying it was folded into another segment: every draft is kept, since the
+# segment it went into now carries text that belongs to this one.
+_MERGED = re.compile(
+    r"(merged|combined|joined|moved)( (with|into|to|in)\b[^.]{0,40})?"
+    r"|see (above|\[?\d+\]?)"
+    r"|(included|covered) (in|with|by) (\[?\d+\]?|(the )?(previous|next|above)\b[^.]{0,30})",
+    re.IGNORECASE,
+)
+_MARKER_EDGES = "()[]{}<>*_\"'`.:;!-–— \u200b\u200c\u200d\ufeff"
 
 
 class Rewrite(BaseModel):
@@ -64,8 +79,10 @@ class Rewriter:
         ``genre``: what the text is (the document summary or the domain); None = not said.
         ``preceding``: the document's earlier target segments, shown as context only.
         ``pack``: a language's translationese pack (PAR-219); None = general categories only.
-        A rate limit is raised; any other failure, broken numbering or an empty answer keeps
-        the draft with a warning. Nothing sent (no drafts) makes no call.
+        A rate limit is raised; any other failure, broken numbering (including a line
+        outside the numbering) or an empty or "merged" answer keeps every draft with a
+        warning. An answer that only says the text is unchanged keeps that draft. Nothing
+        sent (no drafts) makes no call.
 
         Blank drafts are not sent and stay as they are (there is nothing to rewrite), so
         drafts that are all blank make no call either. A draft is shown flattened
@@ -102,21 +119,32 @@ class Rewriter:
             kept.warnings.append(NATURALIZE_FAILED_WARNING.format(error=type(exc).__name__))
             return kept
         kept.model, kept.usage, kept.raw = completion.model, completion.usage, completion.text
-        answers = parse_numbered_output(completion.text, len(to_send))
+        # Strict: one line per draft, so a remark after the list is not part of the last.
+        answers = parse_numbered_output(completion.text, len(to_send), strict=True)
         if answers is None:
             kept.warnings.append(NATURALIZE_NUMBERING_WARNING)
             return kept
-        empty = 0
+        changes: dict[int, str] = {}
+        missing = 0
         for index, answer in zip(to_send, answers, strict=True):
-            if not answer.strip():
-                empty += 1
-                continue
-            if flatten(answer) == flatten(drafts[index]):
+            draft = drafts[index]
+            if flatten(answer) == flatten(draft) or _is_unchanged(answer):
                 continue  # unchanged: the draft string stands, byte for byte
-            kept.texts[index] = answer.strip()
+            # Empty: no text, or no letter or digit where the draft had one ("♪" may
+            # come back as "♪"; that is unchanged above, not empty). Or "merged".
+            empty = not answer.strip() or (_is_empty(answer) and not _is_empty(draft))
+            if empty or _is_merged(answer):
+                missing += 1
+            else:
+                changes[index] = answer.strip()
+        if missing:
+            # An empty or "merged" answer usually means its text moved into a neighbour,
+            # which would then say it twice: keep every draft of this call.
+            kept.warnings.append(NATURALIZE_EMPTY_WARNING.format(count=missing))
+            return kept
+        for index, text in changes.items():
+            kept.texts[index] = text
             kept.rewritten[index] = True
-        if empty:
-            kept.warnings.append(NATURALIZE_EMPTY_WARNING.format(count=empty))
         return kept
 
     def _prompt(
@@ -163,3 +191,21 @@ class Rewriter:
 def format_drafts(drafts: Sequence[str]) -> str:
     """Number the drafts 1..n, one line each (line breaks flattened, as the critic sees)."""
     return "\n".join(f"[{n}] {flatten(draft)}" for n, draft in enumerate(drafts, 1))
+
+
+def _bare(answer: str) -> str:
+    """``answer`` without the brackets, quotes, markup and punctuation around a note."""
+    return answer.strip(_MARKER_EDGES)
+
+
+def _is_empty(answer: str) -> bool:
+    """No letter or digit at all: blank, "...", "-", a zero-width space."""
+    return not any(character.isalnum() for character in answer)
+
+
+def _is_unchanged(answer: str) -> bool:
+    return _UNCHANGED.fullmatch(_bare(answer)) is not None
+
+
+def _is_merged(answer: str) -> bool:
+    return _MERGED.fullmatch(_bare(answer)) is not None

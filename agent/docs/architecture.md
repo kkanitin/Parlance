@@ -261,13 +261,24 @@ neutral wording is used.
   the preceding target segments (with `window`) and an optional language pack (PAR-219;
   none yet). The prompt names no language (a unit test checks it) and lists the general
   kinds of translationese. Everything stable per document is in the system message, first,
-  for prompt caching. Failures follow `refiner.py`: a rate limit is raised, any other
-  failure, broken numbering or an empty answer keeps the draft with a warning.
+  for prompt caching. The answer is parsed strictly (a line outside the numbering is
+  broken numbering); broken numbering, an empty answer or one saying a segment was
+  merged keeps every draft with a warning; "(unchanged)"-style answers keep that draft.
+  A rate limit is raised to the pipeline, which keeps the draft with
+  `NATURALIZE_FAILED_WARNING` unless built with `naturalize_raises_rate_limits` (the
+  eval, which retries the item); any other failure keeps the draft with a warning.
   `guard.py`: `check_rewrite` per rewritten segment, no model call. It runs the L1 gates
   (`scoring.gates.run_gates`) on source+draft and source+rewrite and rejects a gate that
-  fails on the rewrite with evidence the draft did not have; it rejects fewer expected
-  glossary terms than the draft (`TERMS_LOST`) or a new forbidden variant
-  (`FORBIDDEN_USED`). A rejected segment keeps its draft.
+  fails on the rewrite with evidence the draft did not have (evidence counted, so a
+  second lost placeholder is new). Draft against rewrite directly, it rejects a negation
+  added or dropped (`negation`), a length under half or well over the draft's
+  (`length`), an expected term the draft hit that the rewrite loses by scoring's or the
+  post-check's count (`terms`), and a new forbidden variant of any of the document's
+  terms (`forbidden`). A rejected segment keeps its draft. A check that raises (no
+  alignment for a looping rewrite) rejects with `guard_error`. The kept rewrites are
+  then checked together on the whole text (`worse_gates` and `check_terms`); if that is
+  worse than the drafts (a number the draft moved to a neighbouring segment, then lost)
+  all are dropped (`document:<gate>` / `document:terms`).
   Pipeline (`runner._naturalize_pass`): after refine, `naturalize` (generation span) then
   `naturalize_guard` (span, decisions without text), then the post-checks, segment
   signals and `assess` run again on the final text; only accepted segments are re-scored
@@ -276,7 +287,8 @@ neutral wording is used.
   (`NaturalizeReport`): template, draft text, sent, rewritten, accepted, rejected,
   `rejection_reasons`, per-segment decisions (ids only) and the call's usage (in `usage`).
   Timing stage `naturalize`. Off (the default) means no call and a result identical to
-  before (`tests/unit/test_naturalize_pipeline.py`). The factory always builds the rewriter;
+  before (`tests/unit/test_naturalize_pipeline.py`). The factory builds the rewriter when the prompts folder has its template (a folder made
+  before PAR-220 still builds; only `naturalize` requests are refused);
   the eval manifest's `naturalize` block is `pipeline.naturalize_info`.
 - `profiles/` — each language implements the `LanguageProfile` protocol
   (`profiles/base.py`): sentence splitting, tokenizing, normalizing, term

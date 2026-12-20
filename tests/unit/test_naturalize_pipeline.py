@@ -11,8 +11,15 @@ import pytest
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, Mode, TranslationRequest, Usage
-from parlance.naturalize.guard import TERMS_LOST
-from parlance.naturalize.rewriter import NATURALIZE_NUMBERING_WARNING, Rewriter
+from parlance.naturalize import guard
+from parlance.naturalize.guard import GUARD_ERROR, NEGATION_CHANGED, TERMS_LOST
+from parlance.naturalize.rewriter import (
+    NATURALIZE_FAILED_WARNING,
+    NATURALIZE_NUMBERING_WARNING,
+    Rewriter,
+)
+from parlance.pipeline import runner
+from parlance.pipeline.output_check import MARKDOWN_OUTPUT_WARNING
 from parlance.pipeline.prompt_builder import PromptBuilder
 from parlance.pipeline.runner import (
     NATURALIZE_SKIPPED_WARNING,
@@ -140,7 +147,7 @@ def test_the_rewrite_prompt_does_not_contain_the_source() -> None:
 
 
 def test_a_rewrite_that_loses_a_glossary_term_keeps_its_draft() -> None:
-    lose_term = {**NATIVE, "ชำระเบี้ยประกันภัย": "จ่ายเงิน"}
+    lose_term = {**NATIVE, "ชำระเบี้ยประกันภัย": "ชำระค่าเบี้ยประกัน"}
     result = _pipeline(Writer(lambda d: lose_term.get(d, d))).translate(
         _request(["glossary", "naturalize"])
     )
@@ -151,7 +158,7 @@ def test_a_rewrite_that_loses_a_glossary_term_keeps_its_draft() -> None:
     [rejected] = [s for s in report.segments if not s.accepted]
     assert (rejected.index, rejected.reasons) == (1, [TERMS_LOST])
     assert "ชำระเบี้ยประกันภัย" in result.text
-    assert "จ่ายเงิน" not in result.text
+    assert "ชำระค่าเบี้ยประกัน" not in result.text
     assert result.terms.hit == ["premium"]
 
 
@@ -197,8 +204,20 @@ def test_a_draft_without_numbering_is_not_rewritten() -> None:
 
 
 def test_a_rate_limited_rewrite_is_raised_for_the_eval_to_retry() -> None:
+    pipeline = _pipeline(Writer(error=RateLimitError("429")), naturalize_raises_rate_limits=True)
     with pytest.raises(ModelCallError, match="RateLimitError"):
-        _pipeline(Writer(error=RateLimitError("429"))).translate(_request(["naturalize"]))
+        pipeline.translate(_request(["naturalize"]))
+
+
+def test_a_rate_limited_rewrite_keeps_the_checked_draft_outside_the_eval() -> None:
+    # Documents, subtitles and the API would otherwise lose a finished draft.
+    result = _pipeline(Writer(error=RateLimitError("429"))).translate(
+        _request(["glossary", "naturalize"])
+    )
+    assert result.naturalize is not None
+    assert result.naturalize.accepted == 0
+    assert result.text == result.naturalize.draft
+    assert NATURALIZE_FAILED_WARNING.format(error="RateLimitError") in result.warnings
 
 
 def test_another_rewrite_failure_keeps_the_draft_with_a_warning() -> None:
@@ -221,7 +240,8 @@ def test_naturalize_without_a_rewriter_is_refused_before_the_draft_call() -> Non
 def test_naturalize_rewrites_the_refined_text_when_refine_is_on_too() -> None:
     # The critic flags every segment; refine (the translator's second call) answers in
     # the refine format, then the third call is the rewrite.
-    refined = "อ่านกรมธรรม์ของท่าน"  # refine keeps the draft for the first segment
+    refined = "กรุณาอ่านกรมธรรม์ของท่าน"  # differs from the draft, so the start is visible
+    refined_native = "กรุณาอ่านกรมธรรม์ของท่านให้ละเอียด"
 
     class RefineThenRewrite(Writer):
         def complete(self, system: str, user: str) -> ChatCompletion:
@@ -252,7 +272,7 @@ def test_naturalize_rewrites_the_refined_text_when_refine_is_on_too() -> None:
             ensure_ascii=False,
         )
 
-    writer = RefineThenRewrite()
+    writer = RefineThenRewrite(lambda draft: refined_native if draft == refined else draft)
     pipeline = _pipeline(
         writer,
         critic=MqmCritic(ScriptedChatModel(flag_first, name="fake/critic"), PROMPTS_DIR),
@@ -263,7 +283,11 @@ def test_naturalize_rewrites_the_refined_text_when_refine_is_on_too() -> None:
     assert result.naturalize is not None
     assert result.refine.refined == 1
     assert result.naturalize.draft == refined  # the rewrite started from refine's output
-    assert result.text == "โปรดอ่านกรมธรรม์ของท่าน"
+    _, rewrite_prompt = writer.prompts[-1]
+    assert f"[1] {refined}" in rewrite_prompt
+    assert f"[1] {DRAFTS['Read your policy.']}" not in rewrite_prompt
+    assert result.naturalize.accepted == 1
+    assert result.text == refined_native
     assert result.segment_signals[0].critique is not None  # refine's annotations carry over
 
 
@@ -283,3 +307,124 @@ def test_blank_drafts_make_no_rewrite_call_and_count_no_model_call() -> None:
     assert result.timings is not None
     assert result.timings.model_calls == 1
     assert "naturalize" not in result.timings.stages_ms
+
+
+def test_a_rewrite_that_adds_a_negation_keeps_its_draft() -> None:
+    result = _pipeline(Writer(lambda d: d.replace("ชำระ", "ไม่ชำระ"))).translate(
+        _request(["glossary", "naturalize"])
+    )
+    report = result.naturalize
+    assert report is not None
+    [rejected] = [s for s in report.segments if not s.accepted]
+    assert (rejected.index, rejected.reasons) == (1, [NEGATION_CHANGED])
+    assert "ไม่ชำระ" not in result.text
+
+
+def test_a_guard_that_raises_rejects_the_rewrite_instead_of_failing_the_request(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def broken(*args: Any, **kwargs: Any) -> guard.GuardVerdict:
+        raise RuntimeError("alignment found no path")
+
+    monkeypatch.setattr(runner, "check_rewrite", broken)
+    result = _pipeline().translate(_request(["glossary", "naturalize"]))
+    report = result.naturalize
+    assert report is not None
+    assert (report.accepted, report.rejection_reasons) == (0, {GUARD_ERROR: 1})
+    assert result.text == report.draft
+
+
+def test_a_looping_rewrite_keeps_the_draft() -> None:
+    loop = " ".join(["Read it."] * 40)
+    writer = FakeChatModel(
+        reply=lambda text: {"กรุณาอ่านกรมธรรม์ของท่าน": "Please read your policy."}.get(text, loop)
+    )
+    pipeline = _pipeline(writer)
+    result = pipeline.translate(
+        TranslationRequest(
+            text="กรุณาอ่านกรมธรรม์ของท่าน",
+            source_lang="th",
+            target_lang="en",
+            mode=Mode.GLOSSARY,
+            features=["naturalize"],
+        )
+    )
+    assert result.text == "Please read your policy."
+    assert result.naturalize is not None
+    assert result.naturalize.rejection_reasons == {GUARD_ERROR: 1}  # no alignment path
+
+
+def test_a_number_moved_to_a_neighbour_by_the_draft_and_then_dropped_is_caught() -> None:
+    # The draft put "30" (from segment 2's source) in segment 1. Per segment, dropping it
+    # looks like a fix; on the whole text the number is gone.
+    source = "ผู้เอาประกันภัยต้องชำระเบี้ยประกันภัยให้ครบถ้วน ภายใน 30 วันนับแต่วันครบกำหนด"
+    drafts = {
+        "ผู้เอาประกันภัยต้องชำระเบี้ยประกันภัยให้ครบถ้วน": (
+            "The insured must pay the premium in full within 30 days"
+        ),
+        "ภายใน 30 วันนับแต่วันครบกำหนด": "from the due date.",
+        "The insured must pay the premium in full within 30 days": (
+            "The insured must pay the full premium"
+        ),
+    }
+    writer = FakeChatModel(reply=lambda text: drafts.get(text, text))
+    result = _pipeline(writer).translate(
+        TranslationRequest(
+            text=source,
+            source_lang="th",
+            target_lang="en",
+            mode=Mode.GLOSSARY,
+            features=["glossary", "naturalize"],
+        )
+    )
+    report = result.naturalize
+    assert report is not None
+    assert report.accepted == 0
+    assert report.rejection_reasons == {"document:facts": 1}
+    assert "30" in result.text
+    assert result.facts is not None
+    assert result.facts.ok
+
+
+def test_a_rejected_rewrite_with_markdown_does_not_flag_the_output() -> None:
+    answer = "[1] โปรดอ่านกรมธรรม์ของท่าน\n[2] **ชำระเบี้ยประกันภัย**"
+    result = _pipeline(Writer(answer=answer)).translate(_request(["glossary", "naturalize"]))
+    report = result.naturalize
+    assert report is not None
+    assert (report.accepted, report.rejection_reasons) == (1, {"format": 1})
+    assert "**" not in result.text
+    assert MARKDOWN_OUTPUT_WARNING not in result.warnings
+
+
+def test_a_forbidden_variant_of_another_sentences_term_is_rejected() -> None:
+    insurer = GlossaryTerm(
+        term_id="insurer",
+        source_lang="en",
+        target_lang="th",
+        domain="insurance",
+        source_term="insurer",
+        target_term="ผู้รับประกันภัย",
+        forbidden_variants=["บริษัทประกัน"],
+    )
+    drafts = {
+        "The insurer pays the claim.": "ผู้รับประกันภัยจ่ายค่าสินไหม",
+        "The company is based in Bangkok.": "บริษัทตั้งอยู่ในกรุงเทพฯ",
+        "บริษัทตั้งอยู่ในกรุงเทพฯ": "บริษัทประกันตั้งอยู่ในกรุงเทพฯ",
+    }
+    pipeline = TranslationPipeline(
+        glossary=InMemoryGlossaryRepository([insurer]),
+        memory=EmptyTranslationMemoryRepository(),
+        prompt_builder=PromptBuilder(PROMPTS_DIR),
+        chat_model=FakeChatModel(reply=lambda text: drafts.get(text, text)),
+        rewriter=Rewriter(PROMPTS_DIR),
+    )
+    result = pipeline.translate(
+        _request(
+            ["glossary", "naturalize"],
+            text="The insurer pays the claim. The company is based in Bangkok.",
+        )
+    )
+    report = result.naturalize
+    assert report is not None
+    assert report.rejection_reasons == {"forbidden": 1}
+    assert result.terms.forbidden_used == []
