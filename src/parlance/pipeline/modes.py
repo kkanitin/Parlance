@@ -26,6 +26,10 @@ class ModeFeatures:
     # the flagged spans. Never in `full` (it would change every `full` baseline and
     # multiply its cost), so there is no `full-minus-refine`; ask for it by feature set.
     refine: bool = False
+    # Naturalize pass (PAR-220): the target draft is rewritten to read as if written
+    # natively for its genre, and each segment's rewrite is kept only if the L1 gates and
+    # L2 term adherence still pass. Like `refine`, never in `full`; ask by feature set.
+    naturalize: bool = False
     # Document-level context (PAR-155). None is in `full` (it would change every `full`
     # baseline, and the window makes an eval run one item at a time per document); the
     # `document` mode is `full` + `summary` + `window` (ADR 0013). Each uses

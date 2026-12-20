@@ -116,6 +116,7 @@ def test_every_stage_span_maps_to_a_stage() -> None:
         "translate",
         "critique",
         "refine",
+        "naturalize",
         "quality",
         "check",
     }

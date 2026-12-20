@@ -35,11 +35,19 @@ def test_every_mode_has_features() -> None:
 
 
 def test_section_markers_cover_every_feature() -> None:
-    # `refine` adds no prompt section: it is a second pass after the draft (PAR-166). The
+    # `refine` and `naturalize` add no prompt section: they are passes after the draft
+    # (PAR-166, PAR-220). The
     # document-context features (PAR-173) render translate.v2 and are tested on their own
     # (`test_document_context_prompt.py`).
     document = {"stable_prefix", "summary", "defined_terms", "window"}
-    assert set(SECTION_MARKERS) == set(FEATURE_NAMES) - {"refine"} - document
+    assert set(SECTION_MARKERS) == set(FEATURE_NAMES) - {"refine", "naturalize"} - document
+
+
+def test_naturalize_is_a_feature_but_not_in_full() -> None:
+    assert "naturalize" in FEATURE_NAMES
+    assert not FEATURES[Mode.FULL].naturalize
+    assert "full-minus-naturalize" not in {m.value for m in Mode}
+    assert feature_variant(["naturalize", "glossary"]).label == "llm[glossary+naturalize]"
 
 
 def test_refine_is_a_feature_but_not_in_full() -> None:

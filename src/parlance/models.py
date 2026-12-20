@@ -374,11 +374,39 @@ class RefineReport(BaseModel):
     refine_usage: Usage = Field(default_factory=Usage)
 
 
+class NaturalizeSegment(BaseModel):
+    """One rewritten segment's guard decision (PAR-220): ids only, never text."""
+
+    index: int  # the segment's position in the translation
+    accepted: bool
+    # Why the rewrite was rejected, sorted: a gate name (`scoring.models.GATE_NAMES`)
+    # that fails on the rewrite with evidence the draft did not have, `TERMS_LOST` or
+    # `FORBIDDEN_USED`. Empty when accepted.
+    reasons: list[str] = Field(default_factory=list)
+
+
+class NaturalizeReport(BaseModel):
+    """What the naturalize pass did (PAR-220); set whenever the `naturalize` feature was on."""
+
+    template: str  # e.g. "naturalize.v1@1a2b3c4d"
+    draft: str  # the translation before the rewrite (after refine, if that was on)
+    sent: int = 0  # segments sent to the rewrite
+    rewritten: int = 0  # segments the model returned changed (the guard's input)
+    accepted: int = 0  # rewrites the guard kept
+    rejected: int = 0  # rewrites the guard refused; those segments keep the draft
+    # Rejected rewrites per reason (a segment with two reasons counts in both).
+    rejection_reasons: dict[str, int] = Field(default_factory=dict)
+    segments: list[NaturalizeSegment] = Field(default_factory=list)  # one per rewritten segment
+    # The rewrite call's cost; already included in `TranslationResult.usage`.
+    usage: Usage = Field(default_factory=Usage)
+
+
 # Pipeline stages a translation's time is split into (PAR-229, `pipeline/timing.py`):
 # retrieve = segment, glossary lookup, memory retrieval and prompt build; translate = the
-# draft model call; critique and refine = the refine pass's calls; quality = the quality
-# estimate; check = the post-checks (terms, facts, output).
-StageName = Literal["retrieve", "translate", "critique", "refine", "quality", "check"]
+# draft model call; critique and refine = the refine pass's calls; naturalize = the
+# naturalize rewrite call (PAR-220); quality = the quality estimate; check = the
+# post-checks (terms, facts, output, and the naturalize guard).
+StageName = Literal["retrieve", "translate", "critique", "refine", "naturalize", "quality", "check"]
 
 
 class Timings(BaseModel):
@@ -430,6 +458,7 @@ class TranslationResult(BaseModel):
     quality_estimator: str | None = None
     review: ReviewSummary | None = None  # segments needing review; None in older results
     refine: RefineReport | None = None  # None when the `refine` feature was off
+    naturalize: NaturalizeReport | None = None  # None when the `naturalize` feature was off
     # With `defined_terms` (PAR-173): the request's defined terms found in this source,
     # checked in the output as glossary terms are. Kept apart from `terms`, so term
     # accuracy and the needs-review flag do not change between variants. None when off.
