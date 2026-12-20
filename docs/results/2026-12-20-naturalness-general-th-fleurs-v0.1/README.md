@@ -26,17 +26,20 @@ statute text only. This run asks whether that was a result about Thai or about s
 ## Result
 
 **On general Thai the rewrite makes en→th read clearly more native: 88.2 [82.4, 93.6]
-against its own draft, where statute text showed no difference (55.7). PAR-221's "no gain
-on en→th" was a statute result, not a Thai one. The Thai pack adds no naturalness here
-either (86.9 with it). The rewrite also changes meaning: the judge flags 15 of 75
-rewrites without the pack and 7 with it, against 1 and 0 of their drafts. In Claude's
-reading (not a native speaker's), 4 and 2 of those change a fact or an attribution, and
-no L1 gate catches them.**
+against its own draft, where statute text showed no difference (55.7). So PAR-221's "no
+gain on en→th" does not hold for Thai in general. It may come from the statute text, or
+partly from the judge, which was told a different genre for each set ("insurance
+legislation" against "informational prose"). With the Thai pack the rewrite also wins
+(86.9 against its own draft), but the pack was not judged against the rewrite without it
+here, so its effect on general text is not measured. The rewrite also changes meaning:
+the judge flags 15 of 75 rewrites without the pack and 7 with it, against 1 and 0 of
+their drafts. In Claude's reading (not a native speaker's), 4 and 2 of those change a fact
+or an attribution, and no L1 gate catches them.**
 
 | Done-when (PAR-233) | Result |
 |---|---|
 | Rewrite win rate, with and without the pack, for general en→th, with intervals and meaning-change flags | Without the pack **88.2 [82.4, 93.6]**, p < 0.001; with it **86.9 [81.1, 92.4]**, p < 0.001. Meaning flags: rewrite 15 / draft 1 without the pack, 7 / 0 with it. See [naturalness](#naturalness). |
-| Whether "no gain on en→th" is a statute-only result | **Yes.** By the rule set before the run (an own-draft interval clear of 50 means the statute result was specific to the genre), both intervals are more than 30 points above 50. Statute text: 55.7 [46.0, 65.3] and 52.0 [42.3, 62.3]. See [statute or Thai?](#statute-or-thai). |
+| Whether "no gain on en→th" is a statute-only result | **Yes, by the rule set before the run** (an own-draft interval clear of 50 means the statute result was specific to the genre): both intervals are more than 30 points above 50. Statute text: 55.7 [46.0, 65.3] and 52.0 [42.3, 62.3]. The judge was given a different genre for each set, so part of the gap may be the judge's instruction, not the text. See [statute or Thai?](#statute-or-thai). |
 
 ## Setup
 
@@ -70,7 +73,9 @@ judge's run-to-run noise on 50 items is about ±11 points (PAR-221's 3-vs-2 cont
 The rewrite's win rate against its own draft counts a tie as half. The interval is a 95%
 bootstrap over items, and p tests against no preference (50). "Meaning %" is the share of
 items where the judge said that side changed the meaning in at least half of its repeats.
-The statute rows are PAR-221's, with the same judge, seed and repeats.
+The statute rows are PAR-221's, with the same judge model, prompt, seed and repeats, but a
+different genre in the prompt: "insurance legislation" there, "informational prose (news,
+travel guides, encyclopedia)" here.
 
 | Genre | Variant | Items | Identical | Rewrite win rate | Interval | p | Ties % | First shown won % | Draft meaning % | Rewrite meaning % | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -82,24 +87,40 @@ The statute rows are PAR-221's, with the same judge, seed and repeats.
 - **A large gain on general text.** The rewrite changed 70 of 75 items (variant 2) and the
   judge preferred it on most of them, with few ties (10%). On statute text it changed 35 of
   50 and the judge mostly called it even (38% ties).
-- **The pack adds nothing the judge can see:** 86.9 with it, 88.2 without, intervals
-  almost the same. The two variants were not judged against each other (budget). Their
-  drafts differ, so the two rows are not a paired comparison.
+- **The pack's effect is not measured here.** Each rewrite beats its own draft about
+  equally (86.9 with the pack, 88.2 without), but the two variants were not judged against
+  each other (budget). Their drafts differ, so the two rows are not a paired comparison,
+  and both win rates are near the ceiling, where a real pack effect would barely move
+  them. On statutes the direct comparison was run and showed no difference (51.7
+  [39.3, 62.3], PAR-221).
 - **Position bias is small:** the text shown first won 48–49% of the time.
 
 ### Statute or Thai?
 
-The same rewrite and judge give a large gain on general Thai and none on statute Thai. So
-the en→th result of PAR-221 was about the genre: statute Thai drafts leave the rewrite
-little to fix, or the rewrite's idea of "natural" (plainer wording, verbs over nouns)
-fits news and travel prose and not statutes. The epic's notes on PAR-221's drafts point
-the same way: the rewrite won where it reached a statute formula and lost where it went
-plain. This run cannot tell those two readings apart. Measuring the gap to native text per
-genre (PAR-231) can.
+The same rewrite gives a large gain on general Thai and none on statute Thai. So PAR-221's
+en→th result does not hold for Thai in general. Three readings fit it, and this run cannot
+tell them apart:
 
-Two caveats limit the comparison. The sets differ in more than genre (sentence length, a
-glossary of 22 terms against the statute glossary, FLoRes sentences probably seen in
-training). And the judge has been checked against a native reader only on 9 statute items.
+1. **Statute drafts leave little to fix.** A strong Thai statute draft is already close
+   to native statute prose.
+2. **The rewrite's idea of "natural" fits one genre.** Plainer wording and verbs over
+   nouns suit news and travel prose, not statutes. The epic's notes on PAR-221's drafts
+   point this way: the rewrite won where it reached a statute formula and lost where it
+   went plain.
+3. **The judge's instruction differs.** `naturalness.v1` asks the judge how natively each
+   text reads "to a fluent Thai reader of this genre" and to mark down "word choice that does
+   not fit the genre". It was told "insurance legislation" for the statute set and
+   "informational prose" here. A judge told "legislation" may mark down plain rewrites it
+   would prefer under "informational prose", so part of 55.7 against 88.2 may be the
+   instruction, not the text.
+
+Measuring the gap to native text per genre (PAR-231) can separate the first two. Judging
+one set under both genre instructions would test the third.
+
+Two more caveats limit the comparison. The sets differ in more than genre (sentence
+length, a glossary of 22 terms against the statute glossary, FLoRes sentences probably
+seen in training). And the judge has been checked against a native reader only on 9
+statute items.
 
 ## Meaning changes
 

@@ -1554,9 +1554,13 @@ about $4).
 | general (FLEURS) | **88.2** [82.4, 93.6] | **86.9** [81.1, 92.4] | 15 of 75 (1); with pack 7 (0) | 4; with pack 2 | **−5.5** / −1.8 (below the noise threshold) |
 | statute (PAR-221) | 55.7 [46.0, 65.3] | 52.0 [42.3, 62.3] | 4 of 50 (2); with pack 8 (1) | not read | −0.4 / −0.1 |
 
-- **"No gain on en→th" was a statute result.** On general Thai the rewrite reads clearly
-  more native, by the rule set before the run (an own-draft interval clear of 50).
-- **The Thai pack adds nothing** the judge can see, on either genre.
+- **"No gain on en→th" does not hold for Thai in general.** On general Thai the rewrite
+  reads clearly more native, by the rule set before the run (an own-draft interval clear
+  of 50). The cause is open: the statute text, or partly the judge, which was told a
+  different genre for each set ("insurance legislation" against "informational prose").
+- **The Thai pack's effect on general text is not measured.** With and without it, the
+  rewrite beats its own draft about equally, but the two were not judged against each
+  other. On statutes, where they were, the pack made no difference.
 - **The rewrite changes meaning on general text too,** and no L1 gate catches it: for
   example "the FAA claims" became "the FAA states", "apparently heavily medicated" became
   "drugged", and a name was misspelt. The one new L1 failure is a facts-gate false

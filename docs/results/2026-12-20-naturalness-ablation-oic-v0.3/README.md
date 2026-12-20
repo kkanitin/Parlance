@@ -132,7 +132,8 @@ How to read it:
   English-side words (8, 7 and 6 hits), too few to mean anything. **What a pack is worth
   is not shown on this set.** PAR-233 later ran the same rewrite on general-domain Thai
   (FLEURS, unreviewed): there it wins 88.2 [82.4, 93.6] against its own draft, so the
-  en→th result here is a statute result
+  en→th result here does not hold for Thai in general. It may come from the statute text
+  or partly from the judge's genre instruction, which differed between the two sets
   ([write-up](../2026-12-20-naturalness-general-th-fleurs-v0.1/README.md)).
 - **The th→en 3-vs-2 control behaves:** 44.7 with an interval across 50. The judge's
   run-to-run noise on 50 items spans about ±11 points.
