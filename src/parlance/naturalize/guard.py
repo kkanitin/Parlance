@@ -19,7 +19,7 @@ worse does.
   over it (a merged sentence, an added remark) is rejected.
 - **L2** hits as translation scoring's adherence counts them (`scoring.terminology.
   adherence_report`) and as the pipeline's own post-check counts them
-  (`pipeline.term_checker.check_terms_detailed`, which blanks longer glossary targets):
+  (`glossary.term_checker.check_terms_detailed`, which blanks longer glossary targets):
   an expected term the draft hits by either count must stay hit by that count. Forbidden
   variants with `check_terms_detailed` over the document's terms, so a variant of another
   sentence's term is caught too.
