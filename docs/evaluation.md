@@ -377,6 +377,13 @@ whether either text changed the meaning. The source is shown only for that check
 - **Order.** Which text is shown first is a coin drawn from `--seed` per item and repeat.
   A judge that favours one position cancels out, and how often the first text won is
   reported as **position bias**.
+- **Pattern rate.** Where the target language has a translationese pack (PAR-219; Thai
+  only so far), the command also prints how often the pack's regex patterns occur in A and
+  in B, per 1,000 English-side words, and writes the counts to
+  `naturalness/patterns/`. It is offline and free, and only a rough proxy: native text has
+  some hits too, and patterns no regex can see are not counted. It is not stored in the
+  experiment record. The Thai pack is unreviewed until a native speaker checks it, and
+  the table says so.
 - **Layout.** `--flatten-lines` puts each text and the source on one line before
   judging. When the two sides are laid out differently (a lyric in lines, a translation
   that comes back as one paragraph), the judge could otherwise win on line breaks alone.

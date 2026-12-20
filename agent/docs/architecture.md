@@ -4,7 +4,7 @@
 > `src/parlance/` is responsible for, including the invariants not to break.
 >
 > **Contents:** pipeline flow, domains (no domain, the default, adding one), runner and
-> factory, modes and variants, prompt template, language profiles, glossary, translation
+> factory, modes and variants, prompt template, language profiles (and translationese packs), glossary, translation
 > memory, terminology QA, fact check, translation scoring, refine (MQM critique), naturalize (native
 > rewrite behind the gates), document context (summary,
 > defined terms, window, `translate.v2`, the `document` mode), translators, sources (including
@@ -83,7 +83,10 @@ neutral wording is used.
   flag but adds no prompt section and is **not** in `full` (it would change every `full`
   baseline and multiply its cost), so it has no `full-minus-refine`; ask for it with
   `--features glossary,refine` (or `@model`). `naturalize` (PAR-220) is the same kind of
-  flag: a pass after the draft, no prompt section, not in `full`, no `full-minus-naturalize`. The document-context flags (PAR-173)
+  flag: a pass after the draft, no prompt section, not in `full`, no `full-minus-naturalize`.
+  `language_pack` (PAR-219) adds the target language's translationese pack to the
+  naturalize prompt only; `parse_features` refuses it without `naturalize` (it would change
+  nothing but the label). The document-context flags (PAR-173)
   `stable_prefix`, `summary`, `defined_terms` and `window` are not in `full` either;
   `document` (ADR 0013) is a named mode = `full` + `summary` + `window`, built from
   `_FULL` and with no `document-minus-*` modes. `ModeFeatures.document_template` is true
@@ -255,11 +258,15 @@ neutral wording is used.
   then keep each segment's rewrite only if accuracy still holds. Accuracy is protected by
   the gates, not by asking the model to be careful.
   `rewriter.py`: `Rewriter.rewrite`, one call with the request's own chat model and
-  `src/parlance/prompts/naturalize.v1.md`. **The source is not in the prompt** (that is
+  `src/parlance/prompts/naturalize.v2.md` (v1 has no examples section; it is kept for
+  older runs). **The source is not in the prompt** (that is
   what pulls output toward the source's structure); only the numbered target drafts, the
   genre (`document_summary`, else the domain), the register (with the `register` feature),
-  the preceding target segments (with `window`) and an optional language pack (PAR-219;
-  none yet). The prompt names no language (a unit test checks it) and lists the general
+  the preceding target segments (with `window`) and, with `language_pack` (PAR-219), the
+  target language's translationese pack (`profiles/translationese`: its patterns rendered,
+  plus one native excerpt for the request's **domain**, never chosen by the free-text
+  genre; none without a domain). A language with no pack gets the general categories
+  only. The prompt names no language (a unit test checks it) and lists the general
   kinds of translationese. Everything stable per document is in the system message, first,
   for prompt caching. The answer is parsed strictly (a line outside the numbering is
   broken numbering); broken numbering, an empty answer or one saying a segment was
@@ -285,11 +292,15 @@ neutral wording is used.
   by the quality estimate, and refine's critique and draft carry over. A draft that lost
   its numbering is not rewritten (`NATURALIZE_SKIPPED_WARNING`). `TranslationResult.naturalize`
   (`NaturalizeReport`): template, draft text, sent, rewritten, accepted, rejected,
-  `rejection_reasons`, per-segment decisions (ids only) and the call's usage (in `usage`).
+  `rejection_reasons`, per-segment decisions (ids only), the call's usage (in `usage`) and,
+  with `language_pack`, the pack's id (`th.v1@<hash>`), its review status and whether a
+  native excerpt was shown.
   Timing stage `naturalize`. Off (the default) means no call and a result identical to
   before (`tests/unit/test_naturalize_pipeline.py`). The factory builds the rewriter when the prompts folder has its template (a folder made
   before PAR-220 still builds; only `naturalize` requests are refused);
-  the eval manifest's `naturalize` block is `pipeline.naturalize_info`.
+  the eval manifest's `naturalize` block is `pipeline.naturalize_info`, plus `packs`
+  (`profiles.translationese.packs_info`: id, version, review status, hash per language)
+  when a variant used `language_pack`.
 - `profiles/` — each language implements the `LanguageProfile` protocol
   (`profiles/base.py`): sentence splitting, tokenizing, normalizing, term
   patterns, registers, date formatting, DOCX fonts (`docx_fonts`), the OCR
@@ -300,7 +311,16 @@ neutral wording is used.
   place a language code is resolved. Never write `if lang == "th"` in core
   code; add behaviour to the profile instead (ADR 0004). Adding a protocol
   method means implementing it in every profile. Profiles: `th`, `en`, `ja`
-  (PAR-72), `vi` (PAR-111). `ja.py` matches terms as substrings of NFKC text (PAR-71 measured
+  (PAR-72), `vi` (PAR-111).
+  `profiles/translationese/` (PAR-219) holds the optional translationese packs, as data:
+  `<code>.json` per language (only `th.json` so far), validated by `TranslationesePack`
+  (pydantic, `extra="forbid"`) and read as UTF-8 by `load_pack(code)`, which returns None for
+  a language with no file (the fallback; no protocol method, no code per language).
+  `Category` holds the seven general kinds every language shares. A pattern maps to one
+  kind and has avoid/prefer text, before/after pairs and an optional `regex`, matched on
+  `normalize`d text (`pattern_counts`, `pattern_hits`); native excerpts carry domain,
+  source URL, retrieval date and licence. A pack is `unreviewed` until a native speaker's
+  name and date are set; reports carry the status. `ja.py` matches terms as substrings of NFKC text (PAR-71 measured
   tokenizers and chose none), with optional ・ and a layout space between
   characters and a small table of kanji/kana spellings (填補/てん補); NFKC can
   change a text's length (㈱), and the QA page then shows it unmarked.
@@ -505,6 +525,12 @@ neutral wording is used.
     to `<run>/naturalness/` (ids and numbers, no text or reasons) and into
     `experiment_naturalness` (migration 0009) via `experiments record`; `eval-compare`
     prints one when B was judged against A.
+    `eval/pattern_rate.py` (PAR-219, deferred from PAR-218): offline, after the judge,
+    `eval-naturalness` also counts the target pack's regex patterns on A and B per 1,000
+    English-side words (`scorecard.english_words`), only for directions whose target has
+    a pack and only on items with both texts. Written to `<run>/naturalness/patterns/`
+    (ids and counts), which `load_reports` (`naturalness/*.json`) does not read, so it
+    is not in the experiment record (no migration).
 - `sources/` — adapters that turn input (plain text, PDF via Docling or
   PyMuPDF fallback, DOCX via python-docx) into `Document` blocks.
   `docx_source.py` (PAR-79): each block carries `metadata["locator"]` (story,
