@@ -23,7 +23,7 @@ from parlance.markdown_translation.publish import (
     switcher,
 )
 from parlance.markdown_translation.record import BODY, TranslationRecord, strip_switcher
-from parlance.pipeline.output_check import MARKDOWN_OUTPUT_WARNING
+from parlance.output_check import MARKDOWN_OUTPUT_WARNING
 from parlance.profiles import get_profile
 from parlance.sources.markdown import parse_markdown
 

@@ -10,7 +10,7 @@ Inside a slot, inline structure is replaced by opaque tokens ``{{1}}``, ``{{2}}`
 before the text reaches the model: code spans, link and image brackets with their URLs
 (``[`` and ``](url)``; the link text and image alt text are translated), autolinks, bare
 URLs and inline HTML. Emphasis (``**``, ``*``, ``_``) stays in the text, so the output
-check sees the same markdown in source and output (`pipeline/output_check.py`). Tokens
+check sees the same markdown in source and output (`output_check.py`). Tokens
 use no square brackets (the prompt numbers segments as ``[n]``) and survive profile
 normalisation and NFKC.
 

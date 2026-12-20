@@ -16,7 +16,7 @@ from parlance.config import Settings
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, Mode, TranslationRequest, Usage
-from parlance.pipeline.output_check import MARKDOWN_OUTPUT_WARNING
+from parlance.output_check import MARKDOWN_OUTPUT_WARNING
 from parlance.pipeline.runner import (
     CRITIQUE_CALL_FAILED_WARNING,
     NUMBERING_WARNING,

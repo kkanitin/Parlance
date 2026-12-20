@@ -18,8 +18,8 @@ from parlance.naturalize.rewriter import (
     NATURALIZE_NUMBERING_WARNING,
     Rewriter,
 )
+from parlance.output_check import MARKDOWN_OUTPUT_WARNING
 from parlance.pipeline import runner
-from parlance.pipeline.output_check import MARKDOWN_OUTPUT_WARNING
 from parlance.pipeline.runner import (
     NATURALIZE_SKIPPED_WARNING,
     ModelCallError,

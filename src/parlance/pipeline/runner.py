@@ -54,9 +54,9 @@ from parlance.naturalize.guard import (
     worse_gates,
 )
 from parlance.naturalize.rewriter import NATURALIZE_FAILED_WARNING, Rewrite, Rewriter
+from parlance.output_check import check_output
 from parlance.pipeline import stages
 from parlance.pipeline.modes import ModeFeatures, Variant, resolve
-from parlance.pipeline.output_check import check_output
 from parlance.pipeline.segment_signals import build_segment_signals
 from parlance.pipeline.timing import clocked, timed
 from parlance.profiles import LanguageProfile, get_profile, resolve_register

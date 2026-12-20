@@ -30,8 +30,8 @@ from dataclasses import dataclass
 from typing import Literal
 
 from parlance.models import Segment
+from parlance.output_check import LENGTH_SLACK, MAX_LENGTH_RATIO, expected_length
 from parlance.pipeline import stages
-from parlance.pipeline.output_check import LENGTH_SLACK, MAX_LENGTH_RATIO, expected_length
 from parlance.profiles import LanguageProfile
 from parlance.sources.plain_text import PlainTextSource
 

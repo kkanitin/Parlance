@@ -8,7 +8,7 @@ from parlance.cli import _review_lines
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import GlossaryTerm, Mode, SegmentSignals, TermReport, TranslationRequest
-from parlance.pipeline.output_check import MARKDOWN_OUTPUT_WARNING, OVERLONG_OUTPUT_WARNING
+from parlance.output_check import MARKDOWN_OUTPUT_WARNING, OVERLONG_OUTPUT_WARNING
 from parlance.pipeline.runner import NUMBERING_WARNING, TranslationPipeline
 from parlance.prompt_template import PromptBuilder
 from parlance.quality.confidence import (

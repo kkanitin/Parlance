@@ -172,14 +172,12 @@ layers = [
     "cli_common",
     "pipeline",
     "glossary : translation_memory : document_context : refine : naturalize : quality : scoring : fact_check : terminology_qa : translators : sources : tracing : langfuse_tracer : otel_tracer : otel_scrub",
-    "models : profiles : domains : config : errors : db : prompt_template",
+    "models : profiles : domains : config : errors : db : prompt_template : output_check",
 ]
 # Known debt (PAR-228): imports that point up a layer. Remove a line when its helper moves;
 # a stale line fails the check (unmatched-ignore alerting defaults to error).
 ignored_imports = [
-    # Output-check constants, segment stages, ModelCallError and stage timings live in pipeline.
-    "parlance.quality.confidence -> parlance.pipeline.output_check",
-    "parlance.scoring.alignment -> parlance.pipeline.output_check",
+    # Segment stages, ModelCallError and stage timings live in pipeline.
     "parlance.scoring.alignment -> parlance.pipeline.stages",
     "parlance.terminology_qa.check -> parlance.pipeline.stages",
     "parlance.scoring.scorer -> parlance.pipeline.runner",
@@ -203,9 +201,7 @@ depth = 0
 # The layer debt above closes cycles too, so it is repeated here, plus the sideways
 # imports that close a cycle inside one layer.
 ignored_imports = [
-    # Output-check constants, segment stages, ModelCallError and stage timings live in pipeline.
-    "parlance.quality.confidence -> parlance.pipeline.output_check",
-    "parlance.scoring.alignment -> parlance.pipeline.output_check",
+    # Segment stages, ModelCallError and stage timings live in pipeline.
     "parlance.scoring.alignment -> parlance.pipeline.stages",
     "parlance.terminology_qa.check -> parlance.pipeline.stages",
     "parlance.scoring.scorer -> parlance.pipeline.runner",
