@@ -177,10 +177,6 @@ layers = [
 # Known debt (PAR-228): imports that point up a layer. Remove a line when its helper moves;
 # a stale line fails the check (unmatched-ignore alerting defaults to error).
 ignored_imports = [
-    # Term matching lives in pipeline.term_checker: move it down to glossary.
-    "parlance.naturalize.guard -> parlance.pipeline.term_checker",
-    "parlance.scoring.terminology -> parlance.pipeline.term_checker",
-    "parlance.terminology_qa.check -> parlance.pipeline.term_checker",
     # Output-check constants, segment stages, ModelCallError and stage timings live in pipeline.
     "parlance.quality.confidence -> parlance.pipeline.output_check",
     "parlance.scoring.alignment -> parlance.pipeline.output_check",
@@ -207,10 +203,6 @@ depth = 0
 # The layer debt above closes cycles too, so it is repeated here, plus the sideways
 # imports that close a cycle inside one layer.
 ignored_imports = [
-    # Term matching lives in pipeline.term_checker: move it down to glossary.
-    "parlance.naturalize.guard -> parlance.pipeline.term_checker",
-    "parlance.scoring.terminology -> parlance.pipeline.term_checker",
-    "parlance.terminology_qa.check -> parlance.pipeline.term_checker",
     # Output-check constants, segment stages, ModelCallError and stage timings live in pipeline.
     "parlance.quality.confidence -> parlance.pipeline.output_check",
     "parlance.scoring.alignment -> parlance.pipeline.output_check",

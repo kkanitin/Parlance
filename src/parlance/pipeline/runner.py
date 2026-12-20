@@ -27,6 +27,7 @@ from parlance.errors import RequestError
 from parlance.fact_check import check_facts
 from parlance.fact_check.check import FactIssue, FactReport
 from parlance.glossary.repository import DomainSource, GlossaryRepository
+from parlance.glossary.term_checker import check_terms
 from parlance.models import (
     GlossaryTerm,
     LangPair,
@@ -57,7 +58,6 @@ from parlance.pipeline import stages
 from parlance.pipeline.modes import ModeFeatures, Variant, resolve
 from parlance.pipeline.output_check import check_output
 from parlance.pipeline.segment_signals import build_segment_signals
-from parlance.pipeline.term_checker import check_terms
 from parlance.pipeline.timing import clocked, timed
 from parlance.profiles import LanguageProfile, get_profile, resolve_register
 from parlance.profiles.translationese import pack_for

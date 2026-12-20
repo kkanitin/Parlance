@@ -9,9 +9,9 @@ import pytest
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.matcher import GlossaryMatcher
 from parlance.glossary.repository import InMemoryGlossaryRepository
+from parlance.glossary.term_checker import check_terms
 from parlance.models import GlossaryTerm, Mode, TranslationRequest
 from parlance.pipeline.runner import TranslationPipeline
-from parlance.pipeline.term_checker import check_terms
 from parlance.profiles import get_profile, resolve_register
 from parlance.profiles.vi import old_tone_placement
 from parlance.prompt_template import PromptBuilder

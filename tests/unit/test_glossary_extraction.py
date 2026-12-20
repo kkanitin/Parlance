@@ -8,8 +8,8 @@ import pytest
 from parlance.glossary.extraction import Candidate, ExtractionOptions, extract_candidates
 from parlance.glossary.importer import read_glossary_csv
 from parlance.glossary.matcher import GlossaryMatcher
+from parlance.glossary.term_checker import check_terms
 from parlance.models import GlossaryTerm
-from parlance.pipeline.term_checker import check_terms
 from parlance.profiles import get_profile
 from parlance.translation_memory.importer import read_memory_file
 

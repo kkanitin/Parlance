@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field, computed_field
 from parlance.domains import DEFAULT_DOMAIN, describe_domain
 from parlance.glossary.matcher import GlossaryMatcher
 from parlance.glossary.repository import GlossaryRepository
+from parlance.glossary.term_checker import check_terms_detailed
 from parlance.models import (
     DOMAIN_DESCRIPTION,
     GlossaryTerm,
@@ -23,7 +24,6 @@ from parlance.models import (
     TermReport,
 )
 from parlance.pipeline import stages
-from parlance.pipeline.term_checker import check_terms_detailed
 from parlance.profiles import LanguageProfile, get_profile
 from parlance.sources.plain_text import PlainTextSource
 
