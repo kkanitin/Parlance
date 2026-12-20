@@ -36,6 +36,7 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [Composite weights: kept after a review against reviewer ratings](#composite-weights-kept-after-a-review-against-reviewer-ratings)
 - [Quality tuning: what it achieved and where it holds](#quality-tuning-what-it-achieved-and-where-it-holds)
 - [Naturalness: rewrite pass and Thai pack (ablation)](#naturalness-rewrite-pass-and-thai-pack-ablation)
+- [Naturalness on general-domain Thai: the rewrite on en→th](#naturalness-on-general-domain-thai-the-rewrite-on-enth)
 
 ## Baseline: Sonnet 5.5 on the insurance test set
 
@@ -1539,3 +1540,28 @@ The v0.3 references were reviewed by an LLM, not a native speaker, and the TH↔
 statute text only. The ja and vi sets are unreviewed, so for them only the direction and
 critical errors are reported, with no quality claim. The judge and the critic are LLMs;
 the critic is Advisory (PAR-205). The Thai pack is unreviewed.
+
+## Naturalness on general-domain Thai: the rewrite on en→th
+
+PAR-233 (epic PAR-230). PAR-221 tested en→th on statute text only and found no gain. The
+same three variants ran on the 75 en→th items of the `fleurs-th-en` v0.1 M subset
+(news, travel guides, encyclopedia), and the judge compared each rewrite with its own
+draft ([write-up and run files](results/2026-12-20-naturalness-general-th-fleurs-v0.1/README.md);
+about $4).
+
+| Genre | Rewrite vs own draft | + Thai pack, vs own draft | Rewrites flagged for meaning (draft) | Of those, change a fact (read by Claude) | chrF / COMET, 2 − 1 |
+|---|---|---|---|---|---|
+| general (FLEURS) | **88.2** [82.4, 93.6] | **86.9** [81.1, 92.4] | 15 of 75 (1); with pack 7 (0) | 4; with pack 2 | **−5.5** / **−1.8** |
+| statute (PAR-221) | 55.7 [46.0, 65.3] | 52.0 [42.3, 62.3] | 4 of 50 (2); with pack 8 (1) | not read | −0.4 / −0.1 |
+
+- **"No gain on en→th" was a statute result.** On general Thai the rewrite reads clearly
+  more native, by the rule set before the run (an own-draft interval clear of 50).
+- **The Thai pack adds nothing** the judge can see, on either genre.
+- **The rewrite changes meaning more on general text,** and no L1 gate catches it: for
+  example "the FAA claims" became "the FAA states", "apparently heavily medicated" became
+  "drugged", and a name was misspelt. The one new L1 failure is a facts-gate false
+  positive ("1800s" as "19th century") already in the draft.
+
+The set is unreviewed and probably seen in training, the judge is an LLM checked against a
+native reader on 9 statute items only, and the meaning-change readings are Claude's, not a
+native speaker's. No quality claim is made.
