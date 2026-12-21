@@ -135,6 +135,26 @@ def test_the_last_line_for_a_number_counts() -> None:
     ]
 
 
+def test_same_with_more_after_it_fails_closed() -> None:
+    # A hedged "same" names a difference: it must not keep the rewrite.
+    answer = "[1] Same, except the rewrite drops 'severally'\n[2] same.\n[3] **SAME**"
+    assert parse_verdicts(answer, 3) == [
+        MeaningVerdict(reason=MEANING_CHECK_ERROR),
+        MeaningVerdict(),
+        MeaningVerdict(),
+    ]
+
+
+def test_trailing_prose_after_the_last_same_fails_that_item() -> None:
+    # The prose joins the last numbered line, so that "same" is no longer clean. Item 1
+    # parses as same; `with_neighbours` rejects it too when the segments are neighbours.
+    answer = "[1] same\n[2] same\n\nNote: on item 1 the rewrite adds 'severally'."
+    assert parse_verdicts(answer, 2) == [
+        MeaningVerdict(),
+        MeaningVerdict(reason=MEANING_CHECK_ERROR),
+    ]
+
+
 def test_an_unreadable_line_fails_only_its_own_item() -> None:
     verdicts = parse_verdicts("[1] same\n[2] maybe", 2)
     assert verdicts == [MeaningVerdict(), MeaningVerdict(reason=MEANING_CHECK_ERROR)]

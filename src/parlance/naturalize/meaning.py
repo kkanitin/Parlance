@@ -11,7 +11,8 @@ rewrite. A segment it flags keeps its draft, with the reason `meaning:<kind>`.
 A rate limit is raised to the caller (the pipeline keeps the drafts or, in an eval, retries
 the item). Any other failure, or an answer that cannot be read, fails closed: every segment
 of the call keeps its draft with `MEANING_CHECK_ERROR`, since an unchecked rewrite is what
-this check exists to stop. A line that cannot be read fails only its own segment.
+this check exists to stop. A line that cannot be read, or a "same" with more after it, fails
+only its own segment.
 
 A rejection spreads to the accepted rewrites next to it (`with_neighbours`): a rewrite may
 move wording from one segment into the next, and keeping one of the two would then lose
@@ -193,7 +194,8 @@ def parse_verdicts(answer: str, expected: int) -> list[MeaningVerdict] | None:
     The last line for a number counts: models correct themselves ("[1] changed: ... on
     reflection not a difference", then "[1] same"), and the prompt says the last line wins.
     An unnumbered line continues the note before it. A line that does not start with a
-    known verdict gets `MEANING_CHECK_ERROR`.
+    known verdict gets `MEANING_CHECK_ERROR`, and so does "same" followed by anything but
+    punctuation ("same, except it drops ..."): a hedged answer is not a clean "same".
     """
     lines = parse_numbered_output(answer, expected)
     if lines is None:
@@ -207,7 +209,7 @@ def _verdict(line: str) -> MeaningVerdict:
         return MeaningVerdict(reason=MEANING_CHECK_ERROR)
     kind, note = match.group(1).lower(), match.group(2).strip() or None
     if kind == SAME:
-        return MeaningVerdict()
+        return MeaningVerdict(reason=MEANING_CHECK_ERROR) if note else MeaningVerdict()
     return MeaningVerdict(reason=f"{MEANING}:{kind}", note=note)
 
 
