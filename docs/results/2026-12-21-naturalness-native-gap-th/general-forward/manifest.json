@@ -1,9 +1,9 @@
 {
-  "run_id": "20261221T021256Z",
-  "started_at": "2026-12-21T02:12:56+00:00",
-  "finished_at": "2026-12-21T02:13:15+00:00",
+  "run_id": "20261221T024618Z",
+  "started_at": "2026-12-21T02:46:18+00:00",
+  "finished_at": "2026-12-21T02:46:40+00:00",
   "dataset": "data/public/th-native-general-v0.1/test_set.forward.jsonl",
-  "dataset_sha256": "215e4e6888cf96e9b2a4c483fa48db9a3d05b81feb1315e41ece83d448888a9b",
+  "dataset_sha256": "fb4e19be839b2c61f964bac9a58b000ee35e9623ac438f26e1762db0b1aac50a",
   "dataset_version": null,
   "subset": null,
   "items": 48,
@@ -101,7 +101,7 @@
     },
     "leakage_rule": "Translation memory entries whose normalized source text occurs in the item's source, or whose normalized target text occurs in the item's reference, are never retrieved."
   },
-  "git_sha": "389d3c5",
+  "git_sha": "b836338-dirty",
   "versions": {
     "parlance": "0.1.0",
     "python": "3.12.12",
@@ -133,18 +133,18 @@
       "forbidden": 0,
       "memory_hit_rate": null,
       "comet": null,
-      "avg_latency_ms": 2299.1666666666665,
-      "cost_usd": 0.175186,
-      "cost_per_1k_items": 3.6497083333333333,
+      "avg_latency_ms": 2808.5833333333335,
+      "cost_usd": 0.173494,
+      "cost_per_1k_items": 3.6144583333333333,
       "pricing": "provider",
       "numbering_failures": 0,
       "numbering_failure_rate": 0.0,
       "extra_text": 0,
       "extra_text_rate": 0.0,
-      "input_tokens": 42308,
+      "input_tokens": 29107,
       "cache_read_input_tokens": 0,
       "cache_creation_input_tokens": 0,
-      "segments": 264
+      "segments": 286
     }
   ],
   "flagging": {

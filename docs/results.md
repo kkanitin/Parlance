@@ -1613,29 +1613,29 @@ items, so the false-flag counts are in-sample.
 PAR-231 (epic PAR-230). Earlier naturalness results compared our outputs with each other.
 This one compares en→th output with Thai a Thai writer wrote, in two genres
 ([write-up and run files](results/2026-12-21-naturalness-native-gap-th/README.md); about
-$11.4):
+$18.0, including a first general run that review superseded):
 - **statute:** the original Life Insurance Act, on the 50 en→th tuning items of
   `oic-insurance-acts` v0.3;
 - **general:** a new set, `th-native-general` v0.1, of 48 paragraphs from Thai Wikipedia
-  featured articles on Thai subjects, run as a round trip.
+  featured articles on Thai subjects, with no royal vocabulary, run as a round trip.
 
 | Genre | Draft vs native | Rewrite vs native | Room to parity (draft) | Closed by the rewrite |
 |---|---|---|---|---|
 | statute | 17.7 [10.0, 26.0] | 18.3 [10.3, 27.3] | 32 points | about none |
-| general (round trip) | 16.0 [7.6, 25.0] | 34.0 [22.2, 47.2] | 34 points | about half |
+| general (round trip) | 10.4 [4.2, 18.1] | 27.8 [17.4, 38.9] | 40 points | a little under half |
 
-- **Native Thai reads clearly more native in both genres, by about the same margin.** The
-  two drafts start equally far from native. The general rewrite closes about half of the
-  general gap and none of the statute gap, which leaves the statute gap to genre
-  conventions (PAR-234, PAR-235).
+- **Native Thai reads clearly more native in both genres.** The drafts' intervals overlap,
+  so the run shows no difference between the genres. The general rewrite closes a little
+  under half of the general gap and none of the statute gap, which leaves the statute gap
+  to genre conventions (PAR-234, PAR-235).
 - **Memory does not explain the native wins.** The judge's model continues the Act no
-  better than our own translation of it (chrF 38.1 against 37.6). It continues the
-  Wikipedia paragraphs slightly worse than our output (27.9 against 31.1).
+  better than our own translation of it (chrF 38.1 against 37.6), nor the Wikipedia
+  paragraphs (28.6 against 29.1).
 - **The general result is an upper bound.** Its English is our machine translation, so
   the return leg inherits the first leg's errors. The judge flags meaning changes on both
-  sides far more often there.
-- **The Thai pack's pattern rate misreads encyclopedic Thai.** It counts twice as many
-  hits on the native text as on our draft.
+  sides somewhat more often there.
+- **The Thai pack's pattern rate misreads encyclopedic Thai.** It counts nearly three times
+  as many hits on the native text as on our draft.
 
 The statute references were reviewed by an LLM, not a native speaker. The general set is
 unreviewed and probably seen in training. The judge is an LLM checked against a native

@@ -13,14 +13,16 @@ above the control.
 
 Run from the repository root, with the run folders (git-ignored) present:
 
-    uv run python docs/results/2026-12-21-naturalness-native-gap-th/recognition_probe.py
+    uv run python docs/results/2026-12-21-naturalness-native-gap-th/recognition_probe.py [genre ...]
 
-Paid: one call per text. It writes `recognition_probe.json` next to this script (item ids
-and scores only, no text) and prints the table in the README.
+Paid: one call per text. Name genres to probe only those; the others keep their results
+from `recognition_probe.json`. It writes that file next to this script (item ids and scores
+only, no text) and prints the table in the README.
 """
 
 import json
 import re
+import sys
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -43,7 +45,7 @@ RUNS = Path("runs")
 # (genre, run, variant whose output is the control); the native side is the reference.
 SETS = [
     ("statute", "20261220T044639Z", "llm[domain+glossary+register+context+memory+stable_prefix]"),
-    ("general", "20261221T021336Z", "llm[register+context+stable_prefix]"),
+    ("general", "20261221T024705Z", "llm[register+context+stable_prefix]"),
 ]
 PAIR = "en->th"
 MIN_CHARS = 60  # shorter texts leave too little to continue
@@ -112,26 +114,34 @@ def main() -> None:
         guess = re.sub(r"</?beginning>", "", completion.text).strip()[: len(rest)]
         return guess, rest, completion.usage.cost_usd or 0.0
 
+    out = HERE / "recognition_probe.json"
+    genres = sys.argv[1:] or [genre for genre, _, _ in SETS]
     report: dict[str, object] = {"model": model, "seed": SEED, "sets": {}}
+    if sys.argv[1:] and out.is_file():  # keep the genres not probed again
+        report["sets"] = json.loads(out.read_text(encoding="utf-8"))["sets"]
     cost = 0.0
-    print(f"Probing with {model}.")
+    print(f"Probing {', '.join(genres)} with {model}.")
     print("| Genre | Side | Items | chrF of the continuation | Interval | Recalled % |")
     print("|---|---|---|---|---|---|")
     for genre, run, variant in SETS:
+        if genre not in genres:
+            continue
         items = texts(run, variant)
         for side, column in (("native", 1), ("our output (control)", 2)):
             with ThreadPoolExecutor(max_workers=4) as pool:
                 answers = list(pool.map(continue_text, [item[column] for item in items]))
             cost += sum(a[2] for a in answers)
             result = summary([(a[0], a[1]) for a in answers], config)
+            result["run"] = run
+            result["cost_usd"] = round(sum(a[2] for a in answers), 2)
             result["item_ids"] = [item[0] for item in items]
             report["sets"][f"{genre}/{side}"] = result  # type: ignore[index]
             print(
                 f"| {genre} | {side} | {result['items']} | {result['chrf']} | "
                 f"[{result['ci_low']}, {result['ci_high']}] | {result['recalled_share']} |"
             )
-    report["cost_usd"] = round(cost, 2)
-    out = HERE / "recognition_probe.json"
+    report["last_probed"] = genres
+    report["cost_usd_last_probe"] = round(cost, 2)
     out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"\nCost: ${cost:.2f}. Wrote {out}")
 

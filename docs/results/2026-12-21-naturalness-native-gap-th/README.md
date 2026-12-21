@@ -16,7 +16,7 @@ It also tests whether the judge might simply remember the native text.
 >   human translations of the Act.
 > - **General:** `th-native-general` v0.1 (`data/public/th-native-general-v0.1/`, new in
 >   this story). It has 48 paragraphs from 8 Thai Wikipedia featured articles on Thai
->   subjects. It is **unreviewed**: the paragraphs were chosen by rule, read by Claude, and
+>   subjects, with no royal vocabulary and no context (see [revision](#revision)). It is **unreviewed**: the paragraphs were chosen by rule, read by Claude, and
 >   not checked by a native speaker. It is licensed CC BY-SA 4.0. It is used in a **round
 >   trip**, and its English sources are Parlance's own machine translations.
 > - **The naturalness judge is an LLM** (Opus 5.5, `naturalness.v1`).
@@ -31,24 +31,24 @@ It also tests whether the judge might simply remember the native text.
 
 ## Result
 
-**Native Thai reads clearly more native than our en→th draft in both genres, by about the
-same margin.**
+**Native Thai reads clearly more native than our en→th draft in both genres.** The
+intervals overlap, so the run shows no difference between the genres.
 - **Statute:** the draft wins 17.7 [10.0, 26.0] against the original Act.
-- **General:** the draft wins 16.0 [7.6, 25.0] against native Wikipedia prose.
-- **Room to parity (50):** about 32 points on statute and 34 on general.
+- **General:** the draft wins 10.4 [4.2, 18.1] against native Wikipedia prose.
+- **Room to parity (50):** about 32 points on statute and 40 on general.
 
-**The general rewrite (`naturalize`, variant 2) takes none of the statute room and about
-half of the general room.**
+**The general rewrite (`naturalize`, variant 2) takes none of the statute room and a little
+under half of the general room.**
 - **Statute:** 18.3 [10.3, 27.3].
-- **General:** 34.0 [22.2, 47.2]. The interval still lies below 50 (p = 0.02).
+- **General:** 27.8 [17.4, 38.9]. The interval still lies below 50 (p = 0.001).
 
 The judge cannot recall either native text from its opening words any better than it can
 continue our own output, so **memory does not explain the native wins**.
 
 | Done-when (PAR-231) | Result |
 |---|---|
-| Native win rate against our draft, statute and general en→th, separately, with intervals | Our draft's win rate against native text: statute **17.7 [10.0, 26.0]**, general **16.0 [7.6, 25.0]**. Both p < 0.001 against no preference. The native win rate is 100 minus these: 82.3 and 84.0. See [naturalness](#naturalness). |
-| How much room each genre has, and whether recognition could explain it | **Room:** about 32 points to parity on statute and 34 on general. The rewrite closes about half of the general gap and none of the statute gap. **Recognition:** the probe finds no recall. On statute, continuations of the Act score chrF 38.1 [33.7, 42.2], against 37.6 [34.3, 40.8] on our own output. On general they score 27.9, against 31.1. See [room](#room-by-genre) and [recognition probe](#recognition-probe). |
+| Native win rate against our draft, statute and general en→th, separately, with intervals | Our draft's win rate against native text: statute **17.7 [10.0, 26.0]**, general **10.4 [4.2, 18.1]**. Both p < 0.001 against no preference. The native win rate is 100 minus these: 82.3 and 89.6. See [naturalness](#naturalness). |
+| How much room each genre has, and whether recognition could explain it | **Room:** about 32 points to parity on statute and 40 on general. The rewrite closes a little under half of the general gap and none of the statute gap. **Recognition:** the probe finds no recall. On statute, continuations of the Act score chrF 38.1 [33.7, 42.2], against 37.6 [34.3, 40.8] on our own output. On general they score 28.6, against 29.1. See [room](#room-by-genre) and [recognition probe](#recognition-probe). |
 | The new set's licence evidence is committed with it | Each article in `data/public/th-native-general-v0.1/articles.json` records its pinned revision, its licence (CC BY-SA 4.0), its attribution and why it counts as native Thai. The [dataset card](../../../data/public/th-native-general-v0.1/README.md) has the details, and `tests/unit/test_round_trip.py` checks them. |
 
 ## Setup
@@ -66,13 +66,16 @@ temperature 0 on `translate.v3`:
 
 | Leg | Direction | Run | Features |
 |---|---|---|---|
-| Forward | th→en | `20261221T021256Z` | `register,context,stable_prefix` |
-| Back | en→th | `20261221T021336Z` | variant 1: the same features; variant 2: + `naturalize` |
+| Forward | th→en | `20261221T024618Z` | `register,context,stable_prefix` |
+| Back | en→th | `20261221T024705Z` | variant 1: the same features; variant 2: + `naturalize` |
 
 - The set has no glossary, memory or domain profile.
-- Variant 2 now runs PAR-237's meaning check by default. It kept 104 of the 142 rewritten
-  segments and rejected 38, 35 of them for meaning; 21 of those 35 were neighbours of a
-  flagged segment.
+- **No item has context,** so the `context` feature does nothing on this set. The
+  paragraphs are a sample, not consecutive, so the paragraph before one in the set is no
+  context for it. The statute items keep theirs.
+- Variant 2 now runs PAR-237's meaning check by default. It kept 89 of the 128 rewritten
+  segments and rejected 39: 38 of them for meaning, 24 of those 38 as neighbours of a
+  flagged segment, and 1 for an omission.
 
 **Judge:** `eval-naturalness --against-reference`, Opus 5.5, `naturalness.v1@f6c6b862`,
 3 repeats per item, order shuffled from seed 20261107.
@@ -94,16 +97,15 @@ The general gap may be inflated by the machine first leg:
   phrasing.
 - **The judge's source is machine English.** It judges both texts against the English
   source, and that source is machine-made.
-- **Meaning flags show the inflation.** The judge flags meaning changes on general text
-  far more often than on statute, for the native side as well (27–29% against 18–20%).
-  The source fits neither Thai text well.
+- **Meaning flags hint at it.** The judge flags meaning changes on general text somewhat
+  more often than on statute, for the native side as well (21–29% against 18–20%). The
+  source fits neither Thai text well.
 
 So read the general win rate as a bound: the gap is at most this large for a single
-translation. One forward output keeps two Thai words in script, because that paragraph
-is about where the Thai word สุขา comes from. It is the only one.
+translation. No forward output keeps Thai script.
 
 **Paragraph length.** The general paragraphs are longer than the statute items: a median
-of 348 characters, against 188.
+of 367 characters, against 188.
 
 ## Naturalness
 
@@ -117,11 +119,11 @@ B is our output, A is the native text. B's win rate counts a tie as half.
 |---|---|---|---|---|---|---|---|---|---|---|
 | statute | 1, draft | 50 | **17.7** | [10.0, 26.0] | <0.001 | 3.3 | 64.8 | 20.0 | 8.0 | **native reads more native** |
 | statute | 2, rewrite | 50 | **18.3** | [10.3, 27.3] | <0.001 | 3.3 | 66.2 | 18.0 | 6.0 | **native reads more native** |
-| general | 1, draft | 48 | **16.0** | [7.6, 25.0] | <0.001 | 0.0 | 44.4 | 27.1 | 39.6 | **native reads more native** |
-| general | 2, rewrite | 48 | **34.0** | [22.2, 47.2] | 0.021 | 0.0 | 47.2 | 29.2 | 33.3 | **native reads more native** |
+| general | 1, draft | 48 | **10.4** | [4.2, 18.1] | <0.001 | 0.0 | 40.3 | 29.2 | 33.3 | **native reads more native** |
+| general | 2, rewrite | 48 | **27.8** | [17.4, 38.9] | 0.001 | 0.0 | 43.8 | 20.8 | 25.0 | **native reads more native** |
 
 - **Position bias on statute.** The text shown first won about 65% of the decided answers
-  on statute, against about 45% on general. The order is shuffled per item and repeat, so
+  on statute, against about 42% on general. The order is shuffled per item and repeat, so
   this widens the interval and does not tilt the win rate. It may still mean the judge
   decides statute pairs less firmly.
 - **Few ties:** 0–3%. The judge almost always finds one text more native.
@@ -139,11 +141,12 @@ distance from our win rate to 50.
 | Genre | Draft | Room | Rewrite | Room left | Share closed by the rewrite |
 |---|---|---|---|---|---|
 | statute | 17.7 | 32.3 | 18.3 | 31.7 | about none |
-| general | 16.0 | 34.0 | 34.0 | 16.0 | about half (18 of 34 points) |
+| general | 10.4 | 39.6 | 27.8 | 22.2 | a little under half (17 of 40 points) |
 
-- **The two drafts are about as far from native.** Their intervals overlap almost
-  entirely. Statute and general en→th start equally far from native Thai, so the general
-  rewrite's failure on statute is not because statute text has less room.
+- **The general draft is at least as far from native as the statute draft.** Its point
+  estimate is lower, but the intervals overlap (10.0 to 18.1), so the run shows no
+  difference between the genres. Statute text has no less room than general text, so
+  that is not why the general rewrite fails on statute.
 - **This matches the earlier own-draft results.** On general Thai the rewrite beats its own
   draft (PAR-233: 88.2 on FLEURS) and moves toward native here. On statute it does neither
   (PAR-221: 55.7 against its own draft). What the general rewrite does not know about
@@ -168,13 +171,14 @@ out, leaving 42 of 50.
 |---|---|---|---|---|---|
 | statute | native (the Act) | 42 | 38.1 | [33.7, 42.2] | 14.3 |
 | statute | our output (control) | 42 | 37.6 | [34.3, 40.8] | 9.5 |
-| general | native (Wikipedia) | 48 | 27.9 | [25.8, 30.2] | 4.2 |
-| general | our output (control) | 48 | 31.1 | [29.0, 33.4] | 4.2 |
+| general | native (Wikipedia) | 48 | 28.6 | [26.6, 30.6] | 0.0 |
+| general | our output (control) | 48 | 29.1 | [27.3, 31.0] | 0.0 |
 
 **No sign of recall.**
 - **Statute:** the model continues the Act no better than our translation of it, and the
   intervals overlap.
-- **General:** it continues the Wikipedia paragraphs slightly worse than our output.
+- **General:** it continues the Wikipedia paragraphs no better than our output, and no
+  item on either side reaches the recall threshold.
 - **The "recalled" statute items** (6 native against 4 control) are formulaic text:
   - penalty and transitional sections that list section numbers (s98, s119). Our output
     scores high on s119 too (61.6).
@@ -191,6 +195,31 @@ out, leaving 42 of 50.
 - **The probe uses the judge's model, but not its prompt.** In judging, the model sees
   both texts and the source.
 
+## Revision
+
+The general results were rerun on 2026-12-21 after code review of PAR-231 found two faults
+in the first round trip. The statute results are unchanged.
+
+- **Royal vocabulary.** The set's rule was to leave out royal and monarchy vocabulary, as
+  `lyrics-native-v0.1` does, so the return leg is never asked to write royal register. The
+  first build's word list was too short, and 7 of the 48 paragraphs still had such words,
+  for example "ในสมัยรัชกาลที่ 5" and "หม่อมเจ้า". The full list (in the
+  [dataset card](../../../data/public/th-native-general-v0.1/README.md)) and a rule against
+  repeated paragraphs gave a new draw: 13 paragraphs are the same, and 35 are new.
+- **Wrong context.** Each paragraph had the previous paragraph in the set as context, but
+  the paragraphs are a sample, so that was usually text from another part of the article.
+  Paragraphs now have no context, in both legs.
+
+| General | First run (`20261221T021336Z`) | This run (`20261221T024705Z`) |
+|---|---|---|
+| Draft vs native | 16.0 [7.6, 25.0] | 10.4 [4.2, 18.1] |
+| Rewrite vs native | 34.0 [22.2, 47.2] | 27.8 [17.4, 38.9] |
+| Probe, native vs control (chrF) | 27.9 vs 31.1 | 28.6 vs 29.1 |
+
+The conclusions hold. Native text wins clearly, the rewrite closes a little under half of
+the general gap, and the probe finds no recall. The paragraphs and the context both
+changed, so the run cannot say how much of the drop comes from each.
+
 ## Caveats
 
 - **The general set is small and unreviewed.** It has 48 paragraphs from 8 articles, so
@@ -202,8 +231,8 @@ out, leaving 42 of 50.
 - **The two rewrites differ.** The statute rewrite (PAR-221) ran without PAR-237's meaning
   check, and the general one ran with it. The draft comparison, the main result, is
   unaffected.
-- **The Thai translationese pack misreads this genre.** The unreviewed `th.v1` counts 8.0
-  hits per 1,000 English words on the native Wikipedia text and 4.0 on our draft. On
+- **The Thai translationese pack misreads this genre.** The unreviewed `th.v1` counts 6.9
+  hits per 1,000 English words on the native Wikipedia text and 2.4 on our draft. On
   statute the two are about level (2.7 and 3.1). The regexes count constructions that
   native encyclopedic Thai uses freely, so on general text the pattern rate is no proxy
   for translationese. PAR-238 (native review of the pack) should look at this.
@@ -215,14 +244,17 @@ out, leaving 42 of 50.
 | Step | Cost (USD) |
 |---|---|
 | Judge, statute, variants 1 and 2 against the Act (300 calls) | 3.48 |
-| Forward leg, general, th→en (48 items) | 0.18 |
-| Return leg, general, variants 1 and 2 (rewrite and meaning check included) | 1.27 |
-| Judge, general, variants 1 and 2 against native (288 calls) | 3.78 |
-| Recognition probe (180 calls) | 2.66 |
-| **Total** | **about 11.4** |
+| First general round trip and probe, superseded (see [revision](#revision)) | 7.89 |
+| Forward leg, general, th→en (48 items) | 0.17 |
+| Return leg, general, variants 1 and 2 (rewrite and meaning check included) | 1.23 |
+| Judge, general, variants 1 and 2 against native (288 calls) | 3.79 |
+| Recognition probe, general (96 calls) | 1.39 |
+| **Total** | **about 18.0** |
 
 The plan estimated $6–7, with a $10 budget. The probe cost five times its estimate,
-because long Thai continuations from Opus are expensive.
+because long Thai continuations from Opus are expensive, and the general half was run
+twice. The statute half of the first probe (84 calls) is included in the superseded row,
+because its cost was not recorded apart.
 
 ## Reproduce
 
@@ -240,21 +272,23 @@ uv run parlance dataset round-trip-forward data/public/th-native-general-v0.1/ar
 PARLANCE_DOCUMENT_TEMPLATE_VERSION=v3 uv run parlance eval \
   --set data/public/th-native-general-v0.1/test_set.forward.jsonl \
   --features register,context,stable_prefix --target-locale en-US \
-  --glossary-csv data/glossary.csv --concurrency 8                     # 20261221T021256Z
-uv run parlance dataset round-trip-back runs/20261221T021256Z \
+  --glossary-csv data/glossary.csv --concurrency 8                     # 20261221T024618Z
+uv run parlance dataset round-trip-back runs/20261221T024618Z \
   --variant "llm[register+context+stable_prefix]"
 PARLANCE_DOCUMENT_TEMPLATE_VERSION=v3 uv run parlance eval \
   --set data/public/th-native-general-v0.1/test_set.back.jsonl \
   --features register,context,stable_prefix --features register,context,stable_prefix,naturalize \
-  --target-locale en-US --glossary-csv data/glossary.csv --concurrency 8   # 20261221T021336Z
+  --target-locale en-US --glossary-csv data/glossary.csv --concurrency 8   # 20261221T024705Z
 for V in 'llm[register+context+stable_prefix]' 'llm[register+context+naturalize+stable_prefix]'; do
-  uv run parlance eval-naturalness runs/20261221T021336Z --against-reference --variant "$V" \
+  uv run parlance eval-naturalness runs/20261221T024705Z --against-reference --variant "$V" \
     --genre "encyclopedia article" --concurrency 4
 done
-uv run python docs/results/2026-12-21-naturalness-native-gap-th/recognition_probe.py
+uv run python docs/results/2026-12-21-naturalness-native-gap-th/recognition_probe.py   # both
+# genres; the rerun probed only `general`, keeping the statute half
 ```
 
-The code is at Git `46dd87a`, plus this folder's script.
+The statute judgement used the code at Git `46dd87a`. The general round trip used the
+code at Git `9b89a52`, plus this folder's script.
 
 ## Files
 
