@@ -588,7 +588,9 @@ local CI block in `agent/docs/commands.md`).
     direction, named in the report (`pair`) and its file stem. Reports go
     to `<run>/naturalness/` (ids and numbers, no text or reasons) and into
     `experiment_naturalness` (migration 0009) via `experiments record`; `eval-compare`
-    prints one when B was judged against A.
+    prints those judging B against A (`find_reports`, every direction or one). Both read
+    a direction from the newest report that has it (`newest_per_direction`), so a later
+    `--pair` report replaces that direction of an earlier full one, never adds a row.
     `eval/pattern_rate.py` (PAR-219, deferred from PAR-218): offline, after the judge,
     `eval-naturalness` also counts the target pack's regex patterns on A and B per 1,000
     English-side words (`scorecard.english_words`), only for directions whose target has

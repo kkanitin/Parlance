@@ -2,7 +2,8 @@
 
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -20,6 +21,8 @@ from parlance.eval.naturalness import (
     Direction,
     ItemNaturalness,
     NaturalnessJudge,
+    NaturalnessReport,
+    NaturalnessSummary,
     PairedItem,
     SideSpec,
     b_shown_first,
@@ -28,6 +31,7 @@ from parlance.eval.naturalness import (
     judge_items,
     load_reports,
     needs_judging,
+    newest_per_direction,
     parse_answer,
     report_name,
     summarize,
@@ -546,3 +550,73 @@ def test_eval_compare_shows_each_layout_judged(
         "kept",
         "flattened",
     ]
+
+
+def test_a_pair_report_is_shown_in_eval_compare_and_replaces_that_direction_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first = eval_run(tmp_path, monkeypatch, modes="plain")
+    second = eval_run(tmp_path, monkeypatch, modes="glossary", reply=lambda s: s.lower())
+    _patch_judge(monkeypatch, ScriptedChatModel(_answer("1")))
+    clock: Iterator[datetime] = (
+        datetime(2026, 12, 21, tzinfo=UTC) + timedelta(minutes=n) for n in range(100)
+    )
+    monkeypatch.setattr(naturalness_cli, "now", lambda: next(clock))  # each report is newer
+    for run_dir in (first, second):
+        score(run_dir, monkeypatch)
+    judge = [*("eval-naturalness", str(second), "--against", str(first), "--genre", "x")]
+    out = tmp_path / "compare.json"
+
+    def compared_pairs() -> list[list[str]]:
+        result = CliRunner().invoke(
+            cli.app, ["eval-compare", str(first), str(second), "--out", str(out)]
+        )
+        assert result.exit_code == 0, result.output
+        reports = json.loads(out.read_text(encoding="utf-8"))["naturalness"]
+        return [[s["pair"] for s in r["summaries"]] for r in reports]
+
+    # A report on one direction only (`--pair`, named apart) is still found.
+    one = CliRunner().invoke(cli.app, [*judge, "--pair", "en->th", "--quiet"])
+    assert one.exit_code == 0, one.output
+    assert compared_pairs() == [["en->th"]]
+
+    # Both directions judged later: the newer en->th replaces the older; no direction twice.
+    both = CliRunner().invoke(cli.app, [*judge, "--repeats", "2", "--quiet"])
+    assert both.exit_code == 0, both.output
+    shown = compared_pairs()
+    assert sorted(pair for pairs in shown for pair in pairs) == ["en->th", "th->en"]
+
+    repository = InMemoryExperimentRepository()
+    monkeypatch.setattr(experiments_cli, "build_repository", lambda: repository)
+    recorded_run = CliRunner().invoke(cli.app, ["experiments", "record", str(second)])
+    assert recorded_run.exit_code == 0, recorded_run.output
+    [recorded] = repository.find(second.name)
+    assert sorted((n.pair, n.repeats) for n in recorded.naturalness) == [
+        ("en->th", 2),
+        ("th->en", 2),
+    ]
+
+
+def test_only_the_newest_measurement_of_a_direction_is_kept() -> None:
+    def report(pair_list: list[str], minute: int, judge_model: str = "judge") -> NaturalnessReport:
+        return NaturalnessReport(
+            a=SideSpec(),
+            b=SideSpec(run_id="r", variant="v"),
+            dataset_sha256="x",
+            genre="g",
+            judge_model=judge_model,
+            judge_template="t",
+            repeats=1,
+            seed=1,
+            significance={},
+            created_at=datetime(2026, 12, 21, 0, minute, tzinfo=UTC),
+            summaries=[NaturalnessSummary(pair=p, items=1, judged=1) for p in pair_list],
+        )
+
+    full, later_pair = report(["en->th", "th->en"], 0), report(["en->th"], 5)
+    other_judge = report(["en->th"], 1, judge_model="another")
+    kept = newest_per_direction([full, later_pair, other_judge])
+    assert [[s.pair for s in r.summaries] for r in kept] == [["th->en"], ["en->th"], ["en->th"]]
+    # An older pair report gives way to a newer full one and disappears.
+    kept = newest_per_direction([report(["en->th"], 0), report(["en->th", "th->en"], 5)])
+    assert [[s.pair for s in r.summaries] for r in kept] == [["en->th", "th->en"]]

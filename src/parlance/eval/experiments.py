@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import Engine, delete, insert, select
 
 from parlance.db import experiment, experiment_naturalness, experiment_score, experiment_speed
-from parlance.eval.naturalness import NaturalnessReport, load_reports
+from parlance.eval.naturalness import NaturalnessReport, load_reports, newest_per_direction
 from parlance.eval.speed import STAGE_ORDER, SpeedReport, SpeedRow, describe_machine
 from parlance.scoring.models import GATE_NAMES
 
@@ -375,7 +375,9 @@ def experiment_records(
     for row in speed.rows if speed is not None else []:
         speed_by_variant.setdefault(row.variant, []).append(ExperimentSpeed.from_row(row))
     naturalness_by_variant: dict[str, list[ExperimentNaturalness]] = {}
-    for report in load_reports(run_dir):
+    # One row per measurement: a later `--pair` report replaces that direction of an
+    # earlier one (`newest_per_direction`).
+    for report in newest_per_direction(load_reports(run_dir)):
         naturalness_by_variant.setdefault(report.b.variant or "", []).extend(
             ExperimentNaturalness.from_report(report)
         )
