@@ -82,13 +82,36 @@ met all of these:
 - **Mostly Thai:** at most 10% Latin letters.
 - **Complete:** not a lead-in to a list or quotation that the paragraph does not hold. That
   rules out paragraphs ending in เช่น, ดังนี้, ว่า and the like.
-- **No royal or monarchy vocabulary,** as in `lyrics-native-v0.1`.
+- **No royal or monarchy vocabulary,** as in `lyrics-native-v0.1`, so the return leg is
+  never asked to write royal register (ราชาศัพท์). `ROYAL_WORDS` in the script lists what
+  rules a paragraph out:
+  - kings and reigns, such as รัชกาล, พระนคร, กษัตริย์ and the abbreviation ร.5;
+  - royal titles and ranks, such as หม่อมเจ้า, หม่อมราชวงศ์ and กรมหมื่น;
+  - royal-register words, such as ทรง, เสด็จ and ประสูติ.
+
+  The words are matched as substrings, so the rule over-matches on purpose: ทรง also
+  rules out ผู้ทรงเกียรติ, and ราชินี rules out the nickname "ราชินีลูกทุ่ง". Leaving out
+  a harmless paragraph costs nothing. Names that only contain a king's name, such as ถนน
+  พระรามที่ 1 or จุฬาลงกรณ์มหาวิทยาลัย, stay in: translating them back needs no royal
+  register.
+- **Not a repeat:** a paragraph whose first 60 characters open an earlier paragraph is
+  left out. An article often repeats its lead in a later section.
 
 From the paragraphs that passed, 6 per article were drawn with seed 20261221 and kept in
-the article's order.
+the article's order. The 48 paragraphs are a sample, so the paragraph before one in the
+set is usually from another part of the article. That is why no item has context (see
+[How it is used](#how-it-is-used)).
+
+**Rebuilt on 2026-12-21 (PAR-231 review).** The first build used a shorter royal list
+(พระบาทสมเด็จ, สมเด็จพระ, พระบรม, พระราช, ในหลวง, พระมหากษัตริย์, เจ้าฟ้า), and 7 of
+its 48 paragraphs still had royal words, for example "ในสมัยรัชกาลที่ 5" and
+"หม่อมเจ้าชาตรีเฉลิม ยุคล". The current build has the full list. With the full list alone,
+the draw kept two paragraphs of `th-wikipedia-love-of-siam` that open the same way (the
+lead and its repeat), so the repeat rule was added too. 13 paragraphs are the same as in
+the first build, and 35 are new.
 
 The paragraphs are longer than the statute items they are compared with. Their median is
-348 characters, against a median of 188 for the Thai of the 50 en→th tuning items of
+367 characters, against a median of 188 for the Thai of the 50 en→th tuning items of
 `oic-insurance-acts` v0.3.
 
 ## How it is used
@@ -98,6 +121,12 @@ The paragraphs are longer than the statute items they are compared with. Their m
 3. **Judge:** ask the naturalness judge whether the back-translation or the native
    paragraph reads more native, using `eval-naturalness --against-reference --genre
    "encyclopedia article"`.
+
+**No context.** Items get no `context_before` in either leg, unlike the songs of
+`lyrics-native-v0.1`, whose stanzas are consecutive. The paragraphs here are a sample, and
+the one before a paragraph in the set is usually from another part of the article. As
+context, it would point the translator's "this", "the following era" and pronouns at the
+wrong text. The `context` feature therefore adds nothing on this set.
 
 **Caveat:** the return leg translates text that is itself a machine translation. A round
 trip can therefore make the output look less native than a single translation of native

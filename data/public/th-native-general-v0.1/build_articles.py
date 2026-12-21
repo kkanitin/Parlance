@@ -10,7 +10,10 @@ gives the same text. Paragraphs are chosen by rule, not by eye, then a seeded sa
 - mostly Thai: at most 10% Latin letters;
 - not a lead-in to a list or a quotation the paragraph does not hold (ending in เช่น,
   ดังนี้, ว่า and the like);
-- no royal or monarchy vocabulary, as in `lyrics-native-v0.1`;
+- no royal or monarchy vocabulary (`ROYAL_WORDS`: kings and reigns, royal titles and
+  ranks, royal-register words), as in `lyrics-native-v0.1`;
+- no repeat: a paragraph whose first SAME_OPENING characters open an earlier one (an
+  article's lead is often repeated in a section) is left out;
 - then at most PER_ARTICLE paragraphs per article, drawn with SEED and kept in the
   article's order.
 
@@ -42,6 +45,7 @@ SEED = 20261221
 PER_ARTICLE = 6
 MIN_CHARS, MAX_CHARS = 150, 600
 MAX_LATIN_SHARE = 0.10
+SAME_OPENING = 60  # characters: a paragraph opening like an earlier one repeats it
 LICENCE = "CC BY-SA 4.0"
 LICENCE_URL = "https://creativecommons.org/licenses/by-sa/4.0/"
 # Sections after which nothing is body prose.
@@ -49,7 +53,24 @@ STOP_HEADINGS = ("อ้างอิง", "เชิงอรรถ", "ดูเ
 LEAD_INS = ("เช่น", "ดังนี้", "ต่อไปนี้", "ว่า", "คือ", "ได้แก่", ":")
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta"}
 VOID_TAGS |= {"param", "source", "track", "wbr"}
-ROYAL_WORDS = ("พระบาทสมเด็จ", "สมเด็จพระ", "พระบรม", "พระราช", "ในหลวง", "พระมหากษัตริย์", "เจ้าฟ้า")
+# Royal and monarchy vocabulary: a paragraph that names a king, a reign, a royal title or
+# rank, or uses a royal-register (ราชาศัพท์) word is left out, so the return leg is never
+# asked to produce royal register. Substrings, so they over-match on purpose (ทรง also
+# leaves out ทรงผม "hairstyle"): a paragraph wrongly left out costs nothing.
+ROYAL_WORDS = (
+    # kings, reigns and the monarchy
+    *("พระบาทสมเด็จ", "สมเด็จ", "พระบรม", "พระราช", "ในหลวง", "กษัตริย์", "จักรพรรดิ"),
+    *("พระเจ้า", "รัช", "ราชวงศ์", "ราชสำนัก", "ราชินี", "ราชา", "พระนคร", "บรม"),
+    # royal titles and ranks
+    *("เจ้าฟ้า", "พระองค์เจ้า", "หม่อม", "ม.จ.", "ม.ร.ว.", "ม.ล.", "กรมหมื่น", "กรมหลวง"),
+    *("กรมขุน", "กรมพระ", "พระนาง", "เจ้าจอม", "พระชายา", "พระโอรส", "พระธิดา", "พระอนุชา"),
+    # royal-register verbs, pronouns and nouns
+    *("ทรง", "พระองค์", "เสด็จ", "โปรดเกล้า", "ทูล", "ถวาย", "ประทาน", "สวรรคต"),
+    *("สิ้นพระชนม์", "พระที่นั่ง", "พระตำหนัก", "ตำหนัก", "ประสูติ", "ประชวร", "บรรทม"),
+    *("เสวย", "ทอดพระเนตร", "รับสั่ง", "ตรัส"),
+)
+# The reign as an abbreviation: ร.5, ร. 9.
+ROYAL_PATTERN = re.compile(r"ร\.\s?\d")
 
 # id, title, pinned revision, and why it is native Thai (checked on 2026-12-21: no
 # translation template in the wikitext, the first revision was written in Thai, and the
@@ -197,7 +218,20 @@ def _keep(paragraph: str) -> bool:
     latin = sum(1 for ch in paragraph if ch.isascii() and ch.isalpha())
     if latin / len(paragraph) > MAX_LATIN_SHARE:
         return False
+    if ROYAL_PATTERN.search(paragraph):
+        return False
     return not any(word in paragraph for word in ROYAL_WORDS)
+
+
+def _unrepeated(paragraphs: list[str]) -> list[str]:
+    """``paragraphs`` without those that open the way an earlier one does."""
+    seen: set[str] = set()
+    kept = []
+    for paragraph in paragraphs:
+        if (opening := paragraph[:SAME_OPENING]) not in seen:
+            seen.add(opening)
+            kept.append(paragraph)
+    return kept
 
 
 def main() -> None:
@@ -219,7 +253,7 @@ def main() -> None:
             raise SystemExit(f"{title}: unexpected API answer")
         reader = _Paragraphs()
         reader.feed(str(page["text"]))
-        candidates = [p for p in (_clean(p) for p in reader.paragraphs) if _keep(p)]
+        candidates = _unrepeated([p for p in (_clean(p) for p in reader.paragraphs) if _keep(p)])
         chosen = sorted(rng.sample(range(len(candidates)), min(PER_ARTICLE, len(candidates))))
         quoted = urllib.parse.quote(title.replace(" ", "_"))
         page_url = f"https://th.wikipedia.org/w/index.php?title={quoted}"
