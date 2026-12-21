@@ -394,6 +394,10 @@ whether either text changed the meaning. The source is shown only for that check
   that comes back as one paragraph), the judge could otherwise win on line breaks alone.
   Run it as a control, and read the flattened result as the one about wording. Texts that
   differ only in layout then tie with no call.
+- **One direction.** `--pair en->th` judges only that direction, and names its files with
+  the pair (`…__en-th.json`). Use it when the other direction's reference is not native
+  text (the English of `oic-insurance-acts` is a translation of the Thai Act), so no call
+  is spent on a comparison that says nothing about native text.
 - **Repeats.** Each item is judged `--repeats` times (default 3, each a paid call). Its
   score is B's share of the judged repeats: a win counts 1, a tie 0.5, a loss 0.
   Identical texts are a tie with no call.

@@ -584,7 +584,8 @@ local CI block in `agent/docs/commands.md`).
     and hold only Latin letters (`tests/unit/test_naturalness.py`). Order per (seed, item,
     repeat), item score = B's share (tie 0.5), win rate with `score_interval` and a
     randomization p against "no preference"; identical texts tie with no call; `--flatten-lines`
-    (`layout`) judges one-line texts so layout cannot decide. Reports go
+    (`layout`) judges one-line texts so layout cannot decide; `--pair` (PAR-231) judges one
+    direction, named in the report (`pair`) and its file stem. Reports go
     to `<run>/naturalness/` (ids and numbers, no text or reasons) and into
     `experiment_naturalness` (migration 0009) via `experiments record`; `eval-compare`
     prints one when B was judged against A.

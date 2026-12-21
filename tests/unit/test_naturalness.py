@@ -13,6 +13,7 @@ from parlance.config import PROJECT_ROOT, Settings
 from parlance.eval import experiments_cli, naturalness_cli
 from parlance.eval.experiments import InMemoryExperimentRepository
 from parlance.eval.naturalness import (
+    DEFAULT_REPEATS,
     FOLDER_NAME,
     JUDGE_FAILED,
     NOT_TRANSLATED,
@@ -388,6 +389,51 @@ def test_two_runs_are_judged_then_recorded_and_shown_in_eval_compare(
     assert shown.exit_code == 0, shown.output
     assert "**Naturalness**" in shown.output
     assert f"| {second.name}:glossary | en->th | {first.name}:plain | test text |" in (shown.output)
+
+
+def test_one_pair_is_judged_alone_and_named_apart(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first = eval_run(tmp_path, monkeypatch, modes="plain")
+    second = eval_run(tmp_path, monkeypatch, modes="glossary", reply=lambda s: s.lower())
+    chat = ScriptedChatModel(_answer("1"))
+    _patch_judge(monkeypatch, chat)
+    in_pair = [r for r in _results(second) if r.pair == "en->th"]
+    for against in (("--against-reference",), ("--against", str(first))):
+        chat.prompts.clear()
+        out = CliRunner().invoke(
+            cli.app,
+            [*("eval-naturalness", str(second), "--genre", "x", "--pair", "en->th"), *against],
+        )
+        assert out.exit_code == 0, out.output
+        assert len(chat.prompts) == len(in_pair) * DEFAULT_REPEATS
+    reports = load_reports(second)
+    assert {r.pair for r in reports} == {"en->th"}
+    assert all({s.pair for s in r.summaries} == {"en->th"} for r in reports)
+    names = sorted(p.name for p in (second / FOLDER_NAME).glob("*.json"))
+    assert names == [
+        f"glossary__vs__{first.name}-plain__en-th.json",
+        "glossary__vs__reference__en-th.json",
+    ]
+
+
+def test_a_pair_the_run_does_not_have_is_refused_before_any_call(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(tmp_path, monkeypatch, modes="plain")
+    chat = ScriptedChatModel(_answer("1"))
+    _patch_judge(monkeypatch, chat)
+    out = CliRunner().invoke(
+        cli.app,
+        [
+            *("eval-naturalness", str(run_dir), "--against-reference", "--genre", "x"),
+            "--pair",
+            "en-th",
+        ],
+    )
+    assert out.exit_code == 2
+    assert "no pair 'en-th'" in out.output
+    assert chat.prompts == []
 
 
 def test_runs_on_other_test_sets_are_refused(
