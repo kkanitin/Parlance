@@ -431,6 +431,7 @@ class NaturalnessReport(BaseModel):
     dataset_sha256: str
     genre: str
     layout: Layout = "kept"
+    pair: str | None = None  # the one direction judged (--pair); None = every direction
     judge_model: str
     judge_template: str
     repeats: int
@@ -440,17 +441,26 @@ class NaturalnessReport(BaseModel):
     summaries: list[NaturalnessSummary]
 
 
-def report_name(b_variant: str, a: SideSpec, layout: Layout = "kept") -> str:
-    """The file stem: B's variant against A (and the layout, if flattened), with characters
-    a path cannot hold replaced."""
+def report_name(
+    b_variant: str, a: SideSpec, layout: Layout = "kept", pair: str | None = None
+) -> str:
+    """The file stem: B's variant against A (then the layout, if flattened, and the pair,
+    if only one was judged), with characters a path cannot hold replaced."""
     against = REFERENCE if a.run_id is None else f"{a.run_id}-{a.variant}"
     stem = re.sub(r"[^A-Za-z0-9.+=-]+", "-", b_variant).strip("-")
     stem += "__vs__" + re.sub(r"[^A-Za-z0-9.+=-]+", "-", against).strip("-")
-    return stem + ("__flattened" if layout == "flattened" else "")
+    stem += "__flattened" if layout == "flattened" else ""
+    return stem + ("" if pair is None else "__" + re.sub(r"[^A-Za-z0-9]+", "-", pair))
 
 
 def write_rows(
-    run_dir: Path, b_variant: str, a: SideSpec, layout: Layout, rows: Sequence[ItemNaturalness]
+    run_dir: Path,
+    b_variant: str,
+    a: SideSpec,
+    layout: Layout,
+    rows: Sequence[ItemNaturalness],
+    *,
+    pair: str | None = None,
 ) -> Path:
     """Write the per-item rows into B's run folder; returns the JSONL path.
 
@@ -459,7 +469,7 @@ def write_rows(
     """
     folder = run_dir / FOLDER_NAME
     folder.mkdir(exist_ok=True)
-    path = folder / f"{report_name(b_variant, a, layout)}.jsonl"
+    path = folder / f"{report_name(b_variant, a, layout, pair)}.jsonl"
     path.write_text("".join(row.model_dump_json() + "\n" for row in rows), encoding="utf-8")
     return path
 
@@ -468,7 +478,7 @@ def write_report(run_dir: Path, report: NaturalnessReport) -> Path:
     """Write the report next to its rows (`write_rows`); returns the JSON path."""
     folder = run_dir / FOLDER_NAME
     folder.mkdir(exist_ok=True)
-    stem = report_name(report.b.variant or "", report.a, report.layout)
+    stem = report_name(report.b.variant or "", report.a, report.layout, report.pair)
     path = folder / f"{stem}.json"
     path.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
     return path
@@ -485,14 +495,54 @@ def load_reports(run_dir: Path) -> list[NaturalnessReport]:
     ]
 
 
-def find_report(
+def newest_per_direction(reports: Sequence[NaturalnessReport]) -> list[NaturalnessReport]:
+    """``reports`` with each direction's summary kept only in the newest report that has it.
+
+    A run can hold one measurement twice: a report on every direction, then a `--pair`
+    report on one of them (they are named apart, `report_name`). Shown or recorded side by
+    side, nothing would tell the two apart, so the older summary gives way. A summary with
+    another judge, template or genre is another measurement and stays. A report left with
+    no summary is dropped; the rest keep their order.
+    """
+
+    def key(report: NaturalnessReport, pair: str) -> tuple[object, ...]:
+        return (
+            report.b.variant,
+            report.a.run_id,
+            report.a.variant,
+            report.layout,
+            report.genre,
+            report.judge_model,
+            report.judge_template,
+            pair,
+        )
+
+    newest: dict[tuple[object, ...], int] = {}
+    for index, report in enumerate(reports):
+        for summary in report.summaries:
+            seen = newest.get(k := key(report, summary.pair))
+            if seen is None or reports[seen].created_at <= report.created_at:
+                newest[k] = index
+    kept = []
+    for index, report in enumerate(reports):
+        summaries = [s for s in report.summaries if newest[key(report, s.pair)] == index]
+        if summaries:
+            kept.append(report.model_copy(update={"summaries": summaries}))
+    return kept
+
+
+def find_reports(
     run_dir: Path, b_variant: str, a: SideSpec, layout: Layout = "kept"
-) -> NaturalnessReport | None:
-    """B's report against ``a``, if one was written."""
-    path = run_dir / FOLDER_NAME / f"{report_name(b_variant, a, layout)}.json"
-    if not path.is_file():
-        return None
-    return NaturalnessReport.model_validate_json(path.read_text(encoding="utf-8"))
+) -> list[NaturalnessReport]:
+    """B's reports against ``a`` in ``layout``, whether every direction or one (`--pair`)
+    was judged, with each direction's summary from the newest (`newest_per_direction`)."""
+    return [
+        report
+        for report in newest_per_direction(load_reports(run_dir))
+        if report.b.variant == b_variant
+        and (report.a.run_id, report.a.variant) == (a.run_id, a.variant)
+        and report.layout == layout
+    ]
 
 
 def now() -> datetime:

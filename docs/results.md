@@ -37,6 +37,8 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [Quality tuning: what it achieved and where it holds](#quality-tuning-what-it-achieved-and-where-it-holds)
 - [Naturalness: rewrite pass and Thai pack (ablation)](#naturalness-rewrite-pass-and-thai-pack-ablation)
 - [Naturalness on general-domain Thai: the rewrite on en→th](#naturalness-on-general-domain-thai-the-rewrite-on-enth)
+- [A source-aware meaning check on naturalize rewrites](#a-source-aware-meaning-check-on-naturalize-rewrites)
+- [Naturalness: the gap to native Thai, statute and general text](#naturalness-the-gap-to-native-thai-statute-and-general-text)
 
 ## Baseline: Sonnet 5.5 on the insurance test set
 
@@ -1605,3 +1607,36 @@ about $4.4).
 The th→en labels are Claude's (LLM-graded) and the checker is an LLM; the en→th flags were
 not read. The prompt was revised once after reading the first pass's rejections on these
 items, so the false-flag counts are in-sample.
+
+## Naturalness: the gap to native Thai, statute and general text
+
+PAR-231 (epic PAR-230). Earlier naturalness results compared our outputs with each other.
+This one compares en→th output with Thai a Thai writer wrote, in two genres
+([write-up and run files](results/2026-12-21-naturalness-native-gap-th/README.md); about
+$18.0, including a first general run that review superseded):
+- **statute:** the original Life Insurance Act, on the 50 en→th tuning items of
+  `oic-insurance-acts` v0.3;
+- **general:** a new set, `th-native-general` v0.1, of 48 paragraphs from Thai Wikipedia
+  featured articles on Thai subjects, with no royal vocabulary, run as a round trip.
+
+| Genre | Draft vs native | Rewrite vs native | Room to parity (draft) | Closed by the rewrite |
+|---|---|---|---|---|
+| statute | 17.7 [10.0, 26.0] | 18.3 [10.3, 27.3] | 32 points | about none |
+| general (round trip) | 10.4 [4.2, 18.1] | 27.8 [17.4, 38.9] | 40 points | a little under half |
+
+- **Native Thai reads clearly more native in both genres.** The drafts' intervals overlap,
+  so the run shows no difference between the genres. The general rewrite closes a little
+  under half of the general gap and none of the statute gap, which leaves the statute gap
+  to genre conventions (PAR-234, PAR-235).
+- **Memory does not explain the native wins.** The judge's model continues the Act no
+  better than our own translation of it (chrF 38.1 against 37.6), nor the Wikipedia
+  paragraphs (28.6 against 29.1).
+- **The general result is an upper bound.** Its English is our machine translation, so
+  the return leg inherits the first leg's errors. The judge flags meaning changes on both
+  sides somewhat more often there.
+- **The Thai pack's pattern rate misreads encyclopedic Thai.** It counts nearly three times
+  as many hits on the native text as on our draft.
+
+The statute references were reviewed by an LLM, not a native speaker. The general set is
+unreviewed and probably seen in training. The judge is an LLM checked against a native
+reader on 9 statute items only (PAR-232 pending). No quality claim is made.

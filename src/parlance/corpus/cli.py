@@ -406,9 +406,9 @@ def round_trip_forward(
 ) -> None:
     """Write the forward leg of a round trip next to NATIVE (test_set.forward.jsonl).
 
-    One item per native stanza, into the set's other language, with the previous stanza
-    as context and no reference: the forward leg is translated, never scored (PAR-218).
-    Regenerate it rather than editing by hand.
+    One item per native stanza or paragraph, into the set's other language, with the
+    previous one as context and no reference: the forward leg is translated, never scored
+    (PAR-218). Regenerate it rather than editing by hand.
     """
     try:
         items = forward_items(load_native(native))
@@ -433,8 +433,8 @@ def round_trip_back(
     """Write the return leg of a round trip next to the forward set (test_set.back.jsonl).
 
     Each forward output becomes the source of an item back into the native language, with
-    the native stanza as the reference. Every forward item must have an output, and the
-    forward set must be the one the run translated (its sha256), or a changed stanza would
+    the native passage as the reference. Every forward item must have an output, and the
+    forward set must be the one the run translated (its sha256), or a changed passage would
     be paired with a translation of the old one. Then run eval on the back set and judge it
     with `eval-naturalness --against-reference`. Regenerate it rather than editing by hand.
     """
