@@ -65,6 +65,7 @@ or the compose file is specific to one machine. The ones a deploy needs:
 | `PARLANCE_EMBEDDER` | `hashing` | Translation memory embedder. Must match the one used at import. |
 | `PARLANCE_QUALITY_ESTIMATE`, `PARLANCE_JUDGE_MODEL`, `PARLANCE_REVIEW_THRESHOLD` | off, model, 0.7 | Needs-review flags ([usage](usage.md#confidence-and-needs-review-flags)). |
 | `PARLANCE_CRITIC_MODEL` | `anthropic/claude-opus-5-5` | MQM critic for the optional refine pass; a different model from the translator's. |
+| `PARLANCE_NATURALIZE_MEANING_MODEL` | `anthropic/claude-opus-5-5` | Checks each naturalize rewrite against its source; blank = the translator's model. |
 | `PARLANCE_REFINE_SCOPE`, `PARLANCE_REFINE_MIN_SEVERITY` | `all`, `minor` | Which segments the refine pass reviews (`all` or `needs_review`) and the lowest severity it fixes. |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `parlance` | Database credentials. **Set your own password before the first `up`** (see below). |
 | `PARLANCE_BIND`, `PARLANCE_PORT` | `127.0.0.1`, `8000` | Where the host publishes the app. |
@@ -181,8 +182,8 @@ What it does:
 - Sets the app's model to `ollama_chat/<model>` at `http://ollama:11434`, turns the
   model's thinking off, and sets a 300 s timeout with no retries.
 - Blanks every setting that could send text elsewhere: provider keys, extra models and
-  endpoints, the separate judge model (the quality-estimate judge then uses the local
-  model), Langfuse and the Google baseline.
+  endpoints, the separate judge and naturalize meaning-check models (both then use the
+  local model), Langfuse and the Google and DeepL baselines.
 
 The GPU block needs the NVIDIA Container Toolkit on the host. Without a GPU, delete
 the `deploy:` block from the override; it runs on CPU, many times slower.

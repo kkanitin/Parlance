@@ -275,6 +275,7 @@ class Settings(BaseSettings):
         "langfuse_host",
         "otel_exporter_otlp_endpoint",
         "otel_exporter_otlp_traces_endpoint",
+        "naturalize_meaning_model",
         mode="before",
     )
     @classmethod
