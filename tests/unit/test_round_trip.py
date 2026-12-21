@@ -77,7 +77,7 @@ def _article(article_id: str, paragraphs: list[str]) -> NativeArticle:
     )
 
 
-def test_articles_go_forward_paragraph_by_paragraph() -> None:
+def test_articles_go_forward_paragraph_by_paragraph_with_no_context() -> None:
     native = NativeSet(
         dataset="test-articles",
         version="0.1",
@@ -88,11 +88,12 @@ def test_articles_go_forward_paragraph_by_paragraph() -> None:
     items = forward_items(native)
     assert [i.id for i in items] == ["th-a-p1-fwd", "th-a-p2-fwd", "th-b-p1-fwd"]
     assert {i.pair_label for i in items} == {"th->en"}
-    assert items[1].context_before == "ย่อหน้าแรก"
-    assert items[2].context_before == ""
+    # Paragraphs are a sample, not consecutive: the one before is no context for the next.
+    assert {i.context_before for i in items} == {""}
     back = back_items(items, [_result(i.id, f"out:{i.id}") for i in items], "plain")
     assert [i.id for i in back] == ["th-a-p1-back", "th-a-p2-back", "th-b-p1-back"]
     assert [i.reference for i in back] == ["ย่อหน้าแรก", "ย่อหน้าที่สอง", "อีกเรื่อง"]
+    assert {i.context_before for i in back} == {""}
 
 
 def test_a_native_set_holds_songs_or_articles_not_both_or_neither() -> None:

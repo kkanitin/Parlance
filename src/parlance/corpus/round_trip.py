@@ -107,6 +107,16 @@ class NativeSet(BaseModel):
         """The id letter of a passage: s(tanza) or p(aragraph)."""
         return "s" if self.songs else "p"
 
+    @property
+    def passages_follow_on(self) -> bool:
+        """Whether each passage follows the one before it in the original.
+
+        A song keeps every stanza in order. An article keeps a seeded sample of its
+        paragraphs, so the passage before a paragraph is usually from another part of the
+        article: as context, it would mislead the translator.
+        """
+        return bool(self.songs)
+
 
 class RoundTripError(ValueError):
     """A native file or forward run that cannot make a round-trip set."""
@@ -129,8 +139,8 @@ def _other(native: NativeSet, lang: str) -> str:
 
 
 def forward_items(native: NativeSet) -> list[EvalItem]:
-    """One item per stanza or paragraph, into the other language, with the previous one as
-    context.
+    """One item per stanza or paragraph, into the other language, with the previous stanza
+    as context. A sampled paragraph gets none (`NativeSet.passages_follow_on`).
 
     The reference is empty: the forward leg is translated, not scored.
     """
@@ -139,6 +149,7 @@ def forward_items(native: NativeSet) -> list[EvalItem]:
     for piece in native.pieces:
         passages = piece.passages
         for number, passage in enumerate(passages, 1):
+            follows = native.passages_follow_on and number > 1
             items.append(
                 EvalItem(
                     id=f"{piece.id}-{letter}{number}-{FORWARD_SUFFIX}",
@@ -146,7 +157,7 @@ def forward_items(native: NativeSet) -> list[EvalItem]:
                     target_lang=_other(native, piece.lang),
                     domain=native.domain,
                     doc_id=piece.id,
-                    context_before=passages[number - 2] if number > 1 else "",
+                    context_before=passages[number - 2] if follows else "",
                     source=passage,
                     reference="",
                     origin="public",
@@ -161,9 +172,11 @@ def back_items(
 ) -> list[EvalItem]:
     """The forward run's ``variant`` outputs as sources back into the native language.
 
-    The reference is the native passage; the context is the previous passage's output. A
-    forward item the run did not translate is refused: the back set must be complete, or
-    runs on it would not pair with the native set.
+    The reference is the native passage. The context is the previous passage's output,
+    where the forward item had the previous passage as context, and none where it had none
+    (a first stanza, a sampled paragraph). A forward item the run did not translate is
+    refused: the back set must be complete, or runs on it would not pair with the native
+    set.
     """
     outputs: Mapping[str, str | None] = {
         r.item_id: r.hypothesis for r in results if r.mode == variant
@@ -186,7 +199,7 @@ def back_items(
                 target_lang=item.source_lang,
                 domain=item.domain,
                 doc_id=item.doc_id,
-                context_before=previous.get(item.doc_id, ""),
+                context_before=previous.get(item.doc_id, "") if item.context_before else "",
                 source=output,
                 reference=item.source,
                 origin="public",
