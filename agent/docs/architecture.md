@@ -335,10 +335,13 @@ local CI block in `agent/docs/commands.md`).
   themselves). A rejection spreads over its run of neighbouring accepted segments
   (`with_neighbours`, `meaning:neighbour`): a rewrite can move wording between fragments
   of one sentence. Fails closed: an unreadable answer or a failed call keeps every draft
-  (`meaning_check_error`, `MEANING_CHECK_*_WARNING`); a rate limit is raised as the
-  rewriter's is. Its model is `Settings.naturalize_meaning_model` (Opus by default; empty
-  = the request's own model), built by the factory when the template exists; a pipeline
-  without a checker skips it (`NaturalizeReport.meaning_check` stays None). Measured in
+  (`meaning_check_error`, `MEANING_CHECK_*_WARNING`), and so does a "same" with anything
+  but punctuation after it on its own segment; a rate limit is raised as the rewriter's is.
+  Its model is `Settings.naturalize_meaning_model` (Opus by default; empty = the request's
+  own model; the local-model compose override blanks it). The factory builds the rewriter
+  only when both templates exist, so a prompts folder without `meaning_check` refuses
+  naturalize rather than keep rewrites unchecked; a pipeline built by hand without a
+  checker skips it (`NaturalizeReport.meaning_check` stays None). Measured in
   `docs/results/2026-12-20-naturalize-meaning-check-oic-v0.3/`.
   Pipeline (`runner._naturalize_pass`): after refine, `naturalize` (generation span) then
   `naturalize_guard` (span: `_guard_segments`), then `naturalize_meaning` (generation span,
