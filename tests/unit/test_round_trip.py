@@ -22,6 +22,7 @@ from parlance.eval.runner import ItemResult
 from tests.eval_runs import eval_run
 
 LYRICS = PROJECT_ROOT / "data" / "public" / "lyrics-native-v0.1"
+GENERAL_THAI = PROJECT_ROOT / "data" / "public" / "th-native-general-v0.1"
 
 
 def _song(song_id: str, lang: str, stanzas: list[str]) -> NativeSong:
@@ -189,20 +190,38 @@ def test_the_commands_make_a_back_set_from_a_forward_run(
     assert items[0].source == outputs["en-one-s1-fwd"]
 
 
-@pytest.mark.skipif(not LYRICS.is_dir(), reason="the lyrics set is not built yet")
-def test_the_committed_lyrics_sets_match_a_fresh_build() -> None:
-    native = load_native(LYRICS / "lyrics.json")
-    committed = load_dataset(LYRICS / "test_set.forward.jsonl")
+@pytest.mark.parametrize(
+    ("folder", "native_name"),
+    [(LYRICS, "lyrics.json"), (GENERAL_THAI, "articles.json")],
+    ids=["lyrics", "general-thai"],
+)
+def test_the_committed_round_trip_sets_match_a_fresh_build(folder: Path, native_name: str) -> None:
+    native = load_native(folder / native_name)
+    committed = load_dataset(folder / "test_set.forward.jsonl")
     assert committed == forward_items(native)
-    stanzas = {
-        f"{song.id}-s{n}": text for song in native.songs for n, text in enumerate(song.stanzas, 1)
+    letter = native.passage_letter
+    passages = {
+        f"{piece.id}-{letter}{n}": text
+        for piece in native.pieces
+        for n, text in enumerate(piece.passages, 1)
     }
-    back_path = LYRICS / "test_set.back.jsonl"
+    back_path = folder / "test_set.back.jsonl"
     if back_path.is_file():
         back = load_dataset(back_path)
-        assert {i.id.removesuffix("-back"): i.reference for i in back} == stanzas
-    manifest = json.loads((LYRICS / "lyrics.json").read_text(encoding="utf-8"))
+        assert {i.id.removesuffix("-back"): i.reference for i in back} == passages
+    manifest = json.loads((folder / native_name).read_text(encoding="utf-8"))
     assert manifest["review"] == "unreviewed"
+
+
+def test_the_general_thai_set_carries_its_licence_evidence() -> None:
+    native = load_native(GENERAL_THAI / "articles.json")
+    assert {a.licence for a in native.articles} == {"CC BY-SA 4.0"}
+    for article in native.articles:
+        assert article.lang == "th"
+        assert f"oldid={article.revision_id}" in article.source_url
+        assert article.written_natively
+        assert article.attribution
+        assert all(150 <= len(p) <= 600 for p in article.paragraphs)
 
 
 def test_a_back_set_is_refused_when_the_forward_set_changed_since_the_run(
