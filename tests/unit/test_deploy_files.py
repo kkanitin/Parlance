@@ -103,6 +103,7 @@ def test_local_model_override_keeps_text_in_the_network() -> None:
     assert environment["PARLANCE_LLM_API_BASE"] == "http://ollama:11434"
     for blank in (
         "PARLANCE_JUDGE_MODEL",
+        "PARLANCE_NATURALIZE_MEANING_MODEL",
         "LANGFUSE_PUBLIC_KEY",
         "LANGFUSE_SECRET_KEY",
         "PARLANCE_GOOGLE_TRANSLATE_API_KEY",

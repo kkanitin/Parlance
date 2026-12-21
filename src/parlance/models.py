@@ -461,6 +461,12 @@ class NaturalizeReport(BaseModel):
     segments: list[NaturalizeSegment] = Field(default_factory=list)  # one per rewritten segment
     # The rewrite call's cost; already included in `TranslationResult.usage`.
     usage: Usage = Field(default_factory=Usage)
+    # The meaning check (PAR-237) on the rewrites the guard accepted: its template id (None
+    # when it did not run: no checker, or nothing accepted), the segments it checked, and
+    # its call's cost (already included in `TranslationResult.usage`).
+    meaning_check: str | None = None
+    meaning_checked: int = 0
+    meaning_usage: Usage = Field(default_factory=Usage)
 
 
 # Pipeline stages a translation's time is split into (PAR-229, `stage_timing.py`):

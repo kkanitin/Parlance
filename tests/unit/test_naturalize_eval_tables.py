@@ -16,6 +16,7 @@ from parlance.eval.significance import SignificanceConfig
 from parlance.eval.speed import DOCUMENT_CONTEXT_STAGE, STAGE_ORDER, SpeedRow, stage_table
 from parlance.eval.tables import naturalize_counts, naturalize_table, summarize
 from parlance.models import NaturalizeReport, NaturalizeSegment, StageName, Usage
+from parlance.naturalize.meaning import MEANING_CHECK_FAILED_WARNING
 from parlance.naturalize.rewriter import NATURALIZE_FAILED_WARNING
 from tests.fakes import FakeChatModel
 from tests.unit.test_report_significance import MANIFEST
@@ -82,6 +83,8 @@ HEADER = [
     "Rejection reasons",
     "Fallbacks",
     "Rewrite cost (USD)",
+    "Meaning-checked",
+    "Meaning-check cost (USD)",
 ]
 
 
@@ -163,6 +166,35 @@ def test_the_cost_is_unknown_when_only_some_rewrite_calls_had_a_price() -> None:
     assert cost_cell([nothing_sent]) == "–"
 
 
+def test_the_meaning_check_is_counted_apart_from_the_rewrite() -> None:
+    checked = _naturalized_item("i0", segments=3, accepted=1, rejected=[["meaning:added"]])
+    unchecked = _naturalized_item("i1", segments=1, accepted=0, rejected=[["terms"]])
+    assert checked.result is not None
+    assert checked.result.naturalize is not None
+    report = checked.result.naturalize
+    report.meaning_check = "meaning_check.v1@x"
+    report.meaning_checked = 2
+    report.meaning_usage = Usage(input_tokens=40, output_tokens=8, cost_usd=0.004)
+    [counts] = naturalize_counts([checked, unchecked])
+    assert counts.meaning_checked == 2
+    assert counts.meaning_cost_usd == pytest.approx(0.004)
+    assert counts.cost_usd == pytest.approx(0.002)  # the rewrite calls only
+    table = naturalize_table([counts])
+    assert table is not None
+    cells = dict(zip(HEADER, table.rows[0], strict=True))
+    assert (cells["Meaning-checked"], cells["Meaning-check cost (USD)"]) == ("2", "0.0040")
+    assert cells["Rejection reasons"] == "meaning:added 1, terms 1"
+
+
+def test_a_failed_meaning_check_counts_as_a_fallback() -> None:
+    result = _naturalized_item("i0", segments=1, accepted=0, rejected=[["meaning_check_error"]])
+    assert result.result is not None
+    result.result.warnings.append(MEANING_CHECK_FAILED_WARNING.format(error="ValueError"))
+    [counts] = naturalize_counts([result])
+    assert counts.fallbacks == 1
+    assert counts.meaning_cost_usd is None
+
+
 def test_summary_and_results_page_render_the_section_from_the_manifest(tmp_path: Path) -> None:
     results = two_modes()
     results += [_naturalized_item("n0", segments=3, accepted=1, rejected=[["facts"], ["terms"]])]
@@ -179,7 +211,10 @@ def test_summary_and_results_page_render_the_section_from_the_manifest(tmp_path:
     assert written[written.index(SECTION) :].startswith(section)
     [line] = [x for x in section.splitlines() if x.startswith(f"| th->en | {NATURAL} |")]
     cells = [c.strip() for c in line.strip("|").split("|")]
-    assert cells[2:] == ["1", "3", "3", "3", "1", "2", "33%", "facts 1, terms 1", "0", "0.0010"]
+    assert cells[2:] == [
+        *("1", "3", "3", "3", "1", "2", "33%", "facts 1, terms 1", "0", "0.0010"),
+        *("0", "–"),  # nothing meaning-checked
+    ]
 
     detail = RunStore({"runs": tmp_path / "runs"}).get_run("runs/20261220T000000Z")
     tables = {t.key: t for t in detail.tables}

@@ -6,4 +6,6 @@
   source's structure (translationese).
 - `guard.py`: per segment, the rewrite is kept only if no L1 gate (PAR-191) fails on it
   with evidence the draft did not have, and L2 term adherence does not drop.
+- `meaning.py` (PAR-237): then a model that sees the source, the draft and the rewrite
+  rejects a rewrite that adds, drops or changes meaning the draft did not.
 """

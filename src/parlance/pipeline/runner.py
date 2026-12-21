@@ -7,8 +7,9 @@ fixes the flagged spans, and every check is re-run on the final text.
 
 With the `naturalize` feature (PAR-220) the draft (refined, if `refine` is on too) is
 rewritten to read natively for its genre, without the source in the prompt; each segment's
-rewrite is kept only if the L1 gates and L2 term adherence still pass on it, and every
-check is re-run on the final text.
+rewrite is kept only if the L1 gates and L2 term adherence still pass on it and, with a
+meaning checker (PAR-237), a model that sees the source finds no change in meaning the draft
+did not have; every check is re-run on the final text.
 
 The runner only branches on *mode features*, never on language.
 """
@@ -53,6 +54,15 @@ from parlance.naturalize.guard import (
     GuardVerdict,
     check_rewrite,
     worse_gates,
+)
+from parlance.naturalize.meaning import (
+    MEANING_CHECK_ERROR,
+    MEANING_CHECK_FAILED_WARNING,
+    MeaningCheck,
+    MeaningChecker,
+    MeaningItem,
+    MeaningVerdict,
+    with_neighbours,
 )
 from parlance.naturalize.rewriter import NATURALIZE_FAILED_WARNING, Rewrite, Rewriter
 from parlance.output_check import check_output
@@ -241,6 +251,8 @@ class TranslationPipeline:
         refine_min_severity: MqmSeverity = "minor",
         rewriter: Rewriter | None = None,
         naturalize_raises_rate_limits: bool = False,
+        meaning_checker: MeaningChecker | None = None,
+        meaning_chat_model: ChatModel | None = None,
     ) -> None:
         self._glossary = glossary
         self._memory = memory
@@ -266,6 +278,10 @@ class TranslationPipeline:
         # A rate-limited rewrite keeps the draft (it already passed its checks) unless the
         # caller retries items (the eval): then it is raised so the measure stays honest.
         self._naturalize_raises_rate_limits = naturalize_raises_rate_limits
+        # Meaning check on the rewrites the guard accepted (PAR-237); None = not checked.
+        # Its model: ``meaning_chat_model``, else the request's own chat model.
+        self._meaning_checker = meaning_checker
+        self._meaning_chat = meaning_chat_model
         # Document context (PAR-174): built on first use, shared by every caller of this
         # pipeline, so their caches make one call per document.
         # Made on first use, under a lock: concurrent eval items must share one cache, or
@@ -352,10 +368,17 @@ class TranslationPipeline:
 
     @property
     def naturalize_info(self) -> dict[str, str] | None:
-        """The rewrite template, for manifests; None without a rewriter."""
+        """The rewrite template and the meaning check's template and model (the request's
+        own when none is set), for manifests; None without a rewriter."""
         if self._rewriter is None:
             return None
-        return {"template": self._rewriter.template_id}
+        info = {"template": self._rewriter.template_id}
+        if self._meaning_checker is not None:
+            info["meaning_check"] = self._meaning_checker.template_id
+            info["meaning_check_model"] = (
+                self._meaning_chat.name if self._meaning_chat is not None else "translator"
+            )
+        return info
 
     def domains(self) -> list[str]:
         """Domains with a glossary or translation memory entry, sorted (for a domain picker).
@@ -641,7 +664,7 @@ class TranslationPipeline:
                 threshold=threshold,
             )
             latency_ms += naturalize.latency_ms
-            usage = usage + naturalize.report.usage
+            usage = usage + naturalize.report.usage + naturalize.report.meaning_usage
 
         if quality.usage is not None:
             usage = usage + quality.usage
@@ -934,30 +957,20 @@ class TranslationPipeline:
         result.warnings.extend(rewrite.warnings)
 
         final = list(drafts)
-        terms = prepared.terms_by_segment
-        verdicts: dict[int, GuardVerdict] = {}
+        with self._span("naturalize_guard"):
+            verdicts = self._guard_segments(prepared, drafts, rewrite, final)
+        if self._meaning_checker is not None:
+            self._check_meaning(
+                self._meaning_checker,
+                prepared,
+                request,
+                chat,
+                drafts=drafts,
+                final=final,
+                verdicts=verdicts,
+                result=result,
+            )
         with self._span("naturalize_guard") as span:
-            for index, (draft, text, rewritten) in enumerate(
-                zip(drafts, rewrite.texts, rewrite.rewritten, strict=True)
-            ):
-                if not rewritten:
-                    continue
-                try:
-                    verdict = check_rewrite(
-                        prepared.segments[index].text,
-                        draft,
-                        text,
-                        source_profile=prepared.source,
-                        target_profile=prepared.target,
-                        expected_terms=terms[index] if terms is not None else [],
-                        glossary=prepared.glossary,
-                        document_terms=prepared.terms,
-                    )
-                except Exception:  # e.g. no alignment for a looping rewrite: keep the draft
-                    verdict = GuardVerdict(accepted=False, reasons=(GUARD_ERROR,))
-                verdicts[index] = verdict
-                if verdict.accepted:
-                    final[index] = text
             accepted = [index for index, verdict in verdicts.items() if verdict.accepted]
             if accepted:
                 problem = self._worse_document(prepared, drafts, final)
@@ -966,7 +979,7 @@ class TranslationPipeline:
                         verdicts[index] = GuardVerdict(accepted=False, reasons=(problem,))
                         final[index] = drafts[index]
             reasons: Counter[str] = Counter()
-            for index, verdict in verdicts.items():
+            for index, verdict in sorted(verdicts.items()):
                 result.report.segments.append(
                     NaturalizeSegment(
                         index=index, accepted=verdict.accepted, reasons=list(verdict.reasons)
@@ -989,6 +1002,117 @@ class TranslationPipeline:
         if report.accepted:
             result.parts = final
         return result
+
+    @staticmethod
+    def _guard_segments(
+        prepared: PreparedTranslation, drafts: list[str], rewrite: Rewrite, final: list[str]
+    ) -> dict[int, GuardVerdict]:
+        """`check_rewrite` on each rewritten segment; ``final`` takes the accepted ones.
+
+        A check that raises (no alignment for a looping rewrite) rejects with `GUARD_ERROR`.
+        """
+        terms = prepared.terms_by_segment
+        verdicts: dict[int, GuardVerdict] = {}
+        for index, (draft, text, rewritten) in enumerate(
+            zip(drafts, rewrite.texts, rewrite.rewritten, strict=True)
+        ):
+            if not rewritten:
+                continue
+            try:
+                verdict = check_rewrite(
+                    prepared.segments[index].text,
+                    draft,
+                    text,
+                    source_profile=prepared.source,
+                    target_profile=prepared.target,
+                    expected_terms=terms[index] if terms is not None else [],
+                    glossary=prepared.glossary,
+                    document_terms=prepared.terms,
+                )
+            except Exception:  # e.g. no alignment for a looping rewrite: keep the draft
+                verdict = GuardVerdict(accepted=False, reasons=(GUARD_ERROR,))
+            verdicts[index] = verdict
+            if verdict.accepted:
+                final[index] = text
+        return verdicts
+
+    def _check_meaning(
+        self,
+        checker: MeaningChecker,
+        prepared: PreparedTranslation,
+        request: TranslationRequest,
+        chat: ChatModel,
+        *,
+        drafts: list[str],
+        final: list[str],
+        verdicts: dict[int, GuardVerdict],
+        result: _NaturalizePass,
+    ) -> None:
+        """Check the accepted rewrites against their source (PAR-237); reject in place.
+
+        One call, traced as a `naturalize_meaning` generation, on the meaning check's own
+        model or else the request's. A flagged rewrite keeps its draft with `meaning:<kind>`,
+        and so do its accepted neighbours (`with_neighbours`). A rate limit is raised as
+        `ModelCallError` when the pipeline was built to (an eval retries the item); it and
+        any other failure otherwise keep every draft (`MEANING_CHECK_ERROR`), since an
+        unchecked rewrite is what the check is there to stop.
+        """
+        accepted = sorted(index for index, verdict in verdicts.items() if verdict.accepted)
+        if not accepted:
+            return
+        items = [
+            MeaningItem(index, prepared.segments[index].text, drafts[index], final[index])
+            for index in accepted
+        ]
+        model = self._meaning_chat or chat
+        with self._span("naturalize_meaning", kind="generation", segments=len(items)) as span:
+            started = time.perf_counter()
+            try:
+                check = checker.check(
+                    model,
+                    items,
+                    prepared.source,
+                    prepared.target,
+                    source_locale=prepared.pair.source_locale,
+                    target_locale=prepared.pair.target_locale,
+                    genre=request.document_summary or request.domain,
+                )
+            except Exception as exc:  # only a rate limit leaves the checker
+                if self._naturalize_raises_rate_limits:
+                    raise ModelCallError(f"{type(exc).__name__}: {exc}") from exc
+                check = MeaningCheck(
+                    verdicts=[MeaningVerdict(reason=MEANING_CHECK_ERROR)] * len(items),
+                    model=None,
+                    usage=Usage(),
+                    template_id=checker.template_id,
+                    warnings=[MEANING_CHECK_FAILED_WARNING.format(error=type(exc).__name__)],
+                )
+            finally:
+                result.latency_ms += round((time.perf_counter() - started) * 1000)
+            if check.model is not None:
+                span.record_usage(check.model, check.usage)
+            span.record_content(input=[item.rewrite for item in items], output=check.raw)
+            reasons = with_neighbours(
+                {
+                    index: verdict.reason
+                    for index, verdict in zip(accepted, check.verdicts, strict=True)
+                }
+            )
+            span.update(
+                pricing=check.usage.pricing,
+                checked=len(items),
+                rejected=sum(1 for reason in reasons.values() if reason),
+                warnings=list(check.warnings),
+            )
+        report = result.report
+        report.meaning_check = check.template_id
+        report.meaning_checked = len(items)
+        report.meaning_usage = check.usage
+        result.warnings.extend(check.warnings)
+        for index, reason in reasons.items():
+            if reason is not None:
+                verdicts[index] = GuardVerdict(accepted=False, reasons=(reason,))
+                final[index] = drafts[index]
 
     @staticmethod
     def _worse_document(

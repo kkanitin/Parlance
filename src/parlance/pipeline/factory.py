@@ -13,6 +13,9 @@ from parlance.glossary.repository import (
     InMemoryGlossaryRepository,
     PostgresGlossaryRepository,
 )
+from parlance.naturalize.meaning import DEFAULT_VERSION as MEANING_VERSION
+from parlance.naturalize.meaning import TEMPLATE_NAME as MEANING_TEMPLATE
+from parlance.naturalize.meaning import MeaningChecker
 from parlance.naturalize.rewriter import DEFAULT_VERSION as REWRITE_VERSION
 from parlance.naturalize.rewriter import TEMPLATE_NAME as REWRITE_TEMPLATE
 from parlance.naturalize.rewriter import Rewriter
@@ -152,17 +155,36 @@ def build_pipeline(
         refiner=Refiner(settings.prompt_templates),
         refine_scope=settings.refine_scope,
         refine_min_severity=settings.refine_min_severity,
-        # Built when its template exists (no call until a request asks for `naturalize`): a
-        # prompts folder made before PAR-220 still builds, and only naturalize is refused.
+        # Built when its template and the meaning check's exist (no call until a request
+        # asks for `naturalize`): a prompts folder made before PAR-220 or PAR-237 still
+        # builds, and only naturalize is refused, never run with its rewrites unchecked.
         rewriter=_rewriter(settings),
         naturalize_raises_rate_limits=naturalize_raises_rate_limits,
+        # The meaning check on accepted rewrites (PAR-237).
+        meaning_checker=_meaning_checker(settings),
+        meaning_chat_model=build_chat_model(settings, settings.naturalize_meaning_model)
+        if settings.naturalize_meaning_model
+        else None,
     )
 
 
 def _rewriter(settings: Settings) -> Rewriter | None:
-    """The naturalize rewriter; None when the prompts folder has no naturalize template."""
-    template = settings.prompt_templates / f"{REWRITE_TEMPLATE}.{REWRITE_VERSION}.md"
-    return Rewriter(settings.prompt_templates) if template.is_file() else None
+    """The naturalize rewriter; None when the prompts folder lacks the naturalize template
+    or the meaning check's: a rewrite is never kept without its meaning check (PAR-237)."""
+    folder = settings.prompt_templates
+    templates = (
+        f"{REWRITE_TEMPLATE}.{REWRITE_VERSION}.md",
+        f"{MEANING_TEMPLATE}.{MEANING_VERSION}.md",
+    )
+    if not all((folder / name).is_file() for name in templates):
+        return None
+    return Rewriter(folder)
+
+
+def _meaning_checker(settings: Settings) -> MeaningChecker | None:
+    """The naturalize meaning check; None when the prompts folder has no template for it."""
+    template = settings.prompt_templates / f"{MEANING_TEMPLATE}.{MEANING_VERSION}.md"
+    return MeaningChecker(settings.prompt_templates) if template.is_file() else None
 
 
 def build_machine_translator(settings: Settings, name: str) -> SegmentTranslator:

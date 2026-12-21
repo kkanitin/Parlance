@@ -7,7 +7,7 @@
 > (what may import what, `lint-imports`, no layer debt, accepted cycles), runner and
 > factory, modes and variants, prompt template, language profiles (and translationese packs), glossary, translation
 > memory, terminology QA, fact check, translation scoring, refine (MQM critique), naturalize (native
-> rewrite behind the gates), document context (summary,
+> rewrite behind the gates and a source-aware meaning check), document context (summary,
 > defined terms, window, `translate.v2`, the `document` mode), translators, sources (including
 > OCR and audio), documents (whole-document translation and DOCX output), Markdown translations
 > (the README's), subtitles, eval (speed and cost per run, naturalness judge), corpus, config,
@@ -326,19 +326,41 @@ local CI block in `agent/docs/commands.md`).
   then checked together on the whole text (`worse_gates` and `check_terms`); if that is
   worse than the drafts (a number the draft moved to a neighbouring segment, then lost)
   all are dropped (`document:<gate>` / `document:terms`).
+  `meaning.py` (PAR-237): `MeaningChecker.check`, one call over the segments the per-segment
+  guard accepted, with `src/parlance/prompts/meaning_check.v1.md` (names no language; a
+  unit test checks it). It shows each segment's **source**, draft and rewrite, numbered,
+  in segment order ("(text not shown)" between segments that are not neighbours), and asks
+  only for a difference the rewrite has and the draft does not: `meaning:added`,
+  `meaning:dropped`, `meaning:changed`. The last line per number counts (models correct
+  themselves). A rejection spreads over its run of neighbouring accepted segments
+  (`with_neighbours`, `meaning:neighbour`): a rewrite can move wording between fragments
+  of one sentence. Fails closed: an unreadable answer or a failed call keeps every draft
+  (`meaning_check_error`, `MEANING_CHECK_*_WARNING`), and so does a "same" with anything
+  but punctuation after it on its own segment; a rate limit is raised as the rewriter's is.
+  Its model is `Settings.naturalize_meaning_model` (Opus by default; empty = the request's
+  own model; the local-model compose override blanks it). The factory builds the rewriter
+  only when both templates exist, so a prompts folder without `meaning_check` refuses
+  naturalize rather than keep rewrites unchecked; a pipeline built by hand without a
+  checker skips it (`NaturalizeReport.meaning_check` stays None). Measured in
+  `docs/results/2026-12-20-naturalize-meaning-check-oic-v0.3/`.
   Pipeline (`runner._naturalize_pass`): after refine, `naturalize` (generation span) then
-  `naturalize_guard` (span, decisions without text), then the post-checks, segment
+  `naturalize_guard` (span: `_guard_segments`), then `naturalize_meaning` (generation span,
+  stage `naturalize`), then a second `naturalize_guard` span (the whole-text check and the
+  decisions, without text), then the post-checks, segment
   signals and `assess` run again on the final text; only accepted segments are re-scored
   by the quality estimate, and refine's critique and draft carry over. A draft that lost
   its numbering is not rewritten (`NATURALIZE_SKIPPED_WARNING`). `TranslationResult.naturalize`
   (`NaturalizeReport`): template, draft text, sent, rewritten, accepted, rejected,
-  `rejection_reasons`, per-segment decisions (ids only), the call's usage (in `usage`) and,
+  `rejection_reasons`, per-segment decisions (ids only), the call's usage (in `usage`), the
+  meaning check's template, segments checked and usage (`meaning_*`, added to the result's
+  `usage`) and,
   with `language_pack`, the pack's id (`th.v1@<hash>`), its review status and whether a
   native excerpt was shown.
   Timing stage `naturalize`. Off (the default) means no call and a result identical to
   before (`tests/unit/test_naturalize_pipeline.py`). The factory builds the rewriter when the prompts folder has its template (a folder made
   before PAR-220 still builds; only `naturalize` requests are refused);
-  the eval manifest's `naturalize` block is `pipeline.naturalize_info`, plus `packs`
+  the eval manifest's `naturalize` block is `pipeline.naturalize_info` (with the meaning
+  check's template and model, "translator" for the request's own), plus `packs`
   (`profiles.translationese.packs_info`: id, version, review status, hash per language)
   when a variant used `language_pack`.
 - `profiles/` — each language implements the `LanguageProfile` protocol
@@ -785,7 +807,8 @@ local CI block in `agent/docs/commands.md`).
   `REFINE_FALLBACK_WARNINGS`, `RefineReport.draft_flagged` → final flagged) is stored as
   `manifest["refine_counts"]`; `naturalize_counts` (PAR-220: sent, rewritten, accepted,
   rejected, rejection reasons summed per reason, the rewrite calls' cost with
-  `unpriced_calls` for "unknown") as `manifest["naturalize_counts"]`. The tables render
+  `unpriced_calls` for "unknown"; PAR-237: `meaning_checked` and the meaning check's cost,
+  `meaning_cost_usd` / `meaning_unpriced_calls`) as `manifest["naturalize_counts"]`. The tables render
   from manifest + comparisons.json only, so
   summary.md and `/ui/results` agree; none appears when empty. Resampling is
   seeded, so keep any new randomness on the configured seed. `run_eval`'s

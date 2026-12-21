@@ -1571,3 +1571,37 @@ about $4).
 The set is unreviewed and probably seen in training, the judge is an LLM checked against a
 native reader on 9 statute items only, and the meaning-change readings are Claude's, not a
 native speaker's. No quality claim is made.
+
+## A source-aware meaning check on naturalize rewrites
+
+PAR-237 (epic PAR-230). PAR-221's rewrites changed the law in places ("jointly liable" →
+"jointly and severally liable") and passed every gate. A check that sees the source now
+runs on each rewrite the guard accepts, and a rewrite that adds, drops or changes meaning
+the draft did not keeps its draft. Measured by replaying PAR-221's 282 accepted rewrites
+([write-up and files](results/2026-12-20-naturalize-meaning-check-oic-v0.3/README.md);
+about $4.4).
+
+| Candidate | The 5 meaning changes read by hand | th→en flags: real / borderline / false | USD per 1,000 checked rewrites |
+|---|---|---|---|
+| Critic (`critique.v2`, new major or critical accuracy error) | 4 (misses `s87`) | 5, not labelled | 7.78 |
+| Meaning check, Sonnet 5.5 | 5 | 26: 7 / 8 / 11 | 0.98 |
+| **Meaning check, Opus 5.5 (the default)** | **5, in 3 of 3 calls each** | **18: 9 / 5 / 4** | **2.71** |
+
+- **The check catches every real th→en change either model found**, including three more
+  than PAR-221 listed: "placed under control" → "supervision", "the amalgamation shall be
+  in accordance with" → "companies shall amalgamate", and "within two months before
+  expiry" → "no earlier than two months before".
+- **What it costs:** one extra call per request with an accepted rewrite, $1.92 per 1,000
+  translated segments on this set (the rewrite itself adds $1.2–2.2). A rejection also
+  keeps the draft of its neighbouring segments, since the rewrite may move wording between
+  them: 26 flags become 42 rejections of 282, and only 2 of the 16 extra were needed.
+  On th→en, 13 of 179 rewrites (7.3%) are held back with nothing wrong in them, and 5 more
+  for a borderline change.
+- **Naturalness with the check on was not re-measured.** PAR-221's th→en win rate of 81
+  is from before it, and the check holds back 29 of those 179 rewrites.
+- **On general Thai** (PAR-233's run, out of sample, not read) it flags 20% of the
+  rewrites, mostly the same items PAR-233's naturalness judge marked as changing meaning.
+
+The th→en labels are Claude's (LLM-graded) and the checker is an LLM; the en→th flags were
+not read. The prompt was revised once after reading the first pass's rejections on these
+items, so the false-flag counts are in-sample.
