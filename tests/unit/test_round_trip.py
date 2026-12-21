@@ -9,6 +9,7 @@ from typer.testing import CliRunner
 from parlance import cli
 from parlance.config import PROJECT_ROOT
 from parlance.corpus.round_trip import (
+    NativeArticle,
     NativeSet,
     NativeSong,
     RoundTripError,
@@ -57,6 +58,50 @@ def test_forward_items_go_into_the_other_language_with_the_previous_stanza() -> 
     assert items[0].context_before == ""
     assert {i.reference for i in items} == {""}  # translated, never scored
     assert {i.doc_id for i in items} == {"en-one", "th-one"}
+
+
+def _article(article_id: str, paragraphs: list[str]) -> NativeArticle:
+    return NativeArticle(
+        id=article_id,
+        lang="th",
+        title=article_id,
+        source_url="https://th.wikipedia.org/w/index.php?oldid=1",
+        revision_id=1,
+        retrieved="2026-12-21",
+        licence="CC BY-SA 4.0",
+        licence_url="https://creativecommons.org/licenses/by-sa/4.0/",
+        attribution="Wikipedia contributors",
+        written_natively="no English article",
+        paragraphs=paragraphs,
+    )
+
+
+def test_articles_go_forward_paragraph_by_paragraph() -> None:
+    native = NativeSet(
+        dataset="test-articles",
+        version="0.1",
+        domain="general",
+        languages=("en", "th"),
+        articles=[_article("th-a", ["ย่อหน้าแรก", "ย่อหน้าที่สอง"]), _article("th-b", ["อีกเรื่อง"])],
+    )
+    items = forward_items(native)
+    assert [i.id for i in items] == ["th-a-p1-fwd", "th-a-p2-fwd", "th-b-p1-fwd"]
+    assert {i.pair_label for i in items} == {"th->en"}
+    assert items[1].context_before == "ย่อหน้าแรก"
+    assert items[2].context_before == ""
+    back = back_items(items, [_result(i.id, f"out:{i.id}") for i in items], "plain")
+    assert [i.id for i in back] == ["th-a-p1-back", "th-a-p2-back", "th-b-p1-back"]
+    assert [i.reference for i in back] == ["ย่อหน้าแรก", "ย่อหน้าที่สอง", "อีกเรื่อง"]
+
+
+def test_a_native_set_holds_songs_or_articles_not_both_or_neither() -> None:
+    fields = {"dataset": "x", "version": "0.1", "domain": "general", "languages": ("en", "th")}
+    with pytest.raises(ValueError, match="songs or articles"):
+        NativeSet.model_validate(fields)
+    with pytest.raises(ValueError, match="songs or articles"):
+        NativeSet.model_validate(
+            {**fields, "songs": _native().songs, "articles": [_article("th-a", ["x"])]}
+        )
 
 
 def _result(item_id: str, hypothesis: str | None, mode: str = "plain") -> ItemResult:
