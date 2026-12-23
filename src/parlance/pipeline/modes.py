@@ -32,7 +32,8 @@ class ModeFeatures:
     # meaning (PAR-237). Like `refine`, never in `full`; ask by feature set.
     naturalize: bool = False
     # The target language's translationese pack (PAR-219, `profiles/translationese`) in the
-    # naturalize prompt: its patterns and a native excerpt for the domain. Needs `naturalize`;
+    # naturalize prompt: its patterns and a native excerpt for the request's genre, or
+    # without one for its domain. Needs `naturalize`;
     # a language with no pack gets the general categories only, as without this flag.
     language_pack: bool = False
     # Document-level context (PAR-155). None is in `full` (it would change every `full`

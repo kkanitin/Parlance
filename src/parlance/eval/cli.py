@@ -15,12 +15,14 @@ import typer
 from parlance import __version__
 from parlance.cli_common import (
     FeaturesHelp,
+    GenreOption,
     GlossaryCsvOption,
     MemoryFileOption,
     QualityEstimateOption,
     build_memory_or_exit,
     build_or_exit,
     flushing_traces,
+    genre_notes,
     new_run_dir,
     parse_feature_set,
     run_id,
@@ -402,6 +404,7 @@ def evaluate(
             "manifest. Repeat for several languages.",
         ),
     ] = None,
+    genre: GenreOption = None,
 ) -> None:
     """Translate a test set in each mode; write results, summary table and manifest."""
     model_list = [m.strip() for m in models.split(",") if m.strip()] if models else None
@@ -416,6 +419,12 @@ def evaluate(
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
     items, locales = _load_items(test_set, limit, target_locale or [])
+    if genre is not None and not any(v.features.language_pack for v in variants):
+        raise typer.BadParameter(  # the manifest would name a genre no call used
+            "needs a --features set with language_pack", param_hint="--genre"
+        )
+    for note in genre_notes(genre, variants, {i.target_lang for i in items}):
+        typer.secho(f"warning: {note}", fg=typer.colors.YELLOW, err=True)
 
     settings = get_settings()
     glossary = _eval_glossary(items, glossary_csv)
@@ -472,6 +481,7 @@ def evaluate(
             tracer=pipeline.tracer,
             run_id=run_id(started),
             documents=documents,
+            genre=genre,
         )
 
     if comet:
@@ -502,6 +512,8 @@ def evaluate(
         # `--target-locale` (PAR-208): {language: locale} for item targets that set none;
         # eval-score applies the same, so its critic and gates see what the translator saw.
         "target_locale_overrides": locales,
+        # `--genre` (PAR-234): the genre every request named; None = not said.
+        "genre": genre,
         "review_status": dict(Counter(i.review_status or "none" for i in items)),
         "origins": sorted({i.origin for i in items}),
         "modes": [v.label for v in variants],

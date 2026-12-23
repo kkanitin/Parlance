@@ -3,7 +3,7 @@
 It imports no command module, so every one of them can import it.
 """
 
-from collections.abc import Collection, Iterator
+from collections.abc import Collection, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -15,6 +15,8 @@ from parlance.config import Settings
 from parlance.pipeline.factory import build_memory, build_pipeline
 from parlance.pipeline.modes import FEATURE_NAMES, Variant, feature_variant
 from parlance.pipeline.runner import TranslationPipeline
+from parlance.profiles import get_profile
+from parlance.profiles.translationese import GENRE_KEY, languages_with_genre
 from parlance.tracing import Tracer, TracingConfigError
 from parlance.translation_memory.embedder import EmbedderUnavailableError
 from parlance.translation_memory.importer import TranslationMemoryImportError
@@ -46,6 +48,40 @@ MemoryFileOption = Annotated[
         "instead of Postgres. With --glossary-csv and no --memory-file, full mode has no memory.",
     ),
 ]
+
+
+def _genre_key(value: str | None) -> str | None:
+    """``--genre`` as a key; blank = not said. Refused when it cannot be one ("Statute law")."""
+    genre = (value or "").strip()
+    if genre and not GENRE_KEY.fullmatch(genre):
+        raise typer.BadParameter(f"{genre!r} is not a genre key: use lowercase [a-z0-9_]")
+    return genre or None
+
+
+GenreOption = Annotated[
+    str | None,
+    typer.Option(
+        "--genre",
+        callback=_genre_key,
+        help="The text's genre, e.g. legislation or general_prose. With the language_pack "
+        "feature it chooses the native excerpt; it changes nothing without that feature.",
+    ),
+]
+
+
+def genre_notes(
+    genre: str | None, variants: Sequence[Variant], targets: Iterable[str]
+) -> list[str]:
+    """Why ``--genre`` has no effect on a call, one line per reason; empty when it has."""
+    if genre is None:
+        return []
+    if not any(v.features.language_pack for v in variants):
+        return ["--genre changes nothing without the language_pack feature"]
+    known = languages_with_genre(genre)
+    missing = sorted({get_profile(target).code for target in targets} - set(known))
+    return [f"no {genre!r} genre entry for {code}: no native excerpt is shown" for code in missing]
+
+
 DomainOption = Annotated[
     str,
     typer.Option(help='Glossary/TM domain; "" = no domain (no glossary or memory).'),

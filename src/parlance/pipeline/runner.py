@@ -938,8 +938,15 @@ class TranslationPipeline:
             return result
         result.report.sent = sum(1 for draft in drafts if draft.strip())  # blanks are not sent
         pack = pack_for(prepared.target) if resolve(request).features.language_pack else None
-        example = pack.native_example_for(request.domain) if pack is not None else None
+        example = None
         if pack is not None:
+            example = pack.native_example_for(
+                request.domain,
+                request.genre,
+                profile=prepared.target,
+                exclude=request.memory_exclude,
+            )
+            result.report.genre = request.genre if request.genre in pack.genres else None
             result.report.pack, result.report.pack_status = pack.pack_id, pack.review.status
             result.report.native_example = example is not None
         rewrite = self._run_rewriter(
@@ -1154,7 +1161,7 @@ class TranslationPipeline:
         """The rewriter's answer, traced as a `naturalize` generation.
 
         ``pack`` and ``native_example``: the target language's translationese pack, rendered,
-        and a native excerpt for the domain (`language_pack`); None without.
+        and a native excerpt for the genre or domain (`language_pack`); None without.
 
         Only a rate limit leaves the rewriter: raised as `ModelCallError` when the pipeline
         was built with ``naturalize_raises_rate_limits``, else the drafts are kept with

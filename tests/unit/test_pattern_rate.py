@@ -85,7 +85,9 @@ def test_a_target_with_no_pack_gets_no_rate() -> None:
 def test_the_rates_are_rendered_and_written_beside_the_report_not_as_one(tmp_path: Path) -> None:
     rates = pattern_rates([_paired("e1", TRANSLATED, NATIVE)], ITEMS)
     lines = render_rates(rates)
-    assert any(line.startswith("| en->th | th.v1@") for line in lines)
+    pack = load_pack("th")
+    assert pack is not None
+    assert any(line.startswith(f"| en->th | {pack.pack_id}") for line in lines)
     assert "(unreviewed)" in "\n".join(lines)
     assert write_rates(tmp_path, "full__vs__reference", []) is None
     path = write_rates(tmp_path, "full__vs__reference", rates)
