@@ -150,6 +150,15 @@ def test_naturalize_and_language_pack_variants_are_compared_one_pass_at_a_time()
     assert _compare_pairs([], _naturalize_variants()) == [(natural, base), (packed, natural)]
 
 
+def test_a_locale_formatting_variant_is_compared_with_the_same_features_without_it() -> None:
+    [_, _, packed] = _naturalize_variants()
+    formatted = feature_variant([*packed.features.enabled, "locale_formatting"])
+    assert _compare_pairs([], [*_naturalize_variants(), formatted])[-1] == (
+        formatted.label,
+        packed.label,
+    )
+
+
 def test_a_language_pack_variant_is_not_paired_with_a_set_that_cannot_exist() -> None:
     # without the naturalize variant, the pack variant has nothing to pair with: dropping
     # naturalize alone would leave language_pack without naturalize, which is refused

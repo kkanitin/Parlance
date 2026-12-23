@@ -4,11 +4,19 @@ from pathlib import Path
 
 import pytest
 from sqlalchemy import Boolean, DateTime, Float, Integer, String, Text
+from sqlalchemy.exc import DataError
 from typer.testing import CliRunner
 
 from parlance import cli
 from parlance.config import PROJECT_ROOT
-from parlance.db import experiment, experiment_naturalness, experiment_score, experiment_speed
+from parlance.db import (
+    MAX_LABEL_LENGTH,
+    experiment,
+    experiment_naturalness,
+    experiment_score,
+    experiment_speed,
+    metadata,
+)
 from parlance.eval import experiments_cli
 from parlance.eval.experiments import (
     CONFIG_FIELDS,
@@ -30,9 +38,12 @@ from parlance.eval.runner import ItemResult
 from parlance.eval.scorecard import load_scorecard
 from parlance.eval.scoring_cli import read_manifest
 from parlance.eval.speed import SPEED_FILE, SpeedReport, SpeedRow, read_speed, run_speed
+from parlance.pipeline.modes import FEATURE_NAMES
 from tests.eval_runs import eval_run, score
 
 MAX_NAME_LENGTH = 128
+# Variant labels: built from feature and model names, so they may be longer.
+LABELS = {"experiment.variant", "experiment.features", "experiment_naturalness.against_variant"}
 
 
 def _record(**changes: object) -> ExperimentRecord:
@@ -63,7 +74,37 @@ def test_no_text_column() -> None:
             assert isinstance(column.type, Integer | Float | Boolean | DateTime | String)
             if isinstance(column.type, String):
                 assert column.type.length is not None
-                assert column.type.length <= MAX_NAME_LENGTH, f"{table.name}.{column.name}"
+                name = f"{table.name}.{column.name}"
+                limit = MAX_LABEL_LENGTH if name in LABELS else MAX_NAME_LENGTH
+                assert column.type.length <= limit, name
+
+
+def test_every_feature_on_a_named_model_fits_the_label_columns() -> None:
+    features = "+".join(FEATURE_NAMES)
+    label = f"llm[{features}]-no-domain@anthropic/claude-sonnet-5-5"
+    assert len(features) > MAX_NAME_LENGTH
+    for name in LABELS:
+        table, column = name.split(".")
+        kind = metadata.tables[table].c[column].type
+        assert isinstance(kind, String)
+        assert kind.length is not None
+        assert len(label) <= kind.length, name
+
+
+def test_a_refused_value_is_not_reported_as_a_database_that_is_down(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class Refusing(InMemoryExperimentRepository):
+        def save(self, record: ExperimentRecord) -> int:
+            raise DataError("INSERT", {}, Exception("value too long"))
+
+    run_dir = eval_run(tmp_path, monkeypatch)
+    score(run_dir, monkeypatch)
+    monkeypatch.setattr(experiments_cli, "build_repository", Refusing)
+    result = CliRunner().invoke(cli.app, ["experiments", "record", str(run_dir)])
+    assert result.exit_code == 2
+    assert "value too long" in result.output
+    assert "is Postgres running" not in result.output
 
 
 def test_models_match_the_tables() -> None:

@@ -14,6 +14,7 @@ from collections.abc import Mapping, Sequence
 
 from pydantic import BaseModel
 
+from parlance.glossary.term_checker import matchable
 from parlance.models import DefinedTerm, GlossaryTerm
 from parlance.profiles import LanguageProfile
 
@@ -33,7 +34,7 @@ class TermRenderings(BaseModel):
 
 def found(term: str, text: str, profile: LanguageProfile) -> bool:
     """Whether ``term`` occurs in ``text`` as the term check would match it."""
-    return bool(profile.term_pattern(profile.normalize(term)).search(profile.normalize(text)))
+    return bool(profile.term_pattern(matchable(term, profile)).search(matchable(text, profile)))
 
 
 def candidates(
@@ -51,8 +52,8 @@ def candidates(
 
 def occurrences(term: str, text: str, profile: LanguageProfile) -> int:
     """How many times ``term`` occurs in ``text`` (as the term check would match it)."""
-    pattern = profile.term_pattern(profile.normalize(term))
-    return sum(1 for _ in pattern.finditer(profile.normalize(text)))
+    pattern = profile.term_pattern(matchable(term, profile))
+    return sum(1 for _ in pattern.finditer(matchable(text, profile)))
 
 
 def renderings_used(translation: str, options: Sequence[str], target: LanguageProfile) -> list[str]:
@@ -61,10 +62,10 @@ def renderings_used(translation: str, options: Sequence[str], target: LanguagePr
     A span counts for the longest candidate it matches: once found, it is blanked before
     shorter candidates are searched, as the term check does for nested terms.
     """
-    text = target.normalize(translation)
+    text = matchable(translation, target)
     used: list[str] = []
     for option in sorted(options, key=len, reverse=True):
-        pattern = target.term_pattern(target.normalize(option))
+        pattern = target.term_pattern(matchable(option, target))
         if pattern.search(text):
             used.append(option)
             text = pattern.sub(lambda match: " " * len(match.group(0)), text)

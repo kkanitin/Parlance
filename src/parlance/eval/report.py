@@ -413,12 +413,12 @@ def render_comparisons(
         "",
         *markdown_table(table),
         "",
-        "Pairs from `--compare A:B`, plus each `refine`, `naturalize` or `language_pack` "
-        "variant against the same features without that pass. Δ Cost and Δ Avg latency are "
-        "per segment, over each variant's own successful items as in the main table (latency "
-        "is model time: draft, critic, refine and naturalize calls, not the quality estimate;"
-        " cost covers every call, the quality estimate included); a positive value is what "
-        "the variant adds. Errored items are excluded.",
+        "Pairs from `--compare A:B`, plus each `refine`, `naturalize`, `language_pack` or "
+        "`locale_formatting` variant against the same features without that pass. Δ Cost and "
+        "Δ Avg latency are per segment, over each variant's own successful items as in the main "
+        "table (latency is model time: draft, critic, refine and naturalize calls, not the "
+        "quality estimate; cost covers every call, the quality estimate included); a positive "
+        "value is what the variant adds. Errored items are excluded.",
     ]
 
 

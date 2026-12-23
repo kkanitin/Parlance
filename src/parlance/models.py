@@ -39,9 +39,10 @@ RequestGenre = Annotated[
 GENRE_DESCRIPTION = (
     "What kind of text the document is, as a key of the target language's genre "
     "conventions, e.g. `legislation` or `general_prose` (`profiles/translationese`): "
-    "lowercase letters, digits and underscores. Used only with the `language_pack` feature, "
-    "to choose the native excerpt and to say in the naturalize prompts what the text is; a "
-    "genre the language has no entry for gets its general patterns and no excerpt. "
+    "lowercase letters, digits and underscores. Used with the `language_pack` feature, "
+    "to choose the native excerpt and to say in the naturalize prompts what the text is, and "
+    "with `locale_formatting`, for the genre's digits and list-item ending. A genre the "
+    "language has no entry for gets its general patterns, no excerpt and no formatting. "
     "`warnings` says when it has no effect or no entry."
 )
 DOMAIN_DESCRIPTION = (
@@ -489,6 +490,21 @@ class NaturalizeReport(BaseModel):
     meaning_usage: Usage = Field(default_factory=Usage)
 
 
+class LocaleFormattingReport(BaseModel):
+    """What the locale formatting rule did (PAR-236); set when the target language's pack has
+    formatting for the request's genre and the `locale_formatting` feature was on.
+
+    The counts add up every answer the rule read: the draft, refined segments and rewrites,
+    kept or not.
+    """
+
+    genre: str  # the genre entry used
+    pack: str  # its pack's id, e.g. "th.v2@1a2b3c4d"
+    pack_status: Literal["unreviewed", "reviewed"]
+    digits_changed: int = 0  # digit characters written in the genre's digits
+    list_ends_changed: int = 0  # ";" at the end of an item replaced or dropped
+
+
 # Pipeline stages a translation's time is split into (PAR-229, `stage_timing.py`):
 # retrieve = segment, glossary lookup, memory retrieval and prompt build; translate = the
 # draft model call; critique and refine = the refine pass's calls; naturalize = the
@@ -547,6 +563,8 @@ class TranslationResult(BaseModel):
     review: ReviewSummary | None = None  # segments needing review; None in older results
     refine: RefineReport | None = None  # None when the `refine` feature was off
     naturalize: NaturalizeReport | None = None  # None when the `naturalize` feature was off
+    # None when the `locale_formatting` feature was off or had no entry to format by.
+    locale_formatting: LocaleFormattingReport | None = None
     # With `defined_terms` (PAR-173): the request's defined terms found in this source,
     # checked in the output as glossary terms are. Kept apart from `terms`, so term
     # accuracy and the needs-review flag do not change between variants. None when off.

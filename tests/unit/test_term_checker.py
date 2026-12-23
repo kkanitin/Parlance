@@ -1,3 +1,4 @@
+from parlance.glossary.consistency import occurrences, renderings_used
 from parlance.glossary.importer import reverse_terms
 from parlance.glossary.term_checker import check_terms, check_terms_detailed
 from parlance.models import GlossaryTerm
@@ -119,3 +120,25 @@ def test_containing_terms_of_another_language_are_ignored() -> None:
         [POLICY], "ผู้ถือกรมธรรม์", get_profile("th"), glossary=[POLICY, other_language]
     )
     assert report.hit == ["policy"]
+
+
+def test_digits_match_in_any_script() -> None:
+    act = _term("act", "พ.ร.บ. พ.ศ. 2535", forbidden=("กฎหมายปี 2535",))
+    thai = get_profile("th")
+    report = check_terms([act], "ตาม พ.ร.บ. พ.ศ. ๒๕๓๕", thai, glossary=[act])
+    assert (report.hit, report.forbidden_used) == (["act"], [])
+    detail = check_terms_detailed([act], "ตามกฎหมายปี ๒๕๓๕", thai, glossary=[act])
+    assert (detail.report.missed, detail.report.forbidden_used) == (["act"], ["act"])
+    assert detail.forbidden_found == {"act": "กฎหมายปี 2535"}  # as the glossary writes it
+
+
+def test_a_longer_term_is_blanked_whatever_its_digits() -> None:
+    short, longer = _term("short", "ข้อ 1"), _term("long", "ข้อ 1 ทวิ")
+    report = check_terms([short], "ตามข้อ ๑ ทวิ", get_profile("th"), glossary=[short, longer])
+    assert report.missed == ["short"]
+
+
+def test_consistency_reads_digits_in_any_script() -> None:
+    thai = get_profile("th")
+    assert renderings_used("ตาม พ.ศ. ๒๕๓๕", ["พ.ศ. 2535"], thai) == ["พ.ศ. 2535"]
+    assert occurrences("มาตรา 5", "มาตรา ๕ และมาตรา 5", thai) == 2

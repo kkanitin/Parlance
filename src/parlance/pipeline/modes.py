@@ -36,6 +36,11 @@ class ModeFeatures:
     # without one for its domain. Needs `naturalize`;
     # a language with no pack gets the general categories only, as without this flag.
     language_pack: bool = False
+    # Locale formatting by rule (PAR-236, `pipeline/locale_formatting`): the output gets the
+    # digits and list-item ending of the target pack's entry for the request's genre, before
+    # the checks. No model call and no prompt section, so it needs no other feature; with no
+    # genre, or no formatting for it, the text is unchanged. Never in `full`.
+    locale_formatting: bool = False
     # Document-level context (PAR-155). None is in `full` (it would change every `full`
     # baseline, and the window makes an eval run one item at a time per document); the
     # `document` mode is `full` + `summary` + `window` (ADR 0013). Each uses

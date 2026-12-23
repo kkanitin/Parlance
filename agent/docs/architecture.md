@@ -124,7 +124,9 @@ local CI block in `agent/docs/commands.md`).
   flag: a pass after the draft, no prompt section, not in `full`, no `full-minus-naturalize`.
   `language_pack` (PAR-219) adds the target language's translationese pack to the
   naturalize prompt only; `parse_features` refuses it without `naturalize` (it would change
-  nothing but the label). The document-context flags (PAR-173)
+  nothing but the label). `locale_formatting` (PAR-236) is a rule on the output, with no
+  prompt section and no model call; it needs a request `genre` but no other feature, and is
+  not in `full`. The document-context flags (PAR-173)
   `stable_prefix`, `summary`, `defined_terms` and `window` are not in `full` either;
   `document` (ADR 0013) is a named mode = `full` + `summary` + `window`, built from
   `_FULL` and with no `document-minus-*` modes. `ModeFeatures.document_template` is true
@@ -387,7 +389,16 @@ local CI block in `agent/docs/commands.md`).
   phrases, digits, list-item ending and excerpts. `native_example_for(domain, genre)` picks
   the excerpt: a known genre's own, none for an unknown genre, by domain with no genre; it
   passes over one that `repeats` a text in `memory_exclude`. Only the excerpt reaches a
-  prompt; `GenreEntry.render` and the formatting fields wait for PAR-235 and PAR-236. A pack
+  prompt; `GenreEntry.render` waits for PAR-235. The digits and list-item ending are applied
+  by `pipeline/locale_formatting.py` (PAR-236): `prepare` builds a `LocaleFormatter` when the
+  feature is on and the entry has formatting, and the runner applies it to every answer as it
+  arrives (`_formatted` for the draft, `_formatted_changes` for refined segments and
+  rewrites), so all checks and the naturalize guard read formatted text and a rewrite that
+  only undoes the formatting is no rewrite. It skips `format_gate.protected_spans`, its own
+  wider URL, placeholder and code patterns, and digits that touch a Latin letter, because the
+  facts and identifiers gates fold digits and cannot see a damaged code. Protected spans are
+  worked out on all segments together (`format_parts`), since code can span several.
+  `term_checker.matchable` folds digits, so terms with a year still match. A pack
   with no `genres` hashes as before they existed (`sha256`), so older pack ids stay valid. A pack is `unreviewed` until a native speaker's
   name and date are set; reports carry the status. `ja.py` matches terms as substrings of NFKC text (PAR-71 measured
   tokenizers and chose none), with optional ・ and a layout space between
@@ -554,9 +565,9 @@ local CI block in `agent/docs/commands.md`).
     (`scorecard.json`). Run-level numbers are plain means over scored items, so runs pair
     item by item; MQM error rates are per 500 English-side words (source of en→x,
     reference of x→en). `eval/experiments.py` maps a scored run to `experiment` /
-    `experiment_score` / `experiment_speed` rows (migrations 0006-0008 and 0010, the
-    naturalize stage time, PAR-220; no `Text` column
-    or string over 128, `tests/unit/test_experiments.py`); `experiments show` diffs
+    `experiment_score` / `experiment_speed` rows (migrations 0006-0008, 0010, the
+    naturalize stage time, PAR-220, and 0011, longer labels; no `Text` column or string
+    over 128, but 256 for variant labels, `tests/unit/test_experiments.py`); `experiments show` diffs
     `CONFIG_FIELDS` (`concurrency` and `measured_on` included). `experiment_score`'s cost
     is `judge_cost_usd` (the critic's); the translation's is `experiment_speed`'s.
     Judge repeats (PAR-202): `score_run(repeats=N)` calls `Scorer.score` N times with
@@ -810,7 +821,8 @@ local CI block in `agent/docs/commands.md`).
   --compare A:B` (labels, modes or feature sets; every `:` split point is tried because
   model names contain `:`) plus each `refine` variant against the same features without
   `refine` (PAR-221: each `naturalize` variant without `naturalize`, each `language_pack`
-  variant without `language_pack`; never pack against no naturalize) go in
+  variant without `language_pack`; never pack against no naturalize; PAR-236: each
+  `locale_formatting` variant without it) go in
   `manifest["compare"]`; `comparison_table` (table `comparison`, its own Holm
   family) shows Δ chrF and Δ term accuracy paired, and Δ cost and latency **per segment**
   from the rows (`SummaryRow.segments`, None in older manifests). `refine_counts` (critiqued,
