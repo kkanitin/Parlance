@@ -286,6 +286,31 @@ def test_report_names_are_paths() -> None:
     assert "[" not in report_name("llm[a+b]", a)
 
 
+def test_another_prompt_version_is_named_apart_and_the_default_is_not() -> None:
+    assert report_name("full", SideSpec(), version="v1") == "full__vs__reference"
+    name = report_name("full", SideSpec(), "flattened", "en->th", "v2")
+    assert name == "full__vs__reference__flattened__en-th__v2"
+
+
+def test_judging_with_v2_keeps_the_v1_report_and_rows(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(tmp_path, monkeypatch, modes="plain")
+    chat = ScriptedChatModel(_prefers({r.reference for r in _results(run_dir)}))
+    _patch_judge(monkeypatch, chat)
+    command = ["eval-naturalness", str(run_dir), "--against-reference", "--genre", "g"]
+    first = CliRunner().invoke(cli.app, command)
+    assert first.exit_code == 0, first.output
+    before = {p: p.read_bytes() for p in (run_dir / FOLDER_NAME).glob("*.json*")}
+    second = CliRunner().invoke(cli.app, [*command, "--template-version", "v2"])
+    assert second.exit_code == 0, second.output
+    assert before
+    assert all(p.read_bytes() == content for p, content in before.items())
+    assert (run_dir / FOLDER_NAME / "plain__vs__reference__v2.jsonl").is_file()
+    versions = {r.judge_template.partition("@")[0] for r in load_reports(run_dir)}
+    assert versions == {"naturalness.v1", "naturalness.v2"}
+
+
 # --- The command ------------------------------------------------------------------------
 
 

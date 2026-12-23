@@ -442,15 +442,23 @@ class NaturalnessReport(BaseModel):
 
 
 def report_name(
-    b_variant: str, a: SideSpec, layout: Layout = "kept", pair: str | None = None
+    b_variant: str,
+    a: SideSpec,
+    layout: Layout = "kept",
+    pair: str | None = None,
+    version: str = DEFAULT_VERSION,
 ) -> str:
-    """The file stem: B's variant against A (then the layout, if flattened, and the pair,
-    if only one was judged), with characters a path cannot hold replaced."""
+    """The file stem: B's variant against A (then the layout, if flattened, the pair, if
+    only one was judged, and the prompt version, if not the default, so that it does not
+    replace the default's paid report), with characters a path cannot hold replaced."""
     against = REFERENCE if a.run_id is None else f"{a.run_id}-{a.variant}"
     stem = re.sub(r"[^A-Za-z0-9.+=-]+", "-", b_variant).strip("-")
     stem += "__vs__" + re.sub(r"[^A-Za-z0-9.+=-]+", "-", against).strip("-")
     stem += "__flattened" if layout == "flattened" else ""
-    return stem + ("" if pair is None else "__" + re.sub(r"[^A-Za-z0-9]+", "-", pair))
+    stem += "" if pair is None else "__" + re.sub(r"[^A-Za-z0-9]+", "-", pair)
+    if version == DEFAULT_VERSION:
+        return stem
+    return f"{stem}__" + re.sub(r"[^A-Za-z0-9.+=-]+", "-", version)
 
 
 def write_rows(
@@ -461,6 +469,7 @@ def write_rows(
     rows: Sequence[ItemNaturalness],
     *,
     pair: str | None = None,
+    version: str = DEFAULT_VERSION,
 ) -> Path:
     """Write the per-item rows into B's run folder; returns the JSONL path.
 
@@ -469,16 +478,18 @@ def write_rows(
     """
     folder = run_dir / FOLDER_NAME
     folder.mkdir(exist_ok=True)
-    path = folder / f"{report_name(b_variant, a, layout, pair)}.jsonl"
+    path = folder / f"{report_name(b_variant, a, layout, pair, version)}.jsonl"
     path.write_text("".join(row.model_dump_json() + "\n" for row in rows), encoding="utf-8")
     return path
 
 
-def write_report(run_dir: Path, report: NaturalnessReport) -> Path:
+def write_report(
+    run_dir: Path, report: NaturalnessReport, *, version: str = DEFAULT_VERSION
+) -> Path:
     """Write the report next to its rows (`write_rows`); returns the JSON path."""
     folder = run_dir / FOLDER_NAME
     folder.mkdir(exist_ok=True)
-    stem = report_name(report.b.variant or "", report.a, report.layout, report.pair)
+    stem = report_name(report.b.variant or "", report.a, report.layout, report.pair, version)
     path = folder / f"{stem}.json"
     path.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
     return path

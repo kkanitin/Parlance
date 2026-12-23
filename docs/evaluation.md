@@ -416,13 +416,14 @@ whether either text changed the meaning. The source is shown only for that check
     below alpha, and otherwise "no difference shown". The p-value rule matters on few
     items: the interval of one item, or of a few that all agree, is a single point, while
     p cannot fall below 0.05 with fewer than 6 judged items.
-- **Output.** It writes `naturalness/<B variant>__vs__<A>[__flattened].json` (settings and
-  summaries) and `.jsonl` (counts per item) to B's run folder. They hold ids and numbers only, never
+- **Output.** It writes `naturalness/<B variant>__vs__<A>[__flattened][__<pair>][__<version>].json`
+  (the prompt version only if it is not the default, `v1`; settings and summaries) and `.jsonl` (counts per item) to B's run folder. They hold ids and numbers only, never
   the texts or the judge's reasons, since a reason can quote the text.
   - `eval-compare A B` prints B's naturalness against A in each layout it has been judged
     in (kept, then flattened), and `--out` lists them under `naturalness`.
   - `experiments record B` stores it in `experiment_naturalness` (migration 0009), and
-    `experiments show` lists it.
+    `experiments show` lists it with its judge model and prompt, and warns when they
+    differ: win rates from two judges do not compare.
 
 Before trusting the judge, check that it prefers native-written text over a translation
 of the same content. If it doesn't, it can't see translationese. Where no native text in

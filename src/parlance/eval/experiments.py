@@ -705,19 +705,25 @@ def _naturalness_lines(a: ExperimentRecord, b: ExperimentRecord) -> list[str]:
         "**Naturalness** (pairwise judge; win rate = how often the experiment read more "
         "native than what it was judged against, ties half)",
         "",
-        "| Experiment | Pair | Against | Genre | Layout | Judged | Win rate | Interval | Ties % "
-        "| First shown won % | Verdict |",
-        "|---|---|---|---|---|---|---|---|---|---|---|",
+        "| Experiment | Pair | Against | Genre | Layout | Judge | Judged | Win rate "
+        "| Interval | Ties % | First shown won % | Verdict |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for label, n in rows:
         interval = (
             "–" if n.ci_low is None or n.ci_high is None else f"[{n.ci_low:.1f}, {n.ci_high:.1f}]"
         )
         lines.append(
-            f"| {label} | {n.pair} | {n.against} | {n.genre} | {n.layout} | {n.judged}/{n.items} "
+            f"| {label} | {n.pair} | {n.against} | {n.genre} | {n.layout} "
+            f"| {n.judge_model} ({n.judge_template}) | {n.judged}/{n.items} "
             f"| {_cell(n.win_rate)} | {interval} | {_cell(n.tie_share)} "
             f"| {_cell(n.first_preferred_share)} | {VERDICTS.get(n.verdict, n.verdict)} |"
         )
+    if len({(n.judge_model, n.judge_template) for _, n in rows}) > 1:
+        lines += [
+            "",
+            "> The naturalness judges differ (model or prompt), so their win rates do not compare.",
+        ]
     return lines
 
 

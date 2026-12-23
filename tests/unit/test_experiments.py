@@ -96,6 +96,32 @@ def test_the_compare_view_marks_exactly_the_fields_that_differ() -> None:
     assert "weights differ" in render_show(a, _record(run_id="c", weight_mqm=0.6))
 
 
+def _judged_by(run_id: str, template: str) -> ExperimentRecord:
+    row = ExperimentNaturalness(
+        pair="en->th",
+        genre="news",
+        judge_model="critic",
+        judge_template=template,
+        repeats=3,
+        seed=1,
+        items=30,
+        judged=30,
+        win_rate=80.0,
+    )
+    return _record(run_id=run_id).model_copy(update={"naturalness": [row]})
+
+
+def test_show_names_the_naturalness_judge_and_warns_when_the_judges_differ() -> None:
+    v1 = _judged_by("a", "naturalness.v1@00000000")
+    v2 = _judged_by("b", "naturalness.v2@11111111")
+    shown = render_show(v1, v2)
+    assert "| critic (naturalness.v1@00000000) | 30/30 |" in shown
+    assert "| critic (naturalness.v2@11111111) | 30/30 |" in shown
+    assert "naturalness judges differ" in shown
+    same = render_show(v1, _judged_by("b", "naturalness.v1@00000000"))
+    assert "naturalness judges differ" not in same
+
+
 def test_a_run_with_several_variants_needs_one_named() -> None:
     records = [_record(), _record(variant="plain")]
     assert pick(records, "run-a:plain").experiment.variant == "plain"
