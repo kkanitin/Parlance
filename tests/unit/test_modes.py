@@ -37,11 +37,12 @@ def test_every_mode_has_features() -> None:
 
 def test_section_markers_cover_every_feature() -> None:
     # `refine` and `naturalize` add no prompt section: they are passes after the draft
-    # (PAR-166, PAR-220); `language_pack` changes only the naturalize prompt (PAR-219). The
+    # (PAR-166, PAR-220); `language_pack` changes only the naturalize prompt (PAR-219) and
+    # `locale_formatting` only the output (PAR-236). The
     # document-context features (PAR-173) render translate.v2 and are tested on their own
     # (`test_document_context_prompt.py`).
     document = {"stable_prefix", "summary", "defined_terms", "window"}
-    passes = {"refine", "naturalize", "language_pack"}
+    passes = {"refine", "naturalize", "language_pack", "locale_formatting"}
     assert set(SECTION_MARKERS) == set(FEATURE_NAMES) - passes - document
 
 
@@ -60,6 +61,13 @@ def test_language_pack_is_a_feature_that_needs_naturalize() -> None:
     # Alone it would change nothing but the label.
     with pytest.raises(UnknownModeError, match="`language_pack` needs `naturalize`"):
         feature_variant(["glossary", "language_pack"])
+
+
+def test_locale_formatting_is_a_feature_of_its_own_but_not_in_full() -> None:
+    assert not FEATURES[Mode.FULL].locale_formatting
+    assert "full-minus-locale_formatting" not in {m.value for m in Mode}
+    variant = feature_variant(["locale_formatting", "glossary"])  # needs no other pass
+    assert variant.label == "llm[glossary+locale_formatting]"
 
 
 def test_refine_is_a_feature_but_not_in_full() -> None:

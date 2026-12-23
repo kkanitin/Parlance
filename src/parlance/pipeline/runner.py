@@ -11,6 +11,9 @@ rewrite is kept only if the L1 gates and L2 term adherence still pass on it and,
 meaning checker (PAR-237), a model that sees the source finds no change in meaning the draft
 did not have; every check is re-run on the final text.
 
+With the `locale_formatting` feature (PAR-236) each answer (draft, refined segment, rewrite)
+is put in the genre's digits and list punctuation by rule before anything checks it.
+
 The runner only branches on *mode features*, never on language.
 """
 
@@ -19,7 +22,7 @@ import time
 from collections import Counter
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from parlance.document_context.defined_terms import DefinedTerms, DefinedTermsResolver
@@ -67,6 +70,7 @@ from parlance.naturalize.meaning import (
 from parlance.naturalize.rewriter import NATURALIZE_FAILED_WARNING, Rewrite, Rewriter
 from parlance.output_check import check_output
 from parlance.pipeline import stages
+from parlance.pipeline.locale_formatting import LocaleFormatter, formatter_for
 from parlance.pipeline.modes import ModeFeatures, Variant, resolve
 from parlance.pipeline.segment_signals import build_segment_signals
 from parlance.profiles import LanguageProfile, get_profile, resolve_register
@@ -105,23 +109,36 @@ REFINE_SKIPPED_WARNING = "refine skipped: the draft lost its segment numbering"
 NATURALIZE_SKIPPED_WARNING = "naturalize skipped: the draft lost its segment numbering"
 CRITIQUE_CALL_FAILED_WARNING = "critique failed ({error}); kept the draft"
 # A named genre (PAR-234) that is not used, or that the target language has no entry for.
-GENRE_UNUSED_WARNING = "genre changes nothing without the language_pack feature"
-GENRE_UNKNOWN_WARNING = "no {genre!r} genre entry for {language}: no native excerpt is shown"
+GENRE_UNUSED_WARNING = (
+    "genre changes nothing without the language_pack or locale_formatting feature"
+)
+GENRE_UNKNOWN_WARNING = (
+    "no {genre!r} genre entry for {language}: no native excerpt or formatting is used"
+)
+# `locale_formatting` (PAR-236) with nothing to format by: the text is as the model wrote it.
+FORMATTING_NO_GENRE_WARNING = "locale_formatting changes nothing without a genre"
+FORMATTING_NONE_WARNING = (
+    "the {genre!r} genre entry for {language} has no formatting: locale_formatting changes nothing"
+)
 REFINE_SAME_MODEL_WARNING = (
     "the critic is the translation model ({model}); it reviews its own draft"
 )
 
 
-def genre_warning(genre: str | None, target: LanguageProfile, *, language_pack: bool) -> str | None:
-    """Why the native excerpt does not follow the named ``genre``; None when it does, or
-    when no genre was named."""
+def genre_warning(
+    genre: str | None, target: LanguageProfile, *, language_pack: bool, locale_formatting: bool
+) -> str | None:
+    """Why the native excerpt or the formatting does not follow the named ``genre``, or why
+    `locale_formatting` has none to follow; None when there is nothing to say."""
     if genre is None:
-        return None
-    if not language_pack:
+        return FORMATTING_NO_GENRE_WARNING if locale_formatting else None
+    if not language_pack and not locale_formatting:
         return GENRE_UNUSED_WARNING
     pack = pack_for(target)
     if pack is None or genre not in pack.genres:
         return GENRE_UNKNOWN_WARNING.format(genre=genre, language=target.code)
+    if locale_formatting and formatter_for(target, genre) is None:
+        return FORMATTING_NONE_WARNING.format(genre=genre, language=target.code)
     return None
 
 
@@ -167,6 +184,8 @@ class PreparedTranslation:
     # With `defined_terms` (PAR-173): the request's defined terms found in this source, as
     # glossary terms (term_id = the source term) for the post-check; None when off.
     defined_terms: list[GlossaryTerm] | None = None
+    # With `locale_formatting` (PAR-236): applied to every answer; None = nothing to format by.
+    formatter: LocaleFormatter | None = None
 
 
 @dataclass
@@ -559,6 +578,9 @@ class TranslationPipeline:
             terms_by_segment=terms_by_segment,
             memory_by_segment=memory_by_segment,
             defined_terms=defined_terms,
+            formatter=formatter_for(target_profile, request.genre)
+            if features.locale_formatting
+            else None,
         )
 
     def translate(
@@ -635,16 +657,13 @@ class TranslationPipeline:
             span.record_usage(output.model, output.usage)
             span.update(latency_ms=latency_ms, pricing=output.usage.pricing)
 
+        output = _formatted(prepared, output)
         with self._span("post_check"):
             checked = self._check(prepared, output.text, output.parts, output.raw, output.warnings)
 
         usage = output.usage
-        extra: list[str] = []  # genre, quality estimate and refine warnings, after the checks' own
-        unused_genre = genre_warning(
-            request.genre, prepared.target, language_pack=variant.features.language_pack
-        )
-        if unused_genre is not None:
-            extra.append(unused_genre)
+        # Genre, quality estimate and refine warnings, after the checks' own.
+        extra = _genre_warnings(prepared, variant.features)
         quality = _QualityTotals()
         threshold = (
             self._review_threshold if request.review_threshold is None else request.review_threshold
@@ -726,6 +745,7 @@ class TranslationPipeline:
             review=review,
             refine=None if refine is None else refine.report,
             naturalize=None if naturalize is None else naturalize.report,
+            locale_formatting=None if prepared.formatter is None else prepared.formatter.report,
             defined_terms=self._check_defined_terms(prepared, text),
         )
 
@@ -992,6 +1012,9 @@ class TranslationPipeline:
         result.raw = rewrite.raw
         result.warnings.extend(rewrite.warnings)
 
+        rewrite.texts, rewrite.rewritten = _formatted_changes(
+            prepared, rewrite.texts, rewrite.rewritten, drafts
+        )
         final = list(drafts)
         with self._span("naturalize_guard"):
             verdicts = self._guard_segments(prepared, drafts, rewrite, final)
@@ -1412,6 +1435,12 @@ class TranslationPipeline:
         result.report.refine_usage = refinement.usage
         result.raw = refinement.raw
         result.warnings.extend(refinement.warnings)
+        refinement.translations, refinement.refined = _formatted_changes(
+            prepared,
+            refinement.translations,
+            refinement.refined,
+            [drafts[index] for index in selected],
+        )
         if not any(refinement.refined):
             return result
         final = list(drafts)
@@ -1568,6 +1597,48 @@ class TranslationPipeline:
             usage=output.usage,
             parts=list(output.texts),
         )
+
+
+def _formatted(prepared: PreparedTranslation, output: ModelCallOutput) -> ModelCallOutput:
+    """``output`` in the genre's formatting (`locale_formatting`); itself without a formatter.
+
+    ``raw`` stays the model's own answer. One that lost its numbering is formatted whole.
+    """
+    formatter = prepared.formatter
+    if formatter is None:
+        return output
+    if output.parts is None:
+        return replace(output, text=formatter.apply(output.text))
+    parts = [formatter.apply(part) for part in output.parts]
+    text = stages.assemble(prepared.segments, parts, prepared.target)
+    return replace(output, text=text, parts=parts)
+
+
+def _formatted_changes(
+    prepared: PreparedTranslation, texts: list[str], changed: list[bool], drafts: list[str]
+) -> tuple[list[str], list[bool]]:
+    """A second pass's ``texts`` in the genre's formatting, and which of them still change
+    their draft: one that only undid the (already formatted) draft's formatting does not."""
+    formatter = prepared.formatter
+    if formatter is None:
+        return texts, changed
+    formatted = [
+        formatter.apply(text) if done else text for text, done in zip(texts, changed, strict=True)
+    ]
+    return formatted, [
+        done and text != draft for text, draft, done in zip(formatted, drafts, changed, strict=True)
+    ]
+
+
+def _genre_warnings(prepared: PreparedTranslation, features: ModeFeatures) -> list[str]:
+    """`genre_warning` for this request, as a list: empty when there is nothing to say."""
+    warning = genre_warning(
+        prepared.request.genre,
+        prepared.target,
+        language_pack=features.language_pack,
+        locale_formatting=features.locale_formatting,
+    )
+    return [] if warning is None else [warning]
 
 
 def _window(request: TranslationRequest) -> DocumentWindow:

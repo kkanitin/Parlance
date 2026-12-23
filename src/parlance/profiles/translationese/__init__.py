@@ -12,8 +12,9 @@ pack (`load_pack` returns None) and the rewrite uses the general kinds only; a g
 entry gets the language's patterns and no excerpt. No code branches on a language: the file is
 found by the profile's code, as `profiles/registry.py` resolves languages (ADR 0004).
 
-Only the excerpt of a genre entry reaches a prompt today. The set phrases, digits and list
-punctuation are data for PAR-235 (where to apply them) and PAR-236 (formatting by rule).
+Only the excerpt of a genre entry reaches a prompt today. The digits and list punctuation are
+applied to the output by rule (`pipeline/locale_formatting`, PAR-236, behind the
+`locale_formatting` feature); the set phrases are data for PAR-235 (where to apply them).
 
 A pack starts ``unreviewed`` and is ``reviewed`` only with a native speaker's name and date;
 results that used an unreviewed pack say so (`TranslationesePack.info`).

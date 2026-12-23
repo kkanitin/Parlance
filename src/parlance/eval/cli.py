@@ -160,7 +160,8 @@ def _compare_pairs(values: list[str], variants: list[Variant]) -> list[tuple[str
     - a refine variant against the same set without refine;
     - a naturalize variant against the same set without naturalize (PAR-221); a
       ``language_pack`` variant has none, because ``language_pack`` needs ``naturalize``;
-    - a ``language_pack`` variant against the same set without the pack.
+    - a ``language_pack`` variant against the same set without the pack;
+    - a ``locale_formatting`` variant against the same set without it (PAR-236).
 
     Model names contain ``:``, so every split point is tried and the one where both sides
     name a variant of this run wins; none or more than one is an error.
@@ -193,12 +194,25 @@ def _compare_pairs(values: list[str], variants: list[Variant]) -> list[tuple[str
             bases.append(replace(v.features, naturalize=False))
         if v.features.language_pack:
             bases.append(replace(v.features, language_pack=False))
+        if v.features.locale_formatting:
+            bases.append(replace(v.features, locale_formatting=False))
         for without in bases:
             single = (without, v.model, v.no_domain)
             pairs.extend(
                 (v.label, w.label) for w in variants if (w.features, w.model, w.no_domain) == single
             )
     return list(dict.fromkeys(pairs))
+
+
+def _check_genre(genre: str | None, variants: list[Variant]) -> None:
+    """Refuse a ``--genre`` no variant uses, and `locale_formatting` with none to follow."""
+    formatting = any(v.features.locale_formatting for v in variants)
+    if genre is None and formatting:  # a paid variant that differs in its label only
+        raise typer.BadParameter("locale_formatting needs --genre", param_hint="--features")
+    if genre is not None and not formatting and not any(v.features.language_pack for v in variants):
+        raise typer.BadParameter(  # the manifest would name a genre no call used
+            "needs a --features set with language_pack or locale_formatting", param_hint="--genre"
+        )
 
 
 def _load_items(
@@ -419,10 +433,7 @@ def evaluate(
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
     items, locales = _load_items(test_set, limit, target_locale or [])
-    if genre is not None and not any(v.features.language_pack for v in variants):
-        raise typer.BadParameter(  # the manifest would name a genre no call used
-            "needs a --features set with language_pack", param_hint="--genre"
-        )
+    _check_genre(genre, variants)
     for note in genre_notes(genre, variants, {i.target_lang for i in items}):
         typer.secho(f"warning: {note}", fg=typer.colors.YELLOW, err=True)
 
@@ -589,6 +600,11 @@ def evaluate(
         # `language_pack` variant, every shipped translationese pack's id and review
         # status by language (PAR-219), so a result can say its pack was unreviewed.
         "naturalize": _naturalize_manifest(pipeline.naturalize_info, variants),
+        # Locale formatting (PAR-236): the packs whose genre entry the rule followed, by
+        # language; None when no variant used `locale_formatting`.
+        "locale_formatting": {"packs": packs_info()}
+        if any(v.features.locale_formatting for v in variants)
+        else None,
         # Google / DeepL baselines (PAR-203): model and endpoint host only.
         "machine_translators": pipeline.machine_translators_info,
         "glossary_source": glossary_csv.as_posix() if glossary_csv else "postgres",

@@ -228,6 +228,7 @@ def test_eval_cli_custom_feature_sets_recorded_in_manifest(
         "refine": False,
         "naturalize": False,
         "language_pack": False,
+        "locale_formatting": False,
         "stable_prefix": False,
         "summary": False,
         "defined_terms": False,

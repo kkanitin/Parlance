@@ -50,6 +50,8 @@ _PLACEHOLDERS = (
 _ICU_ARGUMENT = re.compile(
     r"\{\s*([A-Za-z_]\w*)\s*,\s*(plural|selectordinal|select|number|date|time)\b"
 )
+_ICU_EXACT = re.compile(r"=\d+(?=\s*\{)")  # the "=1" of an ICU plural branch
+_ENTITY = re.compile(r"&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);", re.IGNORECASE)
 _EMPHASIS = re.compile(r"\*\*|__|~~")
 _TABLE_ROW = re.compile(r"^[ \t]*\|.*\|[ \t]*$", re.MULTILINE)
 _CELL_SPLIT = re.compile(r"(?<!\\)\|")
@@ -105,6 +107,18 @@ def inline_features(text: str) -> Counter[Feature]:
     for match in _EMPHASIS.finditer(rest):
         found["emphasis", match.group(0)] += 1
     return found
+
+
+def protected_spans(text: str) -> list[tuple[int, int]]:
+    """(start, end) of the markup in ``text`` that a formatting rule must not touch (PAR-236).
+
+    Code, tags, URLs (not a link's text), placeholders and character entities; spans may
+    overlap.
+    """
+    whole = (_FENCE, _CODE_SPAN, _AUTOLINK, _TAG, _ATTRIBUTE_URL, _BARE_URL)
+    placeholders = (*_PLACEHOLDERS, _ICU_ARGUMENT, _ICU_EXACT, _ENTITY)
+    spans = [m.span() for pattern in (*whole, *placeholders) for m in pattern.finditer(text)]
+    return spans + [m.span(1) for m in _MARKDOWN_LINK.finditer(text)]
 
 
 def balanced(text: str) -> bool:
