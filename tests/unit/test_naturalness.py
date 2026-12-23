@@ -45,7 +45,7 @@ from tests.eval_runs import SMOKE, eval_run, score
 from tests.fakes import ScriptedChatModel
 
 PROMPTS = PROJECT_ROOT / "src" / "parlance" / "prompts"
-TEMPLATE = PROMPTS / "naturalness.v1.md"
+TEMPLATES = sorted(PROMPTS.glob("naturalness.v*.md"))
 DIRECTION = Direction("en", "th", "en-US", "th-TH", "song lyrics")
 _TEXT = re.compile(r"Text (\d):\n<<<\n(.*?)\n>>>", re.DOTALL)
 
@@ -79,15 +79,16 @@ def _item(item_id: str = "i1", a: str | None = "draft", b: str | None = "native"
 # --- The prompt names no language -------------------------------------------------------
 
 
-def test_the_prompt_names_no_language_and_uses_only_latin_script() -> None:
-    raw = TEMPLATE.read_text(encoding="utf-8")
+@pytest.mark.parametrize("path", TEMPLATES, ids=lambda path: path.stem)
+def test_the_prompt_names_no_language_and_uses_only_latin_script(path: Path) -> None:
+    raw = path.read_text(encoding="utf-8")
     names = {get_profile(code).name for code in available_languages()}
     assert names >= {"Thai", "English", "Japanese", "Vietnamese"}
     for name in names:
         assert not re.search(rf"\b{name}\b", raw, re.IGNORECASE), name
     # Letters only from the Latin alphabet: no other script carries a language's examples.
     assert all(ord(ch) < 0x250 for ch in raw if ch.isalpha()), "a non-Latin letter"
-    template = PromptTemplate(TEMPLATE)
+    template = PromptTemplate(path)
     assert set(template.sections) >= {"system", "user"}
     for placeholder in ("$target_name", "$genre", "$source_name"):
         assert placeholder in template.sections["system"]
