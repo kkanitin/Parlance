@@ -23,6 +23,11 @@ def base_normalize(text: str) -> str:
     return display_text(text).casefold()
 
 
+def fold_digits(text: str) -> str:
+    """Every script's decimal digits as ASCII, one for one, so offsets still line up."""
+    return "".join(str(unicodedata.decimal(c)) if c.isdecimal() else c for c in text)
+
+
 def space_breaks(text: str) -> list[int]:
     """Line-break offsets at each run of whitespace (start and end of the run)."""
     offsets: list[int] = []

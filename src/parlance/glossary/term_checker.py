@@ -6,6 +6,10 @@ variant is searched, every longer glossary target term that contains it is blank
 out of the output. So 被保険者 (insured) in the output is not a hit for 保険者
 (insurer), and "hợp đồng bảo hiểm" (insurance contract) is not a hit for "đồng bảo
 hiểm" (co-insurance). This is language-neutral; profiles only supply the pattern.
+
+Digits match in any script (`matchable`): "พ.ศ. ๒๕๓๕" in the output is a hit for the term
+"พ.ศ. 2535". Which digits a genre writes is formatting (`pipeline.locale_formatting`), not
+terminology, so a forbidden variant cannot ban a numeral system.
 """
 
 import re
@@ -15,6 +19,7 @@ from pydantic import BaseModel, Field
 
 from parlance.models import GlossaryTerm, TermReport
 from parlance.profiles import LanguageProfile
+from parlance.profiles.common import fold_digits
 
 
 class TermCheckDetail(BaseModel):
@@ -26,6 +31,11 @@ class TermCheckDetail(BaseModel):
     # Glossary target terms (as written) blanked out because they contain an expected
     # term's approved target or a banned variant; longest first.
     containing: list[str] = Field(default_factory=list)
+
+
+def matchable(text: str, profile: LanguageProfile) -> str:
+    """``text`` as terms are compared: normalized, with every script's digits as ASCII."""
+    return fold_digits(profile.normalize(text))
 
 
 def _blank(match: re.Match[str]) -> str:
@@ -42,7 +52,7 @@ class _Containers:
         written: dict[str, str] = {}
         for term in glossary:
             if term.target_lang == target_lang:
-                written.setdefault(profile.normalize(term.target_term), term.target_term)
+                written.setdefault(matchable(term.target_term, profile), term.target_term)
         self._terms = sorted(written.items(), key=lambda item: len(item[0]), reverse=True)
         self.used: dict[str, None] = {}  # target terms actually blanked, in order
 
@@ -73,7 +83,7 @@ def check_terms_detailed(
     is not counted against a correct translation. A term can be both hit and flagged:
     the approved term in one place, a banned variant in another.
     """
-    normalized = target_profile.normalize(output)
+    normalized = matchable(output, target_profile)
     report = TermReport()
     forbidden_found: dict[str, str] = {}
     by_lang: dict[str, _Containers] = {}
@@ -85,7 +95,7 @@ def check_terms_detailed(
 
     masked = normalized
     for term in expected:
-        approved_term = target_profile.normalize(term.target_term)
+        approved_term = matchable(term.target_term, target_profile)
         approved = target_profile.term_pattern(approved_term)
         spans = [
             match.span()
@@ -100,7 +110,7 @@ def check_terms_detailed(
 
     for term in expected:
         for variant in term.forbidden_variants:
-            variant_term = target_profile.normalize(variant)
+            variant_term = matchable(variant, target_profile)
             pattern = target_profile.term_pattern(variant_term)
             if pattern.search(containers(term).masked(masked, variant_term)):
                 report.forbidden_used.append(term.term_id)

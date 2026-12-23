@@ -109,6 +109,24 @@ def test_marks_skip_only_the_occurrence_inside_the_longer_term(
     assert marked.target.pieces[-1].text == "กรมธรรม์"  # the standalone one, not the first
 
 
+def test_a_term_is_marked_where_the_text_writes_its_digits_in_another_script() -> None:
+    act = GlossaryTerm(
+        term_id="act",
+        source_lang="en",
+        target_lang="th",
+        domain="insurance",
+        source_term="the Act",
+        target_term="พ.ร.บ. พ.ศ. 2535",
+    )
+    source, target = "Under the Act.", "ตาม พ.ร.บ. พ.ศ. ๒๕๓๕"
+    report = check_pair(source, target, "en", "th", InMemoryGlossaryRepository([act]))
+    assert report.report.hit == ["act"]
+    marked = mark_pair(report, source, target, get_profile("en"), get_profile("th"))
+    assert [(p.mark, p.text) for p in marked.target.pieces if p.mark] == [
+        ("found", "พ.ร.บ. พ.ศ. ๒๕๓๕")
+    ]
+
+
 def test_qa_api_reports_the_term_missed(glossary_terms: list[GlossaryTerm]) -> None:
     glossary = InMemoryGlossaryRepository(glossary_terms + reverse_terms(glossary_terms))
     app.dependency_overrides[get_glossary] = lambda: glossary
