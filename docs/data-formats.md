@@ -82,7 +82,21 @@ no file has no pack, and the naturalize rewrite uses the general categories only
       "retrieved": "2026-12-20",
       "licence": "why it may be committed and shown"
     }
-  ]
+  ],
+  "genres": {
+    "legislation": {
+      "set_phrases": [
+        {
+          "replaces": "as the case may be",
+          "phrase": "แล้วแต่กรณี",
+          "found_in": "the native text and section that uses it"
+        }
+      ],
+      "digits": "๐๑๒๓๔๕๖๗๘๙",
+      "list_item_end": "",
+      "native_examples": []
+    }
+  }
 }
 ```
 
@@ -95,8 +109,27 @@ no file has no pack, and the naturalize rewrite uses the general categories only
 - `regex` (optional) is matched on the profile's normalized text and counted by the
   pattern rate of `eval-naturalness`; leave it null when no regex can see the pattern.
   It must find its own `before` examples and not their `after`.
-- `native_examples` are optional. The rewrite shows the first one whose `domain` is the
-  request's domain, and none without a domain.
+- `native_examples` are optional. For a request with no genre, the rewrite shows the first
+  one whose `domain` is the request's domain, and none without a domain.
+- `genres` is optional (PAR-234); a pack without it loads as before and keeps its id. Keys
+  are lowercase `[a-z0-9_]` and are what a request's `genre` (`--genre`) names. Every field
+  of an entry is optional:
+  - `set_phrases`: the genre's fixed phrases. `replaces` is the source construction,
+    `phrase` the native one (`…` marks an open slot), `found_in` a native text that uses it.
+  - `digits`: the ten digits the genre writes numbers with, 0 to 9 in order.
+  - `list_item_end`: what ends a list item; `""` means nothing, so an English `;` goes.
+    For both of these, null or absent means the genre has no convention.
+  - `native_examples`: as above. The rewrite shows the first one for the request's domain,
+    or else the entry's first.
+- **Fallbacks:** a genre the pack has no entry for gets the language's patterns and no
+  excerpt; a language with no pack gets the general categories.
+- **Only the excerpt reaches a prompt today.** Set phrases, digits and list punctuation are
+  data for PAR-235 and PAR-236.
+- **Leakage:** no excerpt may share 40 characters in a row, spaces aside, with anything in
+  `data/public/` (a unit test checks). At run time an excerpt that repeats one of the
+  request's `memory_exclude` texts (in an eval: the item's source and reference) is passed
+  over. Set phrases are not checked: they are short formulas that any text of the genre uses,
+  test references included.
 - `review.status` is `unreviewed` until a native speaker checks the pack; `reviewed` needs
-  `reviewer` and `reviewed_on`. Bump `version` when the patterns change.
+  `reviewer` and `reviewed_on`. Bump `version` when the patterns or genre entries change.
 - Unknown fields are refused.

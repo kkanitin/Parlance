@@ -6,6 +6,7 @@ README's translations and subtitles.
 The short version is the [quickstart](../README.md#quickstart) in the README.
 
 - [Full setup](#full-setup)
+- [Genre](#genre)
 - [Domains](#domains)
 - [Desktop UI](#desktop-ui)
 - [Review loop](#review-loop)
@@ -57,6 +58,24 @@ Without Postgres: pass `--glossary-csv data/glossary.csv` to `translate` or
 (with `--glossary-csv` alone, `full` mode runs without memory examples).
 `translate --dry-run` prints how many memory examples were retrieved, and the
 prompt shows them.
+
+## Genre
+
+`--genre` on `translate` and `eval` (`"genre"` in the API) says what kind of text the
+document is, by a key such as `legislation` or `general_prose` (PAR-234). It works with the
+`language_pack` feature: the naturalize rewrite is shown a native excerpt of that genre
+instead of one chosen by domain. Thai is the only language with entries so far, and they are
+**unreviewed**.
+
+```bash
+uv run parlance translate --genre legislation --from en --to th \
+  --features domain,glossary,register,naturalize,language_pack \
+  "The Commission may extend the period under section 12."
+```
+
+A genre with no entry gets the language's general patterns and no excerpt, with a warning.
+`eval` refuses `--genre` unless a feature set has `language_pack`, and records it in the
+manifest. The entry format is in [data formats](data-formats.md).
 
 ## Domains
 

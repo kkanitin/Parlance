@@ -304,8 +304,9 @@ local CI block in `agent/docs/commands.md`).
   genre (`document_summary`, else the domain), the register (with the `register` feature),
   the preceding target segments (with `window`) and, with `language_pack` (PAR-219), the
   target language's translationese pack (`profiles/translationese`: its patterns rendered,
-  plus one native excerpt for the request's **domain**, never chosen by the free-text
-  genre; none without a domain). A language with no pack gets the general categories
+  plus one native excerpt for the request's **genre key** (`TranslationRequest.genre`,
+  PAR-234) or, with none given, its **domain**; never chosen by the free-text genre line,
+  and none without either). A language with no pack gets the general categories
   only. The prompt names no language (a unit test checks it) and lists the general
   kinds of translationese. Everything stable per document is in the system message, first,
   for prompt caching. The answer is parsed strictly (a line outside the numbering is
@@ -354,8 +355,8 @@ local CI block in `agent/docs/commands.md`).
   `rejection_reasons`, per-segment decisions (ids only), the call's usage (in `usage`), the
   meaning check's template, segments checked and usage (`meaning_*`, added to the result's
   `usage`) and,
-  with `language_pack`, the pack's id (`th.v1@<hash>`), its review status and whether a
-  native excerpt was shown.
+  with `language_pack`, the pack's id (`th.v1@<hash>`), its review status, the genre entry used and
+  whether a native excerpt was shown.
   Timing stage `naturalize`. Off (the default) means no call and a result identical to
   before (`tests/unit/test_naturalize_pipeline.py`). The factory builds the rewriter when the prompts folder has its template (a folder made
   before PAR-220 still builds; only `naturalize` requests are refused);
@@ -381,7 +382,12 @@ local CI block in `agent/docs/commands.md`).
   `Category` holds the seven general kinds every language shares. A pattern maps to one
   kind and has avoid/prefer text, before/after pairs and an optional `regex`, matched on
   `normalize`d text (`pattern_counts`, `pattern_hits`); native excerpts carry domain,
-  source URL, retrieval date and licence. A pack is `unreviewed` until a native speaker's
+  source URL, retrieval date and licence. `genres` (PAR-234) keys `GenreEntry` by genre: set
+  phrases, digits, list-item ending and excerpts. `native_example_for(domain, genre)` picks
+  the excerpt: a known genre's own, none for an unknown genre, by domain with no genre; it
+  passes over one that `repeats` a text in `memory_exclude`. Only the excerpt reaches a
+  prompt; `GenreEntry.render` and the formatting fields wait for PAR-235 and PAR-236. A pack
+  with no `genres` hashes as before they existed (`sha256`), so older pack ids stay valid. A pack is `unreviewed` until a native speaker's
   name and date are set; reports carry the status. `ja.py` matches terms as substrings of NFKC text (PAR-71 measured
   tokenizers and chose none), with optional ・ and a layout space between
   characters and a small table of kanji/kana spellings (填補/てん補); NFKC can
