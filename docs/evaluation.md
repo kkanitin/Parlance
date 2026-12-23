@@ -393,8 +393,9 @@ whether either text changed the meaning. The source is shown only for that check
   some hits too (the Thai regexes give about 2.3 per 1,000 on the native Thai side of
   `v0.3`, mostly adverse ถูก passives, which are correct Thai), and patterns no regex can
   see, or that native text uses as much (มีการ), are not counted. It is not stored in the
-  experiment record. The Thai pack is unreviewed until a native speaker checks it, and
-  the table says so.
+  experiment record. The table gives the pack's review status: the Thai pack is
+  self-reviewed from `th.v3` (by the project owner, not an independent linguist), and runs
+  that name `th.v1` or `th.v2` used an unreviewed one.
 - **Layout.** `--flatten-lines` puts each text and the source on one line before
   judging. When the two sides are laid out differently (a lyric in lines, a translation
   that comes back as one paragraph), the judge could otherwise win on line breaks alone.

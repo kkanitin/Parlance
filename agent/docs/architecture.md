@@ -400,7 +400,8 @@ local CI block in `agent/docs/commands.md`).
   worked out on all segments together (`format_parts`), since code can span several.
   `term_checker.matchable` folds digits, so terms with a year still match. A pack
   with no `genres` hashes as before they existed (`sha256`), so older pack ids stay valid. A pack is `unreviewed` until a native speaker's
-  name and date are set; reports carry the status. `ja.py` matches terms as substrings of NFKC text (PAR-71 measured
+  name and date are set, then `self-reviewed` (someone who works on the project; `th.v3`) or
+  `reviewed` (independent); reports carry the status. `ja.py` matches terms as substrings of NFKC text (PAR-71 measured
   tokenizers and chose none), with optional ・ and a layout space between
   characters and a small table of kanji/kana spellings (填補/てん補); NFKC can
   change a text's length (㈱), and the QA page then shows it unmarked.

@@ -66,7 +66,8 @@ document is, by a key such as `legislation` or `general_prose` (PAR-234). It wor
 `language_pack` feature: the naturalize rewrite is shown a native excerpt of that genre
 instead of one chosen by domain, and the rewrite and its meaning check are told the genre
 instead of the domain (a document summary, when there is one, still comes first). Thai is
-the only language with entries so far, and they are **unreviewed**.
+the only language with entries so far. The project owner, a native Thai speaker, checked them:
+a **self-review**, not an independent one ([PAR-238](results/2026-12-23-thai-pack-review/README.md)).
 
 ```bash
 uv run parlance translate --genre legislation --from en --to th \
