@@ -75,10 +75,35 @@ uv run parlance translate --genre legislation --from en --to th \
 ```
 
 A genre with no entry gets the language's general patterns and no excerpt, with a warning.
-Without `language_pack` a genre changes nothing, also with a warning. The API returns both in
+Without `language_pack` or `locale_formatting` a genre changes nothing, also with a warning. The API returns both in
 the result's `warnings`. A value that is not a key (`Legislation`, `Statute law`) is refused.
-`eval` refuses `--genre` unless a feature set has `language_pack`, and records it in the
-manifest. The entry format is in [data formats](data-formats.md).
+`eval` refuses `--genre` unless a feature set has `language_pack` or `locale_formatting`, and
+records it in the manifest. The entry format is in [data formats](data-formats.md).
+
+### Locale formatting
+
+The `locale_formatting` feature (PAR-236) puts the output in the genre's own digits and list
+punctuation, by rule: no model call, no prompt change, and no other feature needed. For Thai
+`legislation`, `(3) …ตามมาตรา 85/3;` becomes `(๓) …ตามมาตรา ๘๕/๓`; for `general_prose`, Thai
+numerals become Arabic ones.
+
+```bash
+uv run parlance translate --genre legislation --from en --to th \
+  --features domain,glossary,register,locale_formatting \
+  "(3) money received under section 85/3;"
+```
+
+- It runs on each model answer before the checks, so facts, terms and flags describe the text
+  you get. The result's `locale_formatting` says which entry was used and how much changed.
+- **Left as written:** codes with a Latin letter in them (`POL-2024-000123`, `ISO9001`), URLs,
+  code, placeholders and markup. A number that a space separates from a Latin word
+  (`ISO 9001`) is converted.
+- Only a `;` at the end of a segment or line is replaced. Nothing is added to an item that
+  has none.
+- With no genre, or no formatting for it, the text is unchanged and `warnings` says so.
+  `eval` refuses the feature without `--genre`.
+- A glossary target term with digits in it is matched as written, so one with Arabic digits
+  counts as missed once they are converted. No Thai glossary in this repository has one.
 
 ## Domains
 

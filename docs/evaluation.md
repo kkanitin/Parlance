@@ -101,8 +101,9 @@ therefore reads like `+1.8 [+0.4, +3.1] *`:
 To compare any two variants, add `--compare A:B` (repeatable; A and B are labels,
 modes or feature sets of the run, e.g. `full@ollama_chat/qwen3:8b:full`). Each
 `refine` variant is compared with the same features without `refine` anyway, each
-`naturalize` variant with the same features without `naturalize`, and each
-`language_pack` variant with the same features without `language_pack` (PAR-221), when
+`naturalize` variant with the same features without `naturalize`, each
+`language_pack` variant with the same features without `language_pack` (PAR-221), and each
+`locale_formatting` variant with the same features without it (PAR-236), when
 the run has that variant. The
 **Comparisons** table shows Δ chrF and Δ Term acc. as above, with Holm correction
 within that table. It also shows Δ cost and Δ model latency **per segment**: each

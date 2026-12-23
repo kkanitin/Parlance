@@ -118,13 +118,15 @@ no file has no pack, and the naturalize rewrite uses the general categories only
     `phrase` the native one (`…` marks an open slot), `found_in` a native text that uses it.
   - `digits`: the ten digits the genre writes numbers with, 0 to 9 in order.
   - `list_item_end`: what ends a list item; `""` means nothing, so an English `;` goes.
-    For both of these, null or absent means the genre has no convention.
+    For both of these, null or absent means the genre has no convention. The
+    `locale_formatting` feature applies them to the output (PAR-236,
+    [usage](usage.md#locale-formatting)).
   - `native_examples`: as above. The rewrite shows the first one for the request's domain,
     or else the entry's first.
 - **Fallbacks:** a genre the pack has no entry for gets the language's patterns and no
   excerpt; a language with no pack gets the general categories.
-- **Only the excerpt reaches a prompt today.** Set phrases, digits and list punctuation are
-  data for PAR-235 and PAR-236.
+- **Only the excerpt reaches a prompt today.** Digits and list punctuation are applied to the
+  output by rule; set phrases are data for PAR-235.
 - **Leakage:** no excerpt may share 40 characters in a row, spaces aside, with anything in
   `data/public/` (a unit test checks). At run time an excerpt that repeats one of the
   request's `memory_exclude` texts (in an eval: the item's source and reference) is passed
