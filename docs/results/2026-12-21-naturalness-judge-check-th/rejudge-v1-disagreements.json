@@ -1,0 +1,119 @@
+{
+  "judge_model": "anthropic/claude-opus-5-5",
+  "judge_template": "naturalness.v1@f6c6b862",
+  "repeats": 3,
+  "seed": 20261107,
+  "cost_usd": 0.302728,
+  "items": {
+    "3": {
+      "item_id": "fleurs-test-s1795-en-th",
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 3,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "7": {
+      "item_id": "life-act-s66.1-en-th",
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 2,
+      "meaning_changed_b": 2,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "10": {
+      "item_id": "life-act-s91-en-th",
+      "judged": 3,
+      "b_wins": 0,
+      "a_wins": 3,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "12": {
+      "item_id": "fleurs-test-s1734-en-th",
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "16": {
+      "item_id": "life-act-s86.2-i05-en-th",
+      "judged": 3,
+      "b_wins": 0,
+      "a_wins": 3,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "17": {
+      "item_id": "life-act-s115-i03-en-th",
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 3,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "19": {
+      "item_id": "life-act-s21-en-th",
+      "judged": 3,
+      "b_wins": 0,
+      "a_wins": 0,
+      "ties": 3,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "24": {
+      "item_id": "fleurs-test-s1738-en-th",
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "25": {
+      "item_id": "fleurs-test-s1678-en-th",
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "26": {
+      "item_id": "fleurs-test-s1908-en-th",
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 3,
+      "unparsed": 0,
+      "failed_repeats": 0
+    }
+  }
+}

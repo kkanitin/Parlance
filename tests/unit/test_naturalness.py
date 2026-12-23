@@ -45,7 +45,7 @@ from tests.eval_runs import SMOKE, eval_run, score
 from tests.fakes import ScriptedChatModel
 
 PROMPTS = PROJECT_ROOT / "src" / "parlance" / "prompts"
-TEMPLATE = PROMPTS / "naturalness.v1.md"
+TEMPLATES = sorted(PROMPTS.glob("naturalness.v*.md"))
 DIRECTION = Direction("en", "th", "en-US", "th-TH", "song lyrics")
 _TEXT = re.compile(r"Text (\d):\n<<<\n(.*?)\n>>>", re.DOTALL)
 
@@ -79,15 +79,16 @@ def _item(item_id: str = "i1", a: str | None = "draft", b: str | None = "native"
 # --- The prompt names no language -------------------------------------------------------
 
 
-def test_the_prompt_names_no_language_and_uses_only_latin_script() -> None:
-    raw = TEMPLATE.read_text(encoding="utf-8")
+@pytest.mark.parametrize("path", TEMPLATES, ids=lambda path: path.stem)
+def test_the_prompt_names_no_language_and_uses_only_latin_script(path: Path) -> None:
+    raw = path.read_text(encoding="utf-8")
     names = {get_profile(code).name for code in available_languages()}
     assert names >= {"Thai", "English", "Japanese", "Vietnamese"}
     for name in names:
         assert not re.search(rf"\b{name}\b", raw, re.IGNORECASE), name
     # Letters only from the Latin alphabet: no other script carries a language's examples.
     assert all(ord(ch) < 0x250 for ch in raw if ch.isalpha()), "a non-Latin letter"
-    template = PromptTemplate(TEMPLATE)
+    template = PromptTemplate(path)
     assert set(template.sections) >= {"system", "user"}
     for placeholder in ("$target_name", "$genre", "$source_name"):
         assert placeholder in template.sections["system"]
@@ -283,6 +284,31 @@ def test_report_names_are_paths() -> None:
     assert report_name("full", SideSpec()) == "full__vs__reference"
     assert "/" not in report_name("llm[a+b]", a)
     assert "[" not in report_name("llm[a+b]", a)
+
+
+def test_another_prompt_version_is_named_apart_and_the_default_is_not() -> None:
+    assert report_name("full", SideSpec(), version="v1") == "full__vs__reference"
+    name = report_name("full", SideSpec(), "flattened", "en->th", "v2")
+    assert name == "full__vs__reference__flattened__en-th__v2"
+
+
+def test_judging_with_v2_keeps_the_v1_report_and_rows(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(tmp_path, monkeypatch, modes="plain")
+    chat = ScriptedChatModel(_prefers({r.reference for r in _results(run_dir)}))
+    _patch_judge(monkeypatch, chat)
+    command = ["eval-naturalness", str(run_dir), "--against-reference", "--genre", "g"]
+    first = CliRunner().invoke(cli.app, command)
+    assert first.exit_code == 0, first.output
+    before = {p: p.read_bytes() for p in (run_dir / FOLDER_NAME).glob("*.json*")}
+    second = CliRunner().invoke(cli.app, [*command, "--template-version", "v2"])
+    assert second.exit_code == 0, second.output
+    assert before
+    assert all(p.read_bytes() == content for p, content in before.items())
+    assert (run_dir / FOLDER_NAME / "plain__vs__reference__v2.jsonl").is_file()
+    versions = {r.judge_template.partition("@")[0] for r in load_reports(run_dir)}
+    assert versions == {"naturalness.v1", "naturalness.v2"}
 
 
 # --- The command ------------------------------------------------------------------------

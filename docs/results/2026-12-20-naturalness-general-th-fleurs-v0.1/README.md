@@ -15,6 +15,9 @@ statute text only. This run asks whether that was a result about Thai or about s
 >   spot check it agreed with the project owner on 6 of 9 decided items (a self-review,
 >   not an independent native review). It has not been checked against native Thai prose
 >   (PAR-232).
+> - **Added later (PAR-232): the judge is [not trusted for en→th](../2026-12-21-naturalness-judge-check-th/README.md).**
+>   On 15 items of this run it chose the rewrite every time, and the owner 8 times (5 draft,
+>   2 ties). Read the win rates below as this judge's preference, not as a measured gain.
 > - **No critic.** L1 gates and COMET only (`eval-score --no-critic`), as for the other
 >   unreviewed sets.
 > - **The Thai pack is unreviewed** (`th.v1`, PAR-219).

@@ -259,7 +259,8 @@ def evaluate_naturalness(
         judge, paired, repeats=repeats, seed=seed, concurrency=concurrency, on_progress=progress
     )
     layout: Layout = "flattened" if flatten_lines else "kept"
-    write_rows(run_b, chosen_b, side_a, layout, rows, pair=pair)  # the paid judgements, kept first
+    # The paid judgements, kept first.
+    write_rows(run_b, chosen_b, side_a, layout, rows, pair=pair, version=template_version)
     config = SignificanceConfig(
         bootstrap_resamples=bootstrap_resamples, permutation_trials=permutation_trials, seed=seed
     )
@@ -278,7 +279,7 @@ def evaluate_naturalness(
         created_at=now(),
         summaries=summarize(rows, config),
     )
-    path = write_report(run_b, report)
+    path = write_report(run_b, report, version=template_version)
     typer.echo("\n".join(render_report(report)))
     # Offline and free: the pack's pattern hits on both sides, where the target has a pack.
     rates = pattern_rates(paired, items)

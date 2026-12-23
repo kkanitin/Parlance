@@ -1,0 +1,445 @@
+{
+  "pair": "en->th",
+  "variant": "llm[domain+glossary+register+context+memory+naturalize+stable_prefix]",
+  "seed": 20261221,
+  "sources": [
+    {
+      "name": "statute",
+      "b": "20261220T044639Z:llm[domain+glossary+register+context+memory+naturalize+stable_prefix]",
+      "a": "20261220T044639Z-drafts:llm[domain+glossary+register+context+memory+naturalize+stable_prefix]",
+      "drawn": 15,
+      "pool": 27,
+      "excludes_par221_graded": true
+    },
+    {
+      "name": "general",
+      "b": "20261220T134934Z:llm[domain+glossary+register+context+memory+naturalize+stable_prefix]",
+      "a": "20261220T134934Z-drafts:llm[domain+glossary+register+context+memory+naturalize+stable_prefix]",
+      "drawn": 15,
+      "pool": 70,
+      "excludes_par221_graded": false
+    }
+  ],
+  "items": [
+    {
+      "number": 1,
+      "source": "statute",
+      "item_id": "life-act-s128-en-th",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 1,
+        "a_wins": 2,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 2,
+      "source": "statute",
+      "item_id": "life-act-s87.4-en-th",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 1,
+        "a_wins": 1,
+        "ties": 1,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 3,
+      "source": "general",
+      "item_id": "fleurs-test-s1795-en-th",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 2
+      }
+    },
+    {
+      "number": 4,
+      "source": "general",
+      "item_id": "fleurs-test-s1986-en-th",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 5,
+      "source": "general",
+      "item_id": "fleurs-test-s1818-en-th",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 6,
+      "source": "statute",
+      "item_id": "life-act-s83.4-i05-en-th",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 0,
+        "a_wins": 3,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 7,
+      "source": "statute",
+      "item_id": "life-act-s66.1-en-th",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0,
+        "meaning_changed_a": 3,
+        "meaning_changed_b": 3
+      }
+    },
+    {
+      "number": 8,
+      "source": "statute",
+      "item_id": "life-act-s87.1-i03-en-th",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 9,
+      "source": "general",
+      "item_id": "fleurs-test-s1815-en-th",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 10,
+      "source": "statute",
+      "item_id": "life-act-s91-en-th",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 0,
+        "a_wins": 3,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 11,
+      "source": "general",
+      "item_id": "fleurs-test-s1991-en-th",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0,
+        "meaning_changed_a": 2,
+        "meaning_changed_b": 3
+      }
+    },
+    {
+      "number": 12,
+      "source": "general",
+      "item_id": "fleurs-test-s1734-en-th",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 13,
+      "source": "statute",
+      "item_id": "life-act-s20-en-th",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 14,
+      "source": "statute",
+      "item_id": "life-act-s93-en-th",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 15,
+      "source": "general",
+      "item_id": "fleurs-test-s1958-en-th",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 16,
+      "source": "statute",
+      "item_id": "life-act-s86.2-i05-en-th",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 0,
+        "a_wins": 3,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 17,
+      "source": "statute",
+      "item_id": "life-act-s115-i03-en-th",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 2,
+        "a_wins": 0,
+        "ties": 1,
+        "meaning_changed_a": 2,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 18,
+      "source": "general",
+      "item_id": "fleurs-test-s1872-en-th",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 19,
+      "source": "statute",
+      "item_id": "life-act-s21-en-th",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 2,
+        "a_wins": 0,
+        "ties": 1,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 20,
+      "source": "general",
+      "item_id": "fleurs-test-s1966-en-th",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 3
+      }
+    },
+    {
+      "number": 21,
+      "source": "statute",
+      "item_id": "life-act-s66.3-en-th",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 22,
+      "source": "general",
+      "item_id": "fleurs-test-s1995-en-th",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 23,
+      "source": "general",
+      "item_id": "fleurs-test-s1841-en-th",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 24,
+      "source": "general",
+      "item_id": "fleurs-test-s1738-en-th",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 25,
+      "source": "general",
+      "item_id": "fleurs-test-s1678-en-th",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 26,
+      "source": "general",
+      "item_id": "fleurs-test-s1908-en-th",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 3
+      }
+    },
+    {
+      "number": 27,
+      "source": "statute",
+      "item_id": "life-act-s35-i05-en-th",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 28,
+      "source": "statute",
+      "item_id": "life-act-s71-en-th",
+      "b_is": "text_2",
+      "judge": {
+        "judged": 3,
+        "b_wins": 1,
+        "a_wins": 2,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 29,
+      "source": "statute",
+      "item_id": "life-act-s119-en-th",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    },
+    {
+      "number": 30,
+      "source": "general",
+      "item_id": "fleurs-test-s1769-en-th",
+      "b_is": "text_1",
+      "judge": {
+        "judged": 3,
+        "b_wins": 3,
+        "a_wins": 0,
+        "ties": 0,
+        "meaning_changed_a": 0,
+        "meaning_changed_b": 0
+      }
+    }
+  ]
+}

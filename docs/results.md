@@ -39,6 +39,7 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [Naturalness on general-domain Thai: the rewrite on en→th](#naturalness-on-general-domain-thai-the-rewrite-on-enth)
 - [A source-aware meaning check on naturalize rewrites](#a-source-aware-meaning-check-on-naturalize-rewrites)
 - [Naturalness: the gap to native Thai, statute and general text](#naturalness-the-gap-to-native-thai-statute-and-general-text)
+- [Naturalness: the judge is not trusted for en→th](#naturalness-the-judge-is-not-trusted-for-enth)
 
 ## Baseline: Sonnet 5.5 on the insurance test set
 
@@ -1570,8 +1571,8 @@ about $4).
   more than on statutes is not clear: more without the pack (20% against 8% of items),
   fewer with it (9% against 16%).
 
-The set is unreviewed and probably seen in training, the judge is an LLM checked against a
-native reader on 9 statute items only, and the meaning-change readings are Claude's, not a
+The set is unreviewed and probably seen in training, the judge is an LLM that later
+[failed its check on en→th](#naturalness-the-judge-is-not-trusted-for-enth) (PAR-232), and the meaning-change readings are Claude's, not a
 native speaker's. No quality claim is made.
 
 ## A source-aware meaning check on naturalize rewrites
@@ -1638,5 +1639,27 @@ $18.0, including a first general run that review superseded):
   as many hits on the native text as on our draft.
 
 The statute references were reviewed by an LLM, not a native speaker. The general set is
-unreviewed and probably seen in training. The judge is an LLM checked against a native
-reader on 9 statute items only (PAR-232 pending). No quality claim is made.
+unreviewed and probably seen in training. The judge is an LLM that later
+[failed its check on en→th](#naturalness-the-judge-is-not-trusted-for-enth) (PAR-232). No
+quality claim is made.
+
+## Naturalness: the judge is not trusted for en→th
+
+PAR-232 (epic PAR-230). The project owner, a native Thai speaker who built the pipeline (a
+self-review, not an independent review), picked the more native text blind on 30 en→th
+pairs, each a rewrite against its own draft
+([write-up and files](results/2026-12-21-naturalness-judge-check-th/README.md); $1.19).
+The rule, fixed before grading: at least 75% agreement on decided items, and the same lean.
+
+| Judge prompt | Agreement, decided items | Rewrite rate: owner | Rewrite rate: judge | Trusted |
+|---|---|---|---|---|
+| `naturalness.v1` (default) | 14 of 24 (58%) | 53.3 | 82.8 | **no** |
+| `naturalness.v2` (in-sample) | 12 of 20 (60%) | 53.3 | 72.8 | **no** |
+
+- **The judge over-credits rewrites.** On general text v1 chose the rewrite on all 15
+  items; the owner on 8.
+- **Rewording the prompt did not fix it.** v2 is kept for the record, and v1 stays the
+  default.
+- **en→th win rates above are this judge's preference, not a measured gain,** PAR-233's
+  88.2 most of all. The gap to native text (PAR-231) was not tested here. th→en was not
+  either.
