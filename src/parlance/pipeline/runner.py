@@ -1439,7 +1439,8 @@ class TranslationPipeline:
             prepared,
             refinement.translations,
             refinement.refined,
-            [drafts[index] for index in selected],
+            drafts,
+            selected,
         )
         if not any(refinement.refined):
             return result
@@ -1609,24 +1610,43 @@ def _formatted(prepared: PreparedTranslation, output: ModelCallOutput) -> ModelC
         return output
     if output.parts is None:
         return replace(output, text=formatter.apply(output.text))
-    parts = [formatter.apply(part) for part in output.parts]
+    parts = formatter.apply_parts(output.parts, [s.block_index for s in prepared.segments])
     text = stages.assemble(prepared.segments, parts, prepared.target)
     return replace(output, text=text, parts=parts)
 
 
 def _formatted_changes(
-    prepared: PreparedTranslation, texts: list[str], changed: list[bool], drafts: list[str]
+    prepared: PreparedTranslation,
+    texts: list[str],
+    changed: list[bool],
+    drafts: list[str],
+    selected: list[int] | None = None,
 ) -> tuple[list[str], list[bool]]:
     """A second pass's ``texts`` in the genre's formatting, and which of them still change
-    their draft: one that only undid the (already formatted) draft's formatting does not."""
+    their draft: one that only undid the (already formatted) draft's formatting does not.
+
+    ``drafts`` is every segment's draft; ``selected`` the segments ``texts`` are for (None =
+    all). The others are read too, since code can start in one segment and end in the next.
+    """
     formatter = prepared.formatter
     if formatter is None:
         return texts, changed
+    indexes = range(len(drafts)) if selected is None else selected
+    document = list(drafts)
+    for index, text, done in zip(indexes, texts, changed, strict=True):
+        if done:
+            document[index] = text
+    rewritten = {index for index, done in zip(indexes, changed, strict=True) if done}
+    document = formatter.apply_parts(
+        document, [s.block_index for s in prepared.segments], only=rewritten
+    )
     formatted = [
-        formatter.apply(text) if done else text for text, done in zip(texts, changed, strict=True)
+        document[index] if done else text
+        for index, text, done in zip(indexes, texts, changed, strict=True)
     ]
     return formatted, [
-        done and text != draft for text, draft, done in zip(formatted, drafts, changed, strict=True)
+        done and document[index] != drafts[index]
+        for index, done in zip(indexes, changed, strict=True)
     ]
 
 

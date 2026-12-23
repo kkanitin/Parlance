@@ -95,15 +95,16 @@ uv run parlance translate --genre legislation --from en --to th \
 
 - It runs on each model answer before the checks, so facts, terms and flags describe the text
   you get. The result's `locale_formatting` says which entry was used and how much changed.
-- **Left as written:** codes with a Latin letter in them (`POL-2024-000123`, `ISO9001`), URLs,
-  code, placeholders and markup. A number that a space separates from a Latin word
-  (`ISO 9001`) is converted.
-- Only a `;` at the end of a segment or line is replaced. Nothing is added to an item that
-  has none.
+- **Left as written:** codes and amounts that touch a Latin letter (`POL-2024-000123`,
+  `ISO9001`, `USD1,234.50`), URLs, code, placeholders and markup. A number that a space
+  separates from a Latin word (`ISO 9001`) is converted.
+- A `;` is replaced where it ends a list item: at the end of a segment, line, table cell or
+  list tag, and before the next item's marker (`; (2)`, `; และ (3)`). One between clauses
+  stays. Nothing is added to an item that has none.
 - With no genre, or no formatting for it, the text is unchanged and `warnings` says so.
   `eval` refuses the feature without `--genre`.
-- A glossary target term with digits in it is matched as written, so one with Arabic digits
-  counts as missed once they are converted. No Thai glossary in this repository has one.
+- Glossary and defined terms match digits in any script, so a term with a year (`พ.ศ. 2535`)
+  still counts as used when the text has `พ.ศ. ๒๕๓๕`.
 
 ## Domains
 

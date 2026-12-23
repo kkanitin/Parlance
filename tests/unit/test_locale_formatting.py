@@ -11,7 +11,7 @@ from typer.testing import CliRunner
 from parlance import cli
 from parlance.eval.dataset import load_dataset
 from parlance.glossary.repository import InMemoryGlossaryRepository
-from parlance.models import Mode, TranslationRequest, TranslationResult
+from parlance.models import DefinedTerm, Mode, TranslationRequest, TranslationResult
 from parlance.naturalize.guard import worse_gates
 from parlance.naturalize.rewriter import Rewriter
 from parlance.pipeline import locale_formatting, runner
@@ -37,7 +37,7 @@ FORMATTED = ["glossary", "locale_formatting"]
 
 
 def _format(text: str, entry: GenreEntry = STATUTE) -> str:
-    return format_text(text, entry).text
+    return format_text(text, entry, TH.function_words()).text
 
 
 # --- The rule -----------------------------------------------------------------------------
@@ -75,11 +75,64 @@ def test_digits_become_the_genres(text: str, expected: str) -> None:
         "{count, plural, =1 {กรมธรรม์}}",
         "&#39;ข้อความ&#39;",
         "ก &amp;",  # an entity's semicolon ends no list item
+        # An amount that touches a Latin code or unit is left whole, never half converted.
+        "จ่าย USD1,234.50 บาท",
+        "THB1,000,000",
+        "1,000,000THB",
+        "หนัก 1,500kg",
+        # A code whatever joins its parts.
+        "POL‑2024‑000123",  # non-breaking hyphens
+        "POL–2024–000123",  # en dashes
+        "POL#2024-01",
+        "POL--2024--01",
+        "POL(2024)01",
+        "Café2024",
+        r"C:\2024\05\a.pdf",
+        # Links with parentheses, without a scheme, or with Thai in the path.
+        "https://en.wikipedia.org/wiki/Foo_(2020)",
+        "[ที่นี่](https://x.org/Foo_(5))",
+        "[ที่นี่](เอกสาร/หน้า_(5))",
+        "https://th.wikipedia.org/wiki/กฎหมาย_(พ.ศ._2535)",
+        "www.oic.or.th/law?id=85&page=3",
+        "www.oic.or.th/law?id=85&amp;page=3",
+        "oic.or.th/กฎหมาย/85#ข้อ-3",
+        "ftp://example.org/กฎหมาย/85",
+        # Placeholders with a type or a format.
+        "{0, plural, one {x} other {y}}",
+        "{0:.2f}",
+        "{0:,}",
+        "{0!r}",
+        "{n, number, 0.00}",
+        "{0,10:0.00}",
+        "{{ amount | round(2) }}",
+        "%1$,.2f",
+        # Code that lost its line breaks, or never closed.
+        "ใช้ ``` x = 5; ```",
+        "``` x = 5;",
     ],
 )
 def test_codes_and_markup_are_left_alone(text: str) -> None:
     result = format_text(text, STATUTE)
     assert (result.text, result.digits_changed, result.list_ends_changed) == (text, 0, 0)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("<b>มาตรา 5</b>", "<b>มาตรา ๕</b>"),  # a tag's letters are no code
+        ("<li>5</li>", "<li>๕</li>"),
+        ("|ABC|5|", "|ABC|๕|"),
+        ("[มาตรา 5](https://x.org/5)", "[มาตรา ๕](https://x.org/5)"),
+        ("(ดู https://x.org/5)มาตรา 5", "(ดู https://x.org/5)มาตรา ๕"),
+        ("ABC Insurance (5)", "ABC Insurance (๕)"),
+        ("5%", "๕%"),
+        ("พ.ศ.2535", "พ.ศ.๒๕๓๕"),
+        ("{0, plural, other {5 ฉบับ}}", "{0, plural, other {๕ ฉบับ}}"),
+        ("ABC-5;", "ABC-5"),  # a code is protected, the ending after it is not
+    ],
+)
+def test_ordinary_numbers_next_to_markup_and_codes_are_converted(text: str, expected: str) -> None:
+    assert _format(text) == expected
 
 
 def test_the_gates_cannot_see_a_damaged_code_so_the_rule_must_protect_it() -> None:
@@ -108,6 +161,37 @@ def test_a_semicolon_that_ends_an_item_becomes_the_genres_ending(
     result = format_text(text, GenreEntry(list_item_end=end))
     assert result.text == expected
     assert (result.list_ends_changed > 0) == (text != expected)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        # A list the numbered answer put on one line.
+        (
+            "(1) เบี้ยประกันภัย; (2) ค่าปรับ; และ (3) เงินอื่น;",
+            "(๑) เบี้ยประกันภัย (๒) ค่าปรับ และ (๓) เงินอื่น",
+        ),
+        ("เงินดังต่อไปนี้ (ก) เบี้ย;(ข) ค่าปรับ", "เงินดังต่อไปนี้ (ก) เบี้ย (ข) ค่าปรับ"),
+        ("1. เบี้ย; 2. ค่าปรับ", "๑. เบี้ย ๒. ค่าปรับ"),
+        ("(2) ค่าปรับ; และ", "(๒) ค่าปรับ และ"),
+        ("(1) ก; หรือ\n(2) ข;", "(๑) ก หรือ\n(๒) ข"),
+        ("<li>เบี้ย;</li><li>ค่าปรับ;</li>", "<li>เบี้ย</li><li>ค่าปรับ</li>"),
+        ("**เบี้ย;**", "**เบี้ย**"),
+        ("| เบี้ย; | ค่าปรับ; |", "| เบี้ย | ค่าปรับ |"),
+        # Not endings: a clause, a list of references, a word that only looks like "and".
+        ("เบี้ย; และค่าปรับ", "เบี้ย; และค่าปรับ"),
+        ("(1) เบี้ย; ค่าปรับ", "(๑) เบี้ย; ค่าปรับ"),
+        ("ตามมาตรา 5 (1); (2) และ (3)", "ตามมาตรา ๕ (๑); (๒) และ (๓)"),
+        ("| ; |", "| ; |"),
+    ],
+)
+def test_an_item_ends_before_the_next_marker_or_closing_markup(text: str, expected: str) -> None:
+    assert _format(text) == expected
+
+
+def test_an_inline_ending_keeps_the_space_and_is_counted() -> None:
+    result = format_text("(1) ก; (2) ข;", GenreEntry(list_item_end="。"))
+    assert (result.text, result.list_ends_changed) == ("(1) ก。 (2) ข。", 2)
 
 
 def test_changes_are_counted_and_a_second_pass_makes_none() -> None:
@@ -189,6 +273,7 @@ def _translate(
     target: str = "th",
     genre: str | None = "legislation",
     critic: ChatModel | None = None,
+    defined_terms: list[DefinedTerm] | None = None,
 ) -> TranslationResult:
     pipeline = TranslationPipeline(
         glossary=InMemoryGlossaryRepository([]),
@@ -206,6 +291,7 @@ def _translate(
         mode=Mode.GLOSSARY,
         features=features or FORMATTED,
         genre=genre,
+        defined_terms=defined_terms,
     )
     return pipeline.translate(request)
 
@@ -264,9 +350,56 @@ def test_another_languages_entry_works_the_same(monkeypatch: pytest.MonkeyPatch)
     assert result.text == "第８５条の金銭。"
 
 
+def test_a_defined_term_with_a_year_is_found_in_the_formatted_text() -> None:
+    act = DefinedTerm(
+        source_term="the Act",
+        target_term="พระราชบัญญัติประกันชีวิต พ.ศ. 2535",
+        origin="proposed",
+    )
+    result = _translate(
+        _writes("ตามพระราชบัญญัติประกันชีวิต พ.ศ. 2535"),
+        [*FORMATTED, "defined_terms"],
+        text="Under the Act.",
+        defined_terms=[act],
+    )
+    assert "พ.ศ. ๒๕๓๕" in result.text
+    assert result.defined_terms is not None
+    assert (result.defined_terms.hit, result.defined_terms.missed) == (["the Act"], [])
+
+
 def test_an_answer_with_broken_numbering_is_formatted_whole() -> None:
     result = _translate(FakeChatModel(reply=lambda _: DRAFT, keep_numbers=False))
     assert result.text == "(๓) เงินที่ได้รับตามมาตรา ๘๕/๓"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (
+            "Use this:\n```\nx = 5;\n\ny = 6;\n```\n\nSection 7;",
+            "Use this: ``` x = 5;\n\ny = 6; ```\n\nSection ๗",
+        ),
+        ("Run `a = 1. B = 2;` in 5 days.", "Run `a = 1. B = 2;` in ๕ days."),
+    ],
+)
+def test_code_split_over_segments_is_left_alone(text: str, expected: str) -> None:
+    echo = FakeChatModel(reply=lambda source: source)
+    result = _translate(echo, text=text)
+    assert result.segments > 1
+    assert result.text == expected
+
+
+def test_a_refined_segment_inside_split_code_is_left_alone() -> None:
+    # Only the flagged second segment is sent back: the code opens in the first.
+    source = "Run `a = 1. B = 2;` now."
+    answers = iter(["[1] ใช้ `a = 1.\n[2] B = 2;` เงิน", "[1] ใช้ `a = 1.\n[2] B = 2;` เงินตรา 5"])
+    error = {"span": "เงิน", "category": "fluency", "severity": "major", "explanation": "wording"}
+    critique = {"segments": [{"n": 1, "errors": []}, {"n": 2, "errors": [error]}]}
+    critic = ScriptedChatModel(json.dumps(critique, ensure_ascii=False), name="fake/critic")
+    chat = ScriptedChatModel(lambda _: next(answers))
+    result = _translate(chat, [*FORMATTED, "refine"], text=source, critic=critic)
+    assert result.refine is not None
+    assert result.text.startswith("ใช้ `a = 1. B = 2;`")
 
 
 def test_a_rewrite_that_only_differs_in_formatting_is_not_a_rewrite() -> None:
