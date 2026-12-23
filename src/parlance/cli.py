@@ -12,11 +12,13 @@ import typer
 from parlance.cli_common import (
     DomainOption,
     FeaturesHelp,
+    GenreOption,
     GlossaryCsvOption,
     MemoryFileOption,
     QualityEstimateOption,
     build_or_exit,
     flushing_traces,
+    genre_notes,
     parse_feature_set,
 )
 from parlance.commands.terminology_qa import qa
@@ -83,6 +85,7 @@ def translate(
         Mode, typer.Option(help="plain | glossary | full | google | deepl | full-minus-<feature>")
     ] = Mode.GLOSSARY,
     domain: DomainOption = DEFAULT_DOMAIN,
+    genre: GenreOption = None,
     register: Annotated[str | None, typer.Option(help="Target register id (see profile).")] = None,
     context: Annotated[
         str | None, typer.Option(help="Preceding document text (full mode).")
@@ -144,6 +147,7 @@ def translate(
         source_locale=source_locale,
         target_locale=target_locale,
         domain=domain,
+        genre=genre,
         register_id=register,
         context_before=context,
         mode=mode,
@@ -177,6 +181,8 @@ def translate(
         )
         for note in document_context_notes(request, variant.features):
             typer.echo(f"# {note}")
+        for note in genre_notes(genre, [variant], [target_lang]):  # else in the result's warnings
+            typer.secho(f"warning: {note}", fg=typer.colors.YELLOW, err=True)
         if prepared.prompt:
             typer.echo(f"# template: {prepared.prompt.template_id}\n")
             typer.echo(f"[system]\n{prepared.prompt.system}\n\n[user]\n{prepared.prompt.user}")

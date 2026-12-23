@@ -129,6 +129,7 @@ class _Call:
     run_id: str | None
     documents: EvalDocuments | None = None
     charged: frozenset[tuple[str, str]] = frozenset()
+    genre: str | None = None
 
 
 def _trace_attributes(
@@ -284,7 +285,7 @@ def _evaluate(
     any wait for another item's document context call (it depends on ``concurrency``), but
     keeps the document context calls the item made itself, on any attempt.
     """
-    base = eval_request(item, variant).model_copy(update=window or {})
+    base = eval_request(item, variant).model_copy(update={"genre": call.genre, **(window or {})})
     expected = [call.by_id[tid] for tid in item.expected_terms if tid in call.by_id]
     retries = 0
     unsupported = False
@@ -382,6 +383,7 @@ def run_eval(
     tracer: Tracer | None = None,
     run_id: str | None = None,
     documents: EvalDocuments | None = None,
+    genre: str | None = None,
 ) -> list[ItemResult]:
     """Translate every item with every variant. A failing item is recorded, not fatal.
 
@@ -394,7 +396,9 @@ def run_eval(
     item's trace carries ``run_id`` (as its session), the item id and the variant.
 
     The leakage guard (``memory_exclude``) is set on every request, so it applies
-    to every variant that uses translation memory, named or custom.
+    to every variant that uses translation memory, named or custom, and to the native
+    excerpts of a translationese pack. ``genre`` is what every request says the text is
+    (`TranslationRequest.genre`).
 
     Document-context variants (PAR-176) need ``documents``
     (`parlance.eval.document_state`). With `window`, the items of one (variant, document,
@@ -418,6 +422,7 @@ def run_eval(
         run_id,
         documents,
         frozenset(charged_items(items, resolved)),
+        genre,
     )
     jobs = [(item, variant) for variant in resolved for item in items]
     chains = _chains(jobs)

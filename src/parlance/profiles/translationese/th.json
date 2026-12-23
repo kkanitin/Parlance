@@ -1,6 +1,6 @@
 {
   "language": "th",
-  "version": 1,
+  "version": 2,
   "review": {
     "status": "unreviewed",
     "reviewer": null,
@@ -166,5 +166,136 @@
       "retrieved": "2026-12-20",
       "licence": "Not a copyright work: Thai Copyright Act B.E. 2537, section 7(3) (orders and notifications of government agencies). Wording verbatim; only the PDF's line breaks were removed."
     }
-  ]
+  ],
+  "genres": {
+    "legislation": {
+      "set_phrases": [
+        {
+          "replaces": "shall apply mutatis mutandis",
+          "phrase": "ให้นำ…มาใช้บังคับโดยอนุโลม",
+          "found_in": "Thai Non-Life Insurance Act B.E. 2535 (OIC compilation), section 57"
+        },
+        {
+          "replaces": "in the case where; in the event that",
+          "phrase": "ในกรณีที่…",
+          "found_in": "Thai Non-Life Insurance Act B.E. 2535 (OIC compilation), section 9"
+        },
+        {
+          "replaces": "provided that; in this regard",
+          "phrase": "ทั้งนี้ …",
+          "found_in": "Thai Non-Life Insurance Act B.E. 2535 (OIC compilation), section 8"
+        },
+        {
+          "replaces": "as the case may be",
+          "phrase": "แล้วแต่กรณี",
+          "found_in": "Thai Non-Life Insurance Act B.E. 2535 (OIC compilation), section 13/2"
+        },
+        {
+          "replaces": "unless; except where",
+          "phrase": "เว้นแต่…",
+          "found_in": "Thai Non-Life Insurance Act B.E. 2535 (OIC compilation), section 17"
+        },
+        {
+          "replaces": "no person shall; it is prohibited to",
+          "phrase": "ห้ามมิให้ผู้ใด…",
+          "found_in": "Thai Non-Life Insurance Act B.E. 2535 (OIC compilation), section 17"
+        },
+        {
+          "replaces": "any person who violates",
+          "phrase": "ผู้ใดฝ่าฝืน…",
+          "found_in": "Thai Non-Life Insurance Act B.E. 2535 (OIC compilation), section 86"
+        },
+        {
+          "replaces": "shall be liable to (a penalty)",
+          "phrase": "ต้องระวางโทษ…",
+          "found_in": "Thai Non-Life Insurance Act B.E. 2535 (OIC compilation), section 86"
+        },
+        {
+          "replaces": "or to both (imprisonment and a fine)",
+          "phrase": "หรือทั้งจำทั้งปรับ",
+          "found_in": "Thai Non-Life Insurance Act B.E. 2535 (OIC compilation), section 86"
+        },
+        {
+          "replaces": "shall be deemed",
+          "phrase": "ให้ถือว่า…",
+          "found_in": "Thai Non-Life Insurance Act B.E. 2535 (OIC compilation), section 6"
+        },
+        {
+          "replaces": "within … days from the date",
+          "phrase": "ภายใน…วันนับแต่วันที่…",
+          "found_in": "Thai Non-Life Insurance Act B.E. 2535 (OIC compilation), section 11"
+        },
+        {
+          "replaces": "the decision of … shall be final",
+          "phrase": "คำวินิจฉัยของ…ให้เป็นที่สุด",
+          "found_in": "Thai Non-Life Insurance Act B.E. 2535 (OIC compilation), section 32"
+        }
+      ],
+      "digits": "๐๑๒๓๔๕๖๗๘๙",
+      "list_item_end": "",
+      "native_examples": [
+        {
+          "domain": "insurance",
+          "genre": "legislation (an Act)",
+          "text": "มาตรา ๓๙ เพื่อประโยชน์ในการควบคุมการประกันอัคคีภัย เมื่อบริษัททำสัญญาประกันอัคคีภัยรายใด ให้บริษัทยื่นรายการเกี่ยวกับการรับประกันอัคคีภัยตามแบบที่คณะกรรมการกำหนดต่อพนักงานเจ้าหน้าที่ภายในเจ็ดวันนับแต่วันที่ได้ทำสัญญาประกันอัคคีภัยรายนั้น",
+          "source": "Thai Non-Life Insurance Act B.E. 2535 (OIC compilation), section 39, first paragraph",
+          "url": "https://oiceservice.oic.or.th/document/File/Law/516/98c1ce9a-dd17-4c26-9ac3-1833e349792d.pdf",
+          "retrieved": "2026-11-07",
+          "licence": "Not a copyright work: Thai Copyright Act B.E. 2537, section 7(2) (legislation). Wording verbatim; only the PDF's line breaks were removed."
+        },
+        {
+          "domain": "insurance",
+          "genre": "legislation (an Act)",
+          "text": "มาตรา ๕๔ ในกรณีที่นายทะเบียนมีคำสั่งให้บริษัทหยุดรับประกันวินาศภัยเป็นการชั่วคราวตามมาตรา ๕๒ ห้ามมิให้กรรมการ พนักงาน และลูกจ้างของบริษัทสั่งจ่ายเงินของบริษัท หรือทำการเคลื่อนย้ายหรือจำหน่ายทรัพย์สินของบริษัท เว้นแต่เป็นการจ่ายเงินเดือนหรือค่าจ้างแก่พนักงานหรือลูกจ้างของบริษัทตามปกติ สำหรับการจ่ายเงินอื่นให้เป็นไปตามที่นายทะเบียนกำหนด",
+          "source": "Thai Non-Life Insurance Act B.E. 2535 (OIC compilation), section 54, first paragraph",
+          "url": "https://oiceservice.oic.or.th/document/File/Law/516/98c1ce9a-dd17-4c26-9ac3-1833e349792d.pdf",
+          "retrieved": "2026-11-07",
+          "licence": "Not a copyright work: Thai Copyright Act B.E. 2537, section 7(2) (legislation). Wording verbatim; only the PDF's line breaks were removed."
+        },
+        {
+          "domain": "insurance",
+          "genre": "legislation (an Act)",
+          "text": "มาตรา ๓๒ คำสั่งของนายทะเบียนที่ไม่อนุญาตตามมาตรา ๓๑ (๒) ให้อุทธรณ์ต่อคณะกรรมการได้ภายในสิบห้าวันนับแต่วันทราบคำสั่ง คำวินิจฉัยของคณะกรรมการให้เป็นที่สุด",
+          "source": "Thai Non-Life Insurance Act B.E. 2535 (OIC compilation), section 32",
+          "url": "https://oiceservice.oic.or.th/document/File/Law/516/98c1ce9a-dd17-4c26-9ac3-1833e349792d.pdf",
+          "retrieved": "2026-11-07",
+          "licence": "Not a copyright work: Thai Copyright Act B.E. 2537, section 7(2) (legislation). Wording verbatim; only the PDF's line breaks were removed."
+        }
+      ]
+    },
+    "general_prose": {
+      "set_phrases": [],
+      "digits": "0123456789",
+      "list_item_end": null,
+      "native_examples": [
+        {
+          "domain": "general",
+          "genre": "encyclopedia article",
+          "text": "ใน พ.ศ. 2486 จอมพล ป. พิบูลสงคราม ได้ยกฐานะวิทยาลัยเกษตรศาสตร์และสถาปนาขึ้นเป็น \"มหาวิทยาลัยเกษตรศาสตร์\" มีฐานะเป็นกรมในสังกัดกระทรวงเกษตราธิการ และให้แต่งตั้งข้าราชการประจำดำรงตำแหน่งเลขาธิการมหาวิทยาลัย หลวงสินธุสงครามชัย ในฐานะรัฐมนตรีว่าการกระทรวงเกษตราธิการ เป็นผู้ดำรงตำแหน่งอธิการบดีคนแรก โดยมีการเปิดสอนใน 4 คณะ ได้แก่ คณะกสิกรรมและสัตวบาล คณะการประมง คณะวนศาสตร์ และคณะสหกรณ์ เป็นคณะแรกตั้ง",
+          "source": "Thai Wikipedia, มหาวิทยาลัยเกษตรศาสตร์, revision 13487429",
+          "url": "https://th.wikipedia.org/w/index.php?title=%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A7%E0%B8%B4%E0%B8%97%E0%B8%A2%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2%E0%B9%80%E0%B8%81%E0%B8%A9%E0%B8%95%E0%B8%A3%E0%B8%A8%E0%B8%B2%E0%B8%AA%E0%B8%95%E0%B8%A3%E0%B9%8C&oldid=13487429",
+          "retrieved": "2026-12-23",
+          "licence": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). By the Thai Wikipedia contributors listed in the page history: https://th.wikipedia.org/w/index.php?title=%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A7%E0%B8%B4%E0%B8%97%E0%B8%A2%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2%E0%B9%80%E0%B8%81%E0%B8%A9%E0%B8%95%E0%B8%A3%E0%B8%A8%E0%B8%B2%E0%B8%AA%E0%B8%95%E0%B8%A3%E0%B9%8C&action=history. Footnote marks removed and spaces collapsed."
+        },
+        {
+          "domain": "general",
+          "genre": "encyclopedia article",
+          "text": "คณะเภสัชศาสตร์ จุฬาลงกรณ์มหาวิทยาลัยมีเกณฑ์การรับบุคคลเข้าศึกษาในหลักสูตรเภสัชศาสตรบัณฑิต (ปริญญาตรี) ทั้งสิ้น 4 โครงการ ได้แก่ โครงการรับผ่านระบบแอดมิสชันของคณะกรรมการการอุดมศึกษา โครงการรับตรงจุฬาลงกรณ์มหาวิทยาลัย โครงการพัฒนากีฬาชาติ และโครงการจุฬาฯ ชนบท",
+          "source": "Thai Wikipedia, คณะเภสัชศาสตร์ จุฬาลงกรณ์มหาวิทยาลัย, revision 13282074",
+          "url": "https://th.wikipedia.org/w/index.php?title=%E0%B8%84%E0%B8%93%E0%B8%B0%E0%B9%80%E0%B8%A0%E0%B8%AA%E0%B8%B1%E0%B8%8A%E0%B8%A8%E0%B8%B2%E0%B8%AA%E0%B8%95%E0%B8%A3%E0%B9%8C_%E0%B8%88%E0%B8%B8%E0%B8%AC%E0%B8%B2%E0%B8%A5%E0%B8%87%E0%B8%81%E0%B8%A3%E0%B8%93%E0%B9%8C%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A7%E0%B8%B4%E0%B8%97%E0%B8%A2%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2&oldid=13282074",
+          "retrieved": "2026-12-23",
+          "licence": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). By the Thai Wikipedia contributors listed in the page history: https://th.wikipedia.org/w/index.php?title=%E0%B8%84%E0%B8%93%E0%B8%B0%E0%B9%80%E0%B8%A0%E0%B8%AA%E0%B8%B1%E0%B8%8A%E0%B8%A8%E0%B8%B2%E0%B8%AA%E0%B8%95%E0%B8%A3%E0%B9%8C_%E0%B8%88%E0%B8%B8%E0%B8%AC%E0%B8%B2%E0%B8%A5%E0%B8%87%E0%B8%81%E0%B8%A3%E0%B8%93%E0%B9%8C%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A7%E0%B8%B4%E0%B8%97%E0%B8%A2%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2&action=history. Footnote marks removed and spaces collapsed."
+        },
+        {
+          "domain": "general",
+          "genre": "encyclopedia article",
+          "text": "คำว่า \"เกษตร\" อันเป็นชื่อของมหาวิทยาลัยนั้น มีที่มาจากกระทรวงเกษตราธิการต้องการจัดตั้งสถาบันการศึกษาวิชาการเกษตรอันเนื่องด้วยวิชาการผลิตและการค้าเพื่อผลิตคนเข้ารับราชการในกรมกองต่าง ๆ ของกระทรวงเป็นการเฉพาะ",
+          "source": "Thai Wikipedia, มหาวิทยาลัยเกษตรศาสตร์, revision 13487429",
+          "url": "https://th.wikipedia.org/w/index.php?title=%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A7%E0%B8%B4%E0%B8%97%E0%B8%A2%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2%E0%B9%80%E0%B8%81%E0%B8%A9%E0%B8%95%E0%B8%A3%E0%B8%A8%E0%B8%B2%E0%B8%AA%E0%B8%95%E0%B8%A3%E0%B9%8C&oldid=13487429",
+          "retrieved": "2026-12-23",
+          "licence": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). By the Thai Wikipedia contributors listed in the page history: https://th.wikipedia.org/w/index.php?title=%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A7%E0%B8%B4%E0%B8%97%E0%B8%A2%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2%E0%B9%80%E0%B8%81%E0%B8%A9%E0%B8%95%E0%B8%A3%E0%B8%A8%E0%B8%B2%E0%B8%AA%E0%B8%95%E0%B8%A3%E0%B9%8C&action=history. Footnote marks removed and spaces collapsed."
+        }
+      ]
+    }
+  }
 }

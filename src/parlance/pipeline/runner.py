@@ -104,9 +104,33 @@ QUALITY_ESTIMATE_FAILED_WARNING = "quality estimate failed ({error})"
 REFINE_SKIPPED_WARNING = "refine skipped: the draft lost its segment numbering"
 NATURALIZE_SKIPPED_WARNING = "naturalize skipped: the draft lost its segment numbering"
 CRITIQUE_CALL_FAILED_WARNING = "critique failed ({error}); kept the draft"
+# A named genre (PAR-234) that is not used, or that the target language has no entry for.
+GENRE_UNUSED_WARNING = "genre changes nothing without the language_pack feature"
+GENRE_UNKNOWN_WARNING = "no {genre!r} genre entry for {language}: no native excerpt is shown"
 REFINE_SAME_MODEL_WARNING = (
     "the critic is the translation model ({model}); it reviews its own draft"
 )
+
+
+def genre_warning(genre: str | None, target: LanguageProfile, *, language_pack: bool) -> str | None:
+    """Why the native excerpt does not follow the named ``genre``; None when it does, or
+    when no genre was named."""
+    if genre is None:
+        return None
+    if not language_pack:
+        return GENRE_UNUSED_WARNING
+    pack = pack_for(target)
+    if pack is None or genre not in pack.genres:
+        return GENRE_UNKNOWN_WARNING.format(genre=genre, language=target.code)
+    return None
+
+
+def _described_genre(request: TranslationRequest) -> str | None:
+    """What the naturalize prompts say the text is: the document's brief, else the named
+    genre (with `language_pack`, whose excerpt is "in this genre"), else the domain."""
+    named = request.genre if resolve(request).features.language_pack else None
+    readable = named.replace("_", " ") if named else None
+    return request.document_summary or readable or request.domain
 
 
 class PipelineConfigError(RuntimeError):
@@ -615,7 +639,12 @@ class TranslationPipeline:
             checked = self._check(prepared, output.text, output.parts, output.raw, output.warnings)
 
         usage = output.usage
-        extra: list[str] = []  # quality estimate and refine warnings, after the checks' own
+        extra: list[str] = []  # genre, quality estimate and refine warnings, after the checks' own
+        unused_genre = genre_warning(
+            request.genre, prepared.target, language_pack=variant.features.language_pack
+        )
+        if unused_genre is not None:
+            extra.append(unused_genre)
         quality = _QualityTotals()
         threshold = (
             self._review_threshold if request.review_threshold is None else request.review_threshold
@@ -938,8 +967,15 @@ class TranslationPipeline:
             return result
         result.report.sent = sum(1 for draft in drafts if draft.strip())  # blanks are not sent
         pack = pack_for(prepared.target) if resolve(request).features.language_pack else None
-        example = pack.native_example_for(request.domain) if pack is not None else None
+        example = None
         if pack is not None:
+            example = pack.native_example_for(
+                request.domain,
+                request.genre,
+                profile=prepared.target,
+                exclude=request.memory_exclude,
+            )
+            result.report.genre = request.genre if request.genre in pack.genres else None
             result.report.pack, result.report.pack_status = pack.pack_id, pack.review.status
             result.report.native_example = example is not None
         rewrite = self._run_rewriter(
@@ -1075,7 +1111,7 @@ class TranslationPipeline:
                     prepared.target,
                     source_locale=prepared.pair.source_locale,
                     target_locale=prepared.pair.target_locale,
-                    genre=request.document_summary or request.domain,
+                    genre=_described_genre(request),
                 )
             except Exception as exc:  # only a rate limit leaves the checker
                 if self._naturalize_raises_rate_limits:
@@ -1154,7 +1190,7 @@ class TranslationPipeline:
         """The rewriter's answer, traced as a `naturalize` generation.
 
         ``pack`` and ``native_example``: the target language's translationese pack, rendered,
-        and a native excerpt for the domain (`language_pack`); None without.
+        and a native excerpt for the genre or domain (`language_pack`); None without.
 
         Only a rate limit leaves the rewriter: raised as `ModelCallError` when the pipeline
         was built with ``naturalize_raises_rate_limits``, else the drafts are kept with
@@ -1171,8 +1207,7 @@ class TranslationPipeline:
                     drafts,
                     prepared.target,
                     target_locale=prepared.pair.target_locale,
-                    # The document's brief says what the text is; else its domain.
-                    genre=request.document_summary or request.domain,
+                    genre=_described_genre(request),
                     register=resolve_register(prepared.target, request.register_id)
                     if features.register
                     else None,

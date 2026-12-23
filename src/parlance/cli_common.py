@@ -3,7 +3,7 @@
 It imports no command module, so every one of them can import it.
 """
 
-from collections.abc import Collection, Iterator
+from collections.abc import Collection, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -14,7 +14,9 @@ import typer
 from parlance.config import Settings
 from parlance.pipeline.factory import build_memory, build_pipeline
 from parlance.pipeline.modes import FEATURE_NAMES, Variant, feature_variant
-from parlance.pipeline.runner import TranslationPipeline
+from parlance.pipeline.runner import TranslationPipeline, genre_warning
+from parlance.profiles import get_profile
+from parlance.profiles.translationese import GENRE_KEY
 from parlance.tracing import Tracer, TracingConfigError
 from parlance.translation_memory.embedder import EmbedderUnavailableError
 from parlance.translation_memory.importer import TranslationMemoryImportError
@@ -46,6 +48,37 @@ MemoryFileOption = Annotated[
         "instead of Postgres. With --glossary-csv and no --memory-file, full mode has no memory.",
     ),
 ]
+
+
+def _genre_key(value: str | None) -> str | None:
+    """``--genre`` as a key; blank = not said. Refused when it cannot be one ("Statute law")."""
+    genre = (value or "").strip()
+    if genre and not GENRE_KEY.fullmatch(genre):
+        raise typer.BadParameter(f"{genre!r} is not a genre key: use lowercase [a-z0-9_]")
+    return genre or None
+
+
+GenreOption = Annotated[
+    str | None,
+    typer.Option(
+        "--genre",
+        callback=_genre_key,
+        help="The text's genre, e.g. legislation or general_prose. With the language_pack "
+        "feature it chooses the native excerpt and names the genre in the naturalize "
+        "prompts; it changes nothing without that feature.",
+    ),
+]
+
+
+def genre_notes(
+    genre: str | None, variants: Sequence[Variant], targets: Iterable[str]
+) -> list[str]:
+    """`genre_warning` for each target, before any call; one line per reason."""
+    packed = any(v.features.language_pack for v in variants)
+    notes = {genre_warning(genre, get_profile(t), language_pack=packed) for t in targets}
+    return sorted(note for note in notes if note is not None)
+
+
 DomainOption = Annotated[
     str,
     typer.Option(help='Glossary/TM domain; "" = no domain (no glossary or memory).'),

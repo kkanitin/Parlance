@@ -20,6 +20,7 @@ from pydantic import (
 
 from parlance.domains import DEFAULT_DOMAIN, normalize_domain
 from parlance.profiles.facts import Fact, FactKind
+from parlance.profiles.translationese import GENRE_KEY
 
 # A language code or locale in a request (`th`, `th-TH`, `ja-JP-u-ca-japanese`): letters,
 # digits and hyphens only, so no request value can carry a quote, separator or line
@@ -29,6 +30,20 @@ LanguageTag = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9-]*$", max_l
 
 # A request's domain: blank or null means no domain (`parlance.domains`).
 RequestDomain = Annotated[str | None, BeforeValidator(normalize_domain)]
+# The document's genre: a key such as `legislation`; blank or null means not said. A value
+# that cannot be a key ("Statute law") is refused: it would match no entry.
+RequestGenre = Annotated[
+    Annotated[str, StringConstraints(pattern=f"^(?:{GENRE_KEY.pattern})$", max_length=64)] | None,
+    BeforeValidator(normalize_domain),
+]
+GENRE_DESCRIPTION = (
+    "What kind of text the document is, as a key of the target language's genre "
+    "conventions, e.g. `legislation` or `general_prose` (`profiles/translationese`): "
+    "lowercase letters, digits and underscores. Used only with the `language_pack` feature, "
+    "to choose the native excerpt and to say in the naturalize prompts what the text is; a "
+    "genre the language has no entry for gets its general patterns and no excerpt. "
+    "`warnings` says when it has no effect or no entry."
+)
 DOMAIN_DESCRIPTION = (
     "Domain whose glossary, translation memory and register wording apply, e.g. "
     f"`{DEFAULT_DOMAIN}` (the default when omitted, and the best-supported domain). "
@@ -324,6 +339,7 @@ class TranslationRequest(BaseModel):
     source_locale: LanguageTag | None = None  # defaults to the language profile's locale
     target_locale: LanguageTag | None = None
     domain: RequestDomain = Field(default=DEFAULT_DOMAIN, description=DOMAIN_DESCRIPTION)
+    genre: RequestGenre = Field(default=None, description=GENRE_DESCRIPTION)
     register_id: str | None = Field(default=None, alias="register")  # target profile register
     context_before: str | None = None  # preceding document text, used in `full` mode
     mode: Mode = Mode.GLOSSARY
@@ -335,7 +351,8 @@ class TranslationRequest(BaseModel):
     model: str | None = None
     # Translation memory entries whose source text occurs in one of these texts, or
     # whose target text does, are never retrieved. The eval harness passes the
-    # item's source and reference so a test segment cannot be its own example.
+    # item's source and reference so a test segment cannot be its own example. A native
+    # excerpt of a translationese pack that repeats one of them is not shown either.
     memory_exclude: list[str] = Field(default_factory=list)
     # Segments with a confidence below this need review; None = the configured default.
     review_threshold: float | None = Field(default=None, ge=0.0, le=1.0)
@@ -447,9 +464,12 @@ class NaturalizeReport(BaseModel):
     template: str  # e.g. "naturalize.v2@1a2b3c4d"
     # The target language's translationese pack in the prompt (PAR-219, `language_pack`):
     # its id (`th.v1@1a2b3c4d`) and review status; None when none was used (feature off, or
-    # the language has no pack). `native_example`: a native excerpt for the domain was shown.
+    # the language has no pack). `genre`: the pack's genre entry used (PAR-234); None when the
+    # request named none or the pack has no entry for it. `native_example`: a native excerpt
+    # for the genre, or without one for the domain, was shown.
     pack: str | None = None
     pack_status: Literal["unreviewed", "reviewed"] | None = None
+    genre: str | None = None
     native_example: bool = False
     draft: str  # the translation before the rewrite (after refine, if that was on)
     sent: int = 0  # segments sent to the rewrite
