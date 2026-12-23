@@ -22,8 +22,9 @@ It also tests whether the judge might simply remember the native text.
 > - **The naturalness judge is an LLM** (Opus 5.5, `naturalness.v1`).
 >   - On PAR-221's en→th spot check it agreed with the project owner on 6 of 9 decided
 >     items. That was a self-review, not an independent native review.
->   - It has not been checked against a native reader's picks on Thai prose; PAR-232 will
->     do that.
+>   - **Added later (PAR-232): it is [not trusted for en→th](../2026-12-21-naturalness-judge-check-th/README.md).**
+>     It agreed with the owner on 14 of 24 decided items and over-credited rewrites. That
+>     check had no native text in it, so the gap below is untested, and may be inflated.
 > - **Likely seen in training:** the Act and Wikipedia both. See the
 >   [recognition probe](#recognition-probe).
 > - **No quality claim is made.** Native text winning means "reads more native to this
@@ -236,8 +237,8 @@ changed, so the run cannot say how much of the drop comes from each.
   statute the two are about level (2.7 and 3.1). The regexes count constructions that
   native encyclopedic Thai uses freely, so on general text the pattern rate is no proxy
   for translationese. PAR-238 (native review of the pack) should look at this.
-- **The judge is an LLM checked against a native reader on 9 statute items only**
-  (PAR-232 is pending).
+- **The judge is an LLM that failed its check against a native reader on en→th**
+  (PAR-232: 14 of 24 decided items).
 
 ## Cost
 

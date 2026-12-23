@@ -1,0 +1,309 @@
+{
+  "judge_model": "anthropic/claude-opus-5-5",
+  "judge_template": "naturalness.v2@6f587ed7",
+  "repeats": 3,
+  "seed": 20261107,
+  "cost_usd": 0.8869368000000001,
+  "items": {
+    "1": {
+      "judged": 3,
+      "b_wins": 0,
+      "a_wins": 0,
+      "ties": 3,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "2": {
+      "judged": 3,
+      "b_wins": 0,
+      "a_wins": 1,
+      "ties": 2,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "3": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 1,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "4": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "5": {
+      "judged": 3,
+      "b_wins": 2,
+      "a_wins": 0,
+      "ties": 1,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "6": {
+      "judged": 3,
+      "b_wins": 0,
+      "a_wins": 2,
+      "ties": 1,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "7": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 3,
+      "meaning_changed_b": 3,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "8": {
+      "judged": 3,
+      "b_wins": 0,
+      "a_wins": 0,
+      "ties": 3,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "9": {
+      "judged": 3,
+      "b_wins": 0,
+      "a_wins": 0,
+      "ties": 3,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "10": {
+      "judged": 3,
+      "b_wins": 0,
+      "a_wins": 2,
+      "ties": 1,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "11": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 1,
+      "meaning_changed_b": 3,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "12": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "13": {
+      "judged": 3,
+      "b_wins": 2,
+      "a_wins": 0,
+      "ties": 1,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "14": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "15": {
+      "judged": 3,
+      "b_wins": 0,
+      "a_wins": 0,
+      "ties": 3,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "16": {
+      "judged": 3,
+      "b_wins": 0,
+      "a_wins": 3,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "17": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 3,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "18": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "19": {
+      "judged": 3,
+      "b_wins": 0,
+      "a_wins": 0,
+      "ties": 3,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "20": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "21": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "22": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "23": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "24": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "25": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "26": {
+      "judged": 3,
+      "b_wins": 0,
+      "a_wins": 3,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 3,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "27": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "28": {
+      "judged": 3,
+      "b_wins": 0,
+      "a_wins": 3,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "29": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "30": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 1,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    }
+  }
+}

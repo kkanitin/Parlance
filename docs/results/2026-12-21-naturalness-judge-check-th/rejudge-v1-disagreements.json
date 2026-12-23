@@ -1,0 +1,109 @@
+{
+  "judge_model": "anthropic/claude-opus-5-5",
+  "judge_template": "naturalness.v1@f6c6b862",
+  "repeats": 3,
+  "seed": 20261107,
+  "cost_usd": 0.302728,
+  "items": {
+    "3": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 3,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "7": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 2,
+      "meaning_changed_b": 2,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "10": {
+      "judged": 3,
+      "b_wins": 0,
+      "a_wins": 3,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "12": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "16": {
+      "judged": 3,
+      "b_wins": 0,
+      "a_wins": 3,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "17": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 3,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "19": {
+      "judged": 3,
+      "b_wins": 0,
+      "a_wins": 0,
+      "ties": 3,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "24": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "25": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 0,
+      "unparsed": 0,
+      "failed_repeats": 0
+    },
+    "26": {
+      "judged": 3,
+      "b_wins": 3,
+      "a_wins": 0,
+      "ties": 0,
+      "meaning_changed_a": 0,
+      "meaning_changed_b": 3,
+      "unparsed": 0,
+      "failed_repeats": 0
+    }
+  }
+}

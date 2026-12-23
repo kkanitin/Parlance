@@ -47,10 +47,68 @@ Fixed on 2026-12-21, before any grade was read, and coded in `spot_check.py` (`v
    longer or shorter.
 4. `spot_check.py report` writes `spot_check.json`: agreement overall, per source and per
    tag, and the verdict.
+5. After the grades were scored, `spot_check.py rejudge` ran v1 again on the 10
+   disagreements for its reasons, then `naturalness.v2` on all 30 items (Opus 5.5, 3
+   repeats, the same seed). `report --rejudged rejudge-v2` scored v2 against the same grades.
 
 ## Result
 
-Pending the owner's grades.
+**The judge is not trusted for en→th, with either prompt.** `naturalness.v1` agrees with
+the owner on 14 of 24 decided items (58%), and `naturalness.v2`, written against the
+disagreements, on 12 of 20 (60%). The rule asks for 75% and the same lean. The owner leans
+neither way (53.3) and both prompts lean to the rewrite. **`v1` stays the default**: v2 is
+kept for the record, but it is not shown to be better.
+
+| | Agreement, decided items | 95% Wilson | Owner's B rate | Judge's B rate | Judge's ties | Trusted |
+|---|---|---|---|---|---|---|
+| **v1, all 30** | **14/24 (58%)** | 39–76 | 53.3 | 82.8 | 1 | **no** |
+| v1, statute | 6/11 (55%) | | 46.7 | 65.6 | 1 | |
+| v1, general | 8/13 (62%) | | 60.0 | 100.0 | 0 | |
+| **v2, all 30** | **12/20 (60%)** | 39–78 | 53.3 | 72.8 | 5 | **no** |
+| v2, statute | 5/9 (56%) | | 46.7 | 60.0 | 3 | |
+| v2, general | 7/11 (64%) | | 60.0 | 85.6 | 2 | |
+
+The owner chose the rewrite on 13 items, the draft on 11, and a tie on 6.
+
+- **The judge over-credits the rewrite.** PAR-221 suspected the opposite. In 8 of v1's 10
+  disagreements the judge chose the rewrite and the owner the draft. On general text v1
+  chose the rewrite on all 15 items, so there it does not tell them apart.
+- **What the two weigh differently.** Asked again for its reasons on the 10 disagreements,
+  v1 mostly faults general drafts for calques and for mirroring the English, and credits
+  restructuring. The owner often preferred those drafts. On statute it weighs standard
+  legal formulas, and the owner went the other way in both directions.
+- **No rule-visible kind of difference explains it.** Agreement is much the same for small
+  (7/12), medium (5/9) and large (2/3) edits. PAR-221's possible bias on a trailing `;`
+  could not be tested: only one pair differs in its trailing mark, and the owner tied it.
+- **v2 answers "tie" more often but keeps the lean.** It tells the judge that following the
+  source is no fault and leaving it no merit. It moved two of v1's 10 disagreements (one to
+  the owner's pick, one to a tie), and turned three agreements into ties. It still calls the
+  other drafts "heavy" or "translated".
+- **v1 is not fully stable.** On the second run, 1 of the 10 items changed from the rewrite
+  to a tie.
+
+### What this means for earlier results
+
+- **PAR-233's 88.2 on general en→th is not evidence of a gain by a native reader's
+  standard.** The owner's picks on 15 of those items (8 rewrite, 5 draft, 2 ties) are too
+  few to show a gain or rule one out.
+- **PAR-221's "no gain on en→th statutes" is not contradicted:** the owner's rate on
+  statute is 46.7, and the judge's lean would favour the rewrite, not hide a gain.
+- **PAR-231's gap to native Thai was not tested here,** because the sheet has no native
+  text. A judge that credits distance from the source's wording could inflate that gap, and
+  the part the rewrite is said to close.
+- **th→en and the other languages are outside this check.**
+
+### Limits
+
+- One grader, who built the pipeline, and 30 items. The intervals are wide and include 75%,
+  so this shows that the judge has not earned trust, not how far off it is.
+- **v2's figure is in-sample:** its prompt was written after reading the disagreements on
+  these items. It was run once and not tuned further. A next version needs a fresh sheet.
+- Some disagreements may be taste: a second native reader would show how far two people
+  agree on such pairs, and so what a judge could reach.
+
+**Cost:** $1.19 (v1 on the 10 disagreements $0.30, v2 on all 30 items $0.89).
 
 ## Files
 
@@ -59,3 +117,6 @@ Pending the owner's grades.
 | [`spot_check.py`](spot_check.py) | Draws the sheet, tags the differences, reports agreement, and re-judges the sheet's items (paid) |
 | `spot_check_key.json` | Per sheet number: source, item id, which text is B, the judge's counts. Ids and numbers only. |
 | `tags.json` | Per sheet number: the rule-visible kinds of difference. |
+| `spot_check.json` | v1 against the owner: agreement overall, per source and per tag, the verdict, and each item's choice. |
+| `rejudge-v1-disagreements.json` | v1's counts on the 10 disagreements, judged again. |
+| `rejudge-v2.json`, `spot_check-rejudge-v2.json` | v2's counts on all 30 items, and the same report for them. |

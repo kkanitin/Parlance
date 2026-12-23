@@ -580,8 +580,9 @@ local CI block in `agent/docs/commands.md`).
     `aggregate.segment_overall` on item-level layers, and compares each with the
     reviewer's MQM: ρ, the paired gain over the default, and AUC of accept.
     `eval/naturalness.py` (PAR-218, `eval-naturalness` in `naturalness_cli.py`) is the
-    pairwise "reads more native" judge: `prompts/naturalness.v1.md` must name no language
-    and hold only Latin letters (`tests/unit/test_naturalness.py`). Order per (seed, item,
+    pairwise "reads more native" judge: every `prompts/naturalness.v*.md` must name no
+    language and hold only Latin letters (`tests/unit/test_naturalness.py`). v1 is the
+    default; neither v1 nor v2 is trusted for en→th (PAR-232). Order per (seed, item,
     repeat), item score = B's share (tie 0.5), win rate with `score_interval` and a
     randomization p against "no preference"; identical texts tie with no call; `--flatten-lines`
     (`layout`) judges one-line texts so layout cannot decide; `--pair` (PAR-231) judges one

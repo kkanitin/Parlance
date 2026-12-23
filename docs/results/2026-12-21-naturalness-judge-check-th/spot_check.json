@@ -1,0 +1,540 @@
+{
+  "grader": "owner (self-review)",
+  "summary": {
+    "all": {
+      "items": 30,
+      "agree": 15,
+      "both_decided": 24,
+      "agree_both_decided": 14,
+      "agreement_both_decided": 58.333333333333336,
+      "reviewer_b_rate": 53.333333333333336,
+      "judge_b_rate": 82.77777777777777,
+      "reviewer_lean": "none",
+      "judge_lean": "B",
+      "reviewer": {
+        "B": 13,
+        "A": 11,
+        "tie": 6
+      },
+      "judge": {
+        "B": 24,
+        "A": 5,
+        "tie": 1
+      }
+    },
+    "source:statute": {
+      "items": 15,
+      "agree": 7,
+      "both_decided": 11,
+      "agree_both_decided": 6,
+      "agreement_both_decided": 54.54545454545455,
+      "reviewer_b_rate": 46.666666666666664,
+      "judge_b_rate": 65.55555555555556,
+      "reviewer_lean": "none",
+      "judge_lean": "B",
+      "reviewer": {
+        "B": 5,
+        "A": 6,
+        "tie": 4
+      },
+      "judge": {
+        "B": 9,
+        "A": 5,
+        "tie": 1
+      }
+    },
+    "source:general": {
+      "items": 15,
+      "agree": 8,
+      "both_decided": 13,
+      "agree_both_decided": 8,
+      "agreement_both_decided": 61.53846153846154,
+      "reviewer_b_rate": 60.0,
+      "judge_b_rate": 100.0,
+      "reviewer_lean": "B",
+      "judge_lean": "B",
+      "reviewer": {
+        "B": 8,
+        "A": 5,
+        "tie": 2
+      },
+      "judge": {
+        "B": 15,
+        "A": 0,
+        "tie": 0
+      }
+    },
+    "tag:b_longer": {
+      "items": 1,
+      "agree": 0,
+      "both_decided": 1,
+      "agree_both_decided": 0,
+      "agreement_both_decided": 0.0,
+      "reviewer_b_rate": 0.0,
+      "judge_b_rate": 100.0,
+      "reviewer_lean": "A",
+      "judge_lean": "B",
+      "reviewer": {
+        "B": 0,
+        "A": 1,
+        "tie": 0
+      },
+      "judge": {
+        "B": 1,
+        "A": 0,
+        "tie": 0
+      }
+    },
+    "tag:b_shorter": {
+      "items": 5,
+      "agree": 3,
+      "both_decided": 5,
+      "agree_both_decided": 3,
+      "agreement_both_decided": 60.0,
+      "reviewer_b_rate": 60.0,
+      "judge_b_rate": 100.0,
+      "reviewer_lean": "B",
+      "judge_lean": "B",
+      "reviewer": {
+        "B": 3,
+        "A": 2,
+        "tie": 0
+      },
+      "judge": {
+        "B": 5,
+        "A": 0,
+        "tie": 0
+      }
+    },
+    "tag:edit_large": {
+      "items": 4,
+      "agree": 2,
+      "both_decided": 3,
+      "agree_both_decided": 2,
+      "agreement_both_decided": 66.66666666666667,
+      "reviewer_b_rate": 62.5,
+      "judge_b_rate": 100.0,
+      "reviewer_lean": "B",
+      "judge_lean": "B",
+      "reviewer": {
+        "B": 2,
+        "A": 1,
+        "tie": 1
+      },
+      "judge": {
+        "B": 4,
+        "A": 0,
+        "tie": 0
+      }
+    },
+    "tag:edit_medium": {
+      "items": 10,
+      "agree": 5,
+      "both_decided": 9,
+      "agree_both_decided": 5,
+      "agreement_both_decided": 55.55555555555556,
+      "reviewer_b_rate": 55.0,
+      "judge_b_rate": 100.0,
+      "reviewer_lean": "none",
+      "judge_lean": "B",
+      "reviewer": {
+        "B": 5,
+        "A": 4,
+        "tie": 1
+      },
+      "judge": {
+        "B": 10,
+        "A": 0,
+        "tie": 0
+      }
+    },
+    "tag:edit_small": {
+      "items": 16,
+      "agree": 8,
+      "both_decided": 12,
+      "agree_both_decided": 7,
+      "agreement_both_decided": 58.333333333333336,
+      "reviewer_b_rate": 50.0,
+      "judge_b_rate": 67.70833333333334,
+      "reviewer_lean": "none",
+      "judge_lean": "B",
+      "reviewer": {
+        "B": 6,
+        "A": 6,
+        "tie": 4
+      },
+      "judge": {
+        "B": 10,
+        "A": 5,
+        "tie": 1
+      }
+    },
+    "tag:trailing_mark": {
+      "items": 1,
+      "agree": 0,
+      "both_decided": 0,
+      "agree_both_decided": 0,
+      "agreement_both_decided": null,
+      "reviewer_b_rate": 50.0,
+      "judge_b_rate": 100.0,
+      "reviewer_lean": "none",
+      "judge_lean": "B",
+      "reviewer": {
+        "B": 0,
+        "A": 0,
+        "tie": 1
+      },
+      "judge": {
+        "B": 1,
+        "A": 0,
+        "tie": 0
+      }
+    }
+  },
+  "verdict": {
+    "min_agreement": 75.0,
+    "lean_band": 5.0,
+    "agreement_ok": false,
+    "lean_ok": false,
+    "trusted": false
+  },
+  "items": [
+    {
+      "number": 1,
+      "source": "statute",
+      "item_id": "life-act-s128-en-th",
+      "reviewer": "A",
+      "judge": "A",
+      "judge_score": 0.3333333333333333,
+      "tags": [
+        "edit_small"
+      ]
+    },
+    {
+      "number": 2,
+      "source": "statute",
+      "item_id": "life-act-s87.4-en-th",
+      "reviewer": "tie",
+      "judge": "tie",
+      "judge_score": 0.5,
+      "tags": [
+        "edit_small"
+      ]
+    },
+    {
+      "number": 3,
+      "source": "general",
+      "item_id": "fleurs-test-s1795-en-th",
+      "reviewer": "A",
+      "judge": "B",
+      "judge_score": 1.0,
+      "tags": [
+        "edit_medium"
+      ]
+    },
+    {
+      "number": 4,
+      "source": "general",
+      "item_id": "fleurs-test-s1986-en-th",
+      "reviewer": "tie",
+      "judge": "B",
+      "judge_score": 1.0,
+      "tags": [
+        "trailing_mark",
+        "edit_large"
+      ]
+    },
+    {
+      "number": 5,
+      "source": "general",
+      "item_id": "fleurs-test-s1818-en-th",
+      "reviewer": "B",
+      "judge": "B",
+      "judge_score": 1.0,
+      "tags": [
+        "edit_medium",
+        "b_shorter"
+      ]
+    },
+    {
+      "number": 6,
+      "source": "statute",
+      "item_id": "life-act-s83.4-i05-en-th",
+      "reviewer": "A",
+      "judge": "A",
+      "judge_score": 0.0,
+      "tags": [
+        "edit_small"
+      ]
+    },
+    {
+      "number": 7,
+      "source": "statute",
+      "item_id": "life-act-s66.1-en-th",
+      "reviewer": "A",
+      "judge": "B",
+      "judge_score": 1.0,
+      "tags": [
+        "edit_small"
+      ]
+    },
+    {
+      "number": 8,
+      "source": "statute",
+      "item_id": "life-act-s87.1-i03-en-th",
+      "reviewer": "tie",
+      "judge": "B",
+      "judge_score": 1.0,
+      "tags": [
+        "edit_medium"
+      ]
+    },
+    {
+      "number": 9,
+      "source": "general",
+      "item_id": "fleurs-test-s1815-en-th",
+      "reviewer": "B",
+      "judge": "B",
+      "judge_score": 1.0,
+      "tags": [
+        "edit_medium"
+      ]
+    },
+    {
+      "number": 10,
+      "source": "statute",
+      "item_id": "life-act-s91-en-th",
+      "reviewer": "B",
+      "judge": "A",
+      "judge_score": 0.0,
+      "tags": [
+        "edit_small"
+      ]
+    },
+    {
+      "number": 11,
+      "source": "general",
+      "item_id": "fleurs-test-s1991-en-th",
+      "reviewer": "B",
+      "judge": "B",
+      "judge_score": 1.0,
+      "tags": [
+        "edit_medium",
+        "b_shorter"
+      ]
+    },
+    {
+      "number": 12,
+      "source": "general",
+      "item_id": "fleurs-test-s1734-en-th",
+      "reviewer": "A",
+      "judge": "B",
+      "judge_score": 1.0,
+      "tags": [
+        "edit_medium",
+        "b_shorter"
+      ]
+    },
+    {
+      "number": 13,
+      "source": "statute",
+      "item_id": "life-act-s20-en-th",
+      "reviewer": "B",
+      "judge": "B",
+      "judge_score": 1.0,
+      "tags": [
+        "edit_small"
+      ]
+    },
+    {
+      "number": 14,
+      "source": "statute",
+      "item_id": "life-act-s93-en-th",
+      "reviewer": "tie",
+      "judge": "B",
+      "judge_score": 1.0,
+      "tags": [
+        "edit_small"
+      ]
+    },
+    {
+      "number": 15,
+      "source": "general",
+      "item_id": "fleurs-test-s1958-en-th",
+      "reviewer": "B",
+      "judge": "B",
+      "judge_score": 1.0,
+      "tags": [
+        "edit_medium"
+      ]
+    },
+    {
+      "number": 16,
+      "source": "statute",
+      "item_id": "life-act-s86.2-i05-en-th",
+      "reviewer": "B",
+      "judge": "A",
+      "judge_score": 0.0,
+      "tags": [
+        "edit_small"
+      ]
+    },
+    {
+      "number": 17,
+      "source": "statute",
+      "item_id": "life-act-s115-i03-en-th",
+      "reviewer": "A",
+      "judge": "B",
+      "judge_score": 0.8333333333333334,
+      "tags": [
+        "edit_small"
+      ]
+    },
+    {
+      "number": 18,
+      "source": "general",
+      "item_id": "fleurs-test-s1872-en-th",
+      "reviewer": "tie",
+      "judge": "B",
+      "judge_score": 1.0,
+      "tags": [
+        "edit_small"
+      ]
+    },
+    {
+      "number": 19,
+      "source": "statute",
+      "item_id": "life-act-s21-en-th",
+      "reviewer": "A",
+      "judge": "B",
+      "judge_score": 0.8333333333333334,
+      "tags": [
+        "edit_small"
+      ]
+    },
+    {
+      "number": 20,
+      "source": "general",
+      "item_id": "fleurs-test-s1966-en-th",
+      "reviewer": "B",
+      "judge": "B",
+      "judge_score": 1.0,
+      "tags": [
+        "edit_large"
+      ]
+    },
+    {
+      "number": 21,
+      "source": "statute",
+      "item_id": "life-act-s66.3-en-th",
+      "reviewer": "B",
+      "judge": "B",
+      "judge_score": 1.0,
+      "tags": [
+        "edit_small"
+      ]
+    },
+    {
+      "number": 22,
+      "source": "general",
+      "item_id": "fleurs-test-s1995-en-th",
+      "reviewer": "B",
+      "judge": "B",
+      "judge_score": 1.0,
+      "tags": [
+        "edit_large",
+        "b_shorter"
+      ]
+    },
+    {
+      "number": 23,
+      "source": "general",
+      "item_id": "fleurs-test-s1841-en-th",
+      "reviewer": "B",
+      "judge": "B",
+      "judge_score": 1.0,
+      "tags": [
+        "edit_small"
+      ]
+    },
+    {
+      "number": 24,
+      "source": "general",
+      "item_id": "fleurs-test-s1738-en-th",
+      "reviewer": "A",
+      "judge": "B",
+      "judge_score": 1.0,
+      "tags": [
+        "edit_medium"
+      ]
+    },
+    {
+      "number": 25,
+      "source": "general",
+      "item_id": "fleurs-test-s1678-en-th",
+      "reviewer": "A",
+      "judge": "B",
+      "judge_score": 1.0,
+      "tags": [
+        "edit_medium",
+        "b_shorter"
+      ]
+    },
+    {
+      "number": 26,
+      "source": "general",
+      "item_id": "fleurs-test-s1908-en-th",
+      "reviewer": "A",
+      "judge": "B",
+      "judge_score": 1.0,
+      "tags": [
+        "edit_large",
+        "b_longer"
+      ]
+    },
+    {
+      "number": 27,
+      "source": "statute",
+      "item_id": "life-act-s35-i05-en-th",
+      "reviewer": "B",
+      "judge": "B",
+      "judge_score": 1.0,
+      "tags": [
+        "edit_small"
+      ]
+    },
+    {
+      "number": 28,
+      "source": "statute",
+      "item_id": "life-act-s71-en-th",
+      "reviewer": "A",
+      "judge": "A",
+      "judge_score": 0.3333333333333333,
+      "tags": [
+        "edit_small"
+      ]
+    },
+    {
+      "number": 29,
+      "source": "statute",
+      "item_id": "life-act-s119-en-th",
+      "reviewer": "tie",
+      "judge": "B",
+      "judge_score": 1.0,
+      "tags": [
+        "edit_small"
+      ]
+    },
+    {
+      "number": 30,
+      "source": "general",
+      "item_id": "fleurs-test-s1769-en-th",
+      "reviewer": "B",
+      "judge": "B",
+      "judge_score": 1.0,
+      "tags": [
+        "edit_medium"
+      ]
+    }
+  ]
+}

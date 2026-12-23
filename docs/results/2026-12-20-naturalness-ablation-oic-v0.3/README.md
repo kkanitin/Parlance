@@ -16,6 +16,9 @@ accuracy, speed and money. It feeds the go/no-go decision in PAR-222.
 > - **The naturalness judge is an LLM** (Opus 5.5, `naturalness.v1`). Its preference was
 >   checked on a small blind sample only ([spot check](#spot-check)): en→th by the project
 >   owner (a self-review, not an independent native review), th→en by another LLM.
+> - **Added later (PAR-232):** on 30 more en→th items the judge agreed with the owner on 14
+>   of 24 decided items and leaned to the rewrite, so it is
+>   [not trusted for en→th](../2026-12-21-naturalness-judge-check-th/README.md).
 > - **The L4 critic is Advisory** (PAR-205): an MQM difference is a hint, not a
 >   measurement to act on alone.
 > - **The Thai pack is unreviewed** (`th.v1`, PAR-219).

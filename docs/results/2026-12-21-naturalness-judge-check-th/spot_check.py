@@ -27,7 +27,9 @@ edit). Ids and tags only.
 
 `report` reads the graded sheet and writes `spot_check.json`: each choice as A, B or tie
 (no text, no note), agreement with the judge per source, per tag and overall, and the
-verdict of the rule fixed before grading (README, "Decision rule").
+verdict of the rule fixed before grading (README, "Decision rule"). `--rejudged
+rejudge-v2` scores a full `rejudge` run instead of the recorded v1 verdicts, against the
+same grades, and writes `spot_check-rejudge-v2.json`.
 
 `rejudge` (paid) judges the sheet's items again with another template version, or once
 more with `naturalness.v1` to see the judge's reasons, and writes the rows to
@@ -364,6 +366,14 @@ def _groups(
 
 def report(args: argparse.Namespace) -> None:
     key = json.loads(KEY.read_text(encoding="utf-8"))
+    out = OUT
+    if args.rejudged:
+        counts = json.loads((HERE / f"{args.rejudged}.json").read_text(encoding="utf-8"))["items"]
+        for entry in key["items"]:
+            entry["judge"] = counts[str(entry["number"])]
+            if not entry["judge"]["judged"]:
+                sys.exit(f"sheet row {entry['number']}: {args.rejudged} has no usable answer")
+        out = HERE / f"spot_check-{args.rejudged}.json"
     choices = {n: r["choice"].strip().lower() for n, r in _sheet_rows().items()}
     items = graded_items(key, choices)
     tag_map: dict[str, list[str]] = (
@@ -376,7 +386,7 @@ def report(args: argparse.Namespace) -> None:
         "verdict": verdict(summary["all"]),
         "items": [{**i, "tags": tag_map.get(str(i["number"]), [])} for i in items],
     }
-    OUT.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     for name, s in summary.items():
         share = s["agreement_both_decided"]
         print(
@@ -386,7 +396,7 @@ def report(args: argparse.Namespace) -> None:
             f"{s['reviewer_b_rate']:.1f} vs judge {s['judge_b_rate']:.1f}"
         )
     print(f"verdict: {result['verdict']}")
-    print(f"Wrote {OUT}")
+    print(f"Wrote {out}")
 
 
 # --- rejudge (paid) -------------------------------------------------------------------------
@@ -537,6 +547,7 @@ def main() -> None:
     t.set_defaults(func=tags)
     r = sub.add_parser("report")
     r.add_argument("--grader", default="owner (self-review)")
+    r.add_argument("--rejudged", default="", help="score rejudge output, e.g. rejudge-v2")
     r.set_defaults(func=report)
     j = sub.add_parser("rejudge")
     j.add_argument("--version", default="v1", help="naturalness.<version>.md")

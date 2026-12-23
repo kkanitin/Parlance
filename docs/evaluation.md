@@ -377,6 +377,10 @@ whether either text changed the meaning. The source is shown only for that check
 - **Language-neutral.** The prompt (`naturalness.v1.md`) names no language and uses no
   script but Latin. The target language, its locale and the genre come in as
   placeholders, and a unit test checks this.
+- **Not trusted for en→th.** Against the project owner's blind picks on 30 pairs, `v1`
+  agreed on 58% of decided items and `v2` (`--template-version v2`) on 60%, and both
+  over-credit rewrites (PAR-232, [results](results.md#naturalness-the-judge-is-not-trusted-for-enth)).
+  Don't report an en→th win rate as a gain without a native check.
 - **Order.** Which text is shown first is a coin drawn from `--seed` per item and repeat.
   A judge that favours one position cancels out, and how often the first text won is
   reported as **position bias**.
