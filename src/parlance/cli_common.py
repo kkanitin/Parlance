@@ -14,9 +14,9 @@ import typer
 from parlance.config import Settings
 from parlance.pipeline.factory import build_memory, build_pipeline
 from parlance.pipeline.modes import FEATURE_NAMES, Variant, feature_variant
-from parlance.pipeline.runner import TranslationPipeline
+from parlance.pipeline.runner import TranslationPipeline, genre_warning
 from parlance.profiles import get_profile
-from parlance.profiles.translationese import GENRE_KEY, languages_with_genre
+from parlance.profiles.translationese import GENRE_KEY
 from parlance.tracing import Tracer, TracingConfigError
 from parlance.translation_memory.embedder import EmbedderUnavailableError
 from parlance.translation_memory.importer import TranslationMemoryImportError
@@ -64,7 +64,8 @@ GenreOption = Annotated[
         "--genre",
         callback=_genre_key,
         help="The text's genre, e.g. legislation or general_prose. With the language_pack "
-        "feature it chooses the native excerpt; it changes nothing without that feature.",
+        "feature it chooses the native excerpt and names the genre in the naturalize "
+        "prompts; it changes nothing without that feature.",
     ),
 ]
 
@@ -72,14 +73,10 @@ GenreOption = Annotated[
 def genre_notes(
     genre: str | None, variants: Sequence[Variant], targets: Iterable[str]
 ) -> list[str]:
-    """Why ``--genre`` has no effect on a call, one line per reason; empty when it has."""
-    if genre is None:
-        return []
-    if not any(v.features.language_pack for v in variants):
-        return ["--genre changes nothing without the language_pack feature"]
-    known = languages_with_genre(genre)
-    missing = sorted({get_profile(target).code for target in targets} - set(known))
-    return [f"no {genre!r} genre entry for {code}: no native excerpt is shown" for code in missing]
+    """`genre_warning` for each target, before any call; one line per reason."""
+    packed = any(v.features.language_pack for v in variants)
+    notes = {genre_warning(genre, get_profile(t), language_pack=packed) for t in targets}
+    return sorted(note for note in notes if note is not None)
 
 
 DomainOption = Annotated[

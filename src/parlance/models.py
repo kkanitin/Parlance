@@ -20,6 +20,7 @@ from pydantic import (
 
 from parlance.domains import DEFAULT_DOMAIN, normalize_domain
 from parlance.profiles.facts import Fact, FactKind
+from parlance.profiles.translationese import GENRE_KEY
 
 # A language code or locale in a request (`th`, `th-TH`, `ja-JP-u-ca-japanese`): letters,
 # digits and hyphens only, so no request value can carry a quote, separator or line
@@ -29,15 +30,19 @@ LanguageTag = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9-]*$", max_l
 
 # A request's domain: blank or null means no domain (`parlance.domains`).
 RequestDomain = Annotated[str | None, BeforeValidator(normalize_domain)]
-# The document's genre: a key such as `legislation`; blank or null means not said.
+# The document's genre: a key such as `legislation`; blank or null means not said. A value
+# that cannot be a key ("Statute law") is refused: it would match no entry.
 RequestGenre = Annotated[
-    Annotated[str, StringConstraints(max_length=64)] | None, BeforeValidator(normalize_domain)
+    Annotated[str, StringConstraints(pattern=f"^(?:{GENRE_KEY.pattern})$", max_length=64)] | None,
+    BeforeValidator(normalize_domain),
 ]
 GENRE_DESCRIPTION = (
     "What kind of text the document is, as a key of the target language's genre "
-    "conventions, e.g. `legislation` or `general_prose` (`profiles/translationese`). Used "
-    "only with the `language_pack` feature, to choose the native excerpt; a genre the "
-    "language has no entry for gets its general patterns and no excerpt."
+    "conventions, e.g. `legislation` or `general_prose` (`profiles/translationese`): "
+    "lowercase letters, digits and underscores. Used only with the `language_pack` feature, "
+    "to choose the native excerpt and to say in the naturalize prompts what the text is; a "
+    "genre the language has no entry for gets its general patterns and no excerpt. "
+    "`warnings` says when it has no effect or no entry."
 )
 DOMAIN_DESCRIPTION = (
     "Domain whose glossary, translation memory and register wording apply, e.g. "

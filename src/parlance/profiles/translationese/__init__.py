@@ -305,12 +305,6 @@ def shipped_languages() -> list[str]:
     )
 
 
-def languages_with_genre(genre: str) -> list[str]:
-    """Codes of the languages whose shipped pack has an entry for ``genre``, sorted."""
-    packs = ((code, load_pack(code)) for code in shipped_languages())
-    return [code for code, pack in packs if pack is not None and genre in pack.genres]
-
-
 def packs_info() -> dict[str, dict[str, str | int | list[str]]]:
     """Every shipped pack's `TranslationesePack.info`, by language (for run manifests)."""
     info: dict[str, dict[str, str | int | list[str]]] = {}

@@ -301,7 +301,8 @@ local CI block in `agent/docs/commands.md`).
   `src/parlance/prompts/naturalize.v2.md` (v1 has no examples section; it is kept for
   older runs). **The source is not in the prompt** (that is
   what pulls output toward the source's structure); only the numbered target drafts, the
-  genre (`document_summary`, else the domain), the register (with the `register` feature),
+  genre (`document_summary`, else with `language_pack` the request's genre key, else the
+  domain: `runner._described_genre`, also for the meaning check), the register (with the `register` feature),
   the preceding target segments (with `window`) and, with `language_pack` (PAR-219), the
   target language's translationese pack (`profiles/translationese`: its patterns rendered,
   plus one native excerpt for the request's **genre key** (`TranslationRequest.genre`,

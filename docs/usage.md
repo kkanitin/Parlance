@@ -64,8 +64,9 @@ prompt shows them.
 `--genre` on `translate` and `eval` (`"genre"` in the API) says what kind of text the
 document is, by a key such as `legislation` or `general_prose` (PAR-234). It works with the
 `language_pack` feature: the naturalize rewrite is shown a native excerpt of that genre
-instead of one chosen by domain. Thai is the only language with entries so far, and they are
-**unreviewed**.
+instead of one chosen by domain, and the rewrite and its meaning check are told the genre
+instead of the domain (a document summary, when there is one, still comes first). Thai is
+the only language with entries so far, and they are **unreviewed**.
 
 ```bash
 uv run parlance translate --genre legislation --from en --to th \
@@ -74,6 +75,8 @@ uv run parlance translate --genre legislation --from en --to th \
 ```
 
 A genre with no entry gets the language's general patterns and no excerpt, with a warning.
+Without `language_pack` a genre changes nothing, also with a warning. The API returns both in
+the result's `warnings`. A value that is not a key (`Legislation`, `Statute law`) is refused.
 `eval` refuses `--genre` unless a feature set has `language_pack`, and records it in the
 manifest. The entry format is in [data formats](data-formats.md).
 

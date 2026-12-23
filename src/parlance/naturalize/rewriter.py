@@ -77,7 +77,8 @@ class Rewriter:
     ) -> Rewrite:
         """Rewrite every draft in one call, numbered 1..n.
 
-        ``genre``: what the text is (the document summary or the domain); None = not said.
+        ``genre``: what the text is (the document summary, the named genre or the domain);
+        None = not said.
         ``preceding``: the document's earlier target segments, shown as context only.
         ``pack``: a language's translationese patterns, rendered (PAR-219,
         `profiles.translationese`); None = the general categories only.

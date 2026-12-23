@@ -6,12 +6,15 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from pydantic import ValidationError
 from typer.testing import CliRunner
 
 from parlance import cli
+from parlance.config import Settings
 from parlance.eval.dataset import load_dataset
 from parlance.glossary.repository import InMemoryGlossaryRepository
-from parlance.models import Mode, NaturalizeReport, TranslationRequest
+from parlance.models import Mode, NaturalizeReport, TranslationRequest, TranslationResult
+from parlance.naturalize.meaning import MeaningChecker
 from parlance.naturalize.rewriter import Rewriter
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles import get_profile
@@ -19,15 +22,15 @@ from parlance.profiles.translationese import (
     GenreEntry,
     TranslationesePack,
     TranslationesePackError,
-    languages_with_genre,
     load_pack,
     parse_pack,
     repeats,
 )
 from parlance.prompt_template import PromptBuilder
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
+from parlance.translators.base import ChatModel
 from tests.eval_runs import SMOKE, eval_run
-from tests.fakes import FakeChatModel
+from tests.fakes import FakeChatModel, ScriptedChatModel
 
 ROOT = Path(__file__).resolve().parents[2]
 PROMPTS_DIR = ROOT / "src" / "parlance" / "prompts"
@@ -181,8 +184,6 @@ def test_repeats_needs_forty_characters_in_a_row_or_the_whole_excerpt() -> None:
 def test_the_thai_pack_has_legislation_and_general_prose_and_is_unreviewed() -> None:
     assert set(TH_PACK.genres) == {"legislation", "general_prose"}
     assert TH_PACK.review.status == "unreviewed"
-    assert languages_with_genre("legislation") == ["th"]
-    assert languages_with_genre("poetry") == []
     legislation, prose = TH_PACK.genres["legislation"], TH_PACK.genres["general_prose"]
     assert (legislation.digits, legislation.list_item_end) == ("๐๑๒๓๔๕๖๗๘๙", "")
     assert (prose.digits, prose.list_item_end) == ("0123456789", None)
@@ -221,19 +222,24 @@ def test_no_thai_excerpt_repeats_a_public_data_set() -> None:
 # --- In the pipeline ----------------------------------------------------------------------
 
 
-def _rewrite(
-    features: list[str], *, source: str = "en", target: str = "th", **fields: Any
-) -> tuple[str, NaturalizeReport]:
-    """The rewrite call's system message and the naturalize report."""
-    chat = FakeChatModel(reply=lambda text: text)
+def _translate(
+    chat: ChatModel,
+    features: list[str],
+    *,
+    source: str = "en",
+    target: str = "th",
+    meaning_checker: MeaningChecker | None = None,
+    **fields: Any,
+) -> TranslationResult:
     pipeline = TranslationPipeline(
         glossary=InMemoryGlossaryRepository([]),
         memory=EmptyTranslationMemoryRepository(),
         prompt_builder=PromptBuilder(PROMPTS_DIR),
         chat_model=chat,
         rewriter=Rewriter(PROMPTS_DIR),
+        meaning_checker=meaning_checker,
     )
-    result = pipeline.translate(
+    return pipeline.translate(
         TranslationRequest(
             text="Read your policy.",
             source_lang=source,
@@ -243,6 +249,12 @@ def _rewrite(
             **fields,
         )
     )
+
+
+def _rewrite(features: list[str], **fields: Any) -> tuple[str, NaturalizeReport]:
+    """The rewrite call's system message and the naturalize report."""
+    chat = FakeChatModel(reply=lambda text: text)
+    result = _translate(chat, features, **fields)
     [_, (system, _)] = chat.prompts
     assert result.naturalize is not None
     return system, result.naturalize
@@ -258,7 +270,10 @@ def test_the_genres_excerpt_replaces_the_domains() -> None:
     statute = TH_PACK.genres["legislation"].native_examples[0].text
     assert policy in by_domain
     assert plain.genre is None
-    assert system == by_domain.replace(policy, statute)  # nothing else in the prompt moves
+    # The genre line names the excerpt's genre; nothing else in the prompt moves.
+    assert system == by_domain.replace(policy, statute).replace(
+        "Genre: insurance", "Genre: legislation"
+    )
     assert (report.genre, report.native_example) == ("legislation", True)
 
 
@@ -269,20 +284,74 @@ def test_a_genre_with_no_entry_gets_the_patterns_and_no_excerpt() -> None:
     assert (report.genre, report.native_example) == (None, False)
 
 
-@pytest.mark.parametrize(
-    ("features", "direction"),
-    [
-        (["glossary", "naturalize"], {}),  # no language_pack
-        (PACKED, {"source": "th", "target": "en"}),  # a target with no pack
-    ],
-)
-def test_a_genre_changes_nothing_without_a_pack(
-    features: list[str], direction: dict[str, str]
-) -> None:
-    without, _ = _rewrite(features, **direction)
-    system, report = _rewrite(features, genre="legislation", **direction)
+def test_a_genre_changes_nothing_without_the_language_pack_feature() -> None:
+    without, _ = _rewrite(["glossary", "naturalize"])
+    system, report = _rewrite(["glossary", "naturalize"], genre="legislation")
     assert system == without
     assert report.genre is None
+
+
+def test_a_target_with_no_pack_is_told_the_genre_only() -> None:
+    without, _ = _rewrite(PACKED, source="th", target="en")
+    system, report = _rewrite(PACKED, genre="legislation", source="th", target="en")
+    assert system == without.replace("Genre: insurance", "Genre: legislation")
+    assert report.genre is None
+
+
+GENRE_LINES = [
+    ({"genre": "general_prose"}, "Genre: general prose"),  # not the default domain
+    ({"genre": "general_prose", "domain": ""}, "Genre: general prose"),
+    ({"genre": "poetry"}, "Genre: poetry"),  # no entry, but still what the caller said
+    ({"genre": "legislation", "document_summary": "A tax act."}, "Genre: A tax act."),
+    ({}, "Genre: insurance"),
+]
+
+
+@pytest.mark.parametrize(("fields", "line"), GENRE_LINES)
+def test_the_rewrite_and_the_meaning_check_are_told_the_named_genre(
+    fields: dict[str, Any], line: str
+) -> None:
+    replies = iter(["[1] อ่านกรมธรรม์ของท่าน", "[1] โปรดอ่านกรมธรรม์ของท่าน", "[1] same"])
+    chat = ScriptedChatModel(lambda user: next(replies))  # the draft, the rewrite, the check
+    _translate(chat, PACKED, meaning_checker=MeaningChecker(PROMPTS_DIR), **fields)
+    [_, (rewrite, _), (meaning, _)] = chat.prompts
+    for system in (rewrite, meaning):
+        assert [x for x in system.splitlines() if x.startswith("Genre: ")] == [line]
+
+
+@pytest.mark.parametrize(
+    ("features", "fields", "expected"),
+    [
+        (PACKED, {"genre": "legislation"}, []),
+        (PACKED, {}, []),
+        (PACKED, {"genre": "poetry"}, ["no 'poetry' genre entry for th"]),
+        (
+            PACKED,
+            {"genre": "legislation", "source": "th", "target": "en"},
+            ["no 'legislation' genre entry for en"],
+        ),
+        (["glossary"], {"genre": "legislation"}, ["changes nothing without the language_pack"]),
+    ],
+)
+def test_the_result_warns_when_the_genre_has_no_effect(
+    features: list[str], fields: dict[str, Any], expected: list[str]
+) -> None:
+    result = _translate(FakeChatModel(reply=lambda text: text), features, **fields)
+    warnings = [w for w in result.warnings if "genre" in w]
+    assert len(warnings) == len(expected)
+    assert all(part in warning for part, warning in zip(expected, warnings, strict=True))
+
+
+@pytest.mark.parametrize("genre", ["Legislation", "Statute law", "legislation\nx", "a" * 65])
+def test_a_request_refuses_a_genre_that_cannot_be_a_key(genre: str) -> None:
+    with pytest.raises(ValidationError, match="genre"):
+        TranslationRequest(text="x", source_lang="en", target_lang="th", genre=genre)
+
+
+@pytest.mark.parametrize("genre", [None, "", "  "])
+def test_a_blank_genre_is_not_said(genre: str | None) -> None:
+    request = TranslationRequest(text="x", source_lang="en", target_lang="th", genre=genre)
+    assert request.genre is None
 
 
 def test_an_item_that_is_in_an_excerpt_is_not_shown_it() -> None:
@@ -320,6 +389,17 @@ def test_eval_refuses_a_genre_it_cannot_use(options: list[str], message: str) ->
     result = CliRunner().invoke(cli.app, ["eval", "--set", str(SMOKE), *options])
     assert result.exit_code == 2
     assert message in result.output
+
+
+def test_translate_prints_the_genre_warning_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = Settings.model_validate({"embedder": "hashing"})
+    monkeypatch.setattr(cli, "get_settings", lambda: settings)
+    monkeypatch.setattr("parlance.pipeline.factory.LiteLLMChatModel", lambda **_: FakeChatModel())
+    glossary = str(ROOT / "data" / "glossary.csv")
+    command = ["translate", "Read your policy.", "--glossary-csv", glossary]
+    result = CliRunner().invoke(cli.app, [*command, "--genre", "legislation"])
+    assert result.exit_code == 0, result.output
+    assert result.output.count("changes nothing without the language_pack") == 1
 
 
 @pytest.mark.parametrize(
