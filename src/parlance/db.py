@@ -168,6 +168,10 @@ scorecard_error = Table(
     Index("ix_scorecard_error_scorecard_id", "scorecard_id"),
 )
 
+# A variant's label names each of its features and its model, and grows with every feature
+# (128 until migration 0011). Labels come from the code and the model name, never from a text.
+MAX_LABEL_LENGTH = 256
+
 # Quality tuning experiments (PAR-201, migration 0006): what an eval run's variant was
 # configured with and its scorecard summary per direction. Configuration and scores only,
 # never source or translated text (`tests/unit/test_experiment_tables.py`).
@@ -177,7 +181,9 @@ experiment = Table(
     Column("id", BigInteger, primary_key=True, autoincrement=True),
     Column("recorded_at", DateTime(timezone=True), server_default=func.now(), nullable=False),
     Column("run_id", String(64), nullable=False),  # the run folder's name
-    Column("variant", String(128), nullable=False),  # a mode, `full@model` or `llm[...]`
+    Column(
+        "variant", String(MAX_LABEL_LENGTH), nullable=False
+    ),  # a mode, `full@model` or `llm[...]`
     Column("started_at", DateTime(timezone=True)),
     Column("dataset_version", String(64)),
     Column("dataset_file", String(128), nullable=False),  # file name, e.g. test_set.tuning.jsonl
@@ -190,7 +196,8 @@ experiment = Table(
     Column("model", String(128)),
     Column("temperature", Float),
     Column("prompt_template", String(64)),  # e.g. translate.v1@8efe4b52; NULL for machine
-    Column("features", String(128), nullable=False),  # enabled context features, "+"-joined
+    # enabled context features, "+"-joined
+    Column("features", String(MAX_LABEL_LENGTH), nullable=False),
     Column("memory_limit", Integer),
     Column("memory_min_score", Float),
     Column("memory_embedder", String(64)),
@@ -310,7 +317,7 @@ experiment_naturalness = Table(
     # What the experiment (B) was judged against (A): a run and variant, or NULL for the
     # dataset reference.
     Column("against_run_id", String(64)),
-    Column("against_variant", String(128)),
+    Column("against_variant", String(MAX_LABEL_LENGTH)),
     Column("genre", String(64), nullable=False),
     Column("layout", String(16), nullable=False),  # kept | flattened (line breaks removed)
     Column("judge_model", String(128), nullable=False),

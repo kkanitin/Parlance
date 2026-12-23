@@ -250,7 +250,8 @@ command makes no model calls.
 
 `experiments record` stores each variant of a scored run as one experiment in Postgres
 (`experiment`, `experiment_score`, `experiment_speed`, `experiment_naturalness`, migrations
-0006 to 0010; 0010 adds the naturalize stage time). It stores configuration, scores,
+0006 to 0011; 0010 adds the naturalize stage time, 0011 makes room for longer variant
+labels). It stores configuration, scores,
 [speed](#speed-and-cost) and [naturalness](#naturalness) only:
 
 - run id: the name eval gave the run's folder (`run_id` in the manifest; a run made before
@@ -419,7 +420,8 @@ whether either text changed the meaning. The source is shown only for that check
     p cannot fall below 0.05 with fewer than 6 judged items.
 - **Output.** It writes `naturalness/<B variant>__vs__<A>[__flattened][__<pair>][__<version>].json`
   (the prompt version only if it is not the default, `v1`; settings and summaries) and `.jsonl` (counts per item) to B's run folder. They hold ids and numbers only, never
-  the texts or the judge's reasons, since a reason can quote the text.
+  the texts or the judge's reasons, since a reason can quote the text. A name too long for
+  a file is cut and ends in a hash; the report inside holds both variants in full.
   - `eval-compare A B` prints B's naturalness against A in each layout it has been judged
     in (kept, then flattened), and `--out` lists them under `naturalness`.
   - `experiments record B` stores it in `experiment_naturalness` (migration 0009), and

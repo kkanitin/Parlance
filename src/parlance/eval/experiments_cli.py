@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import DataError, SQLAlchemyError
 
 from parlance.db import get_engine
 from parlance.eval.experiments import (
@@ -58,6 +58,8 @@ def record(
     try:
         for item in records:
             repository.save(item)
+    except DataError as exc:  # the database is up: a value does not fit its column
+        raise fail(f"the database refused {item.label}: {exc.orig}", code=2) from exc
     except SQLAlchemyError as exc:
         raise _database_down(exc) from exc
     for item in records:

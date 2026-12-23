@@ -394,9 +394,11 @@ local CI block in `agent/docs/commands.md`).
   feature is on and the entry has formatting, and the runner applies it to every answer as it
   arrives (`_formatted` for the draft, `_formatted_changes` for refined segments and
   rewrites), so all checks and the naturalize guard read formatted text and a rewrite that
-  only undoes the formatting is no rewrite. It skips `format_gate.protected_spans` and tokens
-  with a Latin letter, because the facts and identifiers gates fold digits and cannot see a
-  damaged code. A pack
+  only undoes the formatting is no rewrite. It skips `format_gate.protected_spans`, its own
+  wider URL, placeholder and code patterns, and digits that touch a Latin letter, because the
+  facts and identifiers gates fold digits and cannot see a damaged code. Protected spans are
+  worked out on all segments together (`format_parts`), since code can span several.
+  `term_checker.matchable` folds digits, so terms with a year still match. A pack
   with no `genres` hashes as before they existed (`sha256`), so older pack ids stay valid. A pack is `unreviewed` until a native speaker's
   name and date are set; reports carry the status. `ja.py` matches terms as substrings of NFKC text (PAR-71 measured
   tokenizers and chose none), with optional ・ and a layout space between
@@ -563,9 +565,9 @@ local CI block in `agent/docs/commands.md`).
     (`scorecard.json`). Run-level numbers are plain means over scored items, so runs pair
     item by item; MQM error rates are per 500 English-side words (source of en→x,
     reference of x→en). `eval/experiments.py` maps a scored run to `experiment` /
-    `experiment_score` / `experiment_speed` rows (migrations 0006-0008 and 0010, the
-    naturalize stage time, PAR-220; no `Text` column
-    or string over 128, `tests/unit/test_experiments.py`); `experiments show` diffs
+    `experiment_score` / `experiment_speed` rows (migrations 0006-0008, 0010, the
+    naturalize stage time, PAR-220, and 0011, longer labels; no `Text` column or string
+    over 128, but 256 for variant labels, `tests/unit/test_experiments.py`); `experiments show` diffs
     `CONFIG_FIELDS` (`concurrency` and `measured_on` included). `experiment_score`'s cost
     is `judge_cost_usd` (the critic's); the translation's is `experiment_speed`'s.
     Judge repeats (PAR-202): `score_run(repeats=N)` calls `Scorer.score` N times with

@@ -1,4 +1,4 @@
-"""Experiment records on Postgres (migrations 0006-0010). Run with: uv run pytest -m integration"""
+"""Experiment records on Postgres (migrations 0006-0011). Run with: uv run pytest -m integration"""
 
 from collections.abc import Iterator
 from pathlib import Path
@@ -30,6 +30,7 @@ from parlance.eval.runner import ItemResult
 from parlance.eval.scorecard import load_scorecard
 from parlance.eval.scoring_cli import read_manifest
 from parlance.eval.speed import run_speed
+from parlance.pipeline.modes import FEATURE_NAMES
 from tests.eval_runs import eval_run, score
 from tests.integration.downgrades import drops_tables
 
@@ -103,6 +104,41 @@ def test_the_naturalize_stage_migration_downgrades_to_no_naturalize_column() -> 
         assert "refine_ms_per_segment" in columns
     finally:
         command.upgrade(_alembic(), "head")
+
+
+@drops_tables
+def test_the_label_migration_downgrades_to_128_characters() -> None:
+    def lengths() -> set[int]:
+        columns = inspect(get_engine()).get_columns("experiment")
+        return {c["type"].length for c in columns if c["name"] in ("variant", "features")}  # type: ignore[attr-defined]
+
+    assert lengths() == {256}
+    command.downgrade(_alembic(), "0010")
+    try:
+        assert lengths() == {128}
+    finally:
+        command.upgrade(_alembic(), "head")
+
+
+def test_a_label_with_every_feature_is_recorded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, repository: PostgresExperimentRepository
+) -> None:
+    run_dir = eval_run(tmp_path, monkeypatch, modes="glossary")
+    score(run_dir, monkeypatch)
+    manifest = read_manifest(run_dir)
+    [record] = experiment_records(
+        run_dir, manifest, load_scorecard(run_dir), run_speed(run_dir, manifest)
+    )
+    features = "+".join(FEATURE_NAMES)
+    changes = {
+        "run_id": f"integration-{run_dir.name}",
+        "variant": f"llm[{features}]@anthropic/claude-sonnet-5-5",
+        "features": features,
+    }
+    long = record.model_copy(update={"experiment": record.experiment.model_copy(update=changes)})
+    repository.save(long)
+    [stored] = repository.find(changes["run_id"])
+    assert stored.experiment == long.experiment
 
 
 def _naturalness(run_dir: Path, variant: str) -> None:
