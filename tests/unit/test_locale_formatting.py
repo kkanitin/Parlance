@@ -237,7 +237,7 @@ def test_the_formatter_needs_an_entry_that_has_formatting() -> None:
     pack = load_pack("th")
     assert pack is not None
     assert (statute.report.genre, statute.report.pack) == ("legislation", pack.pack_id)
-    assert statute.report.pack_status == "unreviewed"
+    assert statute.report.pack_status == "self-reviewed"
     assert formatter_for(TH, None) is None
     assert formatter_for(TH, "poetry") is None
     assert formatter_for(EN, "legislation") is None  # no pack
@@ -455,7 +455,7 @@ def test_eval_records_the_packs_that_formatted(
     run_dir = eval_run(tmp_path, monkeypatch, modes="glossary", extra=extra, chat=FakeChatModel())
     manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["genre"] == "legislation"
-    assert manifest["locale_formatting"]["packs"]["th"]["status"] == "unreviewed"
+    assert manifest["locale_formatting"]["packs"]["th"]["status"] == "self-reviewed"
     assert manifest["compare"] == [["llm[glossary+locale_formatting]", "glossary"]]
 
 

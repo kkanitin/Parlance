@@ -181,9 +181,8 @@ def test_repeats_needs_forty_characters_in_a_row_or_the_whole_excerpt() -> None:
 # --- The Thai entries ---------------------------------------------------------------------
 
 
-def test_the_thai_pack_has_legislation_and_general_prose_and_is_unreviewed() -> None:
+def test_the_thai_pack_has_legislation_and_general_prose() -> None:
     assert set(TH_PACK.genres) == {"legislation", "general_prose"}
-    assert TH_PACK.review.status == "unreviewed"
     legislation, prose = TH_PACK.genres["legislation"], TH_PACK.genres["general_prose"]
     assert (legislation.digits, legislation.list_item_end) == ("๐๑๒๓๔๕๖๗๘๙", "")
     assert (prose.digits, prose.list_item_end) == ("0123456789", None)

@@ -1,6 +1,7 @@
 """Translationese packs (PAR-219): the schema, the no-pack fallback, the Thai pack's own
 checks, and the pack in the naturalize prompt behind the `language_pack` feature."""
 
+import csv
 import json
 import re
 from pathlib import Path
@@ -35,6 +36,7 @@ from tests.fakes import FakeChatModel
 ROOT = Path(__file__).resolve().parents[2]
 PROMPTS_DIR = ROOT / "src" / "parlance" / "prompts"
 PUBLIC_DATA = ROOT / "data" / "public"
+THAI_REVIEW = ROOT / "docs" / "results" / "2026-12-23-thai-pack-review"
 TH = get_profile("th")
 
 
@@ -82,6 +84,7 @@ def test_a_minimal_pack_parses_and_has_no_native_examples() -> None:
     [
         ({"language": "th"}, "says language 'th'"),
         ({"review": {"status": "reviewed"}}, "needs a reviewer and a date"),
+        ({"review": {"status": "self-reviewed"}}, "self-reviewed pack needs a reviewer"),
         ({"patterns": []}, "patterns"),
         ({"patterns": [{**MINIMAL["patterns"][0], "category": "other"}]}, "category"),
         ({"patterns": [{**MINIMAL["patterns"][0], "regex": "("}]}, "does not compile"),
@@ -127,9 +130,23 @@ def test_pack_files_are_utf8_json_with_the_same_content_as_parsed() -> None:
 # --- The Thai pack ----------------------------------------------------------------------
 
 
-def test_the_thai_pack_is_unreviewed_until_a_native_speaker_signs_it() -> None:
-    assert TH_PACK.review.status == "unreviewed"
-    assert TH_PACK.info()["status"] == "unreviewed"
+def test_the_thai_pack_says_it_was_reviewed_by_the_owner_not_independently() -> None:
+    assert TH_PACK.version == 3
+    assert (TH_PACK.review.status, TH_PACK.review.reviewer) == ("self-reviewed", "project owner")
+    assert TH_PACK.info()["status"] == "self-reviewed"
+
+
+def test_every_thai_entry_was_decided_and_the_decisions_are_applied() -> None:
+    record = json.loads((THAI_REVIEW / "entries.json").read_text(encoding="utf-8"))
+    with (THAI_REVIEW / "decisions.csv").open(encoding="utf-8", newline="") as file:
+        decisions = {row["entry"]: row["decision"] for row in csv.DictReader(file)}
+    assert list(decisions) == record["entries"]
+    # One entry was dropped, and replaced with a pair the owner approved.
+    assert [e for e, d in decisions.items() if d != "keep"] == ["pair:literal_label:1"]
+    kept = {e.split(":")[1] for e in decisions if e.startswith("pattern:")}
+    assert kept == {p.id for p in TH_PACK.patterns}
+    [label] = [p for p in TH_PACK.patterns if p.id == "literal_label"]
+    assert [(e.before, e.after) for e in label.examples] == [("วันที่ของการเกิด", "วันเดือนปีเกิด")]
 
 
 def test_the_thai_pack_covers_the_patterns_the_ticket_names() -> None:
@@ -282,7 +299,7 @@ def test_the_pack_and_a_native_example_go_in_only_with_language_pack() -> None:
     assert TH_PACK.native_examples[0].text in system  # the request's domain is insurance
     assert system.startswith(without)  # the pack only adds to the cached system message
     assert report.pack == TH_PACK.pack_id
-    assert report.pack_status == "unreviewed"
+    assert report.pack_status == "self-reviewed"
     assert report.native_example
 
 
@@ -311,5 +328,5 @@ def test_the_eval_manifest_lists_the_packs_only_with_a_language_pack_variant() -
     assert _naturalize_manifest(info, [natural]) == info
     manifest = _naturalize_manifest(info, [natural, packed])
     assert manifest is not None
-    assert manifest["packs"]["th"]["status"] == "unreviewed"
+    assert manifest["packs"]["th"]["status"] == "self-reviewed"
     assert manifest["packs"]["th"]["id"] == TH_PACK.pack_id

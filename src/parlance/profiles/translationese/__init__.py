@@ -16,8 +16,9 @@ Only the excerpt of a genre entry reaches a prompt today. The digits and list pu
 applied to the output by rule (`pipeline/locale_formatting`, PAR-236, behind the
 `locale_formatting` feature); the set phrases are data for PAR-235 (where to apply them).
 
-A pack starts ``unreviewed`` and is ``reviewed`` only with a native speaker's name and date;
-results that used an unreviewed pack say so (`TranslationesePack.info`).
+A pack starts ``unreviewed``. It is ``self-reviewed`` when a native speaker who works on the
+project has checked every entry, and ``reviewed`` when an independent one has; both need the
+reviewer and the date. Results that used a pack carry its status (`TranslationesePack.info`).
 
 Regexes run on the profile's `normalize`d text, so they are written in normalized form
 (`tests/unit/test_translationese_packs.py` checks each one finds its own "before" example).
@@ -144,16 +145,17 @@ class GenreEntry(_Strict):
 
 
 class Review(_Strict):
-    """Who checked the pack. ``reviewed`` needs a reviewer and a date."""
+    """Who checked the pack. Any status but ``unreviewed`` needs a reviewer and a date."""
 
-    status: Literal["unreviewed", "reviewed"]
+    # self-reviewed: by a native speaker who works on the project, not an independent one.
+    status: Literal["unreviewed", "self-reviewed", "reviewed"]
     reviewer: str | None = None
     reviewed_on: date | None = None
 
     @model_validator(mode="after")
     def _reviewed_has_reviewer(self) -> Self:
-        if self.status == "reviewed" and not (self.reviewer and self.reviewed_on):
-            raise ValueError("a reviewed pack needs a reviewer and a date")
+        if self.status != "unreviewed" and not (self.reviewer and self.reviewed_on):
+            raise ValueError(f"a {self.status} pack needs a reviewer and a date")
         return self
 
 

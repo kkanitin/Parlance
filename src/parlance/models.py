@@ -469,7 +469,7 @@ class NaturalizeReport(BaseModel):
     # request named none or the pack has no entry for it. `native_example`: a native excerpt
     # for the genre, or without one for the domain, was shown.
     pack: str | None = None
-    pack_status: Literal["unreviewed", "reviewed"] | None = None
+    pack_status: Literal["unreviewed", "self-reviewed", "reviewed"] | None = None
     genre: str | None = None
     native_example: bool = False
     draft: str  # the translation before the rewrite (after refine, if that was on)
@@ -500,7 +500,7 @@ class LocaleFormattingReport(BaseModel):
 
     genre: str  # the genre entry used
     pack: str  # its pack's id, e.g. "th.v2@1a2b3c4d"
-    pack_status: Literal["unreviewed", "reviewed"]
+    pack_status: Literal["unreviewed", "self-reviewed", "reviewed"]
     digits_changed: int = 0  # digit characters written in the genre's digits
     list_ends_changed: int = 0  # ";" at the end of an item replaced or dropped
 

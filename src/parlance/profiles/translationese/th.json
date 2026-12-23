@@ -1,10 +1,10 @@
 {
   "language": "th",
-  "version": 2,
+  "version": 3,
   "review": {
-    "status": "unreviewed",
-    "reviewer": null,
-    "reviewed_on": null
+    "status": "self-reviewed",
+    "reviewer": "project owner",
+    "reviewed_on": "2026-12-23"
   },
   "patterns": [
     {
@@ -101,12 +101,12 @@
     {
       "id": "literal_label",
       "category": "literal_labels",
-      "avoid": "headings and form labels translated word for word from English (Policy Holder Details)",
+      "avoid": "headings and form labels translated word for word from English (Date of Birth)",
       "prefer": "the label a Thai policy or form uses for the same thing",
       "examples": [
         {
-          "before": "รายละเอียดของผู้ถือกรมธรรม์",
-          "after": "ข้อมูลผู้เอาประกันภัย"
+          "before": "วันที่ของการเกิด",
+          "after": "วันเดือนปีเกิด"
         }
       ],
       "regex": null
