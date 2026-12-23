@@ -23,7 +23,7 @@ Ids and numbers only.
 
 `tags` writes `tags.json`: per sheet number the kinds of difference between the two texts
 that a rule can see (punctuation only, a trailing mark, digits, Latin script, size of the
-edit). Ids and tags only.
+edit), with the item id, which `report` checks against the key. Ids and tags only.
 
 `report` reads the graded sheet and writes `spot_check.json`: each choice as A, B or tie
 (no text, no note), agreement with the judge per source, per tag and overall, and the
@@ -34,7 +34,8 @@ same grades, and writes `spot_check-rejudge-v2.json`.
 `rejudge` (paid) judges the sheet's items again with another template version, or once
 more with `naturalness.v1` to see the judge's reasons, and writes the rows to
 `runs/naturalness-judge-check/` (reasons quote text: never committed) and the counts per
-sheet number to `rejudge-<version>.json` next to this script.
+sheet number, with the item id, to `rejudge-<version>.json` next to this script. It refuses
+to replace either file without `--force`: use `--label` for a run on a few rows.
 """
 
 import argparse
@@ -87,6 +88,9 @@ JUDGE_SEED = 20261107  # the seed both source reports were judged with
 # Decision rule, fixed before any grade was read (README, "Decision rule").
 MIN_AGREEMENT = 75.0  # % of the items both the owner and the judge decided
 LEAN_BAND = 5.0  # a B rate within 50 ± this leans neither way
+# Added after this sheet was scored, for the next one: a judge that nearly always ties must
+# not pass on a handful of items. Both prompts meet it here, so it changes no verdict.
+MIN_DECIDED_SHARE = 50.0  # % of the sheet's items both sides decided
 
 
 @dataclass(frozen=True)
@@ -278,7 +282,10 @@ def tags(_: argparse.Namespace) -> None:
         row = rows[entry["number"]]
         b_first = entry["b_is"] == "text_1"
         b, a = (row["text_1"], row["text_2"]) if b_first else (row["text_2"], row["text_1"])
-        out[str(entry["number"])] = difference_tags(a, b)
+        out[str(entry["number"])] = {
+            "item_id": entry["item_id"],
+            "tags": difference_tags(a, b),
+        }
     TAGS.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
     print(f"Wrote {TAGS}")
 
@@ -323,13 +330,16 @@ def agreement(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
 def verdict(summary: dict[str, Any]) -> dict[str, Any]:
     share = summary["agreement_both_decided"]
     enough = share is not None and share >= MIN_AGREEMENT
+    decided = 100 * summary["both_decided"] / summary["items"] >= MIN_DECIDED_SHARE
     same_lean = summary["reviewer_lean"] == summary["judge_lean"]
     return {
         "min_agreement": MIN_AGREEMENT,
+        "min_decided_share": MIN_DECIDED_SHARE,
         "lean_band": LEAN_BAND,
         "agreement_ok": enough,
+        "decided_ok": decided,
         "lean_ok": same_lean,
-        "trusted": enough and same_lean,
+        "trusted": enough and decided and same_lean,
     }
 
 
@@ -364,11 +374,27 @@ def _groups(
         yield f"tag:{tag}", [i for i in items if tag in tag_map.get(str(i["number"]), [])]
 
 
+def _for_this_sheet(
+    key: dict[str, Any], rows: dict[str, dict[str, Any]], name: str
+) -> dict[str, dict[str, Any]]:
+    """``rows`` (per sheet number), refused unless each names the key's item: a file made
+    for an earlier sheet has the same numbers."""
+    for entry in key["items"]:
+        row = rows.get(str(entry["number"]))
+        if row is None:
+            sys.exit(f"sheet row {entry['number']}: not in {name}")
+        if row.get("item_id") != entry["item_id"]:
+            sys.exit(f"sheet row {entry['number']}: {name} was made for another sheet")
+    return rows
+
+
 def report(args: argparse.Namespace) -> None:
     key = json.loads(KEY.read_text(encoding="utf-8"))
     out = OUT
     if args.rejudged:
-        counts = json.loads((HERE / f"{args.rejudged}.json").read_text(encoding="utf-8"))["items"]
+        name = f"{args.rejudged}.json"
+        counts = json.loads((HERE / name).read_text(encoding="utf-8"))["items"]
+        counts = _for_this_sheet(key, counts, name)
         for entry in key["items"]:
             entry["judge"] = counts[str(entry["number"])]
             if not entry["judge"]["judged"]:
@@ -376,9 +402,10 @@ def report(args: argparse.Namespace) -> None:
         out = HERE / f"spot_check-{args.rejudged}.json"
     choices = {n: r["choice"].strip().lower() for n, r in _sheet_rows().items()}
     items = graded_items(key, choices)
-    tag_map: dict[str, list[str]] = (
-        json.loads(TAGS.read_text(encoding="utf-8")) if TAGS.exists() else {}
-    )
+    tag_map: dict[str, list[str]] = {}
+    if TAGS.exists():
+        tagged = json.loads(TAGS.read_text(encoding="utf-8"))
+        tag_map = {n: r["tags"] for n, r in _for_this_sheet(key, tagged, TAGS.name).items()}
     summary = {name: agreement(rows) for name, rows in _groups(items, tag_map) if rows}
     result = {
         "grader": args.grader,
@@ -446,19 +473,36 @@ def _paired(runs: Path, source: Source, ids: set[str]) -> list[PairedItem]:
     return paired
 
 
+def _reason(text: str) -> str | None:
+    """The ``reason`` of an answer, read as JSON: it often holds escaped quotes."""
+    match = re.search(r"\{.*\}", text, re.DOTALL)
+    try:
+        reason = json.loads(match.group(0)).get("reason") if match else None
+    except ValueError:
+        return None
+    return reason if isinstance(reason, str) else None
+
+
+def _shown(first: str, second: str) -> str:
+    """The two texts as `naturalness.<version>.md` shows them, whole."""
+    return f"Text 1:\n<<<\n{first}\n>>>\n\nText 2:\n<<<\n{second}\n>>>"
+
+
 def _reasons(
     calls: Sequence[tuple[str, str]], paired: Sequence[PairedItem]
 ) -> list[dict[str, Any]]:
-    """Each call's answer, told as A or B: which text came first is read from the prompt."""
+    """Each call's answer, told as A or B: which text came first is read from the prompt.
+
+    The raw answer is kept too, so a paid call is never lost to a parsing mistake.
+    """
     out = []
     for user, text in calls:
         for item in paired:
             a, b = (item.a or "").strip(), (item.b or "").strip()
-            if a in user and b in user and item.source.strip() in user:
-                b_first = user.index(b) < user.index(a)
+            b_first = _shown(b, a) in user
+            if (b_first or _shown(a, b) in user) and item.source.strip() in user:
                 answer = parse_answer(text)
                 shown = {"1": "B" if b_first else "A", "2": "A" if b_first else "B"}
-                match = re.search(r'"reason"\s*:\s*"([^"]*)"', text)
                 out.append(
                     {
                         "item_id": item.item_id,
@@ -468,14 +512,22 @@ def _reasons(
                         else "tie"
                         if answer.more_native == "tie"
                         else shown[answer.more_native],
-                        "reason": match.group(1) if match else None,
+                        "reason": _reason(text),
+                        "answer": text,
                     }
                 )
                 break
+        else:
+            out.append({"item_id": None, "answer": text})
     return out
 
 
 def rejudge(args: argparse.Namespace) -> None:
+    stem = f"rejudge-{args.version}{'-' + args.label if args.label else ''}"
+    counts_path, reasons_path = HERE / f"{stem}.json", WORK / f"{stem}-reasons.jsonl"
+    existing = [str(p) for p in (counts_path, reasons_path) if p.exists()]
+    if existing and not args.force:  # before any paid call
+        sys.exit(f"{', '.join(existing)} exists; name this run with --label, or use --force")
     key = json.loads(KEY.read_text(encoding="utf-8"))
     settings = get_settings()
     model = args.model or settings.critic_model
@@ -500,14 +552,14 @@ def rejudge(args: argparse.Namespace) -> None:
             judge, paired, repeats=args.repeats, seed=JUDGE_SEED, concurrency=args.concurrency
         ):
             rows[row.item_id] = row
-    stem = f"rejudge-{args.version}{'-' + args.label if args.label else ''}"
     WORK.mkdir(parents=True, exist_ok=True)
     reasons = _reasons(chat.calls, paired_all)
-    (WORK / f"{stem}-reasons.jsonl").write_text(
+    reasons_path.write_text(
         "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in reasons), encoding="utf-8"
     )
     counts = {
-        str(e["number"]): {
+        str(e["number"]): {"item_id": e["item_id"]}
+        | {
             k: getattr(rows[e["item_id"]], k)
             for k in (
                 *("judged", "b_wins", "a_wins", "ties"),
@@ -517,7 +569,7 @@ def rejudge(args: argparse.Namespace) -> None:
         for e in entries
     }
     cost = [r.cost_usd for r in rows.values()]
-    (HERE / f"{stem}.json").write_text(
+    counts_path.write_text(
         json.dumps(
             {
                 "judge_model": model,
@@ -532,7 +584,7 @@ def rejudge(args: argparse.Namespace) -> None:
         + "\n",
         encoding="utf-8",
     )
-    print(f"Wrote {HERE / (stem + '.json')} and {WORK / (stem + '-reasons.jsonl')}")
+    print(f"Wrote {counts_path} and {reasons_path}")
 
 
 def main() -> None:
@@ -554,6 +606,7 @@ def main() -> None:
     j.add_argument("--number", type=int, action="append", help="sheet rows (default: all)")
     j.add_argument("--repeats", type=int, default=DEFAULT_REPEATS)
     j.add_argument("--label", default="", help="added to the output names")
+    j.add_argument("--force", action="store_true", help="replace an earlier run's files")
     j.add_argument("--model", default=None, help="default: the critic model")
     j.add_argument("--concurrency", type=int, default=4)
     j.add_argument("--runs", type=Path, default=Path("runs"))

@@ -6,6 +6,7 @@
   "cost_usd": 0.8869368000000001,
   "items": {
     "1": {
+      "item_id": "life-act-s128-en-th",
       "judged": 3,
       "b_wins": 0,
       "a_wins": 0,
@@ -16,6 +17,7 @@
       "failed_repeats": 0
     },
     "2": {
+      "item_id": "life-act-s87.4-en-th",
       "judged": 3,
       "b_wins": 0,
       "a_wins": 1,
@@ -26,6 +28,7 @@
       "failed_repeats": 0
     },
     "3": {
+      "item_id": "fleurs-test-s1795-en-th",
       "judged": 3,
       "b_wins": 3,
       "a_wins": 0,
@@ -36,6 +39,7 @@
       "failed_repeats": 0
     },
     "4": {
+      "item_id": "fleurs-test-s1986-en-th",
       "judged": 3,
       "b_wins": 3,
       "a_wins": 0,
@@ -46,6 +50,7 @@
       "failed_repeats": 0
     },
     "5": {
+      "item_id": "fleurs-test-s1818-en-th",
       "judged": 3,
       "b_wins": 2,
       "a_wins": 0,
@@ -56,6 +61,7 @@
       "failed_repeats": 0
     },
     "6": {
+      "item_id": "life-act-s83.4-i05-en-th",
       "judged": 3,
       "b_wins": 0,
       "a_wins": 2,
@@ -66,6 +72,7 @@
       "failed_repeats": 0
     },
     "7": {
+      "item_id": "life-act-s66.1-en-th",
       "judged": 3,
       "b_wins": 3,
       "a_wins": 0,
@@ -76,6 +83,7 @@
       "failed_repeats": 0
     },
     "8": {
+      "item_id": "life-act-s87.1-i03-en-th",
       "judged": 3,
       "b_wins": 0,
       "a_wins": 0,
@@ -86,6 +94,7 @@
       "failed_repeats": 0
     },
     "9": {
+      "item_id": "fleurs-test-s1815-en-th",
       "judged": 3,
       "b_wins": 0,
       "a_wins": 0,
@@ -96,6 +105,7 @@
       "failed_repeats": 0
     },
     "10": {
+      "item_id": "life-act-s91-en-th",
       "judged": 3,
       "b_wins": 0,
       "a_wins": 2,
@@ -106,6 +116,7 @@
       "failed_repeats": 0
     },
     "11": {
+      "item_id": "fleurs-test-s1991-en-th",
       "judged": 3,
       "b_wins": 3,
       "a_wins": 0,
@@ -116,6 +127,7 @@
       "failed_repeats": 0
     },
     "12": {
+      "item_id": "fleurs-test-s1734-en-th",
       "judged": 3,
       "b_wins": 3,
       "a_wins": 0,
@@ -126,6 +138,7 @@
       "failed_repeats": 0
     },
     "13": {
+      "item_id": "life-act-s20-en-th",
       "judged": 3,
       "b_wins": 2,
       "a_wins": 0,
@@ -136,6 +149,7 @@
       "failed_repeats": 0
     },
     "14": {
+      "item_id": "life-act-s93-en-th",
       "judged": 3,
       "b_wins": 3,
       "a_wins": 0,
@@ -146,6 +160,7 @@
       "failed_repeats": 0
     },
     "15": {
+      "item_id": "fleurs-test-s1958-en-th",
       "judged": 3,
       "b_wins": 0,
       "a_wins": 0,
@@ -156,6 +171,7 @@
       "failed_repeats": 0
     },
     "16": {
+      "item_id": "life-act-s86.2-i05-en-th",
       "judged": 3,
       "b_wins": 0,
       "a_wins": 3,
@@ -166,6 +182,7 @@
       "failed_repeats": 0
     },
     "17": {
+      "item_id": "life-act-s115-i03-en-th",
       "judged": 3,
       "b_wins": 3,
       "a_wins": 0,
@@ -176,6 +193,7 @@
       "failed_repeats": 0
     },
     "18": {
+      "item_id": "fleurs-test-s1872-en-th",
       "judged": 3,
       "b_wins": 3,
       "a_wins": 0,
@@ -186,6 +204,7 @@
       "failed_repeats": 0
     },
     "19": {
+      "item_id": "life-act-s21-en-th",
       "judged": 3,
       "b_wins": 0,
       "a_wins": 0,
@@ -196,6 +215,7 @@
       "failed_repeats": 0
     },
     "20": {
+      "item_id": "fleurs-test-s1966-en-th",
       "judged": 3,
       "b_wins": 3,
       "a_wins": 0,
@@ -206,6 +226,7 @@
       "failed_repeats": 0
     },
     "21": {
+      "item_id": "life-act-s66.3-en-th",
       "judged": 3,
       "b_wins": 3,
       "a_wins": 0,
@@ -216,6 +237,7 @@
       "failed_repeats": 0
     },
     "22": {
+      "item_id": "fleurs-test-s1995-en-th",
       "judged": 3,
       "b_wins": 3,
       "a_wins": 0,
@@ -226,6 +248,7 @@
       "failed_repeats": 0
     },
     "23": {
+      "item_id": "fleurs-test-s1841-en-th",
       "judged": 3,
       "b_wins": 3,
       "a_wins": 0,
@@ -236,6 +259,7 @@
       "failed_repeats": 0
     },
     "24": {
+      "item_id": "fleurs-test-s1738-en-th",
       "judged": 3,
       "b_wins": 3,
       "a_wins": 0,
@@ -246,6 +270,7 @@
       "failed_repeats": 0
     },
     "25": {
+      "item_id": "fleurs-test-s1678-en-th",
       "judged": 3,
       "b_wins": 3,
       "a_wins": 0,
@@ -256,6 +281,7 @@
       "failed_repeats": 0
     },
     "26": {
+      "item_id": "fleurs-test-s1908-en-th",
       "judged": 3,
       "b_wins": 0,
       "a_wins": 3,
@@ -266,6 +292,7 @@
       "failed_repeats": 0
     },
     "27": {
+      "item_id": "life-act-s35-i05-en-th",
       "judged": 3,
       "b_wins": 3,
       "a_wins": 0,
@@ -276,6 +303,7 @@
       "failed_repeats": 0
     },
     "28": {
+      "item_id": "life-act-s71-en-th",
       "judged": 3,
       "b_wins": 0,
       "a_wins": 3,
@@ -286,6 +314,7 @@
       "failed_repeats": 0
     },
     "29": {
+      "item_id": "life-act-s119-en-th",
       "judged": 3,
       "b_wins": 3,
       "a_wins": 0,
@@ -296,6 +325,7 @@
       "failed_repeats": 0
     },
     "30": {
+      "item_id": "fleurs-test-s1769-en-th",
       "judged": 3,
       "b_wins": 3,
       "a_wins": 0,

@@ -32,6 +32,11 @@ Fixed on 2026-12-21, before any grade was read, and coded in `spot_check.py` (`v
   what the disagreements show, judged on the same 30 items, and reported against the same
   grades.
 
+**Added on 2026-12-23, after scoring, for the next sheet:** both sides must also have
+decided at least half of the items. Without it, a judge that ties almost everything could
+pass on one agreed item. v1 (24 of 30) and v2 (20 of 30) both meet it, so it changes no
+verdict here.
+
 ## Method
 
 1. `spot_check.py sample` drew 15 items per source (seed 20261221) from the items the
@@ -105,6 +110,16 @@ The owner chose the rewrite on 13 items, the draft on 11, and a tie on 6.
   so this shows that the judge has not earned trust, not how far off it is.
 - **v2's figure is in-sample:** its prompt was written after reading the disagreements on
   these items. It was run once and not tuned further. A next version needs a fresh sheet.
+- **v2's prompt contradicts itself on additions.** It counts "added emphasis, detail or
+  connectors" as a naturalness fault, then says added content does not decide the choice.
+  The one disagreement it moved to the owner's pick (item 26) was decided on such an
+  addition, which v2 also flagged as a meaning change in all 3 repeats. So that item may
+  be a fidelity penalty, not a naturalness gain; without it v2 agrees on 11 of 19 (58%).
+  The prompt is left as it was run; a v3 should fix it.
+- **Some of the judge's saved reasons are cut short.** `rejudge` stopped reading at the
+  first escaped quote, in 4 of v1's 30 reasons and 28 of v2's 90. The raw answers were not
+  kept, so the account above of what the judge weighs rests on the complete ones. The
+  counts are not affected. `rejudge` now reads the whole reason and keeps the raw answer.
 - Some disagreements may be taste: a second native reader would show how far two people
   agree on such pairs, and so what a judge could reach.
 
@@ -116,7 +131,7 @@ The owner chose the rewrite on 13 items, the draft on 11, and a tie on 6.
 | --- | --- |
 | [`spot_check.py`](spot_check.py) | Draws the sheet, tags the differences, reports agreement, and re-judges the sheet's items (paid) |
 | `spot_check_key.json` | Per sheet number: source, item id, which text is B, the judge's counts. Ids and numbers only. |
-| `tags.json` | Per sheet number: the rule-visible kinds of difference. |
+| `tags.json` | Per sheet number: the item id and the rule-visible kinds of difference. |
 | `spot_check.json` | v1 against the owner: agreement overall, per source and per tag, the verdict, and each item's choice. |
 | `rejudge-v1-disagreements.json` | v1's counts on the 10 disagreements, judged again. |
 | `rejudge-v2.json`, `spot_check-rejudge-v2.json` | v2's counts on all 30 items, and the same report for them. |

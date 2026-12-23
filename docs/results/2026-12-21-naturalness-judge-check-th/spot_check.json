@@ -193,8 +193,10 @@
   },
   "verdict": {
     "min_agreement": 75.0,
+    "min_decided_share": 50.0,
     "lean_band": 5.0,
     "agreement_ok": false,
+    "decided_ok": true,
     "lean_ok": false,
     "trusted": false
   },
