@@ -32,6 +32,7 @@ Only ids, counts and scores are written (`naturalness/*.json(l)` in B's run fold
 the texts or the judge's reasons: a reason can quote the text.
 """
 
+import hashlib
 import json
 import random
 import re
@@ -441,6 +442,11 @@ class NaturalnessReport(BaseModel):
     summaries: list[NaturalnessSummary]
 
 
+# Longer stems are cut (`report_name`): a file name holds 255 characters, ".jsonl" included,
+# and two variants with every feature named pass that.
+MAX_STEM_LENGTH = 249
+
+
 def report_name(
     b_variant: str,
     a: SideSpec,
@@ -450,15 +456,42 @@ def report_name(
 ) -> str:
     """The file stem: B's variant against A (then the layout, if flattened, the pair, if
     only one was judged, and the prompt version, if not the default, so that it does not
-    replace the default's paid report), with characters a path cannot hold replaced."""
+    replace the default's paid report), with characters a path cannot hold replaced.
+
+    A stem over `MAX_STEM_LENGTH` is cut and ends in a hash of the whole, so two long names
+    that start alike stay apart; the report itself holds both variants in full."""
     against = REFERENCE if a.run_id is None else f"{a.run_id}-{a.variant}"
     stem = re.sub(r"[^A-Za-z0-9.+=-]+", "-", b_variant).strip("-")
     stem += "__vs__" + re.sub(r"[^A-Za-z0-9.+=-]+", "-", against).strip("-")
     stem += "__flattened" if layout == "flattened" else ""
     stem += "" if pair is None else "__" + re.sub(r"[^A-Za-z0-9]+", "-", pair)
-    if version == DEFAULT_VERSION:
+    if version != DEFAULT_VERSION:
+        stem += "__" + re.sub(r"[^A-Za-z0-9.+=-]+", "-", version)
+    if len(stem) <= MAX_STEM_LENGTH:
         return stem
-    return f"{stem}__" + re.sub(r"[^A-Za-z0-9.+=-]+", "-", version)
+    digest = hashlib.sha256(stem.encode()).hexdigest()[:12]
+    return f"{stem[: MAX_STEM_LENGTH - len(digest) - 2]}__{digest}"
+
+
+def check_writable(
+    run_dir: Path,
+    b_variant: str,
+    a: SideSpec,
+    layout: Layout,
+    *,
+    pair: str | None = None,
+    version: str = DEFAULT_VERSION,
+) -> None:
+    """Raise OSError if `write_rows` could not write its file, before anything is paid for
+    (a read-only folder, a path over the system's limit). An existing file is not changed."""
+    folder = run_dir / FOLDER_NAME
+    folder.mkdir(exist_ok=True)
+    path = folder / f"{report_name(b_variant, a, layout, pair, version)}.jsonl"
+    existed = path.exists()
+    with path.open("a", encoding="utf-8"):
+        pass
+    if not existed:
+        path.unlink()
 
 
 def write_rows(

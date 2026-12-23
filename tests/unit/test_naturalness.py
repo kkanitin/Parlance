@@ -26,6 +26,7 @@ from parlance.eval.naturalness import (
     PairedItem,
     SideSpec,
     b_shown_first,
+    check_writable,
     flattened,
     judge_item,
     judge_items,
@@ -35,6 +36,7 @@ from parlance.eval.naturalness import (
     parse_answer,
     report_name,
     summarize,
+    write_rows,
 )
 from parlance.eval.runner import ItemResult, RateLimitBackoff
 from parlance.models import Usage
@@ -290,6 +292,50 @@ def test_another_prompt_version_is_named_apart_and_the_default_is_not() -> None:
     assert report_name("full", SideSpec(), version="v1") == "full__vs__reference"
     name = report_name("full", SideSpec(), "flattened", "en->th", "v2")
     assert name == "full__vs__reference__flattened__en-th__v2"
+
+
+FEATURES = "domain+glossary+register+context+memory+naturalize+language_pack"
+LONG = f"llm[{FEATURES}+stable_prefix]@anthropic/claude-sonnet-5-5"
+LONGER = f"llm[{FEATURES}+locale_formatting+stable_prefix]@anthropic/claude-sonnet-5-5"
+
+
+def test_long_variants_get_a_file_name_the_system_takes_and_stay_apart() -> None:
+    a = SideSpec(run_id="20261221T030225Z", variant=LONG)
+    names = {report_name(LONGER, a, pair=pair) for pair in (None, "en->th", "th->en")}
+    names.add(report_name(LONGER, a, version="v2"))
+    names.add(report_name(LONGER, a, "flattened"))
+    assert len(names) == 5
+    assert all(len(f"{name}.jsonl") <= 255 for name in names)
+    assert report_name(LONGER, a) == report_name(LONGER, a)
+    # Only a name that would not fit is cut, so recorded reports keep theirs.
+    model = "anthropic-claude-sonnet-5-5"
+    side = f"llm-{FEATURES}+stable_prefix-{model}".replace("_", "-")
+    assert report_name(LONG, SideSpec(run_id="20261221T030225Z", variant=LONG)) == (
+        f"{side}__vs__20261221T030225Z-{side}"
+    )
+
+
+def test_a_path_that_cannot_be_written_is_refused_before_any_call(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_dir = eval_run(tmp_path, monkeypatch, modes="plain")
+    chat = ScriptedChatModel(_answer("1"))
+    _patch_judge(monkeypatch, chat)
+    (run_dir / FOLDER_NAME / "plain__vs__reference.jsonl").mkdir(parents=True)  # not a file
+    command = ["eval-naturalness", str(run_dir), "--against-reference", "--genre", "g"]
+    result = CliRunner().invoke(cli.app, command)
+    assert result.exit_code == 2
+    assert "cannot write the judgements" in result.output
+    assert chat.prompts == []
+
+
+def test_checking_the_path_leaves_no_file_and_changes_none(tmp_path: Path) -> None:
+    check_writable(tmp_path, "full", SideSpec(), "kept")
+    assert list((tmp_path / FOLDER_NAME).iterdir()) == []
+    path = write_rows(tmp_path, "full", SideSpec(), "kept", [])
+    path.write_text("paid\n", encoding="utf-8")
+    check_writable(tmp_path, "full", SideSpec(), "kept")
+    assert path.read_text(encoding="utf-8") == "paid\n"
 
 
 def test_judging_with_v2_keeps_the_v1_report_and_rows(

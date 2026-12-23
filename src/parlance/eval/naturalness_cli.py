@@ -24,6 +24,7 @@ from parlance.eval.naturalness import (
     NaturalnessReport,
     PairedItem,
     SideSpec,
+    check_writable,
     flattened,
     judge_items,
     needs_judging,
@@ -131,6 +132,22 @@ def _side_a(
     }
 
 
+def _check_writable(
+    run_b: Path,
+    variant: str,
+    side_a: SideSpec,
+    layout: Layout,
+    *,
+    pair: str | None,
+    version: str,
+) -> None:
+    """Exit now if the paid judgements could not be written later."""
+    try:
+        check_writable(run_b, variant, side_a, layout, pair=pair, version=version)
+    except OSError as exc:
+        raise fail(f"cannot write the judgements in {run_b}: {exc}", code=2) from exc
+
+
 def evaluate_naturalness(
     run_b: Annotated[
         Path, typer.Argument(exists=True, file_okay=False, help="The run judged (B).")
@@ -231,6 +248,9 @@ def evaluate_naturalness(
     except RunMismatchError as exc:
         raise fail(str(exc), code=2) from exc
 
+    layout: Layout = "flattened" if flatten_lines else "kept"
+    _check_writable(run_b, chosen_b, side_a, layout, pair=pair, version=template_version)
+
     settings = get_settings()
     model = judge_model or settings.critic_model
     judge = NaturalnessJudge(
@@ -258,7 +278,6 @@ def evaluate_naturalness(
     rows = judge_items(
         judge, paired, repeats=repeats, seed=seed, concurrency=concurrency, on_progress=progress
     )
-    layout: Layout = "flattened" if flatten_lines else "kept"
     # The paid judgements, kept first.
     write_rows(run_b, chosen_b, side_a, layout, rows, pair=pair, version=template_version)
     config = SignificanceConfig(
