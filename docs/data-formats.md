@@ -132,6 +132,7 @@ no file has no pack, and the naturalize rewrite uses the general categories only
   request's `memory_exclude` texts (in an eval: the item's source and reference) is passed
   over. Set phrases are not checked: they are short formulas that any text of the genre uses,
   test references included.
-- `review.status` is `unreviewed` until a native speaker checks the pack; `reviewed` needs
-  `reviewer` and `reviewed_on`. Bump `version` when the patterns or genre entries change.
+- `review.status` is `unreviewed` until a native speaker checks every entry. Then it is
+  `self-reviewed` if they work on the project and `reviewed` if they are independent; both
+  need `reviewer` and `reviewed_on`. Bump `version` when the patterns or genre entries change.
 - Unknown fields are refused.

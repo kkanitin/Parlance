@@ -40,6 +40,7 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [A source-aware meaning check on naturalize rewrites](#a-source-aware-meaning-check-on-naturalize-rewrites)
 - [Naturalness: the gap to native Thai, statute and general text](#naturalness-the-gap-to-native-thai-statute-and-general-text)
 - [Naturalness: the judge is not trusted for en→th](#naturalness-the-judge-is-not-trusted-for-enth)
+- [The Thai pack: the owner's self-review](#the-thai-pack-the-owners-self-review)
 
 ## Baseline: Sonnet 5.5 on the insurance test set
 
@@ -1663,3 +1664,16 @@ The rule, fixed before grading: at least 75% agreement on decided items, and the
 - **en→th win rates above are this judge's preference, not a measured gain,** PAR-233's
   88.2 most of all. The gap to native text (PAR-231) was not tested here. th→en was not
   either.
+
+## The Thai pack: the owner's self-review
+
+PAR-238 (epic PAR-230). The project owner, a native Thai speaker who built the pipeline,
+decided on all 44 entries of the Thai translationese pack: 43 kept, 1 dropped and replaced
+([write-up and decisions](results/2026-12-23-thai-pack-review/README.md); no model calls).
+The pack is now `th.v3`, status **self-reviewed**, which is not an independent linguist's
+review.
+
+- **Results above used `th.v1`, before this review,** so "the Thai pack is unreviewed" stays
+  true of them. Nothing was re-run with `th.v3`.
+- **The pattern rate still misreads encyclopedic Thai.** The counting rules were kept, and
+  they still match 28 times in 48 native Wikipedia paragraphs.

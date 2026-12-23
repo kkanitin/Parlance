@@ -71,8 +71,11 @@
   on it are CC BY-SA 4.0.
 - `src/parlance/profiles/translationese/<code>.json` (PAR-219) are hand-written
   translationese packs (format in `docs/data-formats.md`). A pack stays
-  `"review": {"status": "unreviewed"}` until a native speaker has checked it; only then set
-  `reviewed` with their name and date, and bump `version` when patterns change. Native
+  `"review": {"status": "unreviewed"}` until a native speaker has checked every entry; only
+  then set `self-reviewed` (they work on the project) or `reviewed` (independent) with the
+  reviewer and date, and bump `version` when patterns change. `th.json` is self-reviewed
+  (PAR-238): never call it native-reviewed without saying so, and have a changed or new entry
+  checked by the owner before it goes in. Native
   excerpts are text written in the language (never translated), copied verbatim from a
   source free to commit (Thai: official notices and orders, Copyright Act s. 7), each with
   its URL, retrieval date and licence reason; never from a document a test set is built

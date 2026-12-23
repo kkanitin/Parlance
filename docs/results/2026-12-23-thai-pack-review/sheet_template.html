@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thai pack review (PAR-238)</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: light-dark(#f6f7f6, #161917);
+    --card: light-dark(#ffffff, #1f2421);
+    --ink: light-dark(#1c2320, #e6ebe8);
+    --soft: light-dark(#5a6660, #a0aca6);
+    --line: light-dark(#d5dcd8, #37403b);
+    --accent: light-dark(#17614a, #7fd0b2);
+    --on-accent: light-dark(#ffffff, #10201a);
+    --mark: light-dark(#ffe28a, #6b5410);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink);
+    font: 16px/1.65 "Leelawadee UI", "Noto Sans Thai", "Segoe UI", system-ui, sans-serif;
+  }
+  header {
+    position: sticky; top: 0; z-index: 1; background: var(--card);
+    border-bottom: 1px solid var(--line);
+  }
+  header > div, main { max-width: 860px; margin: 0 auto; padding: 12px 20px; }
+  header > div { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  h1 { font-size: 18px; margin: 0; flex: 1 1 200px; }
+  h2 { font-size: 20px; margin: 40px 0 12px; }
+  h3 { font-size: 16px; margin: 0 0 8px; }
+  button {
+    font: inherit; padding: 6px 14px; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent);
+  }
+  button.plain { background: transparent; color: var(--accent); }
+  article {
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+    padding: 16px 20px; margin: 0 0 14px; scroll-margin-top: 90px;
+  }
+  article.decided { border-color: var(--accent); }
+  dl { display: grid; grid-template-columns: 130px 1fr; gap: 4px 14px; margin: 0 0 10px; }
+  dt { color: var(--soft); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  details, .none { color: var(--soft); font-size: 15px; margin: 4px 0; }
+  summary { cursor: pointer; }
+  details ul { margin: 6px 0 10px; padding-left: 20px; color: var(--ink); }
+  mark { background: var(--mark); color: inherit; }
+  fieldset { border: 0; padding: 0; margin: 12px 0 8px; display: flex; gap: 20px; }
+  fieldset label { cursor: pointer; padding: 4px 0; }
+  input { accent-color: var(--accent); margin: 0 6px 0 0; }
+  .text { display: block; color: var(--soft); font-size: 14px; margin-top: 6px; }
+  .correction { display: none; }
+  .fix .correction { display: block; }
+  textarea {
+    display: block; width: 100%; font: inherit; font-size: 16px; color: var(--ink);
+    background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px;
+  }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .hidden { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  @media (max-width: 560px) { dl { grid-template-columns: 1fr; } dd { margin-bottom: 6px; } }
+</style>
+</head>
+<body>
+<header><div>
+  <h1>Thai pack review</h1>
+  <span id="progress" role="status"></span>
+  <button class="plain" id="next">Next undecided</button>
+  <button id="save">Save decisions.csv</button>
+</div></header>
+<main>
+  <p>Decide on every entry of <code>__PACK__</code>. <b>Keep</b> it as it is, <b>fix</b> it by
+  writing the corrected text, or <b>drop</b> it from the pack. A pattern and its before/after
+  pair are separate decisions. Where a pattern has a counting rule, open the list to see what
+  the rule catches in Thai that Thai writers wrote.</p>
+  <p>Your answers are kept in this browser as you go. When all are decided, save the file.</p>
+__ENTRIES__
+</main>
+<script>
+  const pack = "__PACK__";
+  const key = "thai-pack-review:" + pack;
+  const articles = [...document.querySelectorAll("article")];
+  let answers = {};
+  try { answers = JSON.parse(localStorage.getItem(key)) || {}; } catch { answers = {}; }
+
+  const answerOf = (article) => (answers[article.dataset.entry] ??= {});
+  const undecided = () => articles.filter((a) => !answerOf(a).decision);
+
+  function show(article) {
+    const { decision } = answerOf(article);
+    article.classList.toggle("decided", Boolean(decision));
+    article.classList.toggle("fix", decision === "fix");
+  }
+  function progress(message) {
+    const done = articles.length - undecided().length;
+    document.getElementById("progress").textContent =
+      message || `${done} of ${articles.length} decided`;
+  }
+  function store() {
+    try { localStorage.setItem(key, JSON.stringify(answers)); progress(); }
+    catch { progress("This browser is not keeping your answers: save the file before closing"); }
+  }
+
+  for (const article of articles) {
+    const answer = answerOf(article);
+    for (const radio of article.querySelectorAll("input")) {
+      radio.checked = radio.value === answer.decision;
+      radio.addEventListener("change", () => {
+        answer.decision = radio.value; show(article); store();
+      });
+    }
+    for (const area of article.querySelectorAll("textarea")) {
+      area.value = answer[area.dataset.field] || "";
+      area.addEventListener("input", () => { answer[area.dataset.field] = area.value; store(); });
+    }
+    show(article);
+  }
+  progress();
+
+  document.getElementById("next").addEventListener("click", () => {
+    const [first] = undecided();
+    if (!first) return progress("All decided");
+    first.scrollIntoView({ block: "start" });
+    first.querySelector("input").focus({ preventScroll: true });
+  });
+
+  const cell = (value) => `"${String(value || "").replaceAll('"', '""')}"`;
+  document.getElementById("save").addEventListener("click", () => {
+    const lines = ["entry,decision,correction,note,pack"];
+    for (const article of articles) {
+      const { decision, correction, note } = answerOf(article);
+      if (!decision) continue;
+      const fixed = decision === "fix" ? correction : "";
+      lines.push([article.dataset.entry, decision, fixed, note, pack].map(cell).join(","));
+    }
+    const blob = new Blob(["\ufeff" + lines.join("\r\n") + "\r\n"], { type: "text/csv" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "decisions.csv";
+    link.click();
+    const left = undecided().length;
+    progress(left ? `Saved, but ${left} still undecided` : "Saved: all decided");
+  });
+</script>
+</body>
+</html>
