@@ -6,8 +6,8 @@ owner, not independently). This trial asks where they make en→th read more nat
 translate prompt (**A**, `genre_conventions`), in the naturalize rewrite (**B**,
 `genre_rewrite`), or in both (**A+B**).
 
-> **Status: decision rule and method fixed, not run yet.** This version was committed before
-> any paid call.
+> **Status: decision rule and method fixed, not run yet.** The rule was committed before any
+> paid call.
 
 ## Decision rule
 
@@ -55,6 +55,14 @@ rule and cannot decide a comparison. The prompts do not mention them.
 genre's entry. The ticket asks for excerpts "similar to each draft"; with three per genre there
 is nothing to select from. General prose has **no set phrases**, so there the trial tests
 excerpts only, and B keeps the general list of signs of translation.
+
+**Shared drafts.** Two drafts from the same prompt differ even at temperature 0, so comparing
+variants that each made their own draft mixes that noise with the effect. B's own draft is made
+by the baseline's prompt and A+B's own draft by A's, so those drafts serve as the baseline's
+and A's text (`trial.py paired`): B against the baseline, and A+B against A, differ only by the
+rewrite. A against the baseline still compares two drafts, because A acts on the draft. Cost
+and time come from each variant's own calls. *This paragraph was added after a smoke test on 2
+items per genre showed the noise, and before the full run; the decision rule did not change.*
 
 **Naturalness judge:** `eval-naturalness`, Opus 5.5, `naturalness.v1`, seed 20261107, genres
 "insurance legislation" and "encyclopedia article", as in PAR-231. Three repeats against the

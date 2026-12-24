@@ -1,13 +1,19 @@
 """PAR-235: genre conventions in the translate prompt (A) against in the rewrite (B), en→th.
 
-Run from the repository root. Offline, except that `sheet` needs the run folders (git-ignored):
+Run from the repository root. Offline; `paired`, `sheet` and `collect` need the run folders
+(git-ignored):
 
+    uv run python docs/results/2026-12-24-genre-conventions-trial-th/trial.py paired runs/<id>
     uv run python docs/results/2026-12-24-genre-conventions-trial-th/trial.py sheet \
-        --statute runs/<id> --general runs/<id>
+        --statute runs/<id>-paired --general runs/<id>-paired
     # rank every item in runs/genre-conventions-trial/sheet.html, save ranks.csv
     uv run python docs/results/2026-12-24-genre-conventions-trial-th/trial.py ranks <ranks.csv>
     uv run python docs/results/2026-12-24-genre-conventions-trial-th/trial.py collect
     uv run python docs/results/2026-12-24-genre-conventions-trial-th/trial.py report
+
+`paired` copies a run to `runs/<id>-paired/`, where the baseline's text is B's own draft and
+A's text is A+B's own draft (README, "Shared drafts"), and counts how often two drafts from the
+same prompt differ. Everything after it reads the paired copy.
 
 `sheet` draws, per genre, a seeded sample of the items where A or B changed the baseline's text,
 and writes one offline HTML page with the source and the variants' texts in random order. Texts
@@ -69,6 +75,48 @@ GAIN_ABOVE = 55.0  # the owner's pooled rate against the baseline, ties half
 def label(genre: str, variant: str) -> str:
     """The run's label of ``variant``: ``llm[...]``."""
     return feature_variant((BASE[genre] + ADDED[variant]).split(",")).label
+
+
+# --- shared drafts ------------------------------------------------------------------------
+
+DRAFT_OF = {"base": "B", "A": "AB"}  # whose own draft gives this variant's text
+
+
+def paired(args: argparse.Namespace) -> None:
+    run: Path = args.run
+    manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
+    genre = {"legislation": "statute", "general_prose": "general"}[manifest["genre"]]
+    lines = (run / "results.jsonl").read_text(encoding="utf-8").splitlines()
+    rows = [json.loads(line) for line in lines if line.strip()]
+    drafts = {
+        (row["mode"], row["item_id"]): row["result"]["naturalize"]["draft"]
+        for row in rows
+        if row["result"] and row["result"].get("naturalize")
+    }
+    redrafts: dict[str, Any] = {}
+    for variant, source in DRAFT_OF.items():
+        changed = missing = items = 0
+        for row in rows:
+            if row["mode"] != label(genre, variant):
+                continue
+            items += 1
+            draft = drafts.get((label(genre, source), row["item_id"]))
+            if draft is None:  # no draft to share: the pair keeps two separate drafts
+                missing += 1
+                continue
+            changed += draft != row["hypothesis"]
+            row["hypothesis"] = draft
+        redrafts[variant] = {"items": items, "drafts_differ": changed, "no_draft": missing}
+    out = run.with_name(f"{run.name}-paired")
+    out.mkdir(exist_ok=True)
+    for name in RUN_FILES:
+        shutil.copy(run / name, out / name)
+    manifest["run_id"] = f"{manifest.get('run_id') or run.name}-paired"
+    _write(out / "manifest.json", manifest)
+    _write(out / "redrafts.json", redrafts)
+    text = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
+    (out / "results.jsonl").write_text(text, encoding="utf-8", newline="\n")
+    print(f"{out}: {redrafts}")
 
 
 # --- the blind sheet ----------------------------------------------------------------------
@@ -174,7 +222,7 @@ def ranks(args: argparse.Namespace) -> None:
 # --- the runs' text-free files -------------------------------------------------------------
 
 RUN_FILES = ("manifest.json", "summary.md", "comparisons.json", "speed.json")
-SCORE_FILES = ("scorecard.json", "scorecards.jsonl")
+SCORE_FILES = ("scorecard.json", "scorecards.jsonl", "redrafts.json")
 
 
 def collect(_: argparse.Namespace) -> None:
@@ -430,6 +478,9 @@ def _print(tables: Mapping[str, Any]) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     commands = parser.add_subparsers(required=True)
+    pair = commands.add_parser("paired", help="copy a run with shared drafts")
+    pair.add_argument("run", type=Path)
+    pair.set_defaults(func=paired)
     draw = commands.add_parser("sheet", help="draw the items and write the blind sheet")
     draw.add_argument("--statute", type=Path, required=True)
     draw.add_argument("--general", type=Path, required=True)
