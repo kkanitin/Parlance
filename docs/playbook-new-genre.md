@@ -39,9 +39,31 @@ beat the plain rewrite, so start with the formatting.
 ## 3. The entry
 
 Packs are `src/parlance/profiles/translationese/<language>.json`; the fields are in
-[data formats](data-formats.md). For a language with no pack, create the file with
-`"version": 1`, `"review": {"status": "unreviewed", "reviewer": null, "reviewed_on": null}`,
-and an entry under `genres`. In an existing pack, add the entry and bump `version`.
+[data formats](data-formats.md). In an existing pack, add the entry under `genres` and bump
+`version`. For a language with no pack, create the file. A pack also needs its `language` and
+at least one translationese pattern, even if you only want the formatting:
+
+```json
+{
+  "language": "<language>",
+  "version": 1,
+  "review": {"status": "unreviewed", "reviewer": null, "reviewed_on": null},
+  "patterns": [
+    {
+      "id": "<short_name>",
+      "category": "calques",
+      "avoid": "<what a translated text does>",
+      "prefer": "<what a native text does>",
+      "examples": [{"before": "<translated-sounding>", "after": "<native>"}]
+    }
+  ],
+  "genres": {
+    "<genre>": {"digits": null, "list_item_end": ""}
+  }
+}
+```
+
+Make the pattern a real one: the `language_pack` feature shows it to the rewrite.
 
 - The genre key is lowercase `[a-z0-9_]`. Reuse an existing key when the genre is the same,
   so that one `--genre` works for every target language.
