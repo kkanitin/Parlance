@@ -128,9 +128,11 @@ local CI block in `agent/docs/commands.md`).
   prompt section and no model call; it needs a request `genre` but no other feature, and is
   not in `full`. `genre_conventions` and `genre_rewrite` (PAR-235) show the request genre's
   set phrases and native excerpts in the translate or the naturalize prompt; the second is
-  refused without `naturalize`, and neither is in `full`. The PAR-235 trial (en→th) chose
-  `genre_rewrite`, on thin evidence; `genre_conventions` did not gain. Defaults wait for
-  PAR-239. The document-context flags (PAR-173)
+  refused without `naturalize`, and neither is in `full`. Defaults (PAR-239, ADR 0016): `resolve()`
+  adds `GENRE_DEFAULTS` (`locale_formatting`) to a named LLM mode when the request names a genre,
+  and the label stays the mode's name. It never touches `FEATURES`, an explicit feature set or a
+  machine mode, and `eval_request` sends `genre_defaults=False`, so an eval variant runs exactly
+  its listed features. The rewrite stays opt-in: the owner's ranking did not show a gain. The document-context flags (PAR-173)
   `stable_prefix`, `summary`, `defined_terms` and `window` are not in `full` either;
   `document` (ADR 0013) is a named mode = `full` + `summary` + `window`, built from
   `_FULL` and with no `document-minus-*` modes. `ModeFeatures.document_template` is true
@@ -299,6 +301,13 @@ local CI block in `agent/docs/commands.md`).
   (`docs/results/2026-11-26-refine-oic-v0.2/`): no significant gain at 1.5–4.2× cost, so
   **ADR 0012 keeps `refine` out of every mode and off by default**. Don't add it to `full`
   or change the default scope without re-measuring.
+- `pipeline/shared_answers.py` (PAR-239) — `SharedAnswers`, a `ChatModel` wrapper that sends
+  each distinct prompt once. `build_pipeline(share_answers=True)` puts it around every chat
+  model it builds (translator, critic, meaning check, quality judge); only `eval
+  --share-answers` asks for it, so that variants differing after the draft start from the same
+  draft (`window` variants with such a pass cannot; the eval warns). Shared answers take no
+  time, so `speed.untimed` and `tables.without_shared_times` leave the run's times out, also
+  when reading a run written before they did.
 - `naturalize/` (PAR-220, epic PAR-217) — optional pass after the draft (and after refine,
   when both are on): rewrite the target so it reads as if written natively for its genre,
   then keep each segment's rewrite only if accuracy still holds. Accuracy is protected by

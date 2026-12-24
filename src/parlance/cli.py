@@ -47,6 +47,7 @@ from parlance.pipeline.modes import (
     document_context_notes,
     machines_for,
     mode_variant,
+    resolve,
     with_model,
 )
 from parlance.pipeline.runner import PipelineConfigError, UnknownModelError
@@ -181,7 +182,9 @@ def translate(
         )
         for note in document_context_notes(request, variant.features):
             typer.echo(f"# {note}")
-        for note in genre_notes(genre, [variant], [target_lang]):  # else in the result's warnings
+        for note in genre_notes(
+            genre, [resolve(request)], [target_lang]
+        ):  # else in the result's warnings
             typer.secho(f"warning: {note}", fg=typer.colors.YELLOW, err=True)
         if prepared.prompt:
             typer.echo(f"# template: {prepared.prompt.template_id}\n")

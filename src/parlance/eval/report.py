@@ -58,6 +58,7 @@ from parlance.eval.tables import (
     score_table,
     summarize,
     summary_table,
+    without_shared_times,
 )
 from parlance.models import Mode
 
@@ -240,13 +241,23 @@ def _subset_line(subset: dict[str, Any] | None) -> list[str]:
 
 
 def _run_line(manifest: dict[str, Any]) -> list[str]:
-    """Concurrency and rate-limit retries (PAR-53, PAR-54); none for older manifests."""
+    """Concurrency, rate-limit retries (PAR-53, PAR-54) and shared answers (PAR-239); none
+    for older manifests."""
     if "concurrency" not in manifest:
         return []
     retries = manifest.get("rate_limit_retries", 0)
     return [
         f"- Concurrency: {manifest['concurrency']} model calls at a time; "
-        f"{retries} rate-limit {'retry' if retries == 1 else 'retries'}"
+        f"{retries} rate-limit {'retry' if retries == 1 else 'retries'}",
+        *(
+            [
+                "- **Shared answers** (`--share-answers`): each distinct prompt was sent once, "
+                "so latency and times are left out (–). Each variant's cost still counts every "
+                "answer it used."
+            ]
+            if manifest.get("share_answers")
+            else []
+        ),
     ]
 
 
@@ -535,7 +546,7 @@ def write_run(
     with (out_dir / "results.jsonl").open("w", encoding="utf-8") as handle:
         for r in results:
             handle.write(r.model_dump_json() + "\n")
-    rows = summarize(results)
+    rows = without_shared_times(summarize(results), manifest)
     speed = speed_report(results, manifest)
     write_speed(out_dir, speed)
     compare = compared_pairs(manifest)

@@ -1,0 +1,66 @@
+{
+  "a": {
+    "run_id": "20261224T103626Z-2-steps",
+    "variant": "base"
+  },
+  "b": {
+    "run_id": "20261224T103626Z-2-steps",
+    "variant": "check"
+  },
+  "dataset_sha256": "90c6b20728f96850b6980736a8ba11c211fcbd9a84f3d7862e2daf1ab1555cca",
+  "genre": "insurance legislation",
+  "layout": "kept",
+  "pair": null,
+  "judge_model": "anthropic/claude-opus-5-5",
+  "judge_template": "naturalness.v1@f6c6b862",
+  "repeats": 3,
+  "seed": 20261107,
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "created_at": "2026-12-24T10:45:31.386937Z",
+  "summaries": [
+    {
+      "pair": "en->ja",
+      "items": 26,
+      "judged": 26,
+      "b_win_rate": 53.205128205128204,
+      "ci_low": 44.23076923076923,
+      "ci_high": 61.53846153846154,
+      "p_value": 0.6945305469453055,
+      "verdict": "none",
+      "tie_share": 78.2051282051282,
+      "first_preferred_share": 52.94117647058823,
+      "meaning_changed_a": 0.0,
+      "meaning_changed_b": 0.0,
+      "unparsed": 0,
+      "failed_repeats": 0,
+      "cost_usd": 0.143116
+    },
+    {
+      "pair": "ja->en",
+      "items": 24,
+      "judged": 24,
+      "b_win_rate": 61.11111111111111,
+      "ci_low": 51.38888888888889,
+      "ci_high": 72.22222222222221,
+      "p_value": 0.06979302069793021,
+      "verdict": "none",
+      "tie_share": 63.888888888888886,
+      "first_preferred_share": 50.0,
+      "meaning_changed_a": 0.0,
+      "meaning_changed_b": 0.0,
+      "unparsed": 0,
+      "failed_repeats": 0,
+      "cost_usd": 0.187672
+    }
+  ]
+}

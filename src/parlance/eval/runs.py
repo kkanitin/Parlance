@@ -46,6 +46,7 @@ from parlance.eval.tables import (
     refine_table,
     score_table,
     summary_table,
+    without_shared_times,
 )
 from parlance.models import Mode
 from parlance.translation_metrics import chrf
@@ -233,7 +234,7 @@ class RunStore:
         naturalize = naturalize_table(stored_naturalize_counts(run.manifest))
         if naturalize is not None:
             tables.append(NamedTable(key="naturalize", title="Naturalize pass", table=naturalize))
-        tables += _speed_tables(run.path)
+        tables += _speed_tables(run.path, run.manifest)
         tables += _other_comparison_tables(comparisons)
         tokens = _token_table(rows)
         if tokens is not None:
@@ -400,7 +401,7 @@ def _summary_rows(manifest: Mapping[str, Any]) -> list[SummaryRow]:
             rows.append(SummaryRow.model_validate(raw))
         except ValidationError:
             continue  # an older or foreign row shape; the rest still render
-    return rows
+    return without_shared_times(rows, manifest)
 
 
 def _comparisons(run_dir: Path) -> list[Comparison]:
@@ -430,10 +431,10 @@ def _scores(run_dir: Path) -> list[ScoreInterval]:
         return []
 
 
-def _speed_tables(run_dir: Path) -> list[NamedTable]:
+def _speed_tables(run_dir: Path, manifest: Mapping[str, Any]) -> list[NamedTable]:
     """The run's speed and stage tables (PAR-229), as summary.md shows them; none before."""
     try:
-        speed = read_speed(run_dir)
+        speed = read_speed(run_dir, manifest)
     except (OSError, ValueError) as exc:  # ValidationError is a ValueError
         logger.warning("Ignoring unreadable %s: %s", SPEED_FILE, type(exc).__name__)
         return []

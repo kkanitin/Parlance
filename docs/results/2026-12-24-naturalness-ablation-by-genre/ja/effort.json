@@ -1,0 +1,32 @@
+{
+  "en->ja": {
+    "base": {
+      "segments": 27,
+      "cost_usd": 0.069608,
+      "elapsed_ms": 34105.532999999996
+    },
+    "check": {
+      "segments": 27,
+      "cost_usd": 0.151428,
+      "elapsed_ms": 92800.13599999998,
+      "rewritten": 7,
+      "kept": 6,
+      "held_by_meaning": 0
+    }
+  },
+  "ja->en": {
+    "base": {
+      "segments": 28,
+      "cost_usd": 0.050196000000000005,
+      "elapsed_ms": 32347.948999999997
+    },
+    "check": {
+      "segments": 28,
+      "cost_usd": 0.140915,
+      "elapsed_ms": 110710.656,
+      "rewritten": 28,
+      "kept": 9,
+      "held_by_meaning": 3
+    }
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "comparisons": [
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "rewrite",
+      "baseline": "base",
+      "metric": "chrf",
+      "n_paired": 48,
+      "delta": -2.7784283775648504,
+      "ci_low": -3.7975426821620197,
+      "ci_high": -1.829342831417192,
+      "p_value": 9.999000099990002e-05,
+      "p_adjusted": 0.0004999500049995,
+      "significant": true
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "genre",
+      "baseline": "base",
+      "metric": "chrf",
+      "n_paired": 48,
+      "delta": -2.6171949582049763,
+      "ci_low": -3.649189430620435,
+      "ci_high": -1.6303052847672515,
+      "p_value": 0.00019998000199980003,
+      "p_adjusted": 0.0007999200079992001,
+      "significant": true
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "format",
+      "baseline": "base",
+      "metric": "chrf",
+      "n_paired": 48,
+      "delta": -2.6171949582049763,
+      "ci_low": -3.649189430620435,
+      "ci_high": -1.6303052847672515,
+      "p_value": 0.00019998000199980003,
+      "p_adjusted": 0.0007999200079992001,
+      "significant": true
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "check",
+      "baseline": "base",
+      "metric": "chrf",
+      "n_paired": 48,
+      "delta": -1.4347663702766909,
+      "ci_low": -2.4529782696483173,
+      "ci_high": -0.5889660089528012,
+      "p_value": 0.0007999200079992001,
+      "p_adjusted": 0.0015998400159984002,
+      "significant": true
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "genre",
+      "baseline": "rewrite",
+      "metric": "chrf",
+      "n_paired": 48,
+      "delta": 0.16123341935987412,
+      "ci_low": -0.43902776999360904,
+      "ci_high": 0.78911843842865,
+      "p_value": 0.601039896010399,
+      "p_adjusted": 0.601039896010399,
+      "significant": false
+    }
+  ],
+  "scores": [
+    {
+      "pair": "en->th",
+      "mode": "base",
+      "metric": "chrf",
+      "n": 48,
+      "score": 67.37597516205334,
+      "ci_low": 65.33502652477819,
+      "ci_high": 69.23015352492934
+    },
+    {
+      "pair": "en->th",
+      "mode": "check",
+      "metric": "chrf",
+      "n": 48,
+      "score": 65.94120879177665,
+      "ci_low": 64.15681772385872,
+      "ci_high": 67.60854057048083
+    },
+    {
+      "pair": "en->th",
+      "mode": "format",
+      "metric": "chrf",
+      "n": 48,
+      "score": 64.75878020384836,
+      "ci_low": 62.77337502659826,
+      "ci_high": 66.62562892102561
+    },
+    {
+      "pair": "en->th",
+      "mode": "genre",
+      "metric": "chrf",
+      "n": 48,
+      "score": 64.75878020384836,
+      "ci_low": 62.77337502659826,
+      "ci_high": 66.62562892102561
+    },
+    {
+      "pair": "en->th",
+      "mode": "rewrite",
+      "metric": "chrf",
+      "n": 48,
+      "score": 64.59754678448849,
+      "ci_low": 62.62330874772632,
+      "ci_high": 66.50814615638834
+    }
+  ]
+}

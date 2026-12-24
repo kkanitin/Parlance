@@ -1,0 +1,66 @@
+{
+  "a": {
+    "run_id": "20261224T103626Z-3-steps",
+    "variant": "base"
+  },
+  "b": {
+    "run_id": "20261224T103626Z-3-steps",
+    "variant": "check"
+  },
+  "dataset_sha256": "9c98a4cf5cf9576d560adf73de8877a31fe53ae7e646743cab859d18b665a55d",
+  "genre": "informational prose (news, travel guides, encyclopedia)",
+  "layout": "kept",
+  "pair": null,
+  "judge_model": "anthropic/claude-opus-5-5",
+  "judge_template": "naturalness.v1@f6c6b862",
+  "repeats": 3,
+  "seed": 20261107,
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "created_at": "2026-12-24T10:47:38.952943Z",
+  "summaries": [
+    {
+      "pair": "en->vi",
+      "items": 25,
+      "judged": 25,
+      "b_win_rate": 83.33333333333333,
+      "ci_low": 74.66666666666667,
+      "ci_high": 92.0,
+      "p_value": 0.00009999000099990002,
+      "verdict": "b",
+      "tie_share": 28.0,
+      "first_preferred_share": 38.888888888888886,
+      "meaning_changed_a": 4.0,
+      "meaning_changed_b": 8.0,
+      "unparsed": 0,
+      "failed_repeats": 0,
+      "cost_usd": 0.318656
+    },
+    {
+      "pair": "vi->en",
+      "items": 25,
+      "judged": 25,
+      "b_win_rate": 70.0,
+      "ci_low": 60.0,
+      "ci_high": 80.0,
+      "p_value": 0.0013998600139986002,
+      "verdict": "b",
+      "tie_share": 54.666666666666664,
+      "first_preferred_share": 61.76470588235294,
+      "meaning_changed_a": 0.0,
+      "meaning_changed_b": 4.0,
+      "unparsed": 0,
+      "failed_repeats": 0,
+      "cost_usd": 0.2242
+    }
+  ]
+}

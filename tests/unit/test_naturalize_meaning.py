@@ -361,3 +361,26 @@ def test_usage_is_unchanged_when_nothing_is_checked() -> None:
     result = _pipeline(ScriptedChatModel("[1] same"), _writer({})).translate(_request())
     assert result.naturalize is not None
     assert result.naturalize.meaning_usage == Usage()
+
+
+# --- What the check changed (PAR-239) ---------------------------------------------------
+
+
+def test_the_report_keeps_the_text_as_it_would_be_without_the_check() -> None:
+    result = _pipeline(ScriptedChatModel("[1] same\n[2] added: x")).translate(_request())
+    assert result.naturalize is not None
+    assert result.text == result.naturalize.draft  # both rewrites rejected
+    assert result.naturalize.unchecked == "โปรดอ่านกรมธรรม์ของท่าน โปรดชำระเบี้ยประกันภัย"
+
+
+def test_the_unchecked_text_leaves_out_what_the_guard_rejected() -> None:
+    writer = _writer(REWRITES | {"ชำระเบี้ยประกันภัย": "โปรดชำระเงิน"})  # the term is lost
+    result = _pipeline(ScriptedChatModel("[1] changed: x"), writer).translate(_request())
+    assert result.naturalize is not None
+    assert result.naturalize.unchecked == "โปรดอ่านกรมธรรม์ของท่าน ชำระเบี้ยประกันภัย"
+
+
+def test_there_is_no_unchecked_text_when_the_check_did_not_run() -> None:
+    result = _pipeline(ScriptedChatModel("[1] same"), _writer({})).translate(_request())
+    assert result.naturalize is not None
+    assert result.naturalize.unchecked is None

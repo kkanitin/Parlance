@@ -1,0 +1,145 @@
+{
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "comparisons": [
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "shipped",
+      "baseline": "base",
+      "metric": "chrf",
+      "n_paired": 50,
+      "delta": 0.6615299268666917,
+      "ci_low": 0.31750492475196634,
+      "ci_high": 1.2040524216007589,
+      "p_value": 9.999000099990002e-05,
+      "p_adjusted": 9.999000099990002e-05,
+      "significant": true
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "shipped",
+      "baseline": "base",
+      "metric": "term_accuracy",
+      "n_paired": 44,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "p_adjusted": 1.0,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "th->en",
+      "mode": "shipped",
+      "baseline": "base",
+      "metric": "chrf",
+      "n_paired": 50,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "p_adjusted": 1.0,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "th->en",
+      "mode": "shipped",
+      "baseline": "base",
+      "metric": "term_accuracy",
+      "n_paired": 44,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "p_adjusted": 1.0,
+      "significant": false
+    }
+  ],
+  "scores": [
+    {
+      "pair": "en->th",
+      "mode": "base",
+      "metric": "chrf",
+      "n": 50,
+      "score": 77.32957371757561,
+      "ci_low": 74.88403544522569,
+      "ci_high": 79.95731729558676
+    },
+    {
+      "pair": "en->th",
+      "mode": "base",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 97.63313609467455,
+      "ci_low": 94.53514484617112,
+      "ci_high": 100.0
+    },
+    {
+      "pair": "en->th",
+      "mode": "shipped",
+      "metric": "chrf",
+      "n": 50,
+      "score": 77.9911036444423,
+      "ci_low": 75.66646077469358,
+      "ci_high": 80.72717656660292
+    },
+    {
+      "pair": "en->th",
+      "mode": "shipped",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 97.63313609467455,
+      "ci_low": 94.53514484617112,
+      "ci_high": 100.0
+    },
+    {
+      "pair": "th->en",
+      "mode": "base",
+      "metric": "chrf",
+      "n": 50,
+      "score": 69.71906028193833,
+      "ci_low": 67.32951884019862,
+      "ci_high": 71.59600898110301
+    },
+    {
+      "pair": "th->en",
+      "mode": "base",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 98.07692307692308,
+      "ci_low": 96.41,
+      "ci_high": 99.56331877729258
+    },
+    {
+      "pair": "th->en",
+      "mode": "shipped",
+      "metric": "chrf",
+      "n": 50,
+      "score": 69.71906028193833,
+      "ci_low": 67.32951884019862,
+      "ci_high": 71.59600898110301
+    },
+    {
+      "pair": "th->en",
+      "mode": "shipped",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 98.07692307692308,
+      "ci_low": 96.41,
+      "ci_high": 99.56331877729258
+    }
+  ]
+}

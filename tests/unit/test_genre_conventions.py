@@ -659,15 +659,20 @@ def test_translate_prints_the_genre_warning_once(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr("parlance.pipeline.factory.LiteLLMChatModel", lambda **_: FakeChatModel())
     glossary = str(ROOT / "data" / "glossary.csv")
     command = ["translate", "Read your policy.", "--glossary-csv", glossary]
-    result = CliRunner().invoke(cli.app, [*command, "--genre", "legislation"])
+    result = CliRunner().invoke(cli.app, [*command, "--genre", "poetry"])
     assert result.exit_code == 0, result.output
-    assert result.output.count("changes nothing without the language_pack") == 1
+    assert result.output.count("no 'poetry' genre entry for th") == 1
 
 
 @pytest.mark.parametrize(
     ("options", "note"),
     [
-        (["--genre", "legislation"], "changes nothing without the language_pack"),
+        (
+            ["--genre", "legislation", "--features", "glossary"],
+            "changes nothing without the language_pack",
+        ),
+        # A named mode formats by the genre's entry (ADR 0016), so it says when there is none.
+        (["--genre", "poetry"], "no 'poetry' genre entry for th"),
         (["--genre", "poetry", "--features", ",".join(PACKED)], "no 'poetry' genre entry for th"),
     ],
 )
@@ -677,3 +682,18 @@ def test_translate_warns_when_the_genre_has_no_effect(options: list[str], note: 
     result = CliRunner().invoke(cli.app, [*command, *options])
     assert result.exit_code == 0, result.output
     assert note in result.output
+
+
+def test_the_playbooks_pack_for_a_new_language_loads() -> None:
+    playbook = (ROOT / "docs" / "playbook-new-genre.md").read_text(encoding="utf-8")
+    [example] = re.findall(r"```json\n(.*?)```", playbook, flags=re.DOTALL)
+    for placeholder, value in (
+        ("<language>", "ja"),
+        ("<genre>", "legislation"),
+        ("<short_name>", "a_pattern"),
+    ):
+        assert placeholder in example
+        example = example.replace(placeholder, value)
+    pack = parse_pack(example, "ja")
+    assert pack.review.status == "unreviewed"
+    assert pack.genres["legislation"].list_item_end == ""

@@ -42,6 +42,7 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [Naturalness: the judge is not trusted for en→th](#naturalness-the-judge-is-not-trusted-for-enth)
 - [The Thai pack: the owner's self-review](#the-thai-pack-the-owners-self-review)
 - [Genre conventions: translate prompt or rewrite](#genre-conventions-translate-prompt-or-rewrite)
+- [Genre defaults: formatting on, the rewrite opt-in](#genre-defaults-formatting-on-the-rewrite-opt-in)
 
 ## Baseline: Sonnet 5.5 on the insurance test set
 
@@ -1701,3 +1702,39 @@ judge, by a rule fixed before the run.
   owner ranked below the baseline.
 - Both flags stay off by default. The statute references are LLM-reviewed and the general set
   is unreviewed.
+
+## Genre defaults: formatting on, the rewrite opt-in
+
+PAR-239, the last story of epic PAR-230. The naturalize steps were added one at a time to one
+shared draft, and a rule fixed before the runs decided the defaults
+([write-up and files](results/2026-12-24-naturalness-ablation-by-genre/README.md), [ADR
+0016](adr/0016-genre-defaults.md); $21.43).
+
+| en→th, final rewrite vs its own draft | Statute | General | Pooled |
+|---|---|---|---|
+| Owner's blind ranking, 30 items (**self-review**) | 60.0 [33.3, 86.7] | 46.7 [20.0, 73.3] | 53.3 [36.7, 70.0] |
+| Judge (not trusted for en→th) | 74.0 [67.0, 81.0] | 81.6 [75.3, 88.2] | – |
+| New L1 failures | 0 | 0 | – |
+| Δ chrF | +0.8* | −1.4* | – |
+| Cost per segment | 1.8× | 3.8× | – |
+
+- **The rewrite stays opt-in for both genres.** It is safe, but the owner's ranking does not show
+  that it reads better. Thirty items would only show a large difference.
+- **Locale formatting is on by default when a request names a genre.** On statute drafts with no
+  rewrite it gains +0.7* chrF and about +1.0 COMET, on the tuning set and on 50 unseen items, with
+  no L1 failure and no cost. On general text it had nothing to change.
+- **Thai genre data is not shown to beat the plain rewrite:** owner 51.7 [35.0, 68.3].
+- **The judge over-credits rewrites again:** on the 15 general items ranked, it chose the rewrite
+  15 times and the owner 7.
+- **th→en:** no new L1 failure and no L2 drop, but chrF −3.0* and COMET −0.68.
+- **Japanese and Vietnamese, no language data:** no new L1 failure. The judge leans to the rewrite
+  except on en→ja, where it sees no difference. Direction only, no quality claim.
+
+| Used here | Review status |
+|---|---|
+| `oic-insurance-acts` v0.3 (tuning set and 50 unseen items) | reviewed by an LLM, not a native speaker |
+| `th-native-general` v0.1, return leg | unreviewed; its English is machine translation |
+| `jlt-insurance-acts` v0.1, `fleurs-vi-en` v0.1 | unreviewed |
+| Thai pack `th.v3` | self-reviewed by the owner |
+
+\* significant.
