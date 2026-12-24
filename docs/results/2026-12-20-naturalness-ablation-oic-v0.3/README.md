@@ -16,6 +16,9 @@ accuracy, speed and money. It feeds the go/no-go decision in PAR-222.
 > - **The naturalness judge is an LLM** (Opus 5.5, `naturalness.v1`). Its preference was
 >   checked on a small blind sample only ([spot check](#spot-check)): en→th by the project
 >   owner (a self-review, not an independent native review), th→en by another LLM.
+> - **Added later (PAR-232):** on 30 more en→th items the judge agreed with the owner on 14
+>   of 24 decided items and leaned to the rewrite, so it is
+>   [not trusted for en→th](../2026-12-21-naturalness-judge-check-th/README.md).
 > - **The L4 critic is Advisory** (PAR-205): an MQM difference is a hint, not a
 >   measurement to act on alone.
 > - **The Thai pack is unreviewed** (`th.v1`, PAR-219).
@@ -130,7 +133,11 @@ How to read it:
   but the judge prefers neither side. A strong Thai statute draft seems to leave little to
   fix. The pack's regex pattern rate falls from 3.1 to 2.7 to 2.3 hits per 1,000
   English-side words (8, 7 and 6 hits), too few to mean anything. **What a pack is worth
-  is not shown on this set.**
+  is not shown on this set.** PAR-233 later ran the same rewrite on general-domain Thai
+  (FLEURS, unreviewed): there it wins 88.2 [82.4, 93.6] against its own draft, so the
+  en→th result here does not hold for Thai in general. It may come from the statute text
+  or partly from the judge's genre instruction, which differed between the two sets
+  ([write-up](../2026-12-20-naturalness-general-th-fleurs-v0.1/README.md)).
 - **The th→en 3-vs-2 control behaves:** 44.7 with an interval across 50. The judge's
   run-to-run noise on 50 items spans about ±11 points.
 - **Position bias is small:** the text shown first won 39.8–59.7% of the time.
@@ -287,7 +294,9 @@ These are findings for the go/no-go decision, not the decision itself:
   meaning. The L1/L2 guard cannot see a meaning change that keeps every number, term and
   negation. Making `naturalize` default-on for legal text would need a source-aware
   meaning check on each accepted rewrite first (for example the critic on rewritten
-  segments, or a bilingual entailment check).
+  segments, or a bilingual entailment check). PAR-237 later added one: a check that sees
+  the source rejects all five changes above, and is now part of the naturalize pass
+  ([write-up](../2026-12-20-naturalize-meaning-check-oic-v0.3/README.md)).
 - **A language pack is not shown to help, and may cost accuracy.** On en→th, variant 3
   reads no more native than variant 2 (51.7, no difference). Its output is further from
   the reference (chrF −1.6 [−2.9, −0.3], p 0.050), and the judge flags its rewrites for

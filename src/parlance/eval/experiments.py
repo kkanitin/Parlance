@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import Engine, delete, insert, select
 
 from parlance.db import experiment, experiment_naturalness, experiment_score, experiment_speed
-from parlance.eval.naturalness import NaturalnessReport, load_reports
+from parlance.eval.naturalness import NaturalnessReport, load_reports, newest_per_direction
 from parlance.eval.speed import STAGE_ORDER, SpeedReport, SpeedRow, describe_machine
 from parlance.scoring.models import GATE_NAMES
 
@@ -375,7 +375,9 @@ def experiment_records(
     for row in speed.rows if speed is not None else []:
         speed_by_variant.setdefault(row.variant, []).append(ExperimentSpeed.from_row(row))
     naturalness_by_variant: dict[str, list[ExperimentNaturalness]] = {}
-    for report in load_reports(run_dir):
+    # One row per measurement: a later `--pair` report replaces that direction of an
+    # earlier one (`newest_per_direction`).
+    for report in newest_per_direction(load_reports(run_dir)):
         naturalness_by_variant.setdefault(report.b.variant or "", []).extend(
             ExperimentNaturalness.from_report(report)
         )
@@ -703,19 +705,25 @@ def _naturalness_lines(a: ExperimentRecord, b: ExperimentRecord) -> list[str]:
         "**Naturalness** (pairwise judge; win rate = how often the experiment read more "
         "native than what it was judged against, ties half)",
         "",
-        "| Experiment | Pair | Against | Genre | Layout | Judged | Win rate | Interval | Ties % "
-        "| First shown won % | Verdict |",
-        "|---|---|---|---|---|---|---|---|---|---|---|",
+        "| Experiment | Pair | Against | Genre | Layout | Judge | Judged | Win rate "
+        "| Interval | Ties % | First shown won % | Verdict |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for label, n in rows:
         interval = (
             "–" if n.ci_low is None or n.ci_high is None else f"[{n.ci_low:.1f}, {n.ci_high:.1f}]"
         )
         lines.append(
-            f"| {label} | {n.pair} | {n.against} | {n.genre} | {n.layout} | {n.judged}/{n.items} "
+            f"| {label} | {n.pair} | {n.against} | {n.genre} | {n.layout} "
+            f"| {n.judge_model} ({n.judge_template}) | {n.judged}/{n.items} "
             f"| {_cell(n.win_rate)} | {interval} | {_cell(n.tie_share)} "
             f"| {_cell(n.first_preferred_share)} | {VERDICTS.get(n.verdict, n.verdict)} |"
         )
+    if len({(n.judge_model, n.judge_template) for _, n in rows}) > 1:
+        lines += [
+            "",
+            "> The naturalness judges differ (model or prompt), so their win rates do not compare.",
+        ]
     return lines
 
 

@@ -37,11 +37,14 @@ def test_every_mode_has_features() -> None:
 
 def test_section_markers_cover_every_feature() -> None:
     # `refine` and `naturalize` add no prompt section: they are passes after the draft
-    # (PAR-166, PAR-220); `language_pack` changes only the naturalize prompt (PAR-219). The
+    # (PAR-166, PAR-220); `language_pack` changes only the naturalize prompt (PAR-219) and
+    # `locale_formatting` only the output (PAR-236); the genre flags (PAR-235) need a genre
+    # and are tested in `test_genre_conventions.py`. The
     # document-context features (PAR-173) render translate.v2 and are tested on their own
     # (`test_document_context_prompt.py`).
     document = {"stable_prefix", "summary", "defined_terms", "window"}
-    passes = {"refine", "naturalize", "language_pack"}
+    passes = {"refine", "naturalize", "language_pack", "locale_formatting"}
+    passes |= {"genre_conventions", "genre_rewrite"}
     assert set(SECTION_MARKERS) == set(FEATURE_NAMES) - passes - document
 
 
@@ -60,6 +63,57 @@ def test_language_pack_is_a_feature_that_needs_naturalize() -> None:
     # Alone it would change nothing but the label.
     with pytest.raises(UnknownModeError, match="`language_pack` needs `naturalize`"):
         feature_variant(["glossary", "language_pack"])
+
+
+def test_locale_formatting_is_a_feature_of_its_own_but_not_in_full() -> None:
+    assert not FEATURES[Mode.FULL].locale_formatting
+    assert "full-minus-locale_formatting" not in {m.value for m in Mode}
+    variant = feature_variant(["locale_formatting", "glossary"])  # needs no other pass
+    assert variant.label == "llm[glossary+locale_formatting]"
+
+
+def _asks(**fields: object) -> TranslationRequest:
+    values = {"text": "x", "source_lang": "en", "target_lang": "th", "genre": "legislation"}
+    return TranslationRequest.model_validate(values | fields)
+
+
+@pytest.mark.parametrize("mode", [m for m in Mode if FEATURES[m].engine == "llm"])
+def test_a_genre_turns_formatting_on_in_a_named_llm_mode(mode: Mode) -> None:
+    variant = resolve(_asks(mode=mode))
+    assert variant.label == mode.value
+    assert asdict(variant.features) == asdict(FEATURES[mode]) | {"locale_formatting": True}
+    assert not variant.features.naturalize  # the rewrite stays opt-in (ADR 0016)
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"genre": None, "mode": "full"},
+        {"genre_defaults": False, "mode": "full"},
+        {"mode": "google"},
+        {"features": ["glossary"]},  # an explicit set is used exactly
+    ],
+)
+def test_nothing_else_turns_formatting_on(fields: dict[str, object]) -> None:
+    assert not resolve(_asks(**fields)).features.locale_formatting
+
+
+def test_a_genre_default_keeps_the_requests_model() -> None:
+    variant = resolve(_asks(mode="full", model="fake/model"))
+    assert variant.label == "full@fake/model"
+    assert variant.features.locale_formatting
+
+
+def test_the_genre_flags_are_separate_features_and_not_in_full() -> None:
+    full = FEATURES[Mode.FULL]
+    assert not full.genre_conventions
+    assert not full.genre_rewrite
+    assert not any("genre" in m.value for m in Mode)
+    assert feature_variant(["genre_conventions"]).label == "llm[genre_conventions]"
+    both = feature_variant(["genre_rewrite", "genre_conventions", "naturalize", "stable_prefix"])
+    assert both.label == "llm[naturalize+genre_conventions+genre_rewrite+stable_prefix]"
+    with pytest.raises(UnknownModeError, match="`genre_rewrite` needs `naturalize`"):
+        feature_variant(["glossary", "genre_rewrite"])
 
 
 def test_refine_is_a_feature_but_not_in_full() -> None:

@@ -7,8 +7,15 @@ fixes the flagged spans, and every check is re-run on the final text.
 
 With the `naturalize` feature (PAR-220) the draft (refined, if `refine` is on too) is
 rewritten to read natively for its genre, without the source in the prompt; each segment's
-rewrite is kept only if the L1 gates and L2 term adherence still pass on it, and every
-check is re-run on the final text.
+rewrite is kept only if the L1 gates and L2 term adherence still pass on it and, with a
+meaning checker (PAR-237), a model that sees the source finds no change in meaning the draft
+did not have; every check is re-run on the final text.
+
+With the `locale_formatting` feature (PAR-236) each answer (draft, refined segment, rewrite)
+is put in the genre's digits and list punctuation by rule before anything checks it.
+
+With `genre_conventions` or `genre_rewrite` (PAR-235) the translate or the naturalize prompt
+shows the genre's own set phrases and native excerpts.
 
 The runner only branches on *mode features*, never on language.
 """
@@ -16,9 +23,9 @@ The runner only branches on *mode features*, never on language.
 import threading
 import time
 from collections import Counter
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from parlance.document_context.defined_terms import DefinedTerms, DefinedTermsResolver
@@ -54,9 +61,20 @@ from parlance.naturalize.guard import (
     check_rewrite,
     worse_gates,
 )
+from parlance.naturalize.meaning import (
+    MEANING_CHECK_ERROR,
+    MEANING_CHECK_FAILED_WARNING,
+    MeaningCheck,
+    MeaningChecker,
+    MeaningItem,
+    MeaningVerdict,
+    with_neighbours,
+)
 from parlance.naturalize.rewriter import NATURALIZE_FAILED_WARNING, Rewrite, Rewriter
 from parlance.output_check import check_output
 from parlance.pipeline import stages
+from parlance.pipeline.genre_conventions import GenreConventions, conventions_for, readable
+from parlance.pipeline.locale_formatting import LocaleFormatter, formatter_for
 from parlance.pipeline.modes import ModeFeatures, Variant, resolve
 from parlance.pipeline.segment_signals import build_segment_signals
 from parlance.profiles import LanguageProfile, get_profile, resolve_register
@@ -64,6 +82,7 @@ from parlance.profiles.translationese import pack_for
 from parlance.prompt_template import (
     BuiltPrompt,
     DocumentWindow,
+    GenreText,
     PromptBuilder,
     parse_numbered_output,
 )
@@ -94,9 +113,59 @@ QUALITY_ESTIMATE_FAILED_WARNING = "quality estimate failed ({error})"
 REFINE_SKIPPED_WARNING = "refine skipped: the draft lost its segment numbering"
 NATURALIZE_SKIPPED_WARNING = "naturalize skipped: the draft lost its segment numbering"
 CRITIQUE_CALL_FAILED_WARNING = "critique failed ({error}); kept the draft"
+# A named genre (PAR-234) that is not used, or that the target language has no entry for.
+GENRE_UNUSED_WARNING = (
+    "genre changes nothing without the language_pack, genre_conventions, genre_rewrite or "
+    "locale_formatting feature"
+)
+GENRE_UNKNOWN_WARNING = (
+    "no {genre!r} genre entry for {language}: no native excerpt, set phrase or formatting is used"
+)
+# The genre flags (PAR-235) with no genre to follow: the prompts are as without them.
+CONVENTIONS_NO_GENRE_WARNING = "genre_conventions and genre_rewrite change nothing without a genre"
+# `locale_formatting` (PAR-236) with nothing to format by: the text is as the model wrote it.
+FORMATTING_NO_GENRE_WARNING = "locale_formatting changes nothing without a genre"
+FORMATTING_NONE_WARNING = (
+    "the {genre!r} genre entry for {language} has no formatting: locale_formatting changes nothing"
+)
 REFINE_SAME_MODEL_WARNING = (
     "the critic is the translation model ({model}); it reviews its own draft"
 )
+
+
+def genre_warning(
+    genre: str | None,
+    target: LanguageProfile,
+    *,
+    language_pack: bool,
+    locale_formatting: bool,
+    conventions: bool = False,
+) -> str | None:
+    """Why the prompts or the formatting do not follow the named ``genre``, or why
+    `locale_formatting` or a genre flag (``conventions``) has none to follow; None when there
+    is nothing to say."""
+    if genre is None:
+        if conventions:
+            return CONVENTIONS_NO_GENRE_WARNING
+        return FORMATTING_NO_GENRE_WARNING if locale_formatting else None
+    if not language_pack and not locale_formatting and not conventions:
+        return GENRE_UNUSED_WARNING
+    pack = pack_for(target)
+    if pack is None or genre not in pack.genres:
+        return GENRE_UNKNOWN_WARNING.format(genre=genre, language=target.code)
+    if locale_formatting and formatter_for(target, genre) is None:
+        return FORMATTING_NONE_WARNING.format(genre=genre, language=target.code)
+    return None
+
+
+def _described_genre(prepared: "PreparedTranslation") -> str | None:
+    """What the naturalize prompts say the text is: the document's brief, else the named
+    genre (with `language_pack` or a genre's conventions in the prompt, whose excerpts are "in
+    this genre"), else the domain."""
+    request = prepared.request
+    shown = resolve(request).features.language_pack or prepared.rewrite_genre is not None
+    named = readable(request.genre) if shown and request.genre else None
+    return request.document_summary or named or request.domain
 
 
 class PipelineConfigError(RuntimeError):
@@ -133,6 +202,18 @@ class PreparedTranslation:
     # With `defined_terms` (PAR-173): the request's defined terms found in this source, as
     # glossary terms (term_id = the source term) for the post-check; None when off.
     defined_terms: list[GlossaryTerm] | None = None
+    # With `locale_formatting` (PAR-236): applied to every answer; None = nothing to format by.
+    formatter: LocaleFormatter | None = None
+    # With `genre_conventions` or `genre_rewrite` (PAR-235): what the prompts show of the
+    # genre's own conventions; None = nothing to show.
+    conventions: GenreConventions | None = None
+
+    @property
+    def rewrite_genre(self) -> GenreText | None:
+        """The genre's conventions for the naturalize prompt; None when it shows none."""
+        if self.conventions is None or not self.conventions.report.in_rewrite_prompt:
+            return None
+        return self.conventions.text
 
 
 @dataclass
@@ -241,6 +322,8 @@ class TranslationPipeline:
         refine_min_severity: MqmSeverity = "minor",
         rewriter: Rewriter | None = None,
         naturalize_raises_rate_limits: bool = False,
+        meaning_checker: MeaningChecker | None = None,
+        meaning_chat_model: ChatModel | None = None,
     ) -> None:
         self._glossary = glossary
         self._memory = memory
@@ -266,6 +349,10 @@ class TranslationPipeline:
         # A rate-limited rewrite keeps the draft (it already passed its checks) unless the
         # caller retries items (the eval): then it is raised so the measure stays honest.
         self._naturalize_raises_rate_limits = naturalize_raises_rate_limits
+        # Meaning check on the rewrites the guard accepted (PAR-237); None = not checked.
+        # Its model: ``meaning_chat_model``, else the request's own chat model.
+        self._meaning_checker = meaning_checker
+        self._meaning_chat = meaning_chat_model
         # Document context (PAR-174): built on first use, shared by every caller of this
         # pipeline, so their caches make one call per document.
         # Made on first use, under a lock: concurrent eval items must share one cache, or
@@ -352,10 +439,27 @@ class TranslationPipeline:
 
     @property
     def naturalize_info(self) -> dict[str, str] | None:
-        """The rewrite template, for manifests; None without a rewriter."""
+        """The rewrite template and the meaning check's template and model (the request's
+        own when none is set), for manifests; None without a rewriter."""
         if self._rewriter is None:
             return None
-        return {"template": self._rewriter.template_id}
+        info = {"template": self._rewriter.template_id}
+        if self._meaning_checker is not None:
+            info["meaning_check"] = self._meaning_checker.template_id
+            info["meaning_check_model"] = (
+                self._meaning_chat.name if self._meaning_chat is not None else "translator"
+            )
+        return info
+
+    def genre_rewrite_template_id_for(self, requests: Iterable[TranslationRequest]) -> str | None:
+        """The naturalize prompt `genre_rewrite` uses, for manifests; None without a rewriter
+        or when none of ``requests`` is shown a genre's conventions in it."""
+        if self._rewriter is None:
+            return None
+        shown = (_conventions(r, resolve(r).features) for r in requests)
+        if not any(c is not None and c.report.in_rewrite_prompt for c in shown):
+            return None
+        return self._rewriter.genre_template_id
 
     def domains(self) -> list[str]:
         """Domains with a glossary or translation memory entry, sorted (for a domain picker).
@@ -373,11 +477,18 @@ class TranslationPipeline:
         """Id of the prompt template used by LLM modes without document context."""
         return self._prompts.template.template_id
 
-    def prompt_template_id_for(self, features: ModeFeatures) -> str:
-        """Id of the template ``features`` use: `translate.v2` with any document feature."""
-        if features.document_template:
-            return self._prompts.document_template.template_id
-        return self._prompts.template.template_id
+    def prompt_template_id_for(
+        self, features: ModeFeatures, requests: Iterable[TranslationRequest] = ()
+    ) -> str:
+        """Id of the template ``features`` use: `translate.v2` with any document feature,
+        and the genre section's id after it when `genre_conventions` shows that section to
+        one of ``requests`` (the flag alone is not enough: a request with no genre, or whose
+        target language has no entry for it, is built without the section)."""
+        return self._prompts.template_id(
+            document_template=features.document_template,
+            genre=features.genre_conventions
+            and any(_conventions(r, features) is not None for r in requests),
+        )
 
     @property
     def summarizer(self) -> DocumentSummarizer:
@@ -470,6 +581,8 @@ class TranslationPipeline:
                 )
                 memory, memory_by_segment = retrieval.examples, retrieval.per_segment
 
+        conventions = _conventions(request, features)
+
         prompt = None
         if features.engine == "llm":
             with self._span("build_prompt"):
@@ -489,6 +602,9 @@ class TranslationPipeline:
                     summary=request.document_summary if features.summary else None,
                     defined_terms=request.defined_terms if features.defined_terms else None,
                     window=_window(request) if features.window else None,
+                    genre=conventions.text
+                    if conventions is not None and features.genre_conventions
+                    else None,
                 )
 
         defined_terms = None
@@ -512,6 +628,10 @@ class TranslationPipeline:
             terms_by_segment=terms_by_segment,
             memory_by_segment=memory_by_segment,
             defined_terms=defined_terms,
+            formatter=formatter_for(target_profile, request.genre)
+            if features.locale_formatting
+            else None,
+            conventions=conventions,
         )
 
     def translate(
@@ -560,7 +680,7 @@ class TranslationPipeline:
 
         # Chosen before the call so an unknown model is a request error, not a model failure.
         chat = None if prepared.prompt is None else self.chat_model_for(variant.model)
-        refining, naturalizing = self._passes(variant, chat)
+        refining, naturalizing = self._passes(variant, chat, prepared)
         started = time.perf_counter()
         with self._span(
             "model_call",
@@ -588,11 +708,13 @@ class TranslationPipeline:
             span.record_usage(output.model, output.usage)
             span.update(latency_ms=latency_ms, pricing=output.usage.pricing)
 
+        output = _formatted(prepared, output)
         with self._span("post_check"):
             checked = self._check(prepared, output.text, output.parts, output.raw, output.warnings)
 
         usage = output.usage
-        extra: list[str] = []  # quality estimate and refine warnings, after the checks' own
+        # Genre, quality estimate and refine warnings, after the checks' own.
+        extra = _genre_warnings(prepared, variant.features)
         quality = _QualityTotals()
         threshold = (
             self._review_threshold if request.review_threshold is None else request.review_threshold
@@ -641,7 +763,7 @@ class TranslationPipeline:
                 threshold=threshold,
             )
             latency_ms += naturalize.latency_ms
-            usage = usage + naturalize.report.usage
+            usage = usage + naturalize.report.usage + naturalize.report.meaning_usage
 
         if quality.usage is not None:
             usage = usage + quality.usage
@@ -674,6 +796,8 @@ class TranslationPipeline:
             review=review,
             refine=None if refine is None else refine.report,
             naturalize=None if naturalize is None else naturalize.report,
+            locale_formatting=None if prepared.formatter is None else prepared.formatter.report,
+            genre_conventions=None if prepared.conventions is None else prepared.conventions.report,
             defined_terms=self._check_defined_terms(prepared, text),
         )
 
@@ -825,7 +949,9 @@ class TranslationPipeline:
         self._add_quality(prepared, rescore, extra, quality)
         return checked
 
-    def _passes(self, variant: Variant, chat: ChatModel | None) -> tuple[bool, bool]:
+    def _passes(
+        self, variant: Variant, chat: ChatModel | None, prepared: PreparedTranslation
+    ) -> tuple[bool, bool]:
         """Whether this request refines and naturalizes; refused before the draft call
         when the pipeline lacks what a requested pass needs."""
         refining = variant.features.refine and chat is not None
@@ -834,6 +960,8 @@ class TranslationPipeline:
         naturalizing = variant.features.naturalize and chat is not None
         if naturalizing and self._rewriter is None:
             raise PipelineConfigError("No rewriter configured for the naturalize feature")
+        if self._rewriter is not None and prepared.rewrite_genre is not None:
+            _ = self._rewriter.genre_template_id  # raises when the prompts folder lacks it
         return refining, naturalizing
 
     def _naturalize_pass(
@@ -915,10 +1043,18 @@ class TranslationPipeline:
             return result
         result.report.sent = sum(1 for draft in drafts if draft.strip())  # blanks are not sent
         pack = pack_for(prepared.target) if resolve(request).features.language_pack else None
-        example = pack.native_example_for(request.domain) if pack is not None else None
+        example = None
         if pack is not None:
+            example = pack.native_example_for(
+                request.domain,
+                request.genre,
+                profile=prepared.target,
+                exclude=request.memory_exclude,
+            )
+            result.report.genre = request.genre if request.genre in pack.genres else None
             result.report.pack, result.report.pack_status = pack.pack_id, pack.review.status
             result.report.native_example = example is not None
+        _record_conventions(prepared, result.report)
         rewrite = self._run_rewriter(
             rewriter,
             prepared,
@@ -929,35 +1065,32 @@ class TranslationPipeline:
             pack=pack.render() if pack is not None else None,
             native_example=example.text if example is not None else None,
         )
+        result.report.template = rewrite.template_id
         result.report.usage = rewrite.usage
         result.raw = rewrite.raw
         result.warnings.extend(rewrite.warnings)
 
+        rewrite.texts, rewrite.rewritten = _formatted_changes(
+            prepared, rewrite.texts, rewrite.rewritten, drafts
+        )
         final = list(drafts)
-        terms = prepared.terms_by_segment
-        verdicts: dict[int, GuardVerdict] = {}
+        with self._span("naturalize_guard"):
+            verdicts = self._guard_segments(prepared, drafts, rewrite, final)
+            unchecked = self._unchecked(prepared, drafts, final, verdicts)
+        if self._meaning_checker is not None:
+            self._check_meaning(
+                self._meaning_checker,
+                prepared,
+                request,
+                chat,
+                drafts=drafts,
+                final=final,
+                verdicts=verdicts,
+                result=result,
+            )
+            if result.report.meaning_check is not None:
+                result.report.unchecked = unchecked
         with self._span("naturalize_guard") as span:
-            for index, (draft, text, rewritten) in enumerate(
-                zip(drafts, rewrite.texts, rewrite.rewritten, strict=True)
-            ):
-                if not rewritten:
-                    continue
-                try:
-                    verdict = check_rewrite(
-                        prepared.segments[index].text,
-                        draft,
-                        text,
-                        source_profile=prepared.source,
-                        target_profile=prepared.target,
-                        expected_terms=terms[index] if terms is not None else [],
-                        glossary=prepared.glossary,
-                        document_terms=prepared.terms,
-                    )
-                except Exception:  # e.g. no alignment for a looping rewrite: keep the draft
-                    verdict = GuardVerdict(accepted=False, reasons=(GUARD_ERROR,))
-                verdicts[index] = verdict
-                if verdict.accepted:
-                    final[index] = text
             accepted = [index for index, verdict in verdicts.items() if verdict.accepted]
             if accepted:
                 problem = self._worse_document(prepared, drafts, final)
@@ -966,7 +1099,7 @@ class TranslationPipeline:
                         verdicts[index] = GuardVerdict(accepted=False, reasons=(problem,))
                         final[index] = drafts[index]
             reasons: Counter[str] = Counter()
-            for index, verdict in verdicts.items():
+            for index, verdict in sorted(verdicts.items()):
                 result.report.segments.append(
                     NaturalizeSegment(
                         index=index, accepted=verdict.accepted, reasons=list(verdict.reasons)
@@ -989,6 +1122,131 @@ class TranslationPipeline:
         if report.accepted:
             result.parts = final
         return result
+
+    @classmethod
+    def _unchecked(
+        cls,
+        prepared: PreparedTranslation,
+        drafts: list[str],
+        final: list[str],
+        verdicts: Mapping[int, GuardVerdict],
+    ) -> str:
+        """The text the guard alone would give (`NaturalizeReport.unchecked`): ``final``, or
+        the drafts when the accepted rewrites together make the document worse."""
+        accepted = any(verdict.accepted for verdict in verdicts.values())
+        worse = accepted and cls._worse_document(prepared, drafts, final) is not None
+        return stages.assemble(prepared.segments, drafts if worse else final, prepared.target)
+
+    @staticmethod
+    def _guard_segments(
+        prepared: PreparedTranslation, drafts: list[str], rewrite: Rewrite, final: list[str]
+    ) -> dict[int, GuardVerdict]:
+        """`check_rewrite` on each rewritten segment; ``final`` takes the accepted ones.
+
+        A check that raises (no alignment for a looping rewrite) rejects with `GUARD_ERROR`.
+        """
+        terms = prepared.terms_by_segment
+        verdicts: dict[int, GuardVerdict] = {}
+        for index, (draft, text, rewritten) in enumerate(
+            zip(drafts, rewrite.texts, rewrite.rewritten, strict=True)
+        ):
+            if not rewritten:
+                continue
+            try:
+                verdict = check_rewrite(
+                    prepared.segments[index].text,
+                    draft,
+                    text,
+                    source_profile=prepared.source,
+                    target_profile=prepared.target,
+                    expected_terms=terms[index] if terms is not None else [],
+                    glossary=prepared.glossary,
+                    document_terms=prepared.terms,
+                )
+            except Exception:  # e.g. no alignment for a looping rewrite: keep the draft
+                verdict = GuardVerdict(accepted=False, reasons=(GUARD_ERROR,))
+            verdicts[index] = verdict
+            if verdict.accepted:
+                final[index] = text
+        return verdicts
+
+    def _check_meaning(
+        self,
+        checker: MeaningChecker,
+        prepared: PreparedTranslation,
+        request: TranslationRequest,
+        chat: ChatModel,
+        *,
+        drafts: list[str],
+        final: list[str],
+        verdicts: dict[int, GuardVerdict],
+        result: _NaturalizePass,
+    ) -> None:
+        """Check the accepted rewrites against their source (PAR-237); reject in place.
+
+        One call, traced as a `naturalize_meaning` generation, on the meaning check's own
+        model or else the request's. A flagged rewrite keeps its draft with `meaning:<kind>`,
+        and so do its accepted neighbours (`with_neighbours`). A rate limit is raised as
+        `ModelCallError` when the pipeline was built to (an eval retries the item); it and
+        any other failure otherwise keep every draft (`MEANING_CHECK_ERROR`), since an
+        unchecked rewrite is what the check is there to stop.
+        """
+        accepted = sorted(index for index, verdict in verdicts.items() if verdict.accepted)
+        if not accepted:
+            return
+        items = [
+            MeaningItem(index, prepared.segments[index].text, drafts[index], final[index])
+            for index in accepted
+        ]
+        model = self._meaning_chat or chat
+        with self._span("naturalize_meaning", kind="generation", segments=len(items)) as span:
+            started = time.perf_counter()
+            try:
+                check = checker.check(
+                    model,
+                    items,
+                    prepared.source,
+                    prepared.target,
+                    source_locale=prepared.pair.source_locale,
+                    target_locale=prepared.pair.target_locale,
+                    genre=_described_genre(prepared),
+                )
+            except Exception as exc:  # only a rate limit leaves the checker
+                if self._naturalize_raises_rate_limits:
+                    raise ModelCallError(f"{type(exc).__name__}: {exc}") from exc
+                check = MeaningCheck(
+                    verdicts=[MeaningVerdict(reason=MEANING_CHECK_ERROR)] * len(items),
+                    model=None,
+                    usage=Usage(),
+                    template_id=checker.template_id,
+                    warnings=[MEANING_CHECK_FAILED_WARNING.format(error=type(exc).__name__)],
+                )
+            finally:
+                result.latency_ms += round((time.perf_counter() - started) * 1000)
+            if check.model is not None:
+                span.record_usage(check.model, check.usage)
+            span.record_content(input=[item.rewrite for item in items], output=check.raw)
+            reasons = with_neighbours(
+                {
+                    index: verdict.reason
+                    for index, verdict in zip(accepted, check.verdicts, strict=True)
+                }
+            )
+            span.update(
+                pricing=check.usage.pricing,
+                checked=len(items),
+                rejected=sum(1 for reason in reasons.values() if reason),
+                warnings=list(check.warnings),
+            )
+        report = result.report
+        report.meaning_check = check.template_id
+        report.meaning_checked = len(items)
+        report.meaning_usage = check.usage
+        result.warnings.extend(check.warnings)
+        for index, reason in reasons.items():
+            if reason is not None:
+                verdicts[index] = GuardVerdict(accepted=False, reasons=(reason,))
+                final[index] = drafts[index]
 
     @staticmethod
     def _worse_document(
@@ -1030,7 +1288,7 @@ class TranslationPipeline:
         """The rewriter's answer, traced as a `naturalize` generation.
 
         ``pack`` and ``native_example``: the target language's translationese pack, rendered,
-        and a native excerpt for the domain (`language_pack`); None without.
+        and a native excerpt for the genre or domain (`language_pack`); None without.
 
         Only a rate limit leaves the rewriter: raised as `ModelCallError` when the pipeline
         was built with ``naturalize_raises_rate_limits``, else the drafts are kept with
@@ -1047,8 +1305,7 @@ class TranslationPipeline:
                     drafts,
                     prepared.target,
                     target_locale=prepared.pair.target_locale,
-                    # The document's brief says what the text is; else its domain.
-                    genre=request.document_summary or request.domain,
+                    genre=_described_genre(prepared),
                     register=resolve_register(prepared.target, request.register_id)
                     if features.register
                     else None,
@@ -1056,6 +1313,7 @@ class TranslationPipeline:
                     preceding=(request.preceding_target or []) if features.window else [],
                     pack=pack,
                     native_example=native_example,
+                    conventions=prepared.rewrite_genre,
                 )
             except Exception as exc:  # only a rate limit leaves the rewriter
                 if self._naturalize_raises_rate_limits:
@@ -1066,7 +1324,9 @@ class TranslationPipeline:
                     rewritten=[False] * len(drafts),
                     model=None,
                     usage=Usage(),
-                    template_id=rewriter.template_id,
+                    template_id=rewriter.template_id
+                    if prepared.rewrite_genre is None
+                    else rewriter.genre_template_id,
                     warnings=[NATURALIZE_FAILED_WARNING.format(error=type(exc).__name__)],
                 )
                 span.update(warnings=list(kept.warnings))
@@ -1253,6 +1513,13 @@ class TranslationPipeline:
         result.report.refine_usage = refinement.usage
         result.raw = refinement.raw
         result.warnings.extend(refinement.warnings)
+        refinement.translations, refinement.refined = _formatted_changes(
+            prepared,
+            refinement.translations,
+            refinement.refined,
+            drafts,
+            selected,
+        )
         if not any(refinement.refined):
             return result
         final = list(drafts)
@@ -1409,6 +1676,90 @@ class TranslationPipeline:
             usage=output.usage,
             parts=list(output.texts),
         )
+
+
+def _formatted(prepared: PreparedTranslation, output: ModelCallOutput) -> ModelCallOutput:
+    """``output`` in the genre's formatting (`locale_formatting`); itself without a formatter.
+
+    ``raw`` stays the model's own answer. One that lost its numbering is formatted whole.
+    """
+    formatter = prepared.formatter
+    if formatter is None:
+        return output
+    if output.parts is None:
+        return replace(output, text=formatter.apply(output.text))
+    parts = formatter.apply_parts(output.parts, [s.block_index for s in prepared.segments])
+    text = stages.assemble(prepared.segments, parts, prepared.target)
+    return replace(output, text=text, parts=parts)
+
+
+def _formatted_changes(
+    prepared: PreparedTranslation,
+    texts: list[str],
+    changed: list[bool],
+    drafts: list[str],
+    selected: list[int] | None = None,
+) -> tuple[list[str], list[bool]]:
+    """A second pass's ``texts`` in the genre's formatting, and which of them still change
+    their draft: one that only undid the (already formatted) draft's formatting does not.
+
+    ``drafts`` is every segment's draft; ``selected`` the segments ``texts`` are for (None =
+    all). The others are read too, since code can start in one segment and end in the next.
+    """
+    formatter = prepared.formatter
+    if formatter is None:
+        return texts, changed
+    indexes = range(len(drafts)) if selected is None else selected
+    document = list(drafts)
+    for index, text, done in zip(indexes, texts, changed, strict=True):
+        if done:
+            document[index] = text
+    rewritten = {index for index, done in zip(indexes, changed, strict=True) if done}
+    document = formatter.apply_parts(
+        document, [s.block_index for s in prepared.segments], only=rewritten
+    )
+    formatted = [
+        document[index] if done else text
+        for index, text, done in zip(indexes, texts, changed, strict=True)
+    ]
+    return formatted, [
+        done and document[index] != drafts[index]
+        for index, done in zip(indexes, changed, strict=True)
+    ]
+
+
+def _conventions(request: TranslationRequest, features: ModeFeatures) -> GenreConventions | None:
+    """What ``request``'s prompts show of its genre; None when they show nothing."""
+    return conventions_for(
+        get_profile(request.target_lang),
+        request.genre,
+        request.domain,
+        exclude=request.memory_exclude,
+        in_translate_prompt=features.genre_conventions,
+        in_rewrite_prompt=features.genre_rewrite,
+    )
+
+
+def _record_conventions(prepared: PreparedTranslation, report: NaturalizeReport) -> None:
+    """Name the genre entry the naturalize prompt shows (`genre_rewrite`) in its report."""
+    if prepared.conventions is None or prepared.rewrite_genre is None:
+        return
+    shown = prepared.conventions.report
+    report.genre = shown.genre
+    report.pack, report.pack_status = shown.pack, shown.pack_status
+    report.native_example = shown.native_examples > 0
+
+
+def _genre_warnings(prepared: PreparedTranslation, features: ModeFeatures) -> list[str]:
+    """`genre_warning` for this request, as a list: empty when there is nothing to say."""
+    warning = genre_warning(
+        prepared.request.genre,
+        prepared.target,
+        language_pack=features.language_pack,
+        locale_formatting=features.locale_formatting,
+        conventions=features.genre_conventions or features.genre_rewrite,
+    )
+    return [] if warning is None else [warning]
 
 
 def _window(request: TranslationRequest) -> DocumentWindow:

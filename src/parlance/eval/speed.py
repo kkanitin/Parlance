@@ -24,6 +24,8 @@ Definitions (over an item's successful translation; errored items are left out):
   quality estimate, and the document context calls on the item charged with them).
 - **Cost** is the translation's, every call included; the judge's cost is the
   scorecard's (`eval-score`), never mixed in.
+- **Shared answers** (`eval --share-answers`, PAR-239) take no time, so such a run has no
+  times: every time above is None (its cost and calls still count each answer used).
 """
 
 import os
@@ -88,6 +90,20 @@ class SpeedRow(BaseModel):
     retry_ms: float = 0.0
 
 
+# What a run with shared answers did not measure (`untimed`).
+TIME_FIELDS = (
+    "item_ms_p50",
+    "item_ms_p95",
+    "segment_ms_p50",
+    "segment_ms_p95",
+    "model_ms_per_segment_p50",
+    "model_ms_per_segment_p95",
+    "document_ms_mean",
+    "document_ms_p95",
+    "stage_ms_per_segment",
+)
+
+
 class SpeedReport(BaseModel):
     """`speed.json`: the conditions the run was measured under and a row per variant
     and direction."""
@@ -95,6 +111,7 @@ class SpeedReport(BaseModel):
     version: int = SPEED_VERSION
     concurrency: int | None = None
     machine: dict[str, Any] | None = None
+    share_answers: bool = False  # `eval --share-answers`: the rows have no times
     rows: list[SpeedRow]
 
 
@@ -216,13 +233,22 @@ def speed_rows(results: Sequence["ItemResult"]) -> list[SpeedRow]:
     return [speed_row(variant, pair, rows) for (variant, pair), rows in groups.items()]
 
 
+def untimed(report: SpeedReport) -> SpeedReport:
+    """``report`` of a run with shared answers: no times, since a shared answer takes none
+    and a variant with more calls would look faster. Calls, tokens and cost stay."""
+    no_times = {**dict.fromkeys(TIME_FIELDS), "timed": 0, "documents": 0}
+    rows = [row.model_copy(update=no_times) for row in report.rows]
+    return report.model_copy(update={"share_answers": True, "rows": rows})
+
+
 def speed_report(results: Sequence["ItemResult"], manifest: Mapping[str, Any]) -> SpeedReport:
     """The run's `speed.json`: its rows and the conditions recorded in its manifest."""
-    return SpeedReport(
+    report = SpeedReport(
         concurrency=manifest.get("concurrency"),
         machine=manifest.get("machine"),
         rows=speed_rows(results),
     )
+    return untimed(report) if manifest.get("share_answers") else report
 
 
 def write_speed(run_dir: Path, report: SpeedReport) -> Path:
@@ -231,17 +257,22 @@ def write_speed(run_dir: Path, report: SpeedReport) -> Path:
     return path
 
 
-def read_speed(run_dir: Path) -> SpeedReport | None:
-    """The run's `speed.json`; None for a run written before PAR-229."""
+def read_speed(run_dir: Path, manifest: Mapping[str, Any] | None = None) -> SpeedReport | None:
+    """The run's `speed.json`; None for a run written before PAR-229.
+
+    With the run's ``manifest``, the times of a run with shared answers are left out even
+    when its file, written before `untimed`, has them.
+    """
     path = run_dir / SPEED_FILE
     if not path.is_file():
         return None
-    return SpeedReport.model_validate_json(path.read_text(encoding="utf-8"))
+    report = SpeedReport.model_validate_json(path.read_text(encoding="utf-8"))
+    return untimed(report) if manifest and manifest.get("share_answers") else report
 
 
 def run_speed(run_dir: Path, manifest: Mapping[str, Any]) -> SpeedReport | None:
     """The run's speed: its speed.json, else rebuilt from results.jsonl; None without both."""
-    stored = read_speed(run_dir)
+    stored = read_speed(run_dir, manifest)
     if stored is not None:
         return stored
     results_file = run_dir / "results.jsonl"

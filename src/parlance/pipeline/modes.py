@@ -1,7 +1,7 @@
 """Which pipeline features each translation mode switches on."""
 
 from collections.abc import Iterable
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, fields, replace
 
 from parlance.errors import RequestError
 from parlance.models import Mode, TranslationRequest
@@ -28,12 +28,27 @@ class ModeFeatures:
     refine: bool = False
     # Naturalize pass (PAR-220): the target draft is rewritten to read as if written
     # natively for its genre, and each segment's rewrite is kept only if the L1 gates and
-    # L2 term adherence still pass. Like `refine`, never in `full`; ask by feature set.
+    # L2 term adherence still pass and a check that sees the source finds no change in
+    # meaning (PAR-237). Like `refine`, never in `full`; ask by feature set.
     naturalize: bool = False
     # The target language's translationese pack (PAR-219, `profiles/translationese`) in the
-    # naturalize prompt: its patterns and a native excerpt for the domain. Needs `naturalize`;
+    # naturalize prompt: its patterns and a native excerpt for the request's genre, or
+    # without one for its domain. Needs `naturalize`;
     # a language with no pack gets the general categories only, as without this flag.
     language_pack: bool = False
+    # A genre's native conventions (PAR-235, `pipeline/genre_conventions`): the set phrases and
+    # excerpts of the target pack's entry for the request's genre, in the translate prompt
+    # (`genre_conventions`) or in the naturalize prompt, where the set phrases replace the
+    # general list (`genre_rewrite`, needs `naturalize`). With no genre or no entry for it the
+    # prompts are as without the flag. Never in `full`.
+    genre_conventions: bool = False
+    genre_rewrite: bool = False
+    # Locale formatting by rule (PAR-236, `pipeline/locale_formatting`): the output gets the
+    # digits and list-item ending of the target pack's entry for the request's genre, before
+    # the checks. No model call and no prompt section, so it needs no other feature; with no
+    # genre, or no formatting for it, the text is unchanged. In no mode's own flags, but on by
+    # default for a request that names a genre (`GENRE_DEFAULTS`).
+    locale_formatting: bool = False
     # Document-level context (PAR-155). None is in `full` (it would change every `full`
     # baseline, and the window makes an eval run one item at a time per document); the
     # `document` mode is `full` + `summary` + `window` (ADR 0013). Each uses
@@ -68,6 +83,12 @@ _FULL = ModeFeatures(
 # ADR 0013 (PAR-178): what PAR-177 measured to help on ordered documents. Not a `full`
 # variant for ablation: it has no `full-minus-*` modes of its own.
 _DOCUMENT = ModeFeatures(**{**asdict(_FULL), "summary": True, "window": True})
+
+
+# What a request that names a genre gets on top of its named LLM mode (ADR 0016, PAR-239).
+# Added per request in `resolve`, not to `FEATURES`: with no genre a mode is as it always was,
+# and an explicit feature set or a machine translator is never changed.
+GENRE_DEFAULTS: tuple[str, ...] = ("locale_formatting",)
 
 
 def leave_one_out(feature: str) -> Mode:
@@ -203,7 +224,7 @@ def parse_features(names: Iterable[str]) -> ModeFeatures:
 
     Raises UnknownModeError naming any unknown feature, when no feature is given (an
     empty set would silently mean `plain`; ask for that mode by name instead), or for
-    `language_pack` without `naturalize`.
+    `language_pack` or `genre_rewrite` without `naturalize`.
     """
     wanted = {name.strip() for name in names if name.strip()}
     if not wanted:
@@ -213,9 +234,10 @@ def parse_features(names: Iterable[str]) -> ModeFeatures:
     unknown = sorted(wanted - set(FEATURE_NAMES))
     if unknown:
         raise UnknownModeError(f"unknown feature(s) {unknown}; choose from {list(FEATURE_NAMES)}")
-    if "language_pack" in wanted and "naturalize" not in wanted:
-        # Alone it would change nothing but the label.
-        raise UnknownModeError("feature `language_pack` needs `naturalize`")
+    for name in ("language_pack", "genre_rewrite"):
+        if name in wanted and "naturalize" not in wanted:
+            # Alone it would change nothing but the label.
+            raise UnknownModeError(f"feature `{name}` needs `naturalize`")
     flags: dict[str, bool] = dict.fromkeys(wanted, True)
     return ModeFeatures("llm", None, **flags)
 
@@ -260,12 +282,18 @@ def parse_mode_variant(text: str) -> Variant:
 
 def resolve(request: TranslationRequest) -> Variant:
     """The variant a request asks for: its ``features`` if given, else its ``mode``,
-    on its ``model`` if given. The only place a request becomes a variant."""
-    base = (
-        feature_variant(request.features)
-        if request.features is not None
-        else mode_variant(request.mode)
-    )
+    on its ``model`` if given. The only place a request becomes a variant.
+
+    A named LLM mode also gets `GENRE_DEFAULTS` when the request names a genre, unless it says
+    ``genre_defaults=False``; its label stays the mode's name.
+    """
+    if request.features is not None:
+        base = feature_variant(request.features)
+    else:
+        base = mode_variant(request.mode)
+        if request.genre is not None and request.genre_defaults and base.features.engine == "llm":
+            flags = asdict(base.features) | dict.fromkeys(GENRE_DEFAULTS, True)
+            base = replace(base, features=ModeFeatures(**flags))
     return with_model(base, request.model)
 
 

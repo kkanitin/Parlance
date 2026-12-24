@@ -52,7 +52,7 @@ def test_hits_are_counted_on_both_sides_per_thousand_english_words() -> None:
     [rate] = pattern_rates(paired, ITEMS)
     pack = load_pack("th")
     assert pack is not None
-    assert (rate.pair, rate.pack, rate.pack_status) == ("en->th", pack.pack_id, "unreviewed")
+    assert (rate.pair, rate.pack, rate.pack_status) == ("en->th", pack.pack_id, "self-reviewed")
     assert (rate.items, rate.english_words) == (2, 20)
     assert (rate.hits_a, rate.hits_b) == (2, 1)
     assert rate.rate_a == pytest.approx(100.0)  # 2 hits in 20 words
@@ -85,8 +85,10 @@ def test_a_target_with_no_pack_gets_no_rate() -> None:
 def test_the_rates_are_rendered_and_written_beside_the_report_not_as_one(tmp_path: Path) -> None:
     rates = pattern_rates([_paired("e1", TRANSLATED, NATIVE)], ITEMS)
     lines = render_rates(rates)
-    assert any(line.startswith("| en->th | th.v1@") for line in lines)
-    assert "(unreviewed)" in "\n".join(lines)
+    pack = load_pack("th")
+    assert pack is not None
+    assert any(line.startswith(f"| en->th | {pack.pack_id}") for line in lines)
+    assert "(self-reviewed)" in "\n".join(lines)
     assert write_rates(tmp_path, "full__vs__reference", []) is None
     path = write_rates(tmp_path, "full__vs__reference", rates)
     assert path == tmp_path / FOLDER_NAME / "patterns" / "full__vs__reference.json"

@@ -1,0 +1,1084 @@
+{
+  "owner": {
+    "pooled": {
+      "A": {
+        "items": 24,
+        "mean": 33.333333333333336,
+        "interval": [
+          16.666666666666668,
+          54.166666666666664
+        ],
+        "better": 8,
+        "tie": 0,
+        "worse": 16
+      },
+      "B": {
+        "items": 24,
+        "mean": 60.416666666666664,
+        "interval": [
+          45.833333333333336,
+          75.0
+        ],
+        "better": 9,
+        "tie": 11,
+        "worse": 4
+      },
+      "B-vs-A": {
+        "items": 24,
+        "mean": 66.66666666666667,
+        "interval": [
+          45.833333333333336,
+          83.33333333333333
+        ],
+        "better": 16,
+        "tie": 0,
+        "worse": 8
+      },
+      "AB": {
+        "items": 24,
+        "mean": 41.666666666666664,
+        "interval": [
+          20.833333333333332,
+          62.5
+        ],
+        "better": 10,
+        "tie": 0,
+        "worse": 14
+      },
+      "AB-vs-A": {
+        "items": 24,
+        "mean": 52.083333333333336,
+        "interval": [
+          39.583333333333336,
+          64.58333333333333
+        ],
+        "better": 6,
+        "tie": 13,
+        "worse": 5
+      },
+      "AB-vs-B": {
+        "items": 24,
+        "mean": 37.5,
+        "interval": [
+          20.833333333333332,
+          58.333333333333336
+        ],
+        "better": 9,
+        "tie": 0,
+        "worse": 15
+      }
+    },
+    "statute": {
+      "A": {
+        "items": 12,
+        "mean": 41.666666666666664,
+        "interval": [
+          16.666666666666668,
+          66.66666666666667
+        ],
+        "better": 5,
+        "tie": 0,
+        "worse": 7
+      },
+      "B": {
+        "items": 12,
+        "mean": 62.5,
+        "interval": [
+          50.0,
+          75.0
+        ],
+        "better": 3,
+        "tie": 9,
+        "worse": 0
+      },
+      "B-vs-A": {
+        "items": 12,
+        "mean": 58.333333333333336,
+        "interval": [
+          33.333333333333336,
+          83.33333333333333
+        ],
+        "better": 7,
+        "tie": 0,
+        "worse": 5
+      },
+      "AB": {
+        "items": 12,
+        "mean": 41.666666666666664,
+        "interval": [
+          16.666666666666668,
+          66.66666666666667
+        ],
+        "better": 5,
+        "tie": 0,
+        "worse": 7
+      },
+      "AB-vs-A": {
+        "items": 12,
+        "mean": 54.166666666666664,
+        "interval": [
+          41.666666666666664,
+          66.66666666666667
+        ],
+        "better": 2,
+        "tie": 9,
+        "worse": 1
+      },
+      "AB-vs-B": {
+        "items": 12,
+        "mean": 41.666666666666664,
+        "interval": [
+          16.666666666666668,
+          66.66666666666667
+        ],
+        "better": 5,
+        "tie": 0,
+        "worse": 7
+      }
+    },
+    "general": {
+      "A": {
+        "items": 12,
+        "mean": 25.0,
+        "interval": [
+          0.0,
+          50.0
+        ],
+        "better": 3,
+        "tie": 0,
+        "worse": 9
+      },
+      "B": {
+        "items": 12,
+        "mean": 58.333333333333336,
+        "interval": [
+          33.333333333333336,
+          83.33333333333333
+        ],
+        "better": 6,
+        "tie": 2,
+        "worse": 4
+      },
+      "B-vs-A": {
+        "items": 12,
+        "mean": 75.0,
+        "interval": [
+          50.0,
+          100.0
+        ],
+        "better": 9,
+        "tie": 0,
+        "worse": 3
+      },
+      "AB": {
+        "items": 12,
+        "mean": 41.666666666666664,
+        "interval": [
+          16.666666666666668,
+          66.66666666666667
+        ],
+        "better": 5,
+        "tie": 0,
+        "worse": 7
+      },
+      "AB-vs-A": {
+        "items": 12,
+        "mean": 50.0,
+        "interval": [
+          25.0,
+          70.83333333333333
+        ],
+        "better": 4,
+        "tie": 4,
+        "worse": 4
+      },
+      "AB-vs-B": {
+        "items": 12,
+        "mean": 33.333333333333336,
+        "interval": [
+          8.333333333333334,
+          58.333333333333336
+        ],
+        "better": 4,
+        "tie": 0,
+        "worse": 8
+      }
+    }
+  },
+  "sheet_items_b_left_unchanged": {
+    "statute": 9,
+    "general": 2
+  },
+  "owner_judge_agreement": {
+    "A": {
+      "same": 10,
+      "opposite": 13
+    },
+    "B": {
+      "same": 8,
+      "opposite": 5
+    },
+    "AB": {
+      "same": 7,
+      "opposite": 15
+    }
+  },
+  "owner_wrong_meaning": {
+    "base": [
+      "th-wikipedia-cinema-of-thailand-p6-back"
+    ],
+    "A": [
+      "th-wikipedia-toilets-in-thailand-p6-back"
+    ],
+    "B": [
+      "th-wikipedia-cinema-of-thailand-p6-back"
+    ],
+    "AB": [
+      "th-wikipedia-toilets-in-thailand-p6-back"
+    ]
+  },
+  "judge": {
+    "statute": {
+      "A": {
+        "win_rate": 60.333333333333336,
+        "interval": [
+          50.0,
+          70.66666666666667
+        ],
+        "p": 0.07889211078892111,
+        "verdict": "none",
+        "scores": {
+          "life-act-s01-en-th": 50.0,
+          "life-act-s07-en-th": 100.0,
+          "life-act-s19-i06-en-th": 50.0,
+          "life-act-s20-en-th": 100.0,
+          "life-act-s21-en-th": 33.333333333333336,
+          "life-act-s23-en-th": 50.0,
+          "life-act-s27.1-en-th": 100.0,
+          "life-act-s27.2-i02-en-th": 100.0,
+          "life-act-s27.5-i02-en-th": 50.0,
+          "life-act-s27.7-i01-en-th": 50.0,
+          "life-act-s33-intro-en-th": 50.0,
+          "life-act-s33-i04-en-th": 100.0,
+          "life-act-s33-i11-en-th": 100.0,
+          "life-act-s33-i15-en-th": 100.0,
+          "life-act-s35-intro-en-th": 83.33333333333333,
+          "life-act-s35-i05-en-th": 100.0,
+          "life-act-s37.1-en-th": 100.0,
+          "life-act-s55-en-th": 0.0,
+          "life-act-s66.1-en-th": 33.333333333333336,
+          "life-act-s66.3-en-th": 0.0,
+          "life-act-s68-en-th": 0.0,
+          "life-act-s70.1-en-th": 83.33333333333333,
+          "life-act-s71-en-th": 0.0,
+          "life-act-s77-en-th": 0.0,
+          "life-act-s83.3-i02-en-th": 100.0,
+          "life-act-s83.4-i05-en-th": 100.0,
+          "life-act-s83.6-en-th": 50.0,
+          "life-act-s83.9-i02-en-th": 100.0,
+          "life-act-s85-i03-en-th": 50.0,
+          "life-act-s85-i04-en-th": 50.0,
+          "life-act-s85.2-i01-en-th": 16.666666666666668,
+          "life-act-s86-en-th": 100.0,
+          "life-act-s86.2-i02-en-th": 50.0,
+          "life-act-s86.2-i05-en-th": 100.0,
+          "life-act-s86.3-i02-en-th": 50.0,
+          "life-act-s87.1-i03-en-th": 100.0,
+          "life-act-s87.2-i03-en-th": 50.0,
+          "life-act-s87.3-intro-en-th": 50.0,
+          "life-act-s87.4-en-th": 0.0,
+          "life-act-s91-en-th": 100.0,
+          "life-act-s93-en-th": 0.0,
+          "life-act-s98-en-th": 50.0,
+          "life-act-s115-i02-en-th": 100.0,
+          "life-act-s115-i03-en-th": 100.0,
+          "life-act-s119-en-th": 100.0,
+          "life-act-s120-en-th": 0.0,
+          "life-act-s122-en-th": 0.0,
+          "life-act-s125-en-th": 100.0,
+          "life-act-s127-i02-en-th": 66.66666666666667,
+          "life-act-s128-en-th": 0.0
+        },
+        "meaning_flags": {
+          "variant": [
+            "life-act-s37.1-en-th",
+            "life-act-s66.1-en-th",
+            "life-act-s66.3-en-th",
+            "life-act-s93-en-th",
+            "life-act-s115-i02-en-th",
+            "life-act-s119-en-th",
+            "life-act-s122-en-th"
+          ],
+          "baseline": [
+            "life-act-s115-i03-en-th",
+            "life-act-s119-en-th",
+            "life-act-s125-en-th"
+          ],
+          "difference": {
+            "items": 50,
+            "mean": 8.0,
+            "interval": [
+              -2.0,
+              18.0
+            ]
+          }
+        },
+        "cost_usd": 1.2942360000000002
+      },
+      "B": {
+        "win_rate": 54.333333333333336,
+        "interval": [
+          49.33333333333334,
+          59.66666666666666
+        ],
+        "p": 0.12538746125387462,
+        "verdict": "none",
+        "scores": {
+          "life-act-s01-en-th": 50.0,
+          "life-act-s07-en-th": 50.0,
+          "life-act-s19-i06-en-th": 50.0,
+          "life-act-s20-en-th": 100.0,
+          "life-act-s21-en-th": 50.0,
+          "life-act-s23-en-th": 50.0,
+          "life-act-s27.1-en-th": 50.0,
+          "life-act-s27.2-i02-en-th": 50.0,
+          "life-act-s27.5-i02-en-th": 50.0,
+          "life-act-s27.7-i01-en-th": 50.0,
+          "life-act-s33-intro-en-th": 50.0,
+          "life-act-s33-i04-en-th": 100.0,
+          "life-act-s33-i11-en-th": 50.0,
+          "life-act-s33-i15-en-th": 100.0,
+          "life-act-s35-intro-en-th": 50.0,
+          "life-act-s35-i05-en-th": 50.0,
+          "life-act-s37.1-en-th": 50.0,
+          "life-act-s55-en-th": 50.0,
+          "life-act-s66.1-en-th": 50.0,
+          "life-act-s66.3-en-th": 50.0,
+          "life-act-s68-en-th": 50.0,
+          "life-act-s70.1-en-th": 50.0,
+          "life-act-s71-en-th": 16.666666666666668,
+          "life-act-s77-en-th": 50.0,
+          "life-act-s83.3-i02-en-th": 50.0,
+          "life-act-s83.4-i05-en-th": 100.0,
+          "life-act-s83.6-en-th": 50.0,
+          "life-act-s83.9-i02-en-th": 50.0,
+          "life-act-s85-i03-en-th": 50.0,
+          "life-act-s85-i04-en-th": 50.0,
+          "life-act-s85.2-i01-en-th": 50.0,
+          "life-act-s86-en-th": 50.0,
+          "life-act-s86.2-i02-en-th": 50.0,
+          "life-act-s86.2-i05-en-th": 100.0,
+          "life-act-s86.3-i02-en-th": 50.0,
+          "life-act-s87.1-i03-en-th": 100.0,
+          "life-act-s87.2-i03-en-th": 50.0,
+          "life-act-s87.3-intro-en-th": 50.0,
+          "life-act-s87.4-en-th": 50.0,
+          "life-act-s91-en-th": 50.0,
+          "life-act-s93-en-th": 50.0,
+          "life-act-s98-en-th": 50.0,
+          "life-act-s115-i02-en-th": 50.0,
+          "life-act-s115-i03-en-th": 50.0,
+          "life-act-s119-en-th": 50.0,
+          "life-act-s120-en-th": 50.0,
+          "life-act-s122-en-th": 50.0,
+          "life-act-s125-en-th": 0.0,
+          "life-act-s127-i02-en-th": 50.0,
+          "life-act-s128-en-th": 50.0
+        },
+        "meaning_flags": {
+          "variant": [],
+          "baseline": [],
+          "difference": {
+            "items": 50,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "cost_usd": 0.335328
+      },
+      "AB": {
+        "win_rate": 64.0,
+        "interval": [
+          54.33333333333333,
+          74.0
+        ],
+        "p": 0.011498850114988501,
+        "verdict": "b",
+        "scores": {
+          "life-act-s01-en-th": 50.0,
+          "life-act-s07-en-th": 100.0,
+          "life-act-s19-i06-en-th": 66.66666666666667,
+          "life-act-s20-en-th": 100.0,
+          "life-act-s21-en-th": 50.0,
+          "life-act-s23-en-th": 50.0,
+          "life-act-s27.1-en-th": 100.0,
+          "life-act-s27.2-i02-en-th": 100.0,
+          "life-act-s27.5-i02-en-th": 50.0,
+          "life-act-s27.7-i01-en-th": 33.333333333333336,
+          "life-act-s33-intro-en-th": 50.0,
+          "life-act-s33-i04-en-th": 100.0,
+          "life-act-s33-i11-en-th": 100.0,
+          "life-act-s33-i15-en-th": 100.0,
+          "life-act-s35-intro-en-th": 83.33333333333333,
+          "life-act-s35-i05-en-th": 100.0,
+          "life-act-s37.1-en-th": 100.0,
+          "life-act-s55-en-th": 0.0,
+          "life-act-s66.1-en-th": 50.0,
+          "life-act-s66.3-en-th": 0.0,
+          "life-act-s68-en-th": 0.0,
+          "life-act-s70.1-en-th": 100.0,
+          "life-act-s71-en-th": 0.0,
+          "life-act-s77-en-th": 83.33333333333333,
+          "life-act-s83.3-i02-en-th": 100.0,
+          "life-act-s83.4-i05-en-th": 66.66666666666667,
+          "life-act-s83.6-en-th": 50.0,
+          "life-act-s83.9-i02-en-th": 100.0,
+          "life-act-s85-i03-en-th": 50.0,
+          "life-act-s85-i04-en-th": 50.0,
+          "life-act-s85.2-i01-en-th": 50.0,
+          "life-act-s86-en-th": 100.0,
+          "life-act-s86.2-i02-en-th": 50.0,
+          "life-act-s86.2-i05-en-th": 100.0,
+          "life-act-s86.3-i02-en-th": 50.0,
+          "life-act-s87.1-i03-en-th": 100.0,
+          "life-act-s87.2-i03-en-th": 50.0,
+          "life-act-s87.3-intro-en-th": 50.0,
+          "life-act-s87.4-en-th": 0.0,
+          "life-act-s91-en-th": 83.33333333333333,
+          "life-act-s93-en-th": 0.0,
+          "life-act-s98-en-th": 50.0,
+          "life-act-s115-i02-en-th": 66.66666666666667,
+          "life-act-s115-i03-en-th": 100.0,
+          "life-act-s119-en-th": 100.0,
+          "life-act-s120-en-th": 100.0,
+          "life-act-s122-en-th": 0.0,
+          "life-act-s125-en-th": 100.0,
+          "life-act-s127-i02-en-th": 66.66666666666667,
+          "life-act-s128-en-th": 0.0
+        },
+        "meaning_flags": {
+          "variant": [
+            "life-act-s37.1-en-th",
+            "life-act-s66.1-en-th",
+            "life-act-s66.3-en-th",
+            "life-act-s87.2-i03-en-th",
+            "life-act-s93-en-th",
+            "life-act-s119-en-th",
+            "life-act-s122-en-th"
+          ],
+          "baseline": [
+            "life-act-s115-i03-en-th",
+            "life-act-s119-en-th",
+            "life-act-s125-en-th"
+          ],
+          "difference": {
+            "items": 50,
+            "mean": 8.0,
+            "interval": [
+              -2.0,
+              18.0
+            ]
+          }
+        },
+        "cost_usd": 1.350868
+      }
+    },
+    "general": {
+      "A": {
+        "win_rate": 66.66666666666666,
+        "interval": [
+          53.819444444444436,
+          78.13368055555554
+        ],
+        "p": 0.013398660133986601,
+        "verdict": "b",
+        "scores": {
+          "th-wikipedia-toilets-in-thailand-p1-back": 0.0,
+          "th-wikipedia-toilets-in-thailand-p2-back": 66.66666666666667,
+          "th-wikipedia-toilets-in-thailand-p3-back": 33.333333333333336,
+          "th-wikipedia-toilets-in-thailand-p4-back": 33.333333333333336,
+          "th-wikipedia-toilets-in-thailand-p5-back": 100.0,
+          "th-wikipedia-toilets-in-thailand-p6-back": 100.0,
+          "th-wikipedia-luk-thung-p1-back": 100.0,
+          "th-wikipedia-luk-thung-p2-back": 0.0,
+          "th-wikipedia-luk-thung-p3-back": 100.0,
+          "th-wikipedia-luk-thung-p4-back": 33.333333333333336,
+          "th-wikipedia-luk-thung-p5-back": 0.0,
+          "th-wikipedia-luk-thung-p6-back": 100.0,
+          "th-wikipedia-siam-square-p1-back": 66.66666666666667,
+          "th-wikipedia-siam-square-p2-back": 83.33333333333333,
+          "th-wikipedia-siam-square-p3-back": 0.0,
+          "th-wikipedia-siam-square-p4-back": 100.0,
+          "th-wikipedia-siam-square-p5-back": 0.0,
+          "th-wikipedia-siam-square-p6-back": 100.0,
+          "th-wikipedia-phetphra-uma-p1-back": 100.0,
+          "th-wikipedia-phetphra-uma-p2-back": 83.33333333333333,
+          "th-wikipedia-phetphra-uma-p3-back": 100.0,
+          "th-wikipedia-phetphra-uma-p4-back": 100.0,
+          "th-wikipedia-phetphra-uma-p5-back": 33.333333333333336,
+          "th-wikipedia-phetphra-uma-p6-back": 0.0,
+          "th-wikipedia-mitr-chaibancha-p1-back": 100.0,
+          "th-wikipedia-mitr-chaibancha-p2-back": 100.0,
+          "th-wikipedia-mitr-chaibancha-p3-back": 100.0,
+          "th-wikipedia-mitr-chaibancha-p4-back": 100.0,
+          "th-wikipedia-mitr-chaibancha-p5-back": 100.0,
+          "th-wikipedia-mitr-chaibancha-p6-back": 66.66666666666667,
+          "th-wikipedia-sunthorn-phu-p1-back": 100.0,
+          "th-wikipedia-sunthorn-phu-p2-back": 100.0,
+          "th-wikipedia-sunthorn-phu-p3-back": 16.666666666666668,
+          "th-wikipedia-sunthorn-phu-p4-back": 100.0,
+          "th-wikipedia-sunthorn-phu-p5-back": 100.0,
+          "th-wikipedia-sunthorn-phu-p6-back": 0.0,
+          "th-wikipedia-love-of-siam-p1-back": 0.0,
+          "th-wikipedia-love-of-siam-p2-back": 0.0,
+          "th-wikipedia-love-of-siam-p3-back": 100.0,
+          "th-wikipedia-love-of-siam-p4-back": 83.33333333333333,
+          "th-wikipedia-love-of-siam-p5-back": 100.0,
+          "th-wikipedia-love-of-siam-p6-back": 0.0,
+          "th-wikipedia-cinema-of-thailand-p1-back": 100.0,
+          "th-wikipedia-cinema-of-thailand-p2-back": 100.0,
+          "th-wikipedia-cinema-of-thailand-p3-back": 0.0,
+          "th-wikipedia-cinema-of-thailand-p4-back": 100.0,
+          "th-wikipedia-cinema-of-thailand-p5-back": 100.0,
+          "th-wikipedia-cinema-of-thailand-p6-back": 100.0
+        },
+        "meaning_flags": {
+          "variant": [
+            "th-wikipedia-luk-thung-p3-back",
+            "th-wikipedia-luk-thung-p4-back",
+            "th-wikipedia-luk-thung-p5-back",
+            "th-wikipedia-luk-thung-p6-back",
+            "th-wikipedia-siam-square-p2-back",
+            "th-wikipedia-phetphra-uma-p1-back",
+            "th-wikipedia-phetphra-uma-p6-back",
+            "th-wikipedia-mitr-chaibancha-p2-back",
+            "th-wikipedia-love-of-siam-p6-back",
+            "th-wikipedia-cinema-of-thailand-p2-back",
+            "th-wikipedia-cinema-of-thailand-p5-back",
+            "th-wikipedia-cinema-of-thailand-p6-back"
+          ],
+          "baseline": [
+            "th-wikipedia-luk-thung-p4-back",
+            "th-wikipedia-siam-square-p2-back",
+            "th-wikipedia-phetphra-uma-p4-back",
+            "th-wikipedia-love-of-siam-p4-back",
+            "th-wikipedia-cinema-of-thailand-p1-back",
+            "th-wikipedia-cinema-of-thailand-p2-back",
+            "th-wikipedia-cinema-of-thailand-p6-back"
+          ],
+          "difference": {
+            "items": 48,
+            "mean": 10.416666666666666,
+            "interval": [
+              -2.0833333333333335,
+              22.916666666666668
+            ]
+          }
+        },
+        "cost_usd": 1.946644
+      },
+      "B": {
+        "win_rate": 83.68055555555554,
+        "interval": [
+          76.04166666666667,
+          90.27777777777779
+        ],
+        "p": 9.999000099990002e-05,
+        "verdict": "b",
+        "scores": {
+          "th-wikipedia-toilets-in-thailand-p1-back": 100.0,
+          "th-wikipedia-toilets-in-thailand-p2-back": 100.0,
+          "th-wikipedia-toilets-in-thailand-p3-back": 100.0,
+          "th-wikipedia-toilets-in-thailand-p4-back": 50.0,
+          "th-wikipedia-toilets-in-thailand-p5-back": 100.0,
+          "th-wikipedia-toilets-in-thailand-p6-back": 100.0,
+          "th-wikipedia-luk-thung-p1-back": 100.0,
+          "th-wikipedia-luk-thung-p2-back": 100.0,
+          "th-wikipedia-luk-thung-p3-back": 83.33333333333333,
+          "th-wikipedia-luk-thung-p4-back": 100.0,
+          "th-wikipedia-luk-thung-p5-back": 100.0,
+          "th-wikipedia-luk-thung-p6-back": 100.0,
+          "th-wikipedia-siam-square-p1-back": 100.0,
+          "th-wikipedia-siam-square-p2-back": 100.0,
+          "th-wikipedia-siam-square-p3-back": 100.0,
+          "th-wikipedia-siam-square-p4-back": 33.333333333333336,
+          "th-wikipedia-siam-square-p5-back": 83.33333333333333,
+          "th-wikipedia-siam-square-p6-back": 50.0,
+          "th-wikipedia-phetphra-uma-p1-back": 50.0,
+          "th-wikipedia-phetphra-uma-p2-back": 100.0,
+          "th-wikipedia-phetphra-uma-p3-back": 100.0,
+          "th-wikipedia-phetphra-uma-p4-back": 100.0,
+          "th-wikipedia-phetphra-uma-p5-back": 50.0,
+          "th-wikipedia-phetphra-uma-p6-back": 100.0,
+          "th-wikipedia-mitr-chaibancha-p1-back": 100.0,
+          "th-wikipedia-mitr-chaibancha-p2-back": 100.0,
+          "th-wikipedia-mitr-chaibancha-p3-back": 66.66666666666667,
+          "th-wikipedia-mitr-chaibancha-p4-back": 100.0,
+          "th-wikipedia-mitr-chaibancha-p5-back": 100.0,
+          "th-wikipedia-mitr-chaibancha-p6-back": 100.0,
+          "th-wikipedia-sunthorn-phu-p1-back": 50.0,
+          "th-wikipedia-sunthorn-phu-p2-back": 100.0,
+          "th-wikipedia-sunthorn-phu-p3-back": 100.0,
+          "th-wikipedia-sunthorn-phu-p4-back": 100.0,
+          "th-wikipedia-sunthorn-phu-p5-back": 100.0,
+          "th-wikipedia-sunthorn-phu-p6-back": 100.0,
+          "th-wikipedia-love-of-siam-p1-back": 50.0,
+          "th-wikipedia-love-of-siam-p2-back": 50.0,
+          "th-wikipedia-love-of-siam-p3-back": 100.0,
+          "th-wikipedia-love-of-siam-p4-back": 100.0,
+          "th-wikipedia-love-of-siam-p5-back": 0.0,
+          "th-wikipedia-love-of-siam-p6-back": 100.0,
+          "th-wikipedia-cinema-of-thailand-p1-back": 50.0,
+          "th-wikipedia-cinema-of-thailand-p2-back": 50.0,
+          "th-wikipedia-cinema-of-thailand-p3-back": 100.0,
+          "th-wikipedia-cinema-of-thailand-p4-back": 50.0,
+          "th-wikipedia-cinema-of-thailand-p5-back": 50.0,
+          "th-wikipedia-cinema-of-thailand-p6-back": 100.0
+        },
+        "meaning_flags": {
+          "variant": [],
+          "baseline": [],
+          "difference": {
+            "items": 48,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "cost_usd": 1.26736
+      },
+      "AB": {
+        "win_rate": 80.90277777777779,
+        "interval": [
+          70.83333333333333,
+          89.59201388888887
+        ],
+        "p": 9.999000099990002e-05,
+        "verdict": "b",
+        "scores": {
+          "th-wikipedia-toilets-in-thailand-p1-back": 100.0,
+          "th-wikipedia-toilets-in-thailand-p2-back": 100.0,
+          "th-wikipedia-toilets-in-thailand-p3-back": 100.0,
+          "th-wikipedia-toilets-in-thailand-p4-back": 66.66666666666667,
+          "th-wikipedia-toilets-in-thailand-p5-back": 100.0,
+          "th-wikipedia-toilets-in-thailand-p6-back": 100.0,
+          "th-wikipedia-luk-thung-p1-back": 100.0,
+          "th-wikipedia-luk-thung-p2-back": 100.0,
+          "th-wikipedia-luk-thung-p3-back": 100.0,
+          "th-wikipedia-luk-thung-p4-back": 100.0,
+          "th-wikipedia-luk-thung-p5-back": 100.0,
+          "th-wikipedia-luk-thung-p6-back": 100.0,
+          "th-wikipedia-siam-square-p1-back": 66.66666666666667,
+          "th-wikipedia-siam-square-p2-back": 100.0,
+          "th-wikipedia-siam-square-p3-back": 66.66666666666667,
+          "th-wikipedia-siam-square-p4-back": 100.0,
+          "th-wikipedia-siam-square-p5-back": 0.0,
+          "th-wikipedia-siam-square-p6-back": 100.0,
+          "th-wikipedia-phetphra-uma-p1-back": 100.0,
+          "th-wikipedia-phetphra-uma-p2-back": 100.0,
+          "th-wikipedia-phetphra-uma-p3-back": 100.0,
+          "th-wikipedia-phetphra-uma-p4-back": 100.0,
+          "th-wikipedia-phetphra-uma-p5-back": 33.333333333333336,
+          "th-wikipedia-phetphra-uma-p6-back": 0.0,
+          "th-wikipedia-mitr-chaibancha-p1-back": 100.0,
+          "th-wikipedia-mitr-chaibancha-p2-back": 100.0,
+          "th-wikipedia-mitr-chaibancha-p3-back": 100.0,
+          "th-wikipedia-mitr-chaibancha-p4-back": 66.66666666666667,
+          "th-wikipedia-mitr-chaibancha-p5-back": 100.0,
+          "th-wikipedia-mitr-chaibancha-p6-back": 16.666666666666668,
+          "th-wikipedia-sunthorn-phu-p1-back": 100.0,
+          "th-wikipedia-sunthorn-phu-p2-back": 100.0,
+          "th-wikipedia-sunthorn-phu-p3-back": 66.66666666666667,
+          "th-wikipedia-sunthorn-phu-p4-back": 100.0,
+          "th-wikipedia-sunthorn-phu-p5-back": 100.0,
+          "th-wikipedia-sunthorn-phu-p6-back": 0.0,
+          "th-wikipedia-love-of-siam-p1-back": 0.0,
+          "th-wikipedia-love-of-siam-p2-back": 33.333333333333336,
+          "th-wikipedia-love-of-siam-p3-back": 100.0,
+          "th-wikipedia-love-of-siam-p4-back": 100.0,
+          "th-wikipedia-love-of-siam-p5-back": 100.0,
+          "th-wikipedia-love-of-siam-p6-back": 100.0,
+          "th-wikipedia-cinema-of-thailand-p1-back": 100.0,
+          "th-wikipedia-cinema-of-thailand-p2-back": 66.66666666666667,
+          "th-wikipedia-cinema-of-thailand-p3-back": 0.0,
+          "th-wikipedia-cinema-of-thailand-p4-back": 100.0,
+          "th-wikipedia-cinema-of-thailand-p5-back": 100.0,
+          "th-wikipedia-cinema-of-thailand-p6-back": 100.0
+        },
+        "meaning_flags": {
+          "variant": [
+            "th-wikipedia-luk-thung-p3-back",
+            "th-wikipedia-luk-thung-p4-back",
+            "th-wikipedia-luk-thung-p5-back",
+            "th-wikipedia-siam-square-p2-back",
+            "th-wikipedia-siam-square-p3-back",
+            "th-wikipedia-phetphra-uma-p1-back",
+            "th-wikipedia-sunthorn-phu-p4-back",
+            "th-wikipedia-sunthorn-phu-p6-back",
+            "th-wikipedia-cinema-of-thailand-p2-back",
+            "th-wikipedia-cinema-of-thailand-p6-back"
+          ],
+          "baseline": [
+            "th-wikipedia-luk-thung-p4-back",
+            "th-wikipedia-siam-square-p2-back",
+            "th-wikipedia-love-of-siam-p4-back",
+            "th-wikipedia-cinema-of-thailand-p1-back",
+            "th-wikipedia-cinema-of-thailand-p2-back",
+            "th-wikipedia-cinema-of-thailand-p6-back"
+          ],
+          "difference": {
+            "items": 48,
+            "mean": 8.333333333333334,
+            "interval": [
+              -2.0833333333333335,
+              20.833333333333332
+            ]
+          }
+        },
+        "cost_usd": 1.907548
+      }
+    }
+  },
+  "judge_between": {
+    "B-vs-A": {
+      "items": 98,
+      "mean": 5.272108843537414,
+      "interval": [
+        -3.7414965986394555,
+        14.455782312925168
+      ]
+    },
+    "AB-vs-A": {
+      "items": 98,
+      "mean": 8.843537414965986,
+      "interval": [
+        3.4013605442176873,
+        14.625850340136056
+      ]
+    },
+    "AB-vs-B": {
+      "items": 98,
+      "mean": 3.5714285714285716,
+      "interval": [
+        -4.081632653061224,
+        11.054421768707483
+      ]
+    }
+  },
+  "native": {
+    "statute": {
+      "base": {
+        "win_rate": 19.0,
+        "interval": [
+          10.0,
+          28.0
+        ],
+        "cost_usd": 0.555708
+      },
+      "A": {
+        "win_rate": 28.000000000000004,
+        "interval": [
+          17.0,
+          40.0
+        ],
+        "cost_usd": 0.534544
+      },
+      "B": {
+        "win_rate": 24.0,
+        "interval": [
+          14.0,
+          35.0
+        ],
+        "cost_usd": 0.549716
+      },
+      "AB": {
+        "win_rate": 22.0,
+        "interval": [
+          13.0,
+          32.0
+        ],
+        "cost_usd": 0.526768
+      }
+    },
+    "general": {
+      "base": {
+        "win_rate": 22.916666666666664,
+        "interval": [
+          12.5,
+          35.416666666666664
+        ],
+        "cost_usd": 0.6326200000000001
+      },
+      "A": {
+        "win_rate": 33.33333333333333,
+        "interval": [
+          20.833333333333332,
+          47.916666666666664
+        ],
+        "cost_usd": 0.645356
+      },
+      "B": {
+        "win_rate": 35.41666666666667,
+        "interval": [
+          22.916666666666668,
+          50.0
+        ],
+        "cost_usd": 0.630532
+      },
+      "AB": {
+        "win_rate": 39.58333333333333,
+        "interval": [
+          25.0,
+          54.166666666666664
+        ],
+        "cost_usd": 0.636564
+      }
+    }
+  },
+  "accuracy": {
+    "statute": {
+      "base": {
+        "items": 50,
+        "l1_failed": [
+          "life-act-s119-en-th"
+        ],
+        "l1_new": [],
+        "adherence": 99.24242424242424,
+        "adherence_difference": {
+          "items": 44,
+          "mean": 0.0,
+          "interval": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "A": {
+        "items": 50,
+        "l1_failed": [
+          "life-act-s119-en-th",
+          "life-act-s122-en-th"
+        ],
+        "l1_new": [
+          "life-act-s122-en-th"
+        ],
+        "adherence": 100.0,
+        "adherence_difference": {
+          "items": 44,
+          "mean": 0.7575757575757578,
+          "interval": [
+            0.0,
+            2.2727272727272734
+          ]
+        }
+      },
+      "B": {
+        "items": 50,
+        "l1_failed": [
+          "life-act-s119-en-th"
+        ],
+        "l1_new": [],
+        "adherence": 99.24242424242424,
+        "adherence_difference": {
+          "items": 44,
+          "mean": 0.0,
+          "interval": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "AB": {
+        "items": 50,
+        "l1_failed": [
+          "life-act-s119-en-th",
+          "life-act-s122-en-th"
+        ],
+        "l1_new": [
+          "life-act-s122-en-th"
+        ],
+        "adherence": 100.0,
+        "adherence_difference": {
+          "items": 44,
+          "mean": 0.7575757575757578,
+          "interval": [
+            0.0,
+            2.2727272727272734
+          ]
+        }
+      }
+    },
+    "general": {
+      "base": {
+        "items": 48,
+        "l1_failed": [
+          "th-wikipedia-cinema-of-thailand-p2-back",
+          "th-wikipedia-love-of-siam-p3-back",
+          "th-wikipedia-siam-square-p1-back"
+        ],
+        "l1_new": [],
+        "adherence": null,
+        "adherence_difference": {
+          "items": 0,
+          "mean": null,
+          "interval": null
+        }
+      },
+      "A": {
+        "items": 48,
+        "l1_failed": [
+          "th-wikipedia-cinema-of-thailand-p2-back",
+          "th-wikipedia-love-of-siam-p3-back",
+          "th-wikipedia-siam-square-p1-back"
+        ],
+        "l1_new": [],
+        "adherence": null,
+        "adherence_difference": {
+          "items": 0,
+          "mean": null,
+          "interval": null
+        }
+      },
+      "B": {
+        "items": 48,
+        "l1_failed": [
+          "th-wikipedia-cinema-of-thailand-p2-back",
+          "th-wikipedia-love-of-siam-p3-back",
+          "th-wikipedia-siam-square-p1-back"
+        ],
+        "l1_new": [],
+        "adherence": null,
+        "adherence_difference": {
+          "items": 0,
+          "mean": null,
+          "interval": null
+        }
+      },
+      "AB": {
+        "items": 48,
+        "l1_failed": [
+          "th-wikipedia-cinema-of-thailand-p2-back",
+          "th-wikipedia-love-of-siam-p3-back",
+          "th-wikipedia-siam-square-p1-back"
+        ],
+        "l1_new": [],
+        "adherence": null,
+        "adherence_difference": {
+          "items": 0,
+          "mean": null,
+          "interval": null
+        }
+      }
+    }
+  },
+  "effort": {
+    "statute": {
+      "base": {
+        "segments": 88,
+        "cost_usd": 0.26283400000000007,
+        "elapsed_ms": 117060.02600000001
+      },
+      "A": {
+        "segments": 88,
+        "cost_usd": 0.20625899999999994,
+        "elapsed_ms": 115913.63700000002
+      },
+      "B": {
+        "segments": 88,
+        "cost_usd": 0.43576000000000004,
+        "elapsed_ms": 213815.72999999998,
+        "sent": 88,
+        "rewritten": 15,
+        "accepted": 12,
+        "rejected": 3,
+        "rejected_by_meaning": 2
+      },
+      "AB": {
+        "segments": 88,
+        "cost_usd": 0.3947429999999999,
+        "elapsed_ms": 224877.88399999996,
+        "sent": 88,
+        "rewritten": 16,
+        "accepted": 14,
+        "rejected": 2,
+        "rejected_by_meaning": 0
+      }
+    },
+    "general": {
+      "base": {
+        "segments": 170,
+        "cost_usd": 0.23783600000000002,
+        "elapsed_ms": 171248.34499999997
+      },
+      "A": {
+        "segments": 170,
+        "cost_usd": 0.21852280000000004,
+        "elapsed_ms": 177457.644
+      },
+      "B": {
+        "segments": 170,
+        "cost_usd": 0.8479992,
+        "elapsed_ms": 465217.34599999996,
+        "sent": 170,
+        "rewritten": 133,
+        "accepted": 93,
+        "rejected": 40,
+        "rejected_by_meaning": 37
+      },
+      "AB": {
+        "segments": 170,
+        "cost_usd": 0.842646,
+        "elapsed_ms": 486283.7120000001,
+        "sent": 170,
+        "rewritten": 123,
+        "accepted": 93,
+        "rejected": 30,
+        "rejected_by_meaning": 30
+      }
+    }
+  },
+  "decision": {
+    "A": {
+      "gains": false,
+      "judge_verdicts": {
+        "statute": "none",
+        "general": "b"
+      },
+      "new_l1_failures": [
+        "life-act-s122-en-th"
+      ],
+      "l2_drop": [],
+      "meaning_rise": [],
+      "safe": false
+    },
+    "B": {
+      "gains": true,
+      "judge_verdicts": {
+        "statute": "none",
+        "general": "b"
+      },
+      "new_l1_failures": [],
+      "l2_drop": [],
+      "meaning_rise": [],
+      "safe": true
+    },
+    "AB": {
+      "gains": false,
+      "judge_verdicts": {
+        "statute": "b",
+        "general": "b"
+      },
+      "new_l1_failures": [
+        "life-act-s122-en-th"
+      ],
+      "l2_drop": [],
+      "meaning_rise": [],
+      "safe": false
+    }
+  }
+}

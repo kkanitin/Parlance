@@ -182,7 +182,7 @@ def translate_document(
         mode=variant.label,
         lang_pair=str(pair),
         prompt_version=(
-            pipeline.prompt_template_id_for(variant.features)
+            pipeline.prompt_template_id_for(variant.features, [request])
             if variant.features.engine == "llm"
             else None
         ),

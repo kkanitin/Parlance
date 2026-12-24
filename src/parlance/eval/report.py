@@ -58,6 +58,7 @@ from parlance.eval.tables import (
     score_table,
     summarize,
     summary_table,
+    without_shared_times,
 )
 from parlance.models import Mode
 
@@ -240,13 +241,23 @@ def _subset_line(subset: dict[str, Any] | None) -> list[str]:
 
 
 def _run_line(manifest: dict[str, Any]) -> list[str]:
-    """Concurrency and rate-limit retries (PAR-53, PAR-54); none for older manifests."""
+    """Concurrency, rate-limit retries (PAR-53, PAR-54) and shared answers (PAR-239); none
+    for older manifests."""
     if "concurrency" not in manifest:
         return []
     retries = manifest.get("rate_limit_retries", 0)
     return [
         f"- Concurrency: {manifest['concurrency']} model calls at a time; "
-        f"{retries} rate-limit {'retry' if retries == 1 else 'retries'}"
+        f"{retries} rate-limit {'retry' if retries == 1 else 'retries'}",
+        *(
+            [
+                "- **Shared answers** (`--share-answers`): each distinct prompt was sent once, "
+                "so latency and times are left out (–). Each variant's cost still counts every "
+                "answer it used."
+            ]
+            if manifest.get("share_answers")
+            else []
+        ),
     ]
 
 
@@ -413,12 +424,13 @@ def render_comparisons(
         "",
         *markdown_table(table),
         "",
-        "Pairs from `--compare A:B`, plus each `refine`, `naturalize` or `language_pack` "
-        "variant against the same features without that pass. Δ Cost and Δ Avg latency are "
-        "per segment, over each variant's own successful items as in the main table (latency "
-        "is model time: draft, critic, refine and naturalize calls, not the quality estimate;"
-        " cost covers every call, the quality estimate included); a positive value is what "
-        "the variant adds. Errored items are excluded.",
+        "Pairs from `--compare A:B`, plus each `refine`, `naturalize`, `language_pack`, "
+        "`genre_conventions`, `genre_rewrite` or `locale_formatting` variant against the same "
+        "features without it. Δ Cost and "
+        "Δ Avg latency are per segment, over each variant's own successful items as in the main "
+        "table (latency is model time: draft, critic, refine and naturalize calls, not the "
+        "quality estimate; cost covers every call, the quality estimate included); a positive "
+        "value is what the variant adds. Errored items are excluded.",
     ]
 
 
@@ -463,11 +475,16 @@ def render_naturalize(counts: Sequence[NaturalizeCounts]) -> list[str]:
         "longer than the draft), `terms` (an expected term the draft had is lost), `forbidden` "
         "(a forbidden variant the draft did not use), `guard_error` (a check failed) or "
         "`document:<gate>` / `document:terms` (the kept rewrites together made the whole text "
-        "worse, so all were dropped); a rewrite with two reasons counts in both. Fallbacks = "
-        "items where the pass kept every draft because the rewrite failed, lost its numbering, "
-        "returned an empty or merged segment or was skipped (not the "
-        "same as nothing to change). Rewrite cost = the rewrite calls only "
-        '(already in the main table\'s cost); "unknown" = some calls had no price.',
+        "worse, so all were dropped), `meaning:added` / `meaning:dropped` / `meaning:changed` "
+        "(the meaning check found the rewrite says something the source does not, and the "
+        "draft did not), `meaning:neighbour` (next to such a rewrite, so kept with it) or "
+        "`meaning_check_error` (the check failed); a rewrite with two reasons counts in both. "
+        "Fallbacks = items where the pass kept every draft because the rewrite or the meaning "
+        "check failed, lost its numbering, returned an empty or merged segment or was skipped "
+        "(not the same as nothing to change). Rewrite cost = the rewrite calls only; "
+        "Meaning-checked = rewrites the guard accepted and the meaning check judged, and its "
+        "cost (both already in the main table's cost); "
+        '"unknown" = some calls had no price.',
     ]
 
 
@@ -529,7 +546,7 @@ def write_run(
     with (out_dir / "results.jsonl").open("w", encoding="utf-8") as handle:
         for r in results:
             handle.write(r.model_dump_json() + "\n")
-    rows = summarize(results)
+    rows = without_shared_times(summarize(results), manifest)
     speed = speed_report(results, manifest)
     write_speed(out_dir, speed)
     compare = compared_pairs(manifest)

@@ -27,7 +27,7 @@ from parlance.eval.gate import (
     scoring_basis,
     scoring_differences,
 )
-from parlance.eval.naturalness import Layout, SideSpec, find_report, render_report
+from parlance.eval.naturalness import Layout, SideSpec, find_reports, render_report
 from parlance.eval.run_compare import (
     DEFAULT_NOISE_POINTS,
     RunMismatchError,
@@ -407,15 +407,16 @@ def evaluate_compare(
         run_speed(run_b, read_manifest(run_b)),
     )
     speed = compare_speed(speed_a, a.rows[0].variant, speed_b, b.rows[0].variant, guardrail)
-    # B's naturalness against A in each layout `eval-naturalness` judged the pair (PAR-218);
-    # with layouts that differ, the flattened one is the result about wording.
+    # B's naturalness against A in each layout `eval-naturalness` judged the pair (PAR-218),
+    # every direction or one (`--pair`); with layouts that differ, the flattened one is the
+    # result about wording.
     side_a = SideSpec(
         run_id=recorded_run_id(run_a, read_manifest(run_a)), variant=a.rows[0].variant
     )
     naturalness = [
         report
         for layout in get_args(Layout)
-        if (report := find_report(run_b, b.rows[0].variant, side_a, layout)) is not None
+        for report in find_reports(run_b, b.rows[0].variant, side_a, layout)
     ]
     typer.echo(
         "\n".join(

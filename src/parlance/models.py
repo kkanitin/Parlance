@@ -20,6 +20,7 @@ from pydantic import (
 
 from parlance.domains import DEFAULT_DOMAIN, normalize_domain
 from parlance.profiles.facts import Fact, FactKind
+from parlance.profiles.translationese import GENRE_KEY
 
 # A language code or locale in a request (`th`, `th-TH`, `ja-JP-u-ca-japanese`): letters,
 # digits and hyphens only, so no request value can carry a quote, separator or line
@@ -29,6 +30,24 @@ LanguageTag = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9-]*$", max_l
 
 # A request's domain: blank or null means no domain (`parlance.domains`).
 RequestDomain = Annotated[str | None, BeforeValidator(normalize_domain)]
+# The document's genre: a key such as `legislation`; blank or null means not said. A value
+# that cannot be a key ("Statute law") is refused: it would match no entry.
+RequestGenre = Annotated[
+    Annotated[str, StringConstraints(pattern=f"^(?:{GENRE_KEY.pattern})$", max_length=64)] | None,
+    BeforeValidator(normalize_domain),
+]
+GENRE_DESCRIPTION = (
+    "What kind of text the document is, as a key of the target language's genre "
+    "conventions, e.g. `legislation` or `general_prose` (`profiles/translationese`): "
+    "lowercase letters, digits and underscores. Used with the `language_pack` feature, "
+    "to choose the native excerpt and to say in the naturalize prompts what the text is; with "
+    "`genre_conventions` and `genre_rewrite`, for the genre's set phrases and native excerpts "
+    "in the translate and the naturalize prompt; and "
+    "with `locale_formatting`, for the genre's digits and list-item ending, which is on by "
+    "default for a named LLM mode (`genre_defaults`). A genre the "
+    "language has no entry for gets its general patterns, no excerpt and no formatting. "
+    "`warnings` says when it has no effect or no entry."
+)
 DOMAIN_DESCRIPTION = (
     "Domain whose glossary, translation memory and register wording apply, e.g. "
     f"`{DEFAULT_DOMAIN}` (the default when omitted, and the best-supported domain). "
@@ -324,6 +343,13 @@ class TranslationRequest(BaseModel):
     source_locale: LanguageTag | None = None  # defaults to the language profile's locale
     target_locale: LanguageTag | None = None
     domain: RequestDomain = Field(default=DEFAULT_DOMAIN, description=DOMAIN_DESCRIPTION)
+    genre: RequestGenre = Field(default=None, description=GENRE_DESCRIPTION)
+    genre_defaults: bool = Field(
+        default=True,
+        description="With a `genre` and a named LLM `mode`, also use the features that are on by "
+        "default for a genre (`locale_formatting`; ADR 0016). False runs the mode exactly as it "
+        "is defined. An explicit `features` list is always used exactly.",
+    )
     register_id: str | None = Field(default=None, alias="register")  # target profile register
     context_before: str | None = None  # preceding document text, used in `full` mode
     mode: Mode = Mode.GLOSSARY
@@ -335,7 +361,8 @@ class TranslationRequest(BaseModel):
     model: str | None = None
     # Translation memory entries whose source text occurs in one of these texts, or
     # whose target text does, are never retrieved. The eval harness passes the
-    # item's source and reference so a test segment cannot be its own example.
+    # item's source and reference so a test segment cannot be its own example. A native
+    # excerpt of a translationese pack that repeats one of them is not shown either.
     memory_exclude: list[str] = Field(default_factory=list)
     # Segments with a confidence below this need review; None = the configured default.
     review_threshold: float | None = Field(default=None, ge=0.0, le=1.0)
@@ -447,9 +474,12 @@ class NaturalizeReport(BaseModel):
     template: str  # e.g. "naturalize.v2@1a2b3c4d"
     # The target language's translationese pack in the prompt (PAR-219, `language_pack`):
     # its id (`th.v1@1a2b3c4d`) and review status; None when none was used (feature off, or
-    # the language has no pack). `native_example`: a native excerpt for the domain was shown.
+    # the language has no pack). `genre`: the pack's genre entry used (PAR-234); None when the
+    # request named none or the pack has no entry for it. `native_example`: a native excerpt
+    # for the genre, or without one for the domain, was shown.
     pack: str | None = None
-    pack_status: Literal["unreviewed", "reviewed"] | None = None
+    pack_status: Literal["unreviewed", "self-reviewed", "reviewed"] | None = None
+    genre: str | None = None
     native_example: bool = False
     draft: str  # the translation before the rewrite (after refine, if that was on)
     sent: int = 0  # segments sent to the rewrite
@@ -461,6 +491,44 @@ class NaturalizeReport(BaseModel):
     segments: list[NaturalizeSegment] = Field(default_factory=list)  # one per rewritten segment
     # The rewrite call's cost; already included in `TranslationResult.usage`.
     usage: Usage = Field(default_factory=Usage)
+    # The meaning check (PAR-237) on the rewrites the guard accepted: its template id (None
+    # when it did not run: no checker, or nothing accepted), the segments it checked, and
+    # its call's cost (already included in `TranslationResult.usage`).
+    meaning_check: str | None = None
+    meaning_checked: int = 0
+    meaning_usage: Usage = Field(default_factory=Usage)
+    # The translation as it would be without that check (PAR-239): every rewrite the guard
+    # accepted, so an eval can measure what the check changes. Never the output. None when
+    # the check did not run; the text is then the same with and without it.
+    unchecked: str | None = None
+
+
+class LocaleFormattingReport(BaseModel):
+    """What the locale formatting rule did (PAR-236); set when the target language's pack has
+    formatting for the request's genre and the `locale_formatting` feature was on.
+
+    The counts add up every answer the rule read: the draft, refined segments and rewrites,
+    kept or not.
+    """
+
+    genre: str  # the genre entry used
+    pack: str  # its pack's id, e.g. "th.v2@1a2b3c4d"
+    pack_status: Literal["unreviewed", "self-reviewed", "reviewed"]
+    digits_changed: int = 0  # digit characters written in the genre's digits
+    list_ends_changed: int = 0  # ";" at the end of an item replaced or dropped
+
+
+class GenreConventionsReport(BaseModel):
+    """The genre entry the prompts were shown (PAR-235, `genre_conventions` and
+    `genre_rewrite`): counts and ids, no text."""
+
+    genre: str  # the genre entry used
+    pack: str  # its pack's id, e.g. "th.v3@1a2b3c4d"
+    pack_status: Literal["unreviewed", "self-reviewed", "reviewed"]
+    set_phrases: int = 0
+    native_examples: int = 0  # excerpts shown; one that repeats the text is left out
+    in_translate_prompt: bool = False
+    in_rewrite_prompt: bool = False
 
 
 # Pipeline stages a translation's time is split into (PAR-229, `stage_timing.py`):
@@ -521,6 +589,10 @@ class TranslationResult(BaseModel):
     review: ReviewSummary | None = None  # segments needing review; None in older results
     refine: RefineReport | None = None  # None when the `refine` feature was off
     naturalize: NaturalizeReport | None = None  # None when the `naturalize` feature was off
+    # None when the `locale_formatting` feature was off or had no entry to format by.
+    locale_formatting: LocaleFormattingReport | None = None
+    # None when neither genre flag was on or the genre has no entry (PAR-235).
+    genre_conventions: GenreConventionsReport | None = None
     # With `defined_terms` (PAR-173): the request's defined terms found in this source,
     # checked in the output as glossary terms are. Kept apart from `terms`, so term
     # accuracy and the needs-review flag do not change between variants. None when off.

@@ -4,7 +4,7 @@ import json
 import platform
 import subprocess
 from collections import Counter
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from importlib.metadata import version as package_version
 from pathlib import Path
@@ -15,12 +15,14 @@ import typer
 from parlance import __version__
 from parlance.cli_common import (
     FeaturesHelp,
+    GenreOption,
     GlossaryCsvOption,
     MemoryFileOption,
     QualityEstimateOption,
     build_memory_or_exit,
     build_or_exit,
     flushing_traces,
+    genre_notes,
     new_run_dir,
     parse_feature_set,
     run_id,
@@ -55,7 +57,13 @@ from parlance.eval.flagging import (
 )
 from parlance.eval.progress import ProgressReporter
 from parlance.eval.report import write_run
-from parlance.eval.runner import DEFAULT_BACKOFF, LEAKAGE_RULE, ItemResult, run_eval
+from parlance.eval.runner import (
+    DEFAULT_BACKOFF,
+    LEAKAGE_RULE,
+    ItemResult,
+    eval_request,
+    run_eval,
+)
 from parlance.eval.scorecard import glossary_sha256, run_glossary
 from parlance.eval.significance import DEFAULT_SEED, SignificanceConfig
 from parlance.eval.speed import machine_info, speed_report, write_speed
@@ -64,6 +72,7 @@ from parlance.models import GlossaryTerm
 from parlance.pipeline.factory import build_glossary, memory_source
 from parlance.pipeline.modes import (
     ABLATION_MODES,
+    ModeFeatures,
     Variant,
     feature_variant,
     machines_for,
@@ -74,6 +83,7 @@ from parlance.pipeline.modes import (
 )
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles.translationese import packs_info
+from parlance.prompt_template import PromptTemplateError
 from parlance.translation_memory.repository import (
     EmptyTranslationMemoryRepository,
     InMemoryTranslationMemoryRepository,
@@ -149,6 +159,17 @@ def _run_label(text: str, labels: set[str]) -> str | None:
     return None
 
 
+# Features a variant is compared without by default (`_compare_pairs`), in table order.
+COMPARED_WITHOUT = (
+    "refine",
+    "naturalize",
+    "language_pack",
+    "locale_formatting",
+    "genre_conventions",
+    "genre_rewrite",
+)
+
+
 def _compare_pairs(values: list[str], variants: list[Variant]) -> list[tuple[str, str]]:
     """``--compare A:B`` pairs, then the default pairs for passes added on top of a set.
 
@@ -158,7 +179,10 @@ def _compare_pairs(values: list[str], variants: list[Variant]) -> list[tuple[str
     - a refine variant against the same set without refine;
     - a naturalize variant against the same set without naturalize (PAR-221); a
       ``language_pack`` variant has none, because ``language_pack`` needs ``naturalize``;
-    - a ``language_pack`` variant against the same set without the pack.
+    - a ``language_pack`` variant against the same set without the pack;
+    - a ``locale_formatting`` variant against the same set without it (PAR-236);
+    - a ``genre_conventions`` or ``genre_rewrite`` variant against the same set without that
+      flag (PAR-235).
 
     Model names contain ``:``, so every split point is tried and the one where both sides
     name a variant of this run wins; none or more than one is an error.
@@ -184,19 +208,38 @@ def _compare_pairs(values: list[str], variants: list[Variant]) -> list[tuple[str
             )
         pairs.append(pair)
     for v in variants:
-        bases = []
-        if v.features.refine:
-            bases.append(replace(v.features, refine=False))
-        if v.features.naturalize and not v.features.language_pack:
-            bases.append(replace(v.features, naturalize=False))
-        if v.features.language_pack:
-            bases.append(replace(v.features, language_pack=False))
+        bases = [
+            ModeFeatures(**{**asdict(v.features), name: False})
+            for name in COMPARED_WITHOUT
+            if getattr(v.features, name)
+            # language_pack and genre_rewrite need naturalize, so no variant lacks only that
+            and not (
+                name == "naturalize" and (v.features.language_pack or v.features.genre_rewrite)
+            )
+        ]
         for without in bases:
             single = (without, v.model, v.no_domain)
             pairs.extend(
                 (v.label, w.label) for w in variants if (w.features, w.model, w.no_domain) == single
             )
     return list(dict.fromkeys(pairs))
+
+
+def _check_genre(genre: str | None, variants: list[Variant]) -> None:
+    """Refuse a ``--genre`` no variant uses, and a feature that has none to follow."""
+    needs = [
+        name
+        for name in ("locale_formatting", "genre_conventions", "genre_rewrite")
+        if any(getattr(v.features, name) for v in variants)
+    ]
+    if genre is None and needs:  # a paid variant that differs in its label only
+        raise typer.BadParameter(f"{needs[0]} needs --genre", param_hint="--features")
+    if genre is not None and not needs and not any(v.features.language_pack for v in variants):
+        raise typer.BadParameter(  # the manifest would name a genre no call used
+            "needs a --features set with language_pack, genre_conventions, genre_rewrite or "
+            "locale_formatting",
+            param_hint="--genre",
+        )
 
 
 def _load_items(
@@ -234,6 +277,64 @@ def _document_variants(
             typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
             raise typer.Exit(2) from exc
     return document_variants
+
+
+def _shared_window_notes(variants: list[Variant]) -> list[str]:
+    """Why `--share-answers` cannot give every `window` variant the same drafts, if so.
+
+    A `window` prompt holds the variant's own earlier outputs, so once a pass after the
+    draft changes one, the variant's later prompts are its own and nothing is shared.
+    """
+    own = [
+        v.label
+        for v in variants
+        if v.features.window
+        and (v.features.refine or v.features.naturalize or v.features.locale_formatting)
+    ]
+    if len(variants) < 2 or not own:
+        return []
+    return [
+        f"--share-answers cannot give {', '.join(own)} the other variants' drafts throughout: "
+        "with window, a prompt holds the variant's own earlier outputs, so after the first "
+        "output its pass changes in a document, its drafts there are its own"
+    ]
+
+
+@dataclass(frozen=True)
+class _PromptTemplates:
+    """The prompt template ids a run's manifest names."""
+
+    by_variant: dict[str, str]  # the LLM variants' translate prompts
+    genre_rewrite: str | None  # None when no item's rewrite is shown a genre's conventions
+
+
+def _prompt_templates_or_exit(
+    pipeline: TranslationPipeline,
+    items: list[EvalItem],
+    variants: list[Variant],
+    genre: str | None,
+) -> _PromptTemplates:
+    """The templates the run's requests will use, loaded before any call is paid for: a
+    prompts folder that lacks one stops the run here, not after it."""
+    requests = {
+        v.label: [eval_request(i, v).model_copy(update={"genre": genre}) for i in items]
+        for v in variants
+        if v.features.engine == "llm"
+    }
+    try:
+        return _PromptTemplates(
+            by_variant={
+                v.label: pipeline.prompt_template_id_for(v.features, requests[v.label])
+                for v in variants
+                if v.label in requests
+            },
+            genre_rewrite=pipeline.genre_rewrite_template_id_for(
+                r for group in requests.values() for r in group
+            ),
+        )
+    except PromptTemplateError as exc:
+        typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(2) from exc
 
 
 def _document_manifest(
@@ -279,13 +380,16 @@ def _refine_manifest(settings: Settings, info: dict[str, str] | None) -> dict[st
 
 
 def _naturalize_manifest(
-    info: dict[str, str] | None, variants: list[Variant]
+    info: dict[str, str] | None, variants: list[Variant], genre_template: str | None = None
 ) -> dict[str, Any] | None:
     if info is None or not any(v.features.naturalize for v in variants):
         return None
-    if not any(v.features.language_pack for v in variants):
-        return dict(info)
-    return {**info, "packs": packs_info()}
+    manifest: dict[str, Any] = dict(info)
+    if any(v.features.genre_rewrite for v in variants):
+        manifest["genre_template"] = genre_template
+    if any(v.features.language_pack or v.features.genre_rewrite for v in variants):
+        manifest["packs"] = packs_info()
+    return manifest
 
 
 def _git_sha() -> str | None:
@@ -361,8 +465,9 @@ def evaluate(
             help="A:B adds a Comparisons table: variant A minus variant B (chrF and term "
             "accuracy with paired significance, cost and latency per segment). A and B are "
             "labels of this run's variants, modes or feature sets, e.g. full@m:full. Repeat "
-            "for several pairs. Each refine, naturalize or language_pack variant is compared "
-            "with the same features without that pass anyway.",
+            "for several pairs. Each refine, naturalize, language_pack, genre_conventions, "
+            "genre_rewrite or locale_formatting variant is compared with the same features "
+            "without it anyway.",
         ),
     ] = None,
     glossary_csv: GlossaryCsvOption = None,
@@ -402,6 +507,18 @@ def evaluate(
             "manifest. Repeat for several languages.",
         ),
     ] = None,
+    genre: GenreOption = None,
+    share_answers: Annotated[
+        bool,
+        typer.Option(
+            "--share-answers",
+            help="Send each distinct prompt once and give every variant that answer, so "
+            "variants that differ only after the draft start from the same draft (drafts "
+            "differ from call to call even at temperature 0; not with window, whose prompts "
+            "hold the variant's own outputs). Costs are still counted per variant; times are "
+            "left out, since a shared answer takes none.",
+        ),
+    ] = False,
 ) -> None:
     """Translate a test set in each mode; write results, summary table and manifest."""
     model_list = [m.strip() for m in models.split(",") if m.strip()] if models else None
@@ -416,6 +533,10 @@ def evaluate(
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
     items, locales = _load_items(test_set, limit, target_locale or [])
+    _check_genre(genre, variants)
+    notes = genre_notes(genre, variants, {i.target_lang for i in items})
+    for note in notes + (_shared_window_notes(variants) if share_answers else []):
+        typer.secho(f"warning: {note}", fg=typer.colors.YELLOW, err=True)
 
     settings = get_settings()
     glossary = _eval_glossary(items, glossary_csv)
@@ -438,7 +559,9 @@ def evaluate(
         # The eval retries a rate-limited item; a silently kept draft would bias the
         # naturalize measure.
         naturalize_raises_rate_limits=True,
+        share_answers=share_answers,
     )
+    prompt_templates = _prompt_templates_or_exit(pipeline, items, variants, genre)
     memory_snapshot = memory.snapshot()
     uses_llm = any(v.features.engine == "llm" for v in variants)
     documents = (
@@ -472,6 +595,7 @@ def evaluate(
             tracer=pipeline.tracer,
             run_id=run_id(started),
             documents=documents,
+            genre=genre,
         )
 
     if comet:
@@ -502,6 +626,8 @@ def evaluate(
         # `--target-locale` (PAR-208): {language: locale} for item targets that set none;
         # eval-score applies the same, so its critic and gates see what the translator saw.
         "target_locale_overrides": locales,
+        # `--genre` (PAR-234): the genre every request named; None = not said.
+        "genre": genre,
         "review_status": dict(Counter(i.review_status or "none" for i in items)),
         "origins": sorted({i.origin for i in items}),
         "modes": [v.label for v in variants],
@@ -511,6 +637,9 @@ def evaluate(
         "machine": machine_info(),
         # System messages marked as prompt-cache breakpoints (PAR-175; Anthropic models only).
         "prompt_cache": settings.prompt_cache,
+        # Identical prompts answered once (`--share-answers`, PAR-239): the summary and
+        # speed.json then have no times, and the run cost less than its variants' sum.
+        "share_answers": share_answers,
         # Calls retried after a rate limit (HTTP 429), and the backoff used (PAR-54).
         "rate_limit_retries": sum(r.rate_limit_retries for r in results),
         "rate_limit_backoff": asdict(DEFAULT_BACKOFF),
@@ -551,12 +680,9 @@ def evaluate(
         },
         "prompt_template": pipeline.prompt_template_id if uses_llm else None,
         # The template each LLM variant ran on: any document feature, `stable_prefix`
-        # included, uses the document template (PARLANCE_DOCUMENT_TEMPLATE_VERSION).
-        "variant_prompt_templates": {
-            v.label: pipeline.prompt_template_id_for(v.features)
-            for v in variants
-            if v.features.engine == "llm"
-        },
+        # included, uses the document template (PARLANCE_DOCUMENT_TEMPLATE_VERSION). The genre
+        # section is named when at least one item was shown it; results.jsonl has each item's.
+        "variant_prompt_templates": prompt_templates.by_variant,
         "document_template_version": settings.document_template_version,
         # Document context (PAR-176): translate.v2, the window size, how its cost is
         # charged, and each document's summary and defined terms per model.
@@ -576,7 +702,21 @@ def evaluate(
         # used `naturalize`. What it did per variant is in `naturalize_counts`. With a
         # `language_pack` variant, every shipped translationese pack's id and review
         # status by language (PAR-219), so a result can say its pack was unreviewed.
-        "naturalize": _naturalize_manifest(pipeline.naturalize_info, variants),
+        "naturalize": _naturalize_manifest(
+            pipeline.naturalize_info,
+            variants,
+            prompt_templates.genre_rewrite,
+        ),
+        # Genre conventions in a prompt (PAR-235): the packs they came from, by language;
+        # None when no variant used `genre_conventions` or `genre_rewrite`.
+        "genre_conventions": {"packs": packs_info()}
+        if any(v.features.genre_conventions or v.features.genre_rewrite for v in variants)
+        else None,
+        # Locale formatting (PAR-236): the packs whose genre entry the rule followed, by
+        # language; None when no variant used `locale_formatting`.
+        "locale_formatting": {"packs": packs_info()}
+        if any(v.features.locale_formatting for v in variants)
+        else None,
         # Google / DeepL baselines (PAR-203): model and endpoint host only.
         "machine_translators": pipeline.machine_translators_info,
         "glossary_source": glossary_csv.as_posix() if glossary_csv else "postgres",

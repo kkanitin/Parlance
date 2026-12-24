@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which reads most native? (PAR-235)</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: light-dark(#f6f7f6, #161917);
+    --card: light-dark(#ffffff, #1f2421);
+    --ink: light-dark(#1c2320, #e6ebe8);
+    --soft: light-dark(#5a6660, #a0aca6);
+    --line: light-dark(#d5dcd8, #37403b);
+    --accent: light-dark(#17614a, #7fd0b2);
+    --on-accent: light-dark(#ffffff, #10201a);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink);
+    font: 16px/1.65 "Leelawadee UI", "Noto Sans Thai", "Segoe UI", system-ui, sans-serif;
+  }
+  header {
+    position: sticky; top: 0; z-index: 1; background: var(--card);
+    border-bottom: 1px solid var(--line);
+  }
+  header > div, main { max-width: 860px; margin: 0 auto; padding: 12px 20px; }
+  header > div { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  h1 { font-size: 18px; margin: 0; flex: 1 1 200px; }
+  h2 { font-size: 20px; margin: 40px 0 12px; }
+  h3 { font-size: 16px; margin: 0 0 8px; }
+  button {
+    font: inherit; padding: 6px 14px; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent);
+  }
+  button.plain { background: transparent; color: var(--accent); }
+  article {
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+    padding: 16px 20px; margin: 0 0 14px; scroll-margin-top: 90px;
+  }
+  article.done { border-color: var(--accent); }
+  article > h2 { font-size: 17px; margin: 0 0 6px; }
+  details { color: var(--soft); font-size: 15px; margin: 0 0 6px; }
+  summary { cursor: pointer; }
+  section { border-top: 1px solid var(--line); padding: 10px 0; }
+  section p { margin: 0 0 6px; font-size: 18px; overflow-wrap: anywhere; white-space: pre-line; }
+  .row { display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: center; }
+  fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: 14px; align-items: center; }
+  legend { float: left; margin-right: 14px; color: var(--soft); font-size: 14px; }
+  .row label { cursor: pointer; padding: 4px 0; }
+  .wrong { color: var(--soft); font-size: 14px; }
+  input { accent-color: var(--accent); margin: 0 6px 0 0; }
+  .note { display: block; color: var(--soft); font-size: 14px; }
+  textarea {
+    display: block; width: 100%; font: inherit; font-size: 16px; color: var(--ink);
+    background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px;
+  }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header><div>
+  <h1>Which reads most native?</h1>
+  <span id="progress" role="status"></span>
+  <button class="plain" id="next">Next unranked</button>
+  <button id="save">Save ranks.csv</button>
+</div></header>
+<main>
+  <p>Each item shows translations of the same English text, in random order. Rank them by how
+  much each one reads as if a Thai writer had written it for that kind of text: <b>1</b> is the
+  most native. Give two texts the same rank when neither reads more native.</p>
+  <p>Read the Thai first. Open the English only to check the meaning, and tick <b>Wrong
+  meaning</b> when a text says something the English does not. It does not change the rank.
+  Your answers are kept in this browser as you go.</p>
+__ITEMS__
+</main>
+<script>
+  const articles = [...document.querySelectorAll("article")];
+  const key = "genre-trial:" + document.querySelector("main").textContent.length;
+  let answers = {};
+  try { answers = JSON.parse(localStorage.getItem(key)) || {}; } catch { answers = {}; }
+  const itemOf = (article) => (answers[article.dataset.item] ??= { texts: {}, note: "" });
+  const sections = (article) => [...article.querySelectorAll("section")];
+  const done = (article) =>
+    sections(article).every((s) => itemOf(article).texts[s.dataset.text]?.rank);
+  const open = () => articles.filter((a) => !done(a));
+
+  function progress(message) {
+    document.getElementById("progress").textContent =
+      message || `${articles.length - open().length} of ${articles.length} ranked`;
+  }
+  function store(article) {
+    article.classList.toggle("done", done(article));
+    try { localStorage.setItem(key, JSON.stringify(answers)); progress(); }
+    catch { progress("This browser is not keeping your answers: save the file before closing"); }
+  }
+  for (const article of articles) {
+    const item = itemOf(article);
+    for (const section of sections(article)) {
+      const text = (item.texts[section.dataset.text] ??= { rank: "", wrong: false });
+      for (const radio of section.querySelectorAll('input[type="radio"]')) {
+        radio.checked = radio.value === text.rank;
+        radio.addEventListener("change", () => { text.rank = radio.value; store(article); });
+      }
+      const box = section.querySelector('input[type="checkbox"]');
+      box.checked = text.wrong;
+      box.addEventListener("change", () => { text.wrong = box.checked; store(article); });
+    }
+    const note = article.querySelector("textarea");
+    note.value = item.note;
+    note.addEventListener("input", () => { item.note = note.value; store(article); });
+    article.classList.toggle("done", done(article));
+  }
+  progress();
+  document.getElementById("next").addEventListener("click", () => {
+    const [first] = open();
+    if (!first) return progress("All ranked");
+    first.scrollIntoView({ block: "start" });
+    first.querySelector("input").focus({ preventScroll: true });
+  });
+  const cell = (value) => `"${String(value || "").replaceAll('"', '""')}"`;
+  document.getElementById("save").addEventListener("click", () => {
+    const lines = ["item,text,rank,wrong_meaning,note"];
+    for (const article of articles) {
+      const item = itemOf(article);
+      for (const section of sections(article)) {
+        const letter = section.dataset.text;
+        const { rank, wrong } = item.texts[letter];
+        const row = [article.dataset.item, letter, rank, wrong ? "yes" : "", item.note];
+        lines.push(row.map(cell).join(","));
+      }
+    }
+    const blob = new Blob(["\ufeff" + lines.join("\r\n") + "\r\n"], { type: "text/csv" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "ranks.csv";
+    link.click();
+    const left = open().length;
+    progress(left ? `Saved, but ${left} still unranked` : "Saved: all ranked");
+  });
+</script>
+</body>
+</html>

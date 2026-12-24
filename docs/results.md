@@ -36,6 +36,13 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [Composite weights: kept after a review against reviewer ratings](#composite-weights-kept-after-a-review-against-reviewer-ratings)
 - [Quality tuning: what it achieved and where it holds](#quality-tuning-what-it-achieved-and-where-it-holds)
 - [Naturalness: rewrite pass and Thai pack (ablation)](#naturalness-rewrite-pass-and-thai-pack-ablation)
+- [Naturalness on general-domain Thai: the rewrite on en→th](#naturalness-on-general-domain-thai-the-rewrite-on-enth)
+- [A source-aware meaning check on naturalize rewrites](#a-source-aware-meaning-check-on-naturalize-rewrites)
+- [Naturalness: the gap to native Thai, statute and general text](#naturalness-the-gap-to-native-thai-statute-and-general-text)
+- [Naturalness: the judge is not trusted for en→th](#naturalness-the-judge-is-not-trusted-for-enth)
+- [The Thai pack: the owner's self-review](#the-thai-pack-the-owners-self-review)
+- [Genre conventions: translate prompt or rewrite](#genre-conventions-translate-prompt-or-rewrite)
+- [Genre defaults: formatting on, the rewrite opt-in](#genre-defaults-formatting-on-the-rewrite-opt-in)
 
 ## Baseline: Sonnet 5.5 on the insurance test set
 
@@ -1539,3 +1546,195 @@ The v0.3 references were reviewed by an LLM, not a native speaker, and the TH↔
 statute text only. The ja and vi sets are unreviewed, so for them only the direction and
 critical errors are reported, with no quality claim. The judge and the critic are LLMs;
 the critic is Advisory (PAR-205). The Thai pack is unreviewed.
+
+## Naturalness on general-domain Thai: the rewrite on en→th
+
+PAR-233 (epic PAR-230). PAR-221 tested en→th on statute text only and found no gain. The
+same three variants ran on the 75 en→th items of the `fleurs-th-en` v0.1 M subset
+(news, travel guides, encyclopedia), and the judge compared each rewrite with its own
+draft ([write-up and run files](results/2026-12-20-naturalness-general-th-fleurs-v0.1/README.md);
+about $4).
+
+| Genre | Rewrite vs own draft | + Thai pack, vs own draft | Rewrites flagged for meaning (draft) | Of those, change a fact (Claude's reading, provisional) | chrF / COMET, 2 − 1 |
+|---|---|---|---|---|---|
+| general (FLEURS) | **88.2** [82.4, 93.6] | **86.9** [81.1, 92.4] | 15 of 75 (1); with pack 7 (0) | 4; with pack 2 | **−5.5** / −1.8 (below the noise threshold) |
+| statute (PAR-221) | 55.7 [46.0, 65.3] | 52.0 [42.3, 62.3] | 4 of 50 (2); with pack 8 (1) | not read | −0.4 / −0.1 |
+
+- **"No gain on en→th" does not hold for Thai in general.** On general Thai the rewrite
+  reads clearly more native, by the rule set before the run (an own-draft interval clear
+  of 50). The cause is open: the statute text, or partly the judge, which was told a
+  different genre for each set ("insurance legislation" against "informational prose").
+- **The Thai pack's effect on general text is not measured.** With and without it, the
+  rewrite beats its own draft about equally, but the two were not judged against each
+  other. On statutes, where they were, the pack made no difference.
+- **The rewrite changes meaning on general text too,** and no L1 gate catches it: for
+  example "the FAA claims" became "the FAA states", "apparently heavily medicated" became
+  "drugged", and a name was misspelt. The one new L1 failure is a facts-gate false
+  positive ("1800s" as "19th century") already in the draft. Whether it changes meaning
+  more than on statutes is not clear: more without the pack (20% against 8% of items),
+  fewer with it (9% against 16%).
+
+The set is unreviewed and probably seen in training, the judge is an LLM that later
+[failed its check on en→th](#naturalness-the-judge-is-not-trusted-for-enth) (PAR-232), and the meaning-change readings are Claude's, not a
+native speaker's. No quality claim is made.
+
+## A source-aware meaning check on naturalize rewrites
+
+PAR-237 (epic PAR-230). PAR-221's rewrites changed the law in places ("jointly liable" →
+"jointly and severally liable") and passed every gate. A check that sees the source now
+runs on each rewrite the guard accepts, and a rewrite that adds, drops or changes meaning
+the draft did not keeps its draft. Measured by replaying PAR-221's 282 accepted rewrites
+([write-up and files](results/2026-12-20-naturalize-meaning-check-oic-v0.3/README.md);
+about $4.4).
+
+| Candidate | The 5 meaning changes read by hand | th→en flags: real / borderline / false | USD per 1,000 checked rewrites |
+|---|---|---|---|
+| Critic (`critique.v2`, new major or critical accuracy error) | 4 (misses `s87`) | 5, not labelled | 7.78 |
+| Meaning check, Sonnet 5.5 | 5 | 26: 7 / 8 / 11 | 0.98 |
+| **Meaning check, Opus 5.5 (the default)** | **5, in 3 of 3 calls each** | **18: 9 / 5 / 4** | **2.71** |
+
+- **The check catches every real th→en change either model found**, including three more
+  than PAR-221 listed: "placed under control" → "supervision", "the amalgamation shall be
+  in accordance with" → "companies shall amalgamate", and "within two months before
+  expiry" → "no earlier than two months before".
+- **What it costs:** one extra call per request with an accepted rewrite, $1.92 per 1,000
+  translated segments on this set (the rewrite itself adds $1.2–2.2). A rejection also
+  keeps the draft of its neighbouring segments, since the rewrite may move wording between
+  them: 26 flags become 42 rejections of 282, and only 2 of the 16 extra were needed.
+  On th→en, 13 of 179 rewrites (7.3%) are held back with nothing wrong in them, and 5 more
+  for a borderline change.
+- **Naturalness with the check on was not re-measured.** PAR-221's th→en win rate of 81
+  is from before it, and the check holds back 29 of those 179 rewrites.
+- **On general Thai** (PAR-233's run, out of sample, not read) it flags 20% of the
+  rewrites, mostly the same items PAR-233's naturalness judge marked as changing meaning.
+
+The th→en labels are Claude's (LLM-graded) and the checker is an LLM; the en→th flags were
+not read. The prompt was revised once after reading the first pass's rejections on these
+items, so the false-flag counts are in-sample.
+
+## Naturalness: the gap to native Thai, statute and general text
+
+PAR-231 (epic PAR-230). Earlier naturalness results compared our outputs with each other.
+This one compares en→th output with Thai a Thai writer wrote, in two genres
+([write-up and run files](results/2026-12-21-naturalness-native-gap-th/README.md); about
+$18.0, including a first general run that review superseded):
+- **statute:** the original Life Insurance Act, on the 50 en→th tuning items of
+  `oic-insurance-acts` v0.3;
+- **general:** a new set, `th-native-general` v0.1, of 48 paragraphs from Thai Wikipedia
+  featured articles on Thai subjects, with no royal vocabulary, run as a round trip.
+
+| Genre | Draft vs native | Rewrite vs native | Room to parity (draft) | Closed by the rewrite |
+|---|---|---|---|---|
+| statute | 17.7 [10.0, 26.0] | 18.3 [10.3, 27.3] | 32 points | about none |
+| general (round trip) | 10.4 [4.2, 18.1] | 27.8 [17.4, 38.9] | 40 points | a little under half |
+
+- **Native Thai reads clearly more native in both genres.** The drafts' intervals overlap,
+  so the run shows no difference between the genres. The general rewrite closes a little
+  under half of the general gap and none of the statute gap, which leaves the statute gap
+  to genre conventions (PAR-234, PAR-235).
+- **Memory does not explain the native wins.** The judge's model continues the Act no
+  better than our own translation of it (chrF 38.1 against 37.6), nor the Wikipedia
+  paragraphs (28.6 against 29.1).
+- **The general result is an upper bound.** Its English is our machine translation, so
+  the return leg inherits the first leg's errors. The judge flags meaning changes on both
+  sides somewhat more often there.
+- **The Thai pack's pattern rate misreads encyclopedic Thai.** It counts nearly three times
+  as many hits on the native text as on our draft.
+
+The statute references were reviewed by an LLM, not a native speaker. The general set is
+unreviewed and probably seen in training. The judge is an LLM that later
+[failed its check on en→th](#naturalness-the-judge-is-not-trusted-for-enth) (PAR-232). No
+quality claim is made.
+
+## Naturalness: the judge is not trusted for en→th
+
+PAR-232 (epic PAR-230). The project owner, a native Thai speaker who built the pipeline (a
+self-review, not an independent review), picked the more native text blind on 30 en→th
+pairs, each a rewrite against its own draft
+([write-up and files](results/2026-12-21-naturalness-judge-check-th/README.md); $1.19).
+The rule, fixed before grading: at least 75% agreement on decided items, and the same lean.
+
+| Judge prompt | Agreement, decided items | Rewrite rate: owner | Rewrite rate: judge | Trusted |
+|---|---|---|---|---|
+| `naturalness.v1` (default) | 14 of 24 (58%) | 53.3 | 82.8 | **no** |
+| `naturalness.v2` (in-sample) | 12 of 20 (60%) | 53.3 | 72.8 | **no** |
+
+- **The judge over-credits rewrites.** On general text v1 chose the rewrite on all 15
+  items; the owner on 8.
+- **Rewording the prompt did not fix it.** v2 is kept for the record, and v1 stays the
+  default.
+- **en→th win rates above are this judge's preference, not a measured gain,** PAR-233's
+  88.2 most of all. The gap to native text (PAR-231) was not tested here. th→en was not
+  either.
+
+## The Thai pack: the owner's self-review
+
+PAR-238 (epic PAR-230). The project owner, a native Thai speaker who built the pipeline,
+decided on all 44 entries of the Thai translationese pack: 43 kept, 1 dropped and replaced
+([write-up and decisions](results/2026-12-23-thai-pack-review/README.md); no model calls).
+The pack is now `th.v3`, status **self-reviewed**, which is not an independent linguist's
+review.
+
+- **Results above used `th.v1`, before this review,** so "the Thai pack is unreviewed" stays
+  true of them. Nothing was re-run with `th.v3`.
+- **The pattern rate still misreads encyclopedic Thai.** The counting rules were kept, and
+  they still match 28 times in 48 native Wikipedia paragraphs.
+
+## Genre conventions: translate prompt or rewrite
+
+PAR-235 (epic PAR-230). Thai set phrases and native excerpts were shown in the translate prompt
+(A), in the naturalize rewrite (B) or in both, on 50 statute and 48 general en→th items
+([write-up and files](results/2026-12-24-genre-conventions-trial-th/README.md); about $16.45).
+A variant had to win both the owner's blind ranking of 24 items (a **self-review**) and the
+judge, by a rule fixed before the run.
+
+| Variant | Owner vs baseline | Judge, statute | Judge, general | Passes |
+|---|---|---|---|---|
+| A, translate prompt | 33.3 [16.7, 54.2] | 60.3 [50.0, 70.7] | 66.7 [53.8, 78.1] | no |
+| **B, rewrite** | **60.4 [45.8, 75.0]** | 54.3 [49.3, 59.7] | 83.7 [76.0, 90.3] | **yes** |
+| A+B | 41.7 [20.8, 62.5] | 64.0 [54.3, 74.0] | 80.9 [70.8, 89.6] | no |
+
+- **B is chosen, on thin evidence:** 9 items better, 4 worse, 11 unchanged. It costs 1.7 times
+  the baseline per segment on statute text and 3.6 times on general text.
+- **The conventions may not be the reason.** There was no arm with the plain rewrite; PAR-239
+  has to separate them.
+- **The judge alone would have counted all three as gains,** including A and A+B, which the
+  owner ranked below the baseline.
+- Both flags stay off by default. The statute references are LLM-reviewed and the general set
+  is unreviewed.
+
+## Genre defaults: formatting on, the rewrite opt-in
+
+PAR-239, the last story of epic PAR-230. The naturalize steps were added one at a time to one
+shared draft, and a rule fixed before the runs decided the defaults
+([write-up and files](results/2026-12-24-naturalness-ablation-by-genre/README.md), [ADR
+0016](adr/0016-genre-defaults.md); $21.43).
+
+| en→th, final rewrite vs its own draft | Statute | General | Pooled |
+|---|---|---|---|
+| Owner's blind ranking, 30 items (**self-review**) | 60.0 [33.3, 86.7] | 46.7 [20.0, 73.3] | 53.3 [36.7, 70.0] |
+| Judge (not trusted for en→th) | 74.0 [67.0, 81.0] | 81.6 [75.3, 88.2] | – |
+| New L1 failures | 0 | 0 | – |
+| Δ chrF | +0.8* | −1.4* | – |
+| Cost per segment | 1.8× | 3.8× | – |
+
+- **The rewrite stays opt-in for both genres.** It is safe, but the owner's ranking does not show
+  that it reads better. Thirty items would only show a large difference.
+- **Locale formatting is on by default when a request names a genre.** On statute drafts with no
+  rewrite it gains +0.7* chrF and about +1.0 COMET, on the tuning set and on 50 unseen items, with
+  no L1 failure and no cost. On general text it had nothing to change.
+- **Thai genre data is not shown to beat the plain rewrite:** owner 51.7 [35.0, 68.3].
+- **The judge over-credits rewrites again:** on the 15 general items ranked, it chose the rewrite
+  15 times and the owner 7.
+- **th→en:** no new L1 failure and no L2 drop, but chrF −3.0* and COMET −0.68.
+- **Japanese and Vietnamese, no language data:** no new L1 failure. The judge leans to the rewrite
+  except on en→ja, where it sees no difference. Direction only, no quality claim.
+
+| Used here | Review status |
+|---|---|
+| `oic-insurance-acts` v0.3 (tuning set and 50 unseen items) | reviewed by an LLM, not a native speaker |
+| `th-native-general` v0.1, return leg | unreviewed; its English is machine translation |
+| `jlt-insurance-acts` v0.1, `fleurs-vi-en` v0.1 | unreviewed |
+| Thai pack `th.v3` | self-reviewed by the owner |
+
+\* significant.

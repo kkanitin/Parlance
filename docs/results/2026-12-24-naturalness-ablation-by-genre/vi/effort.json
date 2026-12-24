@@ -1,0 +1,32 @@
+{
+  "en->vi": {
+    "base": {
+      "segments": 27,
+      "cost_usd": 0.048954000000000004,
+      "elapsed_ms": 42415.46
+    },
+    "check": {
+      "segments": 27,
+      "cost_usd": 0.21967720000000002,
+      "elapsed_ms": 132901.484,
+      "rewritten": 27,
+      "kept": 18,
+      "held_by_meaning": 7
+    }
+  },
+  "vi->en": {
+    "base": {
+      "segments": 31,
+      "cost_usd": 0.033102,
+      "elapsed_ms": 25329.344
+    },
+    "check": {
+      "segments": 31,
+      "cost_usd": 0.1447144,
+      "elapsed_ms": 90084.66199999998,
+      "rewritten": 23,
+      "kept": 14,
+      "held_by_meaning": 6
+    }
+  }
+}

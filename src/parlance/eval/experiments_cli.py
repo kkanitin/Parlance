@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import DataError, SQLAlchemyError
 
 from parlance.db import get_engine
 from parlance.eval.experiments import (
@@ -46,8 +46,8 @@ def record(
     """Store a scored run's configuration, scorecard summary and speed, one row per variant.
 
     Speed comes from the run's speed.json, else from its results.jsonl; a run with neither
-    is recorded without it. Recording again replaces the run's earlier rows. No text is
-    stored.
+    is recorded without it, and one made with --share-answers without its times. Recording
+    again replaces the run's earlier rows. No text is stored.
     """
     if not (run_dir / SCORECARD_NAME).is_file():
         raise fail(f"no {SCORECARD_NAME} in {run_dir}; run `parlance eval-score {run_dir}` first")
@@ -58,10 +58,14 @@ def record(
     try:
         for item in records:
             repository.save(item)
+    except DataError as exc:  # the database is up: a value does not fit its column
+        raise fail(f"the database refused {item.label}: {exc.orig}", code=2) from exc
     except SQLAlchemyError as exc:
         raise _database_down(exc) from exc
     for item in records:
         typer.echo(f"Recorded {item.label}")
+    if speed is not None and speed.share_answers:
+        typer.echo("Times left out: the run shared answers (--share-answers), which take none.")
 
 
 @experiments_app.command("list")

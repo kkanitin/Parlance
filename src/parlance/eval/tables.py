@@ -10,8 +10,9 @@ import itertools
 import math
 import statistics
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -23,6 +24,10 @@ from parlance.eval.significance import (
     ScoreInterval,
 )
 from parlance.models import Mode, TranslationResult, Usage
+from parlance.naturalize.meaning import (
+    MEANING_CHECK_FAILED_WARNING,
+    MEANING_CHECK_NUMBERING_WARNING,
+)
 from parlance.naturalize.rewriter import (
     NATURALIZE_EMPTY_WARNING,
     NATURALIZE_FAILED_WARNING,
@@ -83,6 +88,8 @@ NATURALIZE_FALLBACK_WARNINGS = tuple(
         NATURALIZE_FAILED_WARNING,
         NATURALIZE_NUMBERING_WARNING,
         NATURALIZE_EMPTY_WARNING,
+        MEANING_CHECK_FAILED_WARNING,
+        MEANING_CHECK_NUMBERING_WARNING,
     )
 )
 MQM_CATEGORIES = ("accuracy", "terminology", "fluency", "style")
@@ -198,6 +205,16 @@ def summarize(results: list[ItemResult]) -> list[SummaryRow]:
             )
         )
     return rows
+
+
+def without_shared_times(
+    rows: Sequence[SummaryRow], manifest: Mapping[str, Any]
+) -> list[SummaryRow]:
+    """``rows`` with no latency when the run shared answers (`eval --share-answers`): a
+    shared answer takes no time, so a variant with more calls would look faster."""
+    if not manifest.get("share_answers"):
+        return list(rows)
+    return [row.model_copy(update={"avg_latency_ms": None}) for row in rows]
 
 
 @dataclass(frozen=True)
@@ -769,6 +786,11 @@ class NaturalizeCounts(BaseModel):
     cost_usd: float | None
     # Items whose rewrite call made a request but reported no cost (an unpriced model).
     unpriced_calls: int = 0
+    # The meaning check (PAR-237): accepted rewrites it checked, and its calls' cost (None
+    # when no call had one; calls without a price are in `meaning_unpriced_calls`).
+    meaning_checked: int = 0
+    meaning_cost_usd: float | None = None
+    meaning_unpriced_calls: int = 0
 
 
 def naturalize_counts(results: Sequence[ItemResult]) -> list[NaturalizeCounts]:
@@ -787,6 +809,8 @@ def naturalize_counts(results: Sequence[ItemResult]) -> list[NaturalizeCounts]:
         # `Usage()` is "no call" (nothing was sent): neither a cost nor a missing one.
         calls = [report.usage for report in reports if report.usage != Usage()]
         costs = [u.cost_usd for u in calls if u.cost_usd is not None]
+        checks = [r.meaning_usage for r in reports if r.meaning_usage != Usage()]
+        check_costs = [u.cost_usd for u in checks if u.cost_usd is not None]
         counts.append(
             NaturalizeCounts(
                 pair=pair,
@@ -804,6 +828,9 @@ def naturalize_counts(results: Sequence[ItemResult]) -> list[NaturalizeCounts]:
                 ),
                 cost_usd=sum(costs) if costs else None,
                 unpriced_calls=len(calls) - len(costs),
+                meaning_checked=sum(report.meaning_checked for report in reports),
+                meaning_cost_usd=sum(check_costs) if check_costs else None,
+                meaning_unpriced_calls=len(checks) - len(check_costs),
             )
         )
     return counts
@@ -827,6 +854,8 @@ def naturalize_table(counts: Sequence[NaturalizeCounts]) -> Table | None:
             "Rejection reasons",
             "Fallbacks",
             "Rewrite cost (USD)",
+            "Meaning-checked",
+            "Meaning-check cost (USD)",
         ]
     )
     for c in counts:
@@ -843,7 +872,9 @@ def naturalize_table(counts: Sequence[NaturalizeCounts]) -> Table | None:
                 f"{c.accepted / c.rewritten:.0%}" if c.rewritten else "–",
                 _reasons_cell(c.rejection_reasons),
                 str(c.fallbacks),
-                _rewrite_cost_cell(c),
+                _call_cost_cell(c.cost_usd, c.unpriced_calls),
+                str(c.meaning_checked),
+                _call_cost_cell(c.meaning_cost_usd, c.meaning_unpriced_calls),
             ]
         )
     return table
@@ -855,12 +886,12 @@ def _reasons_cell(reasons: dict[str, int]) -> str:
     return ", ".join(f"{name} {n}" for name, n in ordered) or "–"
 
 
-def _rewrite_cost_cell(counts: NaturalizeCounts) -> str:
-    if counts.cost_usd is None:
-        return "not priced" if counts.unpriced_calls else "–"
-    if counts.unpriced_calls:  # some calls had a price and some did not: the sum is partial
+def _call_cost_cell(cost_usd: float | None, unpriced_calls: int) -> str:
+    if cost_usd is None:
+        return "not priced" if unpriced_calls else "–"
+    if unpriced_calls:  # some calls had a price and some did not: the sum is partial
         return "unknown"
-    return f"{counts.cost_usd:.4f}"
+    return f"{cost_usd:.4f}"
 
 
 def _share(count: int, total: int) -> str:

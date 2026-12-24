@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "concurrency": 8,
+  "machine": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "architecture": "AMD64",
+    "processor": "Intel64 Family 6 Model 191 Stepping 2, GenuineIntel",
+    "cpu_count": 20,
+    "memory_gb": 31.7,
+    "gpu": [
+      "NVIDIA GeForce RTX 3070"
+    ]
+  },
+  "rows": [
+    {
+      "variant": "llm[register+context+stable_prefix]",
+      "pair": "en->th",
+      "items": 48,
+      "translated": 48,
+      "segments": 170,
+      "timed": 48,
+      "item_ms_p50": 3738.896,
+      "item_ms_p95": 5777.918,
+      "segment_ms_p50": 1242.316,
+      "segment_ms_p95": 2426.068,
+      "model_ms_per_segment_p50": 1240.667,
+      "model_ms_per_segment_p95": 2423.02,
+      "documents": 8,
+      "document_ms_mean": 23079.564,
+      "document_ms_p95": 29406.554,
+      "stage_ms_per_segment": {
+        "retrieve": 0.057,
+        "translate": 1084.803,
+        "check": 1.18
+      },
+      "model_calls_per_segment": 0.282353,
+      "input_tokens_per_segment": 135.782353,
+      "output_tokens_per_segment": 123.341176,
+      "cost_usd": 0.255846,
+      "cost_usd_per_segment": 0.001505,
+      "cost_usd_per_1k_segments": 1.504976,
+      "pricing": [
+        "provider"
+      ],
+      "rate_limit_retries": 0,
+      "retry_ms": 0.0
+    },
+    {
+      "variant": "llm[register+context+naturalize+stable_prefix]",
+      "pair": "en->th",
+      "items": 48,
+      "translated": 48,
+      "segments": 170,
+      "timed": 48,
+      "item_ms_p50": 9578.008,
+      "item_ms_p95": 16293.781,
+      "segment_ms_p50": 3104.126,
+      "segment_ms_p95": 6556.288,
+      "model_ms_per_segment_p50": 3079.333,
+      "model_ms_per_segment_p95": 6525.4,
+      "documents": 8,
+      "document_ms_mean": 61784.68,
+      "document_ms_p95": 76733.707,
+      "stage_ms_per_segment": {
+        "retrieve": 0.048,
+        "translate": 1076.754,
+        "naturalize": 1808.044,
+        "check": 22.538
+      },
+      "model_calls_per_segment": 0.835294,
+      "input_tokens_per_segment": 809.223529,
+      "output_tokens_per_segment": 343.688235,
+      "cost_usd": 0.977382,
+      "cost_usd_per_segment": 0.005749,
+      "cost_usd_per_1k_segments": 5.749306,
+      "pricing": [
+        "provider"
+      ],
+      "rate_limit_retries": 0,
+      "retry_ms": 0.0
+    }
+  ]
+}

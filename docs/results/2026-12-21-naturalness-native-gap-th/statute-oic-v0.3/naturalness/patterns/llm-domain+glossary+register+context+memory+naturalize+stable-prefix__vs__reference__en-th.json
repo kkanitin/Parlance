@@ -1,0 +1,31 @@
+[
+{
+  "pair": "en->th",
+  "pack": "th.v1@0d23b6f9",
+  "pack_status": "unreviewed",
+  "items": 50,
+  "english_words": 2565,
+  "hits_a": 7,
+  "hits_b": 7,
+  "rate_a": 2.729044834307992,
+  "rate_b": 2.729044834307992,
+  "by_pattern_a": {
+    "calqued_idiom": 0,
+    "nominal_chain": 1,
+    "padding_verb": 0,
+    "passive_thuk": 6,
+    "relative_chain": 0,
+    "stiff_connector": 0,
+    "western_punctuation": 0
+  },
+  "by_pattern_b": {
+    "calqued_idiom": 0,
+    "nominal_chain": 1,
+    "padding_verb": 0,
+    "passive_thuk": 6,
+    "relative_chain": 0,
+    "stiff_connector": 0,
+    "western_punctuation": 0
+  }
+}
+]

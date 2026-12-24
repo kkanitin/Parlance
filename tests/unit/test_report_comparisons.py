@@ -150,6 +150,24 @@ def test_naturalize_and_language_pack_variants_are_compared_one_pass_at_a_time()
     assert _compare_pairs([], _naturalize_variants()) == [(natural, base), (packed, natural)]
 
 
+def test_a_locale_formatting_variant_is_compared_with_the_same_features_without_it() -> None:
+    [_, _, packed] = _naturalize_variants()
+    formatted = feature_variant([*packed.features.enabled, "locale_formatting"])
+    assert _compare_pairs([], [*_naturalize_variants(), formatted])[-1] == (
+        formatted.label,
+        packed.label,
+    )
+
+
+def test_each_genre_flag_is_compared_with_the_same_features_without_it() -> None:
+    base, natural, _ = _naturalize_variants()
+    translate = feature_variant([*base.features.enabled, "genre_conventions"])
+    rewrite = feature_variant([*natural.features.enabled, "genre_rewrite"])
+    # The genre rewrite against naturalize, never against no naturalize by default.
+    assert _compare_pairs([], [base, translate, rewrite]) == [(translate.label, base.label)]
+    assert (rewrite.label, natural.label) in _compare_pairs([], [base, natural, rewrite])
+
+
 def test_a_language_pack_variant_is_not_paired_with_a_set_that_cannot_exist() -> None:
     # without the naturalize variant, the pack variant has nothing to pair with: dropping
     # naturalize alone would leave language_pack without naturalize, which is refused

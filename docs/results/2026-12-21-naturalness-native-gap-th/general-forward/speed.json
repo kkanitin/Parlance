@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "concurrency": 8,
+  "machine": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "architecture": "AMD64",
+    "processor": "Intel64 Family 6 Model 191 Stepping 2, GenuineIntel",
+    "cpu_count": 20,
+    "memory_gb": 31.7,
+    "gpu": [
+      "NVIDIA GeForce RTX 3070"
+    ]
+  },
+  "rows": [
+    {
+      "variant": "llm[register+context+stable_prefix]",
+      "pair": "th->en",
+      "items": 48,
+      "translated": 48,
+      "segments": 286,
+      "timed": 48,
+      "item_ms_p50": 2705.24,
+      "item_ms_p95": 7719.759,
+      "segment_ms_p50": 488.917,
+      "segment_ms_p95": 2015.42,
+      "model_ms_per_segment_p50": 447.7,
+      "model_ms_per_segment_p95": 2012.433,
+      "documents": 8,
+      "document_ms_mean": 21023.869,
+      "document_ms_p95": 37998.635,
+      "stage_ms_per_segment": {
+        "retrieve": 115.931,
+        "translate": 471.359,
+        "check": 0.744
+      },
+      "model_calls_per_segment": 0.167832,
+      "input_tokens_per_segment": 101.772727,
+      "output_tokens_per_segment": 40.307692,
+      "cost_usd": 0.173494,
+      "cost_usd_per_segment": 0.000607,
+      "cost_usd_per_1k_segments": 0.606622,
+      "pricing": [
+        "provider"
+      ],
+      "rate_limit_retries": 0,
+      "retry_ms": 0.0
+    }
+  ]
+}

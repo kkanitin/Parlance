@@ -35,7 +35,7 @@ class PatternRate(BaseModel):
 
     pair: str
     pack: str  # the pack's id, e.g. th.v1@1a2b3c4d
-    pack_status: str  # unreviewed or reviewed
+    pack_status: str  # unreviewed, self-reviewed or reviewed
     items: int  # items with a text on both sides
     english_words: int
     hits_a: int
@@ -97,7 +97,8 @@ def render_rates(rates: Sequence[PatternRate]) -> list[str]:
         "",
         f"Pack pattern hits per {PER_WORDS:,} English-side words (regex, a rough proxy; "
         "lower reads less translated). An unreviewed pack has not been checked by a native "
-        "speaker.",
+        "speaker; a self-reviewed one was checked by one who works on the project, not by an "
+        "independent one.",
         "",
         "| Pair | Pack | Items | English words | A per 1,000 | B per 1,000 |",
         "|---|---|---|---|---|---|",

@@ -1,0 +1,247 @@
+{
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "comparisons": [
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "rewrite",
+      "baseline": "base",
+      "metric": "chrf",
+      "n_paired": 50,
+      "delta": -1.0090152401481447,
+      "ci_low": -2.416407607001916,
+      "ci_high": 0.23654044126158025,
+      "p_value": 0.13708629137086292,
+      "p_adjusted": 0.6854314568543146,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "rewrite",
+      "baseline": "base",
+      "metric": "term_accuracy",
+      "n_paired": 44,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "p_adjusted": 1.0,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "genre",
+      "baseline": "base",
+      "metric": "chrf",
+      "n_paired": 50,
+      "delta": -0.3284654114269614,
+      "ci_low": -1.0637201801088427,
+      "ci_high": 0.24468570549246837,
+      "p_value": 0.3350664933506649,
+      "p_adjusted": 1.0,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "genre",
+      "baseline": "base",
+      "metric": "term_accuracy",
+      "n_paired": 44,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "p_adjusted": 1.0,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "format",
+      "baseline": "base",
+      "metric": "chrf",
+      "n_paired": 50,
+      "delta": 0.2374855882957121,
+      "ci_low": -0.5054471680194069,
+      "ci_high": 0.9547236480709446,
+      "p_value": 0.5283471652834717,
+      "p_adjusted": 1.0,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "format",
+      "baseline": "base",
+      "metric": "term_accuracy",
+      "n_paired": 44,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "p_adjusted": 1.0,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "check",
+      "baseline": "base",
+      "metric": "chrf",
+      "n_paired": 50,
+      "delta": 0.4699620107538891,
+      "ci_low": -0.19882910020696618,
+      "ci_high": 1.1376216019702985,
+      "p_value": 0.147985201479852,
+      "p_adjusted": 0.6854314568543146,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "check",
+      "baseline": "base",
+      "metric": "term_accuracy",
+      "n_paired": 44,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "p_adjusted": 1.0,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "genre",
+      "baseline": "rewrite",
+      "metric": "chrf",
+      "n_paired": 50,
+      "delta": 0.6805498287211833,
+      "ci_low": -0.6818129236785042,
+      "ci_high": 2.2050765700085644,
+      "p_value": 0.3487651234876512,
+      "p_adjusted": 1.0,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "genre",
+      "baseline": "rewrite",
+      "metric": "term_accuracy",
+      "n_paired": 44,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "p_adjusted": 1.0,
+      "significant": false
+    }
+  ],
+  "scores": [
+    {
+      "pair": "en->th",
+      "mode": "base",
+      "metric": "chrf",
+      "n": 50,
+      "score": 82.08767366780127,
+      "ci_low": 79.16207210511244,
+      "ci_high": 84.82202825018214
+    },
+    {
+      "pair": "en->th",
+      "mode": "base",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 97.22222222222223,
+      "ci_low": 94.61328125,
+      "ci_high": 99.33333333333333
+    },
+    {
+      "pair": "en->th",
+      "mode": "check",
+      "metric": "chrf",
+      "n": 50,
+      "score": 82.55763567855516,
+      "ci_low": 79.62868888263316,
+      "ci_high": 85.42233612274786
+    },
+    {
+      "pair": "en->th",
+      "mode": "check",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 97.22222222222223,
+      "ci_low": 94.61328125,
+      "ci_high": 99.33333333333333
+    },
+    {
+      "pair": "en->th",
+      "mode": "format",
+      "metric": "chrf",
+      "n": 50,
+      "score": 82.32515925609698,
+      "ci_low": 79.4143858653058,
+      "ci_high": 85.18080168544311
+    },
+    {
+      "pair": "en->th",
+      "mode": "format",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 97.22222222222223,
+      "ci_low": 94.61328125,
+      "ci_high": 99.33333333333333
+    },
+    {
+      "pair": "en->th",
+      "mode": "genre",
+      "metric": "chrf",
+      "n": 50,
+      "score": 81.75920825637431,
+      "ci_low": 78.79859549285139,
+      "ci_high": 84.55713428048861
+    },
+    {
+      "pair": "en->th",
+      "mode": "genre",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 97.22222222222223,
+      "ci_low": 94.61328125,
+      "ci_high": 99.33333333333333
+    },
+    {
+      "pair": "en->th",
+      "mode": "rewrite",
+      "metric": "chrf",
+      "n": 50,
+      "score": 81.07865842765312,
+      "ci_low": 77.9519820043577,
+      "ci_high": 83.78758383608904
+    },
+    {
+      "pair": "en->th",
+      "mode": "rewrite",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 97.22222222222223,
+      "ci_low": 94.61328125,
+      "ci_high": 99.33333333333333
+    }
+  ]
+}

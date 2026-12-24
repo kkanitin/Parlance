@@ -7,7 +7,7 @@
 > (what may import what, `lint-imports`, no layer debt, accepted cycles), runner and
 > factory, modes and variants, prompt template, language profiles (and translationese packs), glossary, translation
 > memory, terminology QA, fact check, translation scoring, refine (MQM critique), naturalize (native
-> rewrite behind the gates), document context (summary,
+> rewrite behind the gates and a source-aware meaning check), document context (summary,
 > defined terms, window, `translate.v2`, the `document` mode), translators, sources (including
 > OCR and audio), documents (whole-document translation and DOCX output), Markdown translations
 > (the README's), subtitles, eval (speed and cost per run, naturalness judge), corpus, config,
@@ -124,7 +124,15 @@ local CI block in `agent/docs/commands.md`).
   flag: a pass after the draft, no prompt section, not in `full`, no `full-minus-naturalize`.
   `language_pack` (PAR-219) adds the target language's translationese pack to the
   naturalize prompt only; `parse_features` refuses it without `naturalize` (it would change
-  nothing but the label). The document-context flags (PAR-173)
+  nothing but the label). `locale_formatting` (PAR-236) is a rule on the output, with no
+  prompt section and no model call; it needs a request `genre` but no other feature, and is
+  not in `full`. `genre_conventions` and `genre_rewrite` (PAR-235) show the request genre's
+  set phrases and native excerpts in the translate or the naturalize prompt; the second is
+  refused without `naturalize`, and neither is in `full`. Defaults (PAR-239, ADR 0016): `resolve()`
+  adds `GENRE_DEFAULTS` (`locale_formatting`) to a named LLM mode when the request names a genre,
+  and the label stays the mode's name. It never touches `FEATURES`, an explicit feature set or a
+  machine mode, and `eval_request` sends `genre_defaults=False`, so an eval variant runs exactly
+  its listed features. The rewrite stays opt-in: the owner's ranking did not show a gain. The document-context flags (PAR-173)
   `stable_prefix`, `summary`, `defined_terms` and `window` are not in `full` either;
   `document` (ADR 0013) is a named mode = `full` + `summary` + `window`, built from
   `_FULL` and with no `document-minus-*` modes. `ModeFeatures.document_template` is true
@@ -293,6 +301,13 @@ local CI block in `agent/docs/commands.md`).
   (`docs/results/2026-11-26-refine-oic-v0.2/`): no significant gain at 1.5–4.2× cost, so
   **ADR 0012 keeps `refine` out of every mode and off by default**. Don't add it to `full`
   or change the default scope without re-measuring.
+- `pipeline/shared_answers.py` (PAR-239) — `SharedAnswers`, a `ChatModel` wrapper that sends
+  each distinct prompt once. `build_pipeline(share_answers=True)` puts it around every chat
+  model it builds (translator, critic, meaning check, quality judge); only `eval
+  --share-answers` asks for it, so that variants differing after the draft start from the same
+  draft (`window` variants with such a pass cannot; the eval warns). Shared answers take no
+  time, so `speed.untimed` and `tables.without_shared_times` leave the run's times out, also
+  when reading a run written before they did.
 - `naturalize/` (PAR-220, epic PAR-217) — optional pass after the draft (and after refine,
   when both are on): rewrite the target so it reads as if written natively for its genre,
   then keep each segment's rewrite only if accuracy still holds. Accuracy is protected by
@@ -301,11 +316,13 @@ local CI block in `agent/docs/commands.md`).
   `src/parlance/prompts/naturalize.v2.md` (v1 has no examples section; it is kept for
   older runs). **The source is not in the prompt** (that is
   what pulls output toward the source's structure); only the numbered target drafts, the
-  genre (`document_summary`, else the domain), the register (with the `register` feature),
+  genre (`document_summary`, else with `language_pack` or `genre_rewrite` the request's genre key, else the
+  domain: `runner._described_genre`, also for the meaning check), the register (with the `register` feature),
   the preceding target segments (with `window`) and, with `language_pack` (PAR-219), the
   target language's translationese pack (`profiles/translationese`: its patterns rendered,
-  plus one native excerpt for the request's **domain**, never chosen by the free-text
-  genre; none without a domain). A language with no pack gets the general categories
+  plus one native excerpt for the request's **genre key** (`TranslationRequest.genre`,
+  PAR-234) or, with none given, its **domain**; never chosen by the free-text genre line,
+  and none without either). A language with no pack gets the general categories
   only. The prompt names no language (a unit test checks it) and lists the general
   kinds of translationese. Everything stable per document is in the system message, first,
   for prompt caching. The answer is parsed strictly (a line outside the numbering is
@@ -326,19 +343,41 @@ local CI block in `agent/docs/commands.md`).
   then checked together on the whole text (`worse_gates` and `check_terms`); if that is
   worse than the drafts (a number the draft moved to a neighbouring segment, then lost)
   all are dropped (`document:<gate>` / `document:terms`).
+  `meaning.py` (PAR-237): `MeaningChecker.check`, one call over the segments the per-segment
+  guard accepted, with `src/parlance/prompts/meaning_check.v1.md` (names no language; a
+  unit test checks it). It shows each segment's **source**, draft and rewrite, numbered,
+  in segment order ("(text not shown)" between segments that are not neighbours), and asks
+  only for a difference the rewrite has and the draft does not: `meaning:added`,
+  `meaning:dropped`, `meaning:changed`. The last line per number counts (models correct
+  themselves). A rejection spreads over its run of neighbouring accepted segments
+  (`with_neighbours`, `meaning:neighbour`): a rewrite can move wording between fragments
+  of one sentence. Fails closed: an unreadable answer or a failed call keeps every draft
+  (`meaning_check_error`, `MEANING_CHECK_*_WARNING`), and so does a "same" with anything
+  but punctuation after it on its own segment; a rate limit is raised as the rewriter's is.
+  Its model is `Settings.naturalize_meaning_model` (Opus by default; empty = the request's
+  own model; the local-model compose override blanks it). The factory builds the rewriter
+  only when both templates exist, so a prompts folder without `meaning_check` refuses
+  naturalize rather than keep rewrites unchecked; a pipeline built by hand without a
+  checker skips it (`NaturalizeReport.meaning_check` stays None). Measured in
+  `docs/results/2026-12-20-naturalize-meaning-check-oic-v0.3/`.
   Pipeline (`runner._naturalize_pass`): after refine, `naturalize` (generation span) then
-  `naturalize_guard` (span, decisions without text), then the post-checks, segment
+  `naturalize_guard` (span: `_guard_segments`), then `naturalize_meaning` (generation span,
+  stage `naturalize`), then a second `naturalize_guard` span (the whole-text check and the
+  decisions, without text), then the post-checks, segment
   signals and `assess` run again on the final text; only accepted segments are re-scored
   by the quality estimate, and refine's critique and draft carry over. A draft that lost
   its numbering is not rewritten (`NATURALIZE_SKIPPED_WARNING`). `TranslationResult.naturalize`
   (`NaturalizeReport`): template, draft text, sent, rewritten, accepted, rejected,
-  `rejection_reasons`, per-segment decisions (ids only), the call's usage (in `usage`) and,
-  with `language_pack`, the pack's id (`th.v1@<hash>`), its review status and whether a
-  native excerpt was shown.
+  `rejection_reasons`, per-segment decisions (ids only), the call's usage (in `usage`), the
+  meaning check's template, segments checked and usage (`meaning_*`, added to the result's
+  `usage`) and,
+  with `language_pack`, the pack's id (`th.v1@<hash>`), its review status, the genre entry used and
+  whether a native excerpt was shown.
   Timing stage `naturalize`. Off (the default) means no call and a result identical to
   before (`tests/unit/test_naturalize_pipeline.py`). The factory builds the rewriter when the prompts folder has its template (a folder made
   before PAR-220 still builds; only `naturalize` requests are refused);
-  the eval manifest's `naturalize` block is `pipeline.naturalize_info`, plus `packs`
+  the eval manifest's `naturalize` block is `pipeline.naturalize_info` (with the meaning
+  check's template and model, "translator" for the request's own), plus `packs`
   (`profiles.translationese.packs_info`: id, version, review status, hash per language)
   when a variant used `language_pack`.
 - `profiles/` — each language implements the `LanguageProfile` protocol
@@ -359,8 +398,32 @@ local CI block in `agent/docs/commands.md`).
   `Category` holds the seven general kinds every language shares. A pattern maps to one
   kind and has avoid/prefer text, before/after pairs and an optional `regex`, matched on
   `normalize`d text (`pattern_counts`, `pattern_hits`); native excerpts carry domain,
-  source URL, retrieval date and licence. A pack is `unreviewed` until a native speaker's
-  name and date are set; reports carry the status. `ja.py` matches terms as substrings of NFKC text (PAR-71 measured
+  source URL, retrieval date and licence. `genres` (PAR-234) keys `GenreEntry` by genre: set
+  phrases, digits, list-item ending and excerpts. `native_example_for(domain, genre)` picks
+  the excerpt: a known genre's own, none for an unknown genre, by domain with no genre; it
+  passes over one that `repeats` a text in `memory_exclude`. `native_examples_for` gives all
+  of a genre's (same guard) and `GenreEntry.render` its set phrases: both reach a prompt only
+  through `pipeline/genre_conventions.py` (PAR-235). There `conventions_for` chooses one
+  `GenreText` per request in `prepare`, so `genre_conventions` and `genre_rewrite` always show
+  the same data. The translate section is its own file, `genre_conventions.v1.md`, appended by
+  `PromptBuilder` after the register (editing `translate.v*` would change their ids); the
+  template id is then `translate.v3@…+genre_conventions.v1@…`, in reports and manifests too
+  only when a request was shown the section (`prompt_template_id_for`); eval resolves every
+  template id before its first call, so a missing file costs nothing. `genre_rewrite` uses
+  `naturalize.v3.md`, where the general list is a section that set phrases replace; every
+  other naturalize request stays on v2. The digits and list-item ending are applied
+  by `pipeline/locale_formatting.py` (PAR-236): `prepare` builds a `LocaleFormatter` when the
+  feature is on and the entry has formatting, and the runner applies it to every answer as it
+  arrives (`_formatted` for the draft, `_formatted_changes` for refined segments and
+  rewrites), so all checks and the naturalize guard read formatted text and a rewrite that
+  only undoes the formatting is no rewrite. It skips `format_gate.protected_spans`, its own
+  wider URL, placeholder and code patterns, and digits that touch a Latin letter, because the
+  facts and identifiers gates fold digits and cannot see a damaged code. Protected spans are
+  worked out on all segments together (`format_parts`), since code can span several.
+  `term_checker.matchable` folds digits, so terms with a year still match. A pack
+  with no `genres` hashes as before they existed (`sha256`), so older pack ids stay valid. A pack is `unreviewed` until a native speaker's
+  name and date are set, then `self-reviewed` (someone who works on the project; `th.v3`) or
+  `reviewed` (independent); reports carry the status. `ja.py` matches terms as substrings of NFKC text (PAR-71 measured
   tokenizers and chose none), with optional ・ and a layout space between
   characters and a small table of kanji/kana spellings (填補/てん補); NFKC can
   change a text's length (㈱), and the QA page then shows it unmarked.
@@ -525,9 +588,9 @@ local CI block in `agent/docs/commands.md`).
     (`scorecard.json`). Run-level numbers are plain means over scored items, so runs pair
     item by item; MQM error rates are per 500 English-side words (source of en→x,
     reference of x→en). `eval/experiments.py` maps a scored run to `experiment` /
-    `experiment_score` / `experiment_speed` rows (migrations 0006-0008 and 0010, the
-    naturalize stage time, PAR-220; no `Text` column
-    or string over 128, `tests/unit/test_experiments.py`); `experiments show` diffs
+    `experiment_score` / `experiment_speed` rows (migrations 0006-0008, 0010, the
+    naturalize stage time, PAR-220, and 0011, longer labels; no `Text` column or string
+    over 128, but 256 for variant labels, `tests/unit/test_experiments.py`); `experiments show` diffs
     `CONFIG_FIELDS` (`concurrency` and `measured_on` included). `experiment_score`'s cost
     is `judge_cost_usd` (the critic's); the translation's is `experiment_speed`'s.
     Judge repeats (PAR-202): `score_run(repeats=N)` calls `Scorer.score` N times with
@@ -558,14 +621,18 @@ local CI block in `agent/docs/commands.md`).
     `aggregate.segment_overall` on item-level layers, and compares each with the
     reviewer's MQM: ρ, the paired gain over the default, and AUC of accept.
     `eval/naturalness.py` (PAR-218, `eval-naturalness` in `naturalness_cli.py`) is the
-    pairwise "reads more native" judge: `prompts/naturalness.v1.md` must name no language
-    and hold only Latin letters (`tests/unit/test_naturalness.py`). Order per (seed, item,
+    pairwise "reads more native" judge: every `prompts/naturalness.v*.md` must name no
+    language and hold only Latin letters (`tests/unit/test_naturalness.py`). v1 is the
+    default; neither v1 nor v2 is trusted for en→th (PAR-232). Order per (seed, item,
     repeat), item score = B's share (tie 0.5), win rate with `score_interval` and a
     randomization p against "no preference"; identical texts tie with no call; `--flatten-lines`
-    (`layout`) judges one-line texts so layout cannot decide. Reports go
+    (`layout`) judges one-line texts so layout cannot decide; `--pair` (PAR-231) judges one
+    direction, named in the report (`pair`) and its file stem. Reports go
     to `<run>/naturalness/` (ids and numbers, no text or reasons) and into
     `experiment_naturalness` (migration 0009) via `experiments record`; `eval-compare`
-    prints one when B was judged against A.
+    prints those judging B against A (`find_reports`, every direction or one). Both read
+    a direction from the newest report that has it (`newest_per_direction`), so a later
+    `--pair` report replaces that direction of an earlier full one, never adds a row.
     `eval/pattern_rate.py` (PAR-219, deferred from PAR-218): offline, after the judge,
     `eval-naturalness` also counts the target pack's regex patterns on A and B per 1,000
     English-side words (`scorecard.english_words`), only for directions whose target has
@@ -777,7 +844,8 @@ local CI block in `agent/docs/commands.md`).
   --compare A:B` (labels, modes or feature sets; every `:` split point is tried because
   model names contain `:`) plus each `refine` variant against the same features without
   `refine` (PAR-221: each `naturalize` variant without `naturalize`, each `language_pack`
-  variant without `language_pack`; never pack against no naturalize) go in
+  variant without `language_pack`; never pack against no naturalize; PAR-235, PAR-236: each
+  `genre_conventions`, `genre_rewrite` or `locale_formatting` variant without it) go in
   `manifest["compare"]`; `comparison_table` (table `comparison`, its own Holm
   family) shows Δ chrF and Δ term accuracy paired, and Δ cost and latency **per segment**
   from the rows (`SummaryRow.segments`, None in older manifests). `refine_counts` (critiqued,
@@ -785,7 +853,8 @@ local CI block in `agent/docs/commands.md`).
   `REFINE_FALLBACK_WARNINGS`, `RefineReport.draft_flagged` → final flagged) is stored as
   `manifest["refine_counts"]`; `naturalize_counts` (PAR-220: sent, rewritten, accepted,
   rejected, rejection reasons summed per reason, the rewrite calls' cost with
-  `unpriced_calls` for "unknown") as `manifest["naturalize_counts"]`. The tables render
+  `unpriced_calls` for "unknown"; PAR-237: `meaning_checked` and the meaning check's cost,
+  `meaning_cost_usd` / `meaning_unpriced_calls`) as `manifest["naturalize_counts"]`. The tables render
   from manifest + comparisons.json only, so
   summary.md and `/ui/results` agree; none appears when empty. Resampling is
   seeded, so keep any new randomness on the configured seed. `run_eval`'s

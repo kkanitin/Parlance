@@ -6,6 +6,7 @@ README's translations and subtitles.
 The short version is the [quickstart](../README.md#quickstart) in the README.
 
 - [Full setup](#full-setup)
+- [Genre](#genre)
 - [Domains](#domains)
 - [Desktop UI](#desktop-ui)
 - [Review loop](#review-loop)
@@ -57,6 +58,92 @@ Without Postgres: pass `--glossary-csv data/glossary.csv` to `translate` or
 (with `--glossary-csv` alone, `full` mode runs without memory examples).
 `translate --dry-run` prints how many memory examples were retrieved, and the
 prompt shows them.
+
+## Genre
+
+`--genre` on `translate` and `eval` (`"genre"` in the API) says what kind of text the
+document is, by a key such as `legislation` or `general_prose` (PAR-234). It works with the
+`language_pack` feature: the naturalize rewrite is shown a native excerpt of that genre
+instead of one chosen by domain, and the rewrite and its meaning check are told the genre
+instead of the domain (a document summary, when there is one, still comes first). Thai is
+the only language with entries so far. The project owner, a native Thai speaker, checked them:
+a **self-review**, not an independent one ([PAR-238](results/2026-12-23-thai-pack-review/README.md)).
+
+```bash
+uv run parlance translate --genre legislation --from en --to th \
+  --features domain,glossary,register,naturalize,language_pack \
+  "The Commission may extend the period under section 12."
+```
+
+A genre with no entry gets the language's general patterns and no excerpt, with a warning.
+**A named LLM mode (`glossary`, `full`, …) with a genre also gets [locale
+formatting](#locale-formatting)** ([ADR 0016](adr/0016-genre-defaults.md)). The rewrite stays off
+unless you ask for it. An explicit `--features` set is used exactly: without `language_pack`,
+`locale_formatting` or one of the two flags below, a genre changes nothing there, also with a
+warning. The API returns both in the result's `warnings`. A value that is
+not a key (`Legislation`, `Statute law`) is refused. `eval` refuses `--genre` unless a feature
+set has one of these features, and records it in the manifest. The entry format is in [data formats](data-formats.md).
+To add a genre or a language, follow the [playbook](playbook-new-genre.md).
+
+### Genre conventions in the prompts
+
+Two flags (PAR-235) show the model everything the genre's entry says about wording: its set
+phrases and all of its native excerpts. Both are off by default and in no mode.
+
+| Flag | Where the conventions go |
+|---|---|
+| `genre_conventions` | The translate prompt, after the register |
+| `genre_rewrite` | The naturalize prompt, so it needs `naturalize`. The set phrases replace the general list of signs of translation |
+
+```bash
+uv run parlance translate --genre legislation --from en --to th \
+  --features domain,glossary,register,genre_conventions,locale_formatting \
+  "In the case where a company violates section 27, the Registrar may order it to rectify."
+```
+
+- A genre with no set phrases (`general_prose`) gets the excerpts only, and `genre_rewrite`
+  keeps the general list.
+- The genre's digits and list endings are not in the prompts; add `locale_formatting`.
+- With no genre, or no entry for it, the prompts are as without the flags and `warnings` says
+  so. `eval` refuses the flags without `--genre`.
+- The result's `genre_conventions` says which entry was shown, its review status and where.
+- **Neither is on by default.** In the owner's blind ranking
+  ([PAR-239](results/2026-12-24-naturalness-ablation-by-genre/README.md)) the rewrite was not
+  shown to read better than the draft, nor genre data to beat a plain `naturalize`.
+- **Use `genre_rewrite` if you use one.** In a small blind trial on en→th
+  ([PAR-235](results/2026-12-24-genre-conventions-trial-th/README.md)) it was the only one to
+  gain, narrowly, and it costs 1.7 to 3.6 times as much per segment. `genre_conventions` did
+  not gain and is not recommended.
+
+### Locale formatting
+
+The `locale_formatting` feature (PAR-236) puts the output in the genre's own digits and list
+punctuation, by rule: no model call, no prompt change, and no other feature needed. **It is on by
+default in a named LLM mode when the request names a genre;** in a `--features` set, list it. To
+turn it off, use a `--features` set without it, or `"genre_defaults": false` in the API. For Thai
+`legislation`, `(3) …ตามมาตรา 85/3;` becomes `(๓) …ตามมาตรา ๘๕/๓`; for `general_prose`, Thai
+numerals become Arabic ones.
+
+```bash
+uv run parlance translate --genre legislation --from en --to th \
+  "(3) money received under section 85/3;"
+```
+
+- It runs on each model answer before the checks, so facts, terms and flags describe the text
+  you get. The result's `locale_formatting` says which entry was used and how much changed.
+- **Left as written:** codes and amounts that touch a Latin letter (`POL-2024-000123`,
+  `ISO9001`, `USD1,234.50`), URLs, code, placeholders and markup. A number that a space
+  separates from a Latin word (`ISO 9001`) is converted.
+- A `;` is replaced where it ends a list item: at the end of a segment, line, table cell or
+  list tag, and before the next item's marker (`; (2)`, `; และ (3)`). One between clauses
+  stays. Nothing is added to an item that has none.
+- With no genre the text is unchanged. With a genre that has no formatting it is unchanged too,
+  and `warnings` says so.
+- `eval` never turns it on by itself, so a run measures exactly the features it lists, and it
+  refuses the feature without `--genre`.
+- Document translation cannot name a genre yet, so it is not formatted.
+- Glossary and defined terms match digits in any script, so a term with a year (`พ.ศ. 2535`)
+  still counts as used when the text has `พ.ศ. ๒๕๓๕`.
 
 ## Domains
 

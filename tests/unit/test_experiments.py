@@ -4,11 +4,19 @@ from pathlib import Path
 
 import pytest
 from sqlalchemy import Boolean, DateTime, Float, Integer, String, Text
+from sqlalchemy.exc import DataError
 from typer.testing import CliRunner
 
 from parlance import cli
 from parlance.config import PROJECT_ROOT
-from parlance.db import experiment, experiment_naturalness, experiment_score, experiment_speed
+from parlance.db import (
+    MAX_LABEL_LENGTH,
+    experiment,
+    experiment_naturalness,
+    experiment_score,
+    experiment_speed,
+    metadata,
+)
 from parlance.eval import experiments_cli
 from parlance.eval.experiments import (
     CONFIG_FIELDS,
@@ -30,9 +38,12 @@ from parlance.eval.runner import ItemResult
 from parlance.eval.scorecard import load_scorecard
 from parlance.eval.scoring_cli import read_manifest
 from parlance.eval.speed import SPEED_FILE, SpeedReport, SpeedRow, read_speed, run_speed
+from parlance.pipeline.modes import FEATURE_NAMES
 from tests.eval_runs import eval_run, score
 
 MAX_NAME_LENGTH = 128
+# Variant labels: built from feature and model names, so they may be longer.
+LABELS = {"experiment.variant", "experiment.features", "experiment_naturalness.against_variant"}
 
 
 def _record(**changes: object) -> ExperimentRecord:
@@ -63,7 +74,37 @@ def test_no_text_column() -> None:
             assert isinstance(column.type, Integer | Float | Boolean | DateTime | String)
             if isinstance(column.type, String):
                 assert column.type.length is not None
-                assert column.type.length <= MAX_NAME_LENGTH, f"{table.name}.{column.name}"
+                name = f"{table.name}.{column.name}"
+                limit = MAX_LABEL_LENGTH if name in LABELS else MAX_NAME_LENGTH
+                assert column.type.length <= limit, name
+
+
+def test_every_feature_on_a_named_model_fits_the_label_columns() -> None:
+    features = "+".join(FEATURE_NAMES)
+    label = f"llm[{features}]-no-domain@anthropic/claude-sonnet-5-5"
+    assert len(features) > MAX_NAME_LENGTH
+    for name in LABELS:
+        table, column = name.split(".")
+        kind = metadata.tables[table].c[column].type
+        assert isinstance(kind, String)
+        assert kind.length is not None
+        assert len(label) <= kind.length, name
+
+
+def test_a_refused_value_is_not_reported_as_a_database_that_is_down(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class Refusing(InMemoryExperimentRepository):
+        def save(self, record: ExperimentRecord) -> int:
+            raise DataError("INSERT", {}, Exception("value too long"))
+
+    run_dir = eval_run(tmp_path, monkeypatch)
+    score(run_dir, monkeypatch)
+    monkeypatch.setattr(experiments_cli, "build_repository", Refusing)
+    result = CliRunner().invoke(cli.app, ["experiments", "record", str(run_dir)])
+    assert result.exit_code == 2
+    assert "value too long" in result.output
+    assert "is Postgres running" not in result.output
 
 
 def test_models_match_the_tables() -> None:
@@ -94,6 +135,32 @@ def test_the_compare_view_marks_exactly_the_fields_that_differ() -> None:
     assert changed_fields(a.experiment, a.experiment) == []
     assert "different test sets" in render_show(a, _record(run_id="c", dataset_sha256="c" * 64))
     assert "weights differ" in render_show(a, _record(run_id="c", weight_mqm=0.6))
+
+
+def _judged_by(run_id: str, template: str) -> ExperimentRecord:
+    row = ExperimentNaturalness(
+        pair="en->th",
+        genre="news",
+        judge_model="critic",
+        judge_template=template,
+        repeats=3,
+        seed=1,
+        items=30,
+        judged=30,
+        win_rate=80.0,
+    )
+    return _record(run_id=run_id).model_copy(update={"naturalness": [row]})
+
+
+def test_show_names_the_naturalness_judge_and_warns_when_the_judges_differ() -> None:
+    v1 = _judged_by("a", "naturalness.v1@00000000")
+    v2 = _judged_by("b", "naturalness.v2@11111111")
+    shown = render_show(v1, v2)
+    assert "| critic (naturalness.v1@00000000) | 30/30 |" in shown
+    assert "| critic (naturalness.v2@11111111) | 30/30 |" in shown
+    assert "naturalness judges differ" in shown
+    same = render_show(v1, _judged_by("b", "naturalness.v1@00000000"))
+    assert "naturalness judges differ" not in same
 
 
 def test_a_run_with_several_variants_needs_one_named() -> None:

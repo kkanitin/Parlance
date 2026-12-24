@@ -46,9 +46,11 @@ services:
       # Local generation is slower and a retry repeats it.
       PARLANCE_LLM_TIMEOUT_SECONDS: "300"
       PARLANCE_LLM_NUM_RETRIES: "0"
-      # Nothing else may send text out. Blank = unset: the quality-estimate judge falls
-      # back to the local model; no tracing, no Google or DeepL baseline, no cloud provider key.
+      # Nothing else may send text out. Blank = unset: the quality-estimate judge and the
+      # naturalize meaning check fall back to the local model; no tracing, no Google or
+      # DeepL baseline, no cloud provider key.
       PARLANCE_JUDGE_MODEL: ""
+      PARLANCE_NATURALIZE_MEANING_MODEL: ""
       PARLANCE_LLM_MODELS: "[]"
       PARLANCE_LLM_API_BASES: "{}"
       LANGFUSE_PUBLIC_KEY: ""

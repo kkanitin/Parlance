@@ -1,0 +1,335 @@
+{
+  "grader": "owner (self-review)",
+  "items": [
+    {
+      "number": 1,
+      "genre": "general",
+      "item_id": "th-wikipedia-siam-square-p1-back",
+      "rank": {
+        "base": 1,
+        "plain": 1,
+        "final": 2
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 2,
+      "genre": "general",
+      "item_id": "th-wikipedia-mitr-chaibancha-p5-back",
+      "rank": {
+        "base": 1,
+        "plain": 2,
+        "final": 3
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 3,
+      "genre": "statute",
+      "item_id": "life-act-s35-i01-en-th",
+      "rank": {
+        "base": 1,
+        "plain": 1,
+        "final": 2
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 4,
+      "genre": "statute",
+      "item_id": "life-act-s04-en-th",
+      "rank": {
+        "base": 2,
+        "plain": 1,
+        "final": 1
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 5,
+      "genre": "general",
+      "item_id": "th-wikipedia-mitr-chaibancha-p4-back",
+      "rank": {
+        "base": 2,
+        "plain": 3,
+        "final": 1
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 6,
+      "genre": "statute",
+      "item_id": "life-act-s33-i15-en-th",
+      "rank": {
+        "base": 1,
+        "plain": 3,
+        "final": 2
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 7,
+      "genre": "general",
+      "item_id": "th-wikipedia-love-of-siam-p4-back",
+      "rank": {
+        "base": 3,
+        "plain": 2,
+        "final": 1
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 8,
+      "genre": "statute",
+      "item_id": "life-act-s38-i12-en-th",
+      "rank": {
+        "base": 2,
+        "plain": 1,
+        "final": 1
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 9,
+      "genre": "general",
+      "item_id": "th-wikipedia-sunthorn-phu-p6-back",
+      "rank": {
+        "base": 1,
+        "plain": 2,
+        "final": 3
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 10,
+      "genre": "statute",
+      "item_id": "life-act-s70-en-th",
+      "rank": {
+        "base": 2,
+        "plain": 3,
+        "final": 1
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 11,
+      "genre": "statute",
+      "item_id": "life-act-s125-en-th",
+      "rank": {
+        "base": 1,
+        "plain": 1,
+        "final": 2
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 12,
+      "genre": "statute",
+      "item_id": "life-act-s33-i10-en-th",
+      "rank": {
+        "base": 2,
+        "plain": 1,
+        "final": 3
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 13,
+      "genre": "general",
+      "item_id": "th-wikipedia-sunthorn-phu-p4-back",
+      "rank": {
+        "base": 1,
+        "plain": 2,
+        "final": 3
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 14,
+      "genre": "general",
+      "item_id": "th-wikipedia-mitr-chaibancha-p1-back",
+      "rank": {
+        "base": 1,
+        "plain": 3,
+        "final": 2
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 15,
+      "genre": "statute",
+      "item_id": "life-act-s85.1-i05-en-th",
+      "rank": {
+        "base": 3,
+        "plain": 1,
+        "final": 2
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 16,
+      "genre": "statute",
+      "item_id": "life-act-s35-intro-en-th",
+      "rank": {
+        "base": 3,
+        "plain": 1,
+        "final": 2
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 17,
+      "genre": "statute",
+      "item_id": "life-act-s83.9-i02-en-th",
+      "rank": {
+        "base": 3,
+        "plain": 2,
+        "final": 1
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 18,
+      "genre": "general",
+      "item_id": "th-wikipedia-phetphra-uma-p2-back",
+      "rank": {
+        "base": 3,
+        "plain": 2,
+        "final": 1
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 19,
+      "genre": "statute",
+      "item_id": "life-act-s95-en-th",
+      "rank": {
+        "base": 2,
+        "plain": 1,
+        "final": 1
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 20,
+      "genre": "statute",
+      "item_id": "life-act-s27.6-i03-en-th",
+      "rank": {
+        "base": 2,
+        "plain": 3,
+        "final": 1
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 21,
+      "genre": "general",
+      "item_id": "th-wikipedia-toilets-in-thailand-p1-back",
+      "rank": {
+        "base": 1,
+        "plain": 2,
+        "final": 3
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 22,
+      "genre": "general",
+      "item_id": "th-wikipedia-luk-thung-p1-back",
+      "rank": {
+        "base": 3,
+        "plain": 1,
+        "final": 2
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 23,
+      "genre": "general",
+      "item_id": "th-wikipedia-mitr-chaibancha-p3-back",
+      "rank": {
+        "base": 2,
+        "plain": 3,
+        "final": 1
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 24,
+      "genre": "general",
+      "item_id": "th-wikipedia-phetphra-uma-p5-back",
+      "rank": {
+        "base": 2,
+        "plain": 2,
+        "final": 1
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 25,
+      "genre": "general",
+      "item_id": "th-wikipedia-phetphra-uma-p3-back",
+      "rank": {
+        "base": 3,
+        "plain": 2,
+        "final": 1
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 26,
+      "genre": "statute",
+      "item_id": "life-act-s85.1-i07-en-th",
+      "rank": {
+        "base": 1,
+        "plain": 2,
+        "final": 3
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 27,
+      "genre": "general",
+      "item_id": "th-wikipedia-sunthorn-phu-p2-back",
+      "rank": {
+        "base": 1,
+        "plain": 1,
+        "final": 2
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 28,
+      "genre": "statute",
+      "item_id": "life-act-s86.2-i05-en-th",
+      "rank": {
+        "base": 3,
+        "plain": 2,
+        "final": 1
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 29,
+      "genre": "statute",
+      "item_id": "life-act-s33-i04-en-th",
+      "rank": {
+        "base": 1,
+        "plain": 3,
+        "final": 2
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 30,
+      "genre": "general",
+      "item_id": "th-wikipedia-luk-thung-p4-back",
+      "rank": {
+        "base": 1,
+        "plain": 3,
+        "final": 2
+      },
+      "wrong_meaning": []
+    }
+  ]
+}

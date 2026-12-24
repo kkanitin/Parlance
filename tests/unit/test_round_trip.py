@@ -9,6 +9,7 @@ from typer.testing import CliRunner
 from parlance import cli
 from parlance.config import PROJECT_ROOT
 from parlance.corpus.round_trip import (
+    NativeArticle,
     NativeSet,
     NativeSong,
     RoundTripError,
@@ -21,6 +22,7 @@ from parlance.eval.runner import ItemResult
 from tests.eval_runs import eval_run
 
 LYRICS = PROJECT_ROOT / "data" / "public" / "lyrics-native-v0.1"
+GENERAL_THAI = PROJECT_ROOT / "data" / "public" / "th-native-general-v0.1"
 
 
 def _song(song_id: str, lang: str, stanzas: list[str]) -> NativeSong:
@@ -57,6 +59,51 @@ def test_forward_items_go_into_the_other_language_with_the_previous_stanza() -> 
     assert items[0].context_before == ""
     assert {i.reference for i in items} == {""}  # translated, never scored
     assert {i.doc_id for i in items} == {"en-one", "th-one"}
+
+
+def _article(article_id: str, paragraphs: list[str]) -> NativeArticle:
+    return NativeArticle(
+        id=article_id,
+        lang="th",
+        title=article_id,
+        source_url="https://th.wikipedia.org/w/index.php?oldid=1",
+        revision_id=1,
+        retrieved="2026-12-21",
+        licence="CC BY-SA 4.0",
+        licence_url="https://creativecommons.org/licenses/by-sa/4.0/",
+        attribution="Wikipedia contributors",
+        written_natively="no English article",
+        paragraphs=paragraphs,
+    )
+
+
+def test_articles_go_forward_paragraph_by_paragraph_with_no_context() -> None:
+    native = NativeSet(
+        dataset="test-articles",
+        version="0.1",
+        domain="general",
+        languages=("en", "th"),
+        articles=[_article("th-a", ["ย่อหน้าแรก", "ย่อหน้าที่สอง"]), _article("th-b", ["อีกเรื่อง"])],
+    )
+    items = forward_items(native)
+    assert [i.id for i in items] == ["th-a-p1-fwd", "th-a-p2-fwd", "th-b-p1-fwd"]
+    assert {i.pair_label for i in items} == {"th->en"}
+    # Paragraphs are a sample, not consecutive: the one before is no context for the next.
+    assert {i.context_before for i in items} == {""}
+    back = back_items(items, [_result(i.id, f"out:{i.id}") for i in items], "plain")
+    assert [i.id for i in back] == ["th-a-p1-back", "th-a-p2-back", "th-b-p1-back"]
+    assert [i.reference for i in back] == ["ย่อหน้าแรก", "ย่อหน้าที่สอง", "อีกเรื่อง"]
+    assert {i.context_before for i in back} == {""}
+
+
+def test_a_native_set_holds_songs_or_articles_not_both_or_neither() -> None:
+    fields = {"dataset": "x", "version": "0.1", "domain": "general", "languages": ("en", "th")}
+    with pytest.raises(ValueError, match="songs or articles"):
+        NativeSet.model_validate(fields)
+    with pytest.raises(ValueError, match="songs or articles"):
+        NativeSet.model_validate(
+            {**fields, "songs": _native().songs, "articles": [_article("th-a", ["x"])]}
+        )
 
 
 def _result(item_id: str, hypothesis: str | None, mode: str = "plain") -> ItemResult:
@@ -144,20 +191,38 @@ def test_the_commands_make_a_back_set_from_a_forward_run(
     assert items[0].source == outputs["en-one-s1-fwd"]
 
 
-@pytest.mark.skipif(not LYRICS.is_dir(), reason="the lyrics set is not built yet")
-def test_the_committed_lyrics_sets_match_a_fresh_build() -> None:
-    native = load_native(LYRICS / "lyrics.json")
-    committed = load_dataset(LYRICS / "test_set.forward.jsonl")
+@pytest.mark.parametrize(
+    ("folder", "native_name"),
+    [(LYRICS, "lyrics.json"), (GENERAL_THAI, "articles.json")],
+    ids=["lyrics", "general-thai"],
+)
+def test_the_committed_round_trip_sets_match_a_fresh_build(folder: Path, native_name: str) -> None:
+    native = load_native(folder / native_name)
+    committed = load_dataset(folder / "test_set.forward.jsonl")
     assert committed == forward_items(native)
-    stanzas = {
-        f"{song.id}-s{n}": text for song in native.songs for n, text in enumerate(song.stanzas, 1)
+    letter = native.passage_letter
+    passages = {
+        f"{piece.id}-{letter}{n}": text
+        for piece in native.pieces
+        for n, text in enumerate(piece.passages, 1)
     }
-    back_path = LYRICS / "test_set.back.jsonl"
+    back_path = folder / "test_set.back.jsonl"
     if back_path.is_file():
         back = load_dataset(back_path)
-        assert {i.id.removesuffix("-back"): i.reference for i in back} == stanzas
-    manifest = json.loads((LYRICS / "lyrics.json").read_text(encoding="utf-8"))
+        assert {i.id.removesuffix("-back"): i.reference for i in back} == passages
+    manifest = json.loads((folder / native_name).read_text(encoding="utf-8"))
     assert manifest["review"] == "unreviewed"
+
+
+def test_the_general_thai_set_carries_its_licence_evidence() -> None:
+    native = load_native(GENERAL_THAI / "articles.json")
+    assert {a.licence for a in native.articles} == {"CC BY-SA 4.0"}
+    for article in native.articles:
+        assert article.lang == "th"
+        assert f"oldid={article.revision_id}" in article.source_url
+        assert article.written_natively
+        assert article.attribution
+        assert all(150 <= len(p) <= 600 for p in article.paragraphs)
 
 
 def test_a_back_set_is_refused_when_the_forward_set_changed_since_the_run(

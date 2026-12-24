@@ -24,6 +24,7 @@ from parlance.eval.naturalness import (
     NaturalnessReport,
     PairedItem,
     SideSpec,
+    check_writable,
     flattened,
     judge_items,
     needs_judging,
@@ -103,8 +104,10 @@ def _side_a(
     side_b: SideSpec,
     against: Path | None,
     variant_a: str | None,
+    pair: str | None = None,
 ) -> tuple[SideSpec, dict[str, str | None]]:
-    """A's side and its text per item: the reference (``against`` None) or another run's."""
+    """A's side and its text per item: the reference (``against`` None) or another run's,
+    in ``pair`` only if one is given."""
     if against is None:
         if not any(r.reference.strip() for r in b_rows):
             raise RunMismatchError(
@@ -122,7 +125,27 @@ def _side_a(
     side_a = SideSpec(run_id=recorded_run_id(against, manifest_a), variant=chosen_a)
     if side_a == side_b:
         raise RunMismatchError("A and B are the same run and variant")
-    return side_a, {r.item_id: r.hypothesis for r in results_a if r.mode == chosen_a}
+    return side_a, {
+        r.item_id: r.hypothesis
+        for r in results_a
+        if r.mode == chosen_a and (pair is None or r.pair == pair)
+    }
+
+
+def _check_writable(
+    run_b: Path,
+    variant: str,
+    side_a: SideSpec,
+    layout: Layout,
+    *,
+    pair: str | None,
+    version: str,
+) -> None:
+    """Exit now if the paid judgements could not be written later."""
+    try:
+        check_writable(run_b, variant, side_a, layout, pair=pair, version=version)
+    except OSError as exc:
+        raise fail(f"cannot write the judgements in {run_b}: {exc}", code=2) from exc
 
 
 def evaluate_naturalness(
@@ -145,6 +168,13 @@ def evaluate_naturalness(
     against_reference: Annotated[
         bool, typer.Option("--against-reference", help="Compare B with the dataset reference.")
     ] = False,
+    pair: Annotated[
+        str | None,
+        typer.Option(
+            help='Judge only this direction, e.g. "en->th" (default: every direction). Use it '
+            "when the other direction's reference is not native text, so no call is spent on it."
+        ),
+    ] = None,
     variant: Annotated[str | None, typer.Option(help="Variant of both runs.")] = None,
     variant_a: Annotated[str | None, typer.Option(help="Variant of A (or --variant).")] = None,
     variant_b: Annotated[str | None, typer.Option(help="Variant of B (or --variant).")] = None,
@@ -202,14 +232,24 @@ def evaluate_naturalness(
     try:
         chosen_b = _variant(results_b, variant_b or variant, str(run_b))
         b_rows = [r for r in results_b if r.mode == chosen_b]
+        if pair is not None:
+            pairs = sorted({r.pair for r in b_rows})
+            if pair not in pairs:
+                raise RunMismatchError(f"{run_b} has no pair {pair!r}; it has {pairs}")
+            b_rows = [r for r in b_rows if r.pair == pair]
         side_b = SideSpec(run_id=recorded_run_id(run_b, manifest_b), variant=chosen_b)
-        side_a, a_texts = _side_a(run_b, manifest_b, b_rows, side_b, against, variant_a or variant)
+        side_a, a_texts = _side_a(
+            run_b, manifest_b, b_rows, side_b, against, variant_a or variant, pair
+        )
         items = run_items(manifest_b, test_set)
         paired = paired_items(b_rows, a_texts, items, genre.strip())
         if flatten_lines:
             paired = [flattened(item) for item in paired]
     except RunMismatchError as exc:
         raise fail(str(exc), code=2) from exc
+
+    layout: Layout = "flattened" if flatten_lines else "kept"
+    _check_writable(run_b, chosen_b, side_a, layout, pair=pair, version=template_version)
 
     settings = get_settings()
     model = judge_model or settings.critic_model
@@ -238,8 +278,8 @@ def evaluate_naturalness(
     rows = judge_items(
         judge, paired, repeats=repeats, seed=seed, concurrency=concurrency, on_progress=progress
     )
-    layout: Layout = "flattened" if flatten_lines else "kept"
-    write_rows(run_b, chosen_b, side_a, layout, rows)  # the paid judgements, kept first
+    # The paid judgements, kept first.
+    write_rows(run_b, chosen_b, side_a, layout, rows, pair=pair, version=template_version)
     config = SignificanceConfig(
         bootstrap_resamples=bootstrap_resamples, permutation_trials=permutation_trials, seed=seed
     )
@@ -249,6 +289,7 @@ def evaluate_naturalness(
         dataset_sha256=manifest_b["dataset_sha256"],
         genre=genre.strip(),
         layout=layout,
+        pair=pair,
         judge_model=model,
         judge_template=judge.template_id,
         repeats=repeats,
@@ -257,11 +298,11 @@ def evaluate_naturalness(
         created_at=now(),
         summaries=summarize(rows, config),
     )
-    path = write_report(run_b, report)
+    path = write_report(run_b, report, version=template_version)
     typer.echo("\n".join(render_report(report)))
     # Offline and free: the pack's pattern hits on both sides, where the target has a pack.
     rates = pattern_rates(paired, items)
     typer.echo("\n".join(render_rates(rates)))
-    write_rates(run_b, report_name(chosen_b, side_a, layout), rates)
+    write_rates(run_b, report_name(chosen_b, side_a, layout, pair), rates)
     costs = [s.cost_usd for s in report.summaries if s.cost_usd is not None]
     typer.echo(f"\nJudge cost: {f'${sum(costs):.2f}' if costs else 'unknown'}. Wrote {path}")

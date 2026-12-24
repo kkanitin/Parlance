@@ -1,0 +1,38 @@
+{
+  "base": {
+    "items": 50,
+    "with_numbers": 50,
+    "genre_digits_only": 58.0,
+    "semicolon_line_end": 8.0
+  },
+  "rewrite": {
+    "items": 50,
+    "with_numbers": 50,
+    "genre_digits_only": 58.0,
+    "semicolon_line_end": 6.0
+  },
+  "genre": {
+    "items": 50,
+    "with_numbers": 50,
+    "genre_digits_only": 66.0,
+    "semicolon_line_end": 6.0
+  },
+  "format": {
+    "items": 50,
+    "with_numbers": 50,
+    "genre_digits_only": 100.0,
+    "semicolon_line_end": 0.0
+  },
+  "check": {
+    "items": 50,
+    "with_numbers": 50,
+    "genre_digits_only": 100.0,
+    "semicolon_line_end": 0.0
+  },
+  "native": {
+    "items": 50,
+    "with_numbers": 50,
+    "genre_digits_only": 100.0,
+    "semicolon_line_end": 0.0
+  }
+}

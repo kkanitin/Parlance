@@ -31,8 +31,9 @@ matches are usually wrong.
 from dataclasses import dataclass
 from typing import Literal
 
+from parlance.glossary.term_checker import matchable
 from parlance.profiles import LanguageProfile
-from parlance.profiles.common import display_text
+from parlance.profiles.common import display_text, fold_digits
 from parlance.sources import segmentation
 from parlance.sources.plain_text import PlainTextSource
 from parlance.terminology_qa.check import PairReport, TermFinding
@@ -96,10 +97,10 @@ class _Text:
     def find(self, term: str, mark: Mark, title: str) -> list[_Span]:
         if self.folded is None:
             return []
-        pattern = self.profile.term_pattern(self.profile.normalize(term))
+        pattern = self.profile.term_pattern(matchable(term, self.profile))
         return [
             _Span(match.start(), match.end(), mark, title)
-            for match in pattern.finditer(self.folded)
+            for match in pattern.finditer(fold_digits(self.folded))
             if match.end() > match.start()
         ]
 

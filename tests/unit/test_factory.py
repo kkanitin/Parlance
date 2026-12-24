@@ -88,3 +88,23 @@ def test_a_prompts_folder_without_the_naturalize_template_still_builds(tmp_path:
     pipeline = build_pipeline(_settings(prompts_dir=tmp_path), glossary_csv=GLOSSARY_CSV)
     assert pipeline.naturalize_info is None  # only a naturalize request is refused
     assert build_pipeline(_settings(), glossary_csv=GLOSSARY_CSV).naturalize_info is not None
+
+
+def test_a_prompts_folder_without_the_meaning_check_template_refuses_naturalize(
+    tmp_path: Path,
+) -> None:
+    # A folder copied before PAR-237: naturalize would otherwise keep rewrites unchecked.
+    for template in (ROOT / "src" / "parlance" / "prompts").glob("*.md"):
+        if not template.name.startswith("meaning_check."):
+            (tmp_path / template.name).write_bytes(template.read_bytes())
+    pipeline = build_pipeline(_settings(prompts_dir=tmp_path), glossary_csv=GLOSSARY_CSV)
+    assert pipeline.naturalize_info is None  # so a naturalize request is refused
+
+
+def test_a_blank_meaning_model_uses_the_translator() -> None:
+    # The local-model override blanks it so no rewrite is sent to a cloud model.
+    settings = _settings(naturalize_meaning_model="")
+    assert settings.naturalize_meaning_model is None
+    info = build_pipeline(settings, glossary_csv=GLOSSARY_CSV).naturalize_info
+    assert info is not None
+    assert info["meaning_check_model"] == "translator"

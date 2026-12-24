@@ -1,6 +1,6 @@
 """Builds a `TranslationPipeline` from settings (shared by CLI, API and eval)."""
 
-from collections.abc import Collection, Iterable
+from collections.abc import Callable, Collection, Iterable
 from pathlib import Path
 
 from pydantic import SecretStr
@@ -13,10 +13,14 @@ from parlance.glossary.repository import (
     InMemoryGlossaryRepository,
     PostgresGlossaryRepository,
 )
+from parlance.naturalize.meaning import DEFAULT_VERSION as MEANING_VERSION
+from parlance.naturalize.meaning import TEMPLATE_NAME as MEANING_TEMPLATE
+from parlance.naturalize.meaning import MeaningChecker
 from parlance.naturalize.rewriter import DEFAULT_VERSION as REWRITE_VERSION
 from parlance.naturalize.rewriter import TEMPLATE_NAME as REWRITE_TEMPLATE
 from parlance.naturalize.rewriter import Rewriter
 from parlance.pipeline.runner import TranslationPipeline
+from parlance.pipeline.shared_answers import SharedAnswers
 from parlance.prompt_template import PromptBuilder
 from parlance.quality.estimator import QualityEstimator
 from parlance.quality.llm_judge import LLMJudgeEstimator
@@ -114,6 +118,7 @@ def build_pipeline(
     tracer: Tracer | None = None,
     quality_estimate: bool | None = None,
     naturalize_raises_rate_limits: bool = False,
+    share_answers: bool = False,
 ) -> TranslationPipeline:
     """Wire real back-ends. A machine translator (``machines``: google, deepl) is created
     only when asked for, since each needs a key.
@@ -128,7 +133,15 @@ def build_pipeline(
     ``quality_estimate`` overrides `Settings.quality_estimate` (a CLI flag).
     ``naturalize_raises_rate_limits``: a rate-limited naturalize rewrite is raised (the
     eval, which retries items) instead of keeping the draft with a warning.
+    ``share_answers``: every model the pipeline calls (translator, critic, meaning check,
+    quality judge) answers an identical prompt once (`SharedAnswers`, for an eval that
+    compares passes on the same draft).
     """
+
+    def chat(model: str) -> ChatModel:
+        built = build_chat_model(settings, model)
+        return SharedAnswers(built) if share_answers else built
+
     extra = [
         m for m in dict.fromkeys([*settings.configured_models, *models]) if m != settings.llm_model
     ]
@@ -138,31 +151,50 @@ def build_pipeline(
         prompt_builder=PromptBuilder(
             settings.prompt_templates, document_version=settings.document_template_version
         ),
-        chat_model=build_chat_model(settings, settings.llm_model),
-        chat_models={model: build_chat_model(settings, model) for model in extra},
+        chat_model=chat(settings.llm_model),
+        chat_models={model: chat(model) for model in extra},
         machine_translators={name: build_machine_translator(settings, name) for name in machines},
         tracer=tracer or build_tracer(settings),
         memory_limit=settings.memory_limit,
-        quality_estimator=build_quality_estimator(settings)
+        quality_estimator=build_quality_estimator(settings, chat)
         if (settings.quality_estimate if quality_estimate is None else quality_estimate)
         else None,
         review_threshold=settings.review_threshold,
         # Built always (no call until a request asks for the `refine` feature).
-        critic=build_critic(settings),
+        critic=build_critic(settings, chat=chat),
         refiner=Refiner(settings.prompt_templates),
         refine_scope=settings.refine_scope,
         refine_min_severity=settings.refine_min_severity,
-        # Built when its template exists (no call until a request asks for `naturalize`): a
-        # prompts folder made before PAR-220 still builds, and only naturalize is refused.
+        # Built when its template and the meaning check's exist (no call until a request
+        # asks for `naturalize`): a prompts folder made before PAR-220 or PAR-237 still
+        # builds, and only naturalize is refused, never run with its rewrites unchecked.
         rewriter=_rewriter(settings),
         naturalize_raises_rate_limits=naturalize_raises_rate_limits,
+        # The meaning check on accepted rewrites (PAR-237).
+        meaning_checker=_meaning_checker(settings),
+        meaning_chat_model=chat(settings.naturalize_meaning_model)
+        if settings.naturalize_meaning_model
+        else None,
     )
 
 
 def _rewriter(settings: Settings) -> Rewriter | None:
-    """The naturalize rewriter; None when the prompts folder has no naturalize template."""
-    template = settings.prompt_templates / f"{REWRITE_TEMPLATE}.{REWRITE_VERSION}.md"
-    return Rewriter(settings.prompt_templates) if template.is_file() else None
+    """The naturalize rewriter; None when the prompts folder lacks the naturalize template
+    or the meaning check's: a rewrite is never kept without its meaning check (PAR-237)."""
+    folder = settings.prompt_templates
+    templates = (
+        f"{REWRITE_TEMPLATE}.{REWRITE_VERSION}.md",
+        f"{MEANING_TEMPLATE}.{MEANING_VERSION}.md",
+    )
+    if not all((folder / name).is_file() for name in templates):
+        return None
+    return Rewriter(folder)
+
+
+def _meaning_checker(settings: Settings) -> MeaningChecker | None:
+    """The naturalize meaning check; None when the prompts folder has no template for it."""
+    template = settings.prompt_templates / f"{MEANING_TEMPLATE}.{MEANING_VERSION}.md"
+    return MeaningChecker(settings.prompt_templates) if template.is_file() else None
 
 
 def build_machine_translator(settings: Settings, name: str) -> SegmentTranslator:
@@ -189,10 +221,16 @@ def _secret(value: SecretStr | None) -> str | None:
     return None if value is None else value.get_secret_value()
 
 
-def build_quality_estimator(settings: Settings) -> QualityEstimator:
-    """The LLM judge on `Settings.judge_model` (default: the translation model)."""
+def build_quality_estimator(
+    settings: Settings, chat: Callable[[str], ChatModel] | None = None
+) -> QualityEstimator:
+    """The LLM judge on `Settings.judge_model` (default: the translation model).
+
+    ``chat`` builds its chat model from the name (default: `build_chat_model`).
+    """
+    model = settings.judge_model or settings.llm_model
     return LLMJudgeEstimator(
-        build_chat_model(settings, settings.judge_model or settings.llm_model),
+        chat(model) if chat else build_chat_model(settings, model),
         settings.prompt_templates,
     )
 
@@ -226,13 +264,19 @@ def build_scorer(
     )
 
 
-def build_critic(settings: Settings, version: str = "v1") -> MqmCritic:
+def build_critic(
+    settings: Settings, version: str = "v1", *, chat: Callable[[str], ChatModel] | None = None
+) -> MqmCritic:
     """The MQM critic on `Settings.critic_model` (PAR-164), with critique.<version>.
 
     Built here with its own chat model, not looked up through the pipeline's models, so
     the pipeline never refuses it (`UnknownModelError`) for not being a translation model.
-    The refine pass uses v1; translation scoring uses v2 (PAR-194).
+    The refine pass uses v1; translation scoring uses v2 (PAR-194). ``chat`` builds the
+    chat model from its name (default: `build_chat_model`).
     """
+    model = settings.critic_model
     return MqmCritic(
-        build_chat_model(settings, settings.critic_model), settings.prompt_templates, version
+        chat(model) if chat else build_chat_model(settings, model),
+        settings.prompt_templates,
+        version,
     )
