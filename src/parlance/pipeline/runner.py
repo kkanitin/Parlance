@@ -1076,6 +1076,7 @@ class TranslationPipeline:
         final = list(drafts)
         with self._span("naturalize_guard"):
             verdicts = self._guard_segments(prepared, drafts, rewrite, final)
+            unchecked = self._unchecked(prepared, drafts, final, verdicts)
         if self._meaning_checker is not None:
             self._check_meaning(
                 self._meaning_checker,
@@ -1087,6 +1088,8 @@ class TranslationPipeline:
                 verdicts=verdicts,
                 result=result,
             )
+            if result.report.meaning_check is not None:
+                result.report.unchecked = unchecked
         with self._span("naturalize_guard") as span:
             accepted = [index for index, verdict in verdicts.items() if verdict.accepted]
             if accepted:
@@ -1119,6 +1122,20 @@ class TranslationPipeline:
         if report.accepted:
             result.parts = final
         return result
+
+    @classmethod
+    def _unchecked(
+        cls,
+        prepared: PreparedTranslation,
+        drafts: list[str],
+        final: list[str],
+        verdicts: Mapping[int, GuardVerdict],
+    ) -> str:
+        """The text the guard alone would give (`NaturalizeReport.unchecked`): ``final``, or
+        the drafts when the accepted rewrites together make the document worse."""
+        accepted = any(verdict.accepted for verdict in verdicts.values())
+        worse = accepted and cls._worse_document(prepared, drafts, final) is not None
+        return stages.assemble(prepared.segments, drafts if worse else final, prepared.target)
 
     @staticmethod
     def _guard_segments(

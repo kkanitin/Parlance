@@ -20,6 +20,7 @@ from parlance.naturalize.rewriter import DEFAULT_VERSION as REWRITE_VERSION
 from parlance.naturalize.rewriter import TEMPLATE_NAME as REWRITE_TEMPLATE
 from parlance.naturalize.rewriter import Rewriter
 from parlance.pipeline.runner import TranslationPipeline
+from parlance.pipeline.shared_answers import SharedAnswers
 from parlance.prompt_template import PromptBuilder
 from parlance.quality.estimator import QualityEstimator
 from parlance.quality.llm_judge import LLMJudgeEstimator
@@ -117,6 +118,7 @@ def build_pipeline(
     tracer: Tracer | None = None,
     quality_estimate: bool | None = None,
     naturalize_raises_rate_limits: bool = False,
+    share_answers: bool = False,
 ) -> TranslationPipeline:
     """Wire real back-ends. A machine translator (``machines``: google, deepl) is created
     only when asked for, since each needs a key.
@@ -131,7 +133,14 @@ def build_pipeline(
     ``quality_estimate`` overrides `Settings.quality_estimate` (a CLI flag).
     ``naturalize_raises_rate_limits``: a rate-limited naturalize rewrite is raised (the
     eval, which retries items) instead of keeping the draft with a warning.
+    ``share_answers``: the translator and the meaning check answer an identical prompt once
+    (`SharedAnswers`, for an eval that compares passes on the same draft).
     """
+
+    def chat(model: str) -> ChatModel:
+        built = build_chat_model(settings, model)
+        return SharedAnswers(built) if share_answers else built
+
     extra = [
         m for m in dict.fromkeys([*settings.configured_models, *models]) if m != settings.llm_model
     ]
@@ -141,8 +150,8 @@ def build_pipeline(
         prompt_builder=PromptBuilder(
             settings.prompt_templates, document_version=settings.document_template_version
         ),
-        chat_model=build_chat_model(settings, settings.llm_model),
-        chat_models={model: build_chat_model(settings, model) for model in extra},
+        chat_model=chat(settings.llm_model),
+        chat_models={model: chat(model) for model in extra},
         machine_translators={name: build_machine_translator(settings, name) for name in machines},
         tracer=tracer or build_tracer(settings),
         memory_limit=settings.memory_limit,
@@ -162,7 +171,7 @@ def build_pipeline(
         naturalize_raises_rate_limits=naturalize_raises_rate_limits,
         # The meaning check on accepted rewrites (PAR-237).
         meaning_checker=_meaning_checker(settings),
-        meaning_chat_model=build_chat_model(settings, settings.naturalize_meaning_model)
+        meaning_chat_model=chat(settings.naturalize_meaning_model)
         if settings.naturalize_meaning_model
         else None,
     )

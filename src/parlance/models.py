@@ -490,6 +490,10 @@ class NaturalizeReport(BaseModel):
     meaning_check: str | None = None
     meaning_checked: int = 0
     meaning_usage: Usage = Field(default_factory=Usage)
+    # The translation as it would be without that check (PAR-239): every rewrite the guard
+    # accepted, so an eval can measure what the check changes. Never the output. None when
+    # the check did not run; the text is then the same with and without it.
+    unchecked: str | None = None
 
 
 class LocaleFormattingReport(BaseModel):

@@ -487,6 +487,16 @@ def evaluate(
         ),
     ] = None,
     genre: GenreOption = None,
+    share_answers: Annotated[
+        bool,
+        typer.Option(
+            "--share-answers",
+            help="Send each distinct prompt once and give every variant that answer, so "
+            "variants that differ only after the draft start from the same draft (drafts "
+            "differ from call to call even at temperature 0). Costs are still counted per "
+            "variant; times are not comparable, since a shared answer takes none.",
+        ),
+    ] = False,
 ) -> None:
     """Translate a test set in each mode; write results, summary table and manifest."""
     model_list = [m.strip() for m in models.split(",") if m.strip()] if models else None
@@ -526,6 +536,7 @@ def evaluate(
         # The eval retries a rate-limited item; a silently kept draft would bias the
         # naturalize measure.
         naturalize_raises_rate_limits=True,
+        share_answers=share_answers,
     )
     prompt_templates = _prompt_templates_or_exit(pipeline, items, variants, genre)
     memory_snapshot = memory.snapshot()
@@ -603,6 +614,9 @@ def evaluate(
         "machine": machine_info(),
         # System messages marked as prompt-cache breakpoints (PAR-175; Anthropic models only).
         "prompt_cache": settings.prompt_cache,
+        # Identical prompts answered once (`--share-answers`, PAR-239): speed.json's times and
+        # the sum of the variants' costs are then not what the run took.
+        "share_answers": share_answers,
         # Calls retried after a rate limit (HTTP 429), and the backoff used (PAR-54).
         "rate_limit_retries": sum(r.rate_limit_retries for r in results),
         "rate_limit_backoff": asdict(DEFAULT_BACKOFF),

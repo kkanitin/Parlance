@@ -104,7 +104,17 @@ modes or feature sets of the run, e.g. `full@ollama_chat/qwen3:8b:full`). Each
 `naturalize` variant with the same features without `naturalize`, each
 `language_pack` variant with the same features without `language_pack` (PAR-221), and each
 `genre_conventions`, `genre_rewrite` (PAR-235) or `locale_formatting` (PAR-236) variant with
-the same features without that one, when the run has that variant. The
+the same features without that one, when the run has that variant.
+
+Two drafts from the same prompt differ even at temperature 0, so variants that differ only
+in a pass after the draft are also compared through that noise. `--share-answers` (PAR-239)
+sends each distinct prompt once and gives every variant the same answer, so they start from
+one draft. Each variant's cost still counts every answer it used, so the run costs less than
+their sum; its times are not comparable (a shared answer takes none). The manifest records it
+as `share_answers`. A `naturalize` result also keeps `unchecked`, the text as it would be
+without the meaning check, to measure that check without a second run.
+
+The
 **Comparisons** table shows Δ chrF and Δ Term acc. as above, with Holm correction
 within that table. It also shows Δ cost and Δ model latency **per segment**: each
 variant's cost and latency over its successful items, divided by their segments.

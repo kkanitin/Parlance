@@ -119,6 +119,7 @@ def build_or_exit(
     tracer: Tracer | None = None,
     quality_estimate: bool | None = None,
     naturalize_raises_rate_limits: bool = False,
+    share_answers: bool = False,
 ) -> TranslationPipeline:
     try:
         return build_pipeline(
@@ -131,6 +132,7 @@ def build_or_exit(
             tracer=tracer,
             quality_estimate=quality_estimate,
             naturalize_raises_rate_limits=naturalize_raises_rate_limits,
+            share_answers=share_answers,
         )
     except (
         GoogleTranslateError,

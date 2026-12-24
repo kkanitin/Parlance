@@ -299,6 +299,10 @@ local CI block in `agent/docs/commands.md`).
   (`docs/results/2026-11-26-refine-oic-v0.2/`): no significant gain at 1.5–4.2× cost, so
   **ADR 0012 keeps `refine` out of every mode and off by default**. Don't add it to `full`
   or change the default scope without re-measuring.
+- `pipeline/shared_answers.py` (PAR-239) — `SharedAnswers`, a `ChatModel` wrapper that sends
+  each distinct prompt once. `build_pipeline(share_answers=True)` puts it around the
+  translator and the meaning check's model; only `eval --share-answers` asks for it, so that
+  variants differing after the draft start from the same draft.
 - `naturalize/` (PAR-220, epic PAR-217) — optional pass after the draft (and after refine,
   when both are on): rewrite the target so it reads as if written natively for its genre,
   then keep each segment's rewrite only if accuracy still holds. Accuracy is protected by
