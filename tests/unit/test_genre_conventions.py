@@ -659,15 +659,20 @@ def test_translate_prints_the_genre_warning_once(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr("parlance.pipeline.factory.LiteLLMChatModel", lambda **_: FakeChatModel())
     glossary = str(ROOT / "data" / "glossary.csv")
     command = ["translate", "Read your policy.", "--glossary-csv", glossary]
-    result = CliRunner().invoke(cli.app, [*command, "--genre", "legislation"])
+    result = CliRunner().invoke(cli.app, [*command, "--genre", "poetry"])
     assert result.exit_code == 0, result.output
-    assert result.output.count("changes nothing without the language_pack") == 1
+    assert result.output.count("no 'poetry' genre entry for th") == 1
 
 
 @pytest.mark.parametrize(
     ("options", "note"),
     [
-        (["--genre", "legislation"], "changes nothing without the language_pack"),
+        (
+            ["--genre", "legislation", "--features", "glossary"],
+            "changes nothing without the language_pack",
+        ),
+        # A named mode formats by the genre's entry (ADR 0016), so it says when there is none.
+        (["--genre", "poetry"], "no 'poetry' genre entry for th"),
         (["--genre", "poetry", "--features", ",".join(PACKED)], "no 'poetry' genre entry for th"),
     ],
 )

@@ -43,7 +43,8 @@ GENRE_DESCRIPTION = (
     "to choose the native excerpt and to say in the naturalize prompts what the text is; with "
     "`genre_conventions` and `genre_rewrite`, for the genre's set phrases and native excerpts "
     "in the translate and the naturalize prompt; and "
-    "with `locale_formatting`, for the genre's digits and list-item ending. A genre the "
+    "with `locale_formatting`, for the genre's digits and list-item ending, which is on by "
+    "default for a named LLM mode (`genre_defaults`). A genre the "
     "language has no entry for gets its general patterns, no excerpt and no formatting. "
     "`warnings` says when it has no effect or no entry."
 )
@@ -343,6 +344,12 @@ class TranslationRequest(BaseModel):
     target_locale: LanguageTag | None = None
     domain: RequestDomain = Field(default=DEFAULT_DOMAIN, description=DOMAIN_DESCRIPTION)
     genre: RequestGenre = Field(default=None, description=GENRE_DESCRIPTION)
+    genre_defaults: bool = Field(
+        default=True,
+        description="With a `genre` and a named LLM `mode`, also use the features that are on by "
+        "default for a genre (`locale_formatting`; ADR 0016). False runs the mode exactly as it "
+        "is defined. An explicit `features` list is always used exactly.",
+    )
     register_id: str | None = Field(default=None, alias="register")  # target profile register
     context_before: str | None = None  # preceding document text, used in `full` mode
     mode: Mode = Mode.GLOSSARY

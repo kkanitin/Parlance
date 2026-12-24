@@ -1,7 +1,7 @@
 """Which pipeline features each translation mode switches on."""
 
 from collections.abc import Iterable
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, fields, replace
 
 from parlance.errors import RequestError
 from parlance.models import Mode, TranslationRequest
@@ -46,7 +46,8 @@ class ModeFeatures:
     # Locale formatting by rule (PAR-236, `pipeline/locale_formatting`): the output gets the
     # digits and list-item ending of the target pack's entry for the request's genre, before
     # the checks. No model call and no prompt section, so it needs no other feature; with no
-    # genre, or no formatting for it, the text is unchanged. Never in `full`.
+    # genre, or no formatting for it, the text is unchanged. In no mode's own flags, but on by
+    # default for a request that names a genre (`GENRE_DEFAULTS`).
     locale_formatting: bool = False
     # Document-level context (PAR-155). None is in `full` (it would change every `full`
     # baseline, and the window makes an eval run one item at a time per document); the
@@ -82,6 +83,12 @@ _FULL = ModeFeatures(
 # ADR 0013 (PAR-178): what PAR-177 measured to help on ordered documents. Not a `full`
 # variant for ablation: it has no `full-minus-*` modes of its own.
 _DOCUMENT = ModeFeatures(**{**asdict(_FULL), "summary": True, "window": True})
+
+
+# What a request that names a genre gets on top of its named LLM mode (ADR 0016, PAR-239).
+# Added per request in `resolve`, not to `FEATURES`: with no genre a mode is as it always was,
+# and an explicit feature set or a machine translator is never changed.
+GENRE_DEFAULTS: tuple[str, ...] = ("locale_formatting",)
 
 
 def leave_one_out(feature: str) -> Mode:
@@ -275,12 +282,18 @@ def parse_mode_variant(text: str) -> Variant:
 
 def resolve(request: TranslationRequest) -> Variant:
     """The variant a request asks for: its ``features`` if given, else its ``mode``,
-    on its ``model`` if given. The only place a request becomes a variant."""
-    base = (
-        feature_variant(request.features)
-        if request.features is not None
-        else mode_variant(request.mode)
-    )
+    on its ``model`` if given. The only place a request becomes a variant.
+
+    A named LLM mode also gets `GENRE_DEFAULTS` when the request names a genre, unless it says
+    ``genre_defaults=False``; its label stays the mode's name.
+    """
+    if request.features is not None:
+        base = feature_variant(request.features)
+    else:
+        base = mode_variant(request.mode)
+        if request.genre is not None and request.genre_defaults and base.features.engine == "llm":
+            flags = asdict(base.features) | dict.fromkeys(GENRE_DEFAULTS, True)
+            base = replace(base, features=ModeFeatures(**flags))
     return with_model(base, request.model)
 
 

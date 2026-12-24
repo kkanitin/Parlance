@@ -1,5 +1,6 @@
 """Locale formatting by rule (PAR-236): a genre entry's digits and list-item ending, applied to
-the model's answers before the checks. Off unless the request asks and the entry has some."""
+the model's answers before the checks. On for a named mode with a genre (ADR 0016) or when
+asked for, and only where the entry has some."""
 
 import json
 from pathlib import Path
@@ -10,12 +11,14 @@ from typer.testing import CliRunner
 
 from parlance import cli
 from parlance.eval.dataset import load_dataset
+from parlance.eval.runner import eval_request
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import DefinedTerm, Mode, TranslationRequest, TranslationResult
 from parlance.naturalize.guard import worse_gates
 from parlance.naturalize.rewriter import Rewriter
 from parlance.pipeline import locale_formatting, runner
 from parlance.pipeline.locale_formatting import LocaleFormatter, format_text, formatter_for
+from parlance.pipeline.modes import mode_variant, resolve
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles import get_profile
 from parlance.profiles.translationese import GenreEntry, TranslationesePack, load_pack
@@ -272,6 +275,7 @@ def _translate(
     source: str = "en",
     target: str = "th",
     genre: str | None = "legislation",
+    mode: Mode | None = None,
     critic: ChatModel | None = None,
     defined_terms: list[DefinedTerm] | None = None,
 ) -> TranslationResult:
@@ -288,8 +292,8 @@ def _translate(
         text=text,
         source_lang=source,
         target_lang=target,
-        mode=Mode.GLOSSARY,
-        features=features or FORMATTED,
+        mode=mode or Mode.GLOSSARY,
+        features=None if mode is not None else features or FORMATTED,
         genre=genre,
         defined_terms=defined_terms,
     )
@@ -314,6 +318,33 @@ def test_thai_legislation_gets_thai_numerals_and_no_final_semicolon() -> None:
     assert report is not None
     assert (report.genre, report.digits_changed, report.list_ends_changed) == ("legislation", 4, 1)
     assert not [w for w in result.warnings if "genre" in w]
+
+
+def test_a_named_mode_formats_by_default_when_a_genre_is_named() -> None:
+    result = _translate(_writes(DRAFT), mode=Mode.FULL)
+    assert result.mode == "full"
+    assert result.text == "(๓) เงินที่ได้รับตามมาตรา ๘๕/๓"
+    assert result.locale_formatting is not None
+    assert result.naturalize is None
+
+
+@pytest.mark.parametrize(
+    ("fields", "warnings"),
+    [
+        ({"genre": None}, []),
+        ({"genre": "poetry"}, ["no 'poetry' genre entry for th"]),
+        ({"source": "th", "target": "en"}, ["no 'legislation' genre entry for en"]),
+    ],
+)
+def test_a_named_mode_with_nothing_to_format_by_is_unchanged(
+    fields: dict[str, Any], warnings: list[str]
+) -> None:
+    result = _translate(_writes(DRAFT), mode=Mode.FULL, **fields)
+    assert result.text == DRAFT
+    assert result.locale_formatting is None
+    said = [w for w in result.warnings if "genre" in w]
+    assert len(said) == len(warnings)
+    assert all(start in w for start, w in zip(warnings, said, strict=True))
 
 
 @pytest.mark.parametrize(
@@ -457,6 +488,15 @@ def test_eval_records_the_packs_that_formatted(
     assert manifest["genre"] == "legislation"
     assert manifest["locale_formatting"]["packs"]["th"]["status"] == "self-reviewed"
     assert manifest["compare"] == [["llm[glossary+locale_formatting]", "glossary"]]
+
+
+def test_an_eval_variant_runs_exactly_its_modes_features() -> None:
+    """A baseline that formatted by default would hide what `locale_formatting` changes."""
+    [item, *_] = load_dataset(SMOKE)
+    request = eval_request(item, mode_variant(Mode.FULL)).model_copy(
+        update={"genre": "legislation"}
+    )
+    assert not resolve(request).features.locale_formatting
 
 
 def test_eval_refuses_formatting_with_no_genre() -> None:

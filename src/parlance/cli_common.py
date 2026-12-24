@@ -67,7 +67,8 @@ GenreOption = Annotated[
         "feature it chooses the native excerpt and names the genre in the naturalize "
         "prompts; with genre_conventions or genre_rewrite it chooses the set phrases and "
         "excerpts in the translate or naturalize prompt; with locale_formatting, the digits "
-        "and list punctuation. It changes nothing without one of them.",
+        "and list punctuation. In translate, a named LLM mode turns locale_formatting on when "
+        "a genre is given; an explicit --features set is used exactly.",
     ),
 ]
 

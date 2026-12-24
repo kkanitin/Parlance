@@ -72,6 +72,38 @@ def test_locale_formatting_is_a_feature_of_its_own_but_not_in_full() -> None:
     assert variant.label == "llm[glossary+locale_formatting]"
 
 
+def _asks(**fields: object) -> TranslationRequest:
+    values = {"text": "x", "source_lang": "en", "target_lang": "th", "genre": "legislation"}
+    return TranslationRequest.model_validate(values | fields)
+
+
+@pytest.mark.parametrize("mode", [m for m in Mode if FEATURES[m].engine == "llm"])
+def test_a_genre_turns_formatting_on_in_a_named_llm_mode(mode: Mode) -> None:
+    variant = resolve(_asks(mode=mode))
+    assert variant.label == mode.value
+    assert asdict(variant.features) == asdict(FEATURES[mode]) | {"locale_formatting": True}
+    assert not variant.features.naturalize  # the rewrite stays opt-in (ADR 0016)
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"genre": None, "mode": "full"},
+        {"genre_defaults": False, "mode": "full"},
+        {"mode": "google"},
+        {"features": ["glossary"]},  # an explicit set is used exactly
+    ],
+)
+def test_nothing_else_turns_formatting_on(fields: dict[str, object]) -> None:
+    assert not resolve(_asks(**fields)).features.locale_formatting
+
+
+def test_a_genre_default_keeps_the_requests_model() -> None:
+    variant = resolve(_asks(mode="full", model="fake/model"))
+    assert variant.label == "full@fake/model"
+    assert variant.features.locale_formatting
+
+
 def test_the_genre_flags_are_separate_features_and_not_in_full() -> None:
     full = FEATURES[Mode.FULL]
     assert not full.genre_conventions

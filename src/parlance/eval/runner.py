@@ -114,6 +114,7 @@ def eval_request(item: EvalItem, variant: Variant) -> TranslationRequest:
         features=variant.feature_names,
         model=variant.model,
         memory_exclude=[item.source, item.reference],  # see LEAKAGE_RULE
+        genre_defaults=False,  # a variant runs exactly the features the manifest lists
     )
 
 
