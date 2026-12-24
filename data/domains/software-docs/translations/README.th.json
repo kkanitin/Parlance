@@ -43,10 +43,10 @@
       "part": "body",
       "source": "**Headline result.** On Thai insurance law (en→th, Claude Sonnet 5.5), the insurance domain (glossary, translation memory and domain wording) raises chrF by **+3.3 [+2.6, +4.0]** and term accuracy by **+7 pp [+5, +10]** over the same model with no domain (paired bootstrap 95% intervals over 311 items, 187 of them with labelled terms; both significant after Holm correction). Test set: oic v0.2, **LLM-reviewed, not native-reviewed (PAR-42)**. {{1}}Details{{2}}.",
       "machine_output": "**ผลลัพธ์หลัก** บนกฎหมายประกันภัยของไทย (en→th, Claude Sonnet 5.5) โดเมนประกันภัย (อภิธานศัพท์ หน่วยความจำการแปล และถ้อยคำเฉพาะโดเมน) ช่วยเพิ่มค่า chrF **+3.3 [+2.6, +4.0]** และความถูกต้องของคำศัพท์ **+7 pp [+5, +10]** เมื่อเทียบกับโมเดลเดียวกันที่ไม่ใช้โดเมน (ช่วงความเชื่อมั่น 95% จาก paired bootstrap บน 311 รายการ โดย 187 รายการมีการระบุคำศัพท์ ทั้งสองค่ามีนัยสำคัญหลังการปรับแก้ด้วยวิธีของ Holm) ชุดทดสอบ: oic v0.2, **ตรวจทานโดย LLM ไม่ใช่โดยเจ้าของภาษา (PAR-42)** {{1}}รายละเอียด{{2}}",
-      "translation": "**ผลลัพธ์หลัก** บนกฎหมายประกันภัยของไทย (en→th, Claude Sonnet 5.5) โดเมนประกันภัย (อภิธานศัพท์ หน่วยความจำการแปล และถ้อยคำเฉพาะโดเมน) ช่วยเพิ่มค่า chrF **+3.3 [+2.6, +4.0]** และความถูกต้องของคำศัพท์ **+7 pp [+5, +10]** เมื่อเทียบกับโมเดลเดียวกันที่ไม่ใช้โดเมน (ช่วงความเชื่อมั่น 95% จาก paired bootstrap บน 311 รายการ โดย 187 รายการมีการระบุคำศัพท์ ทั้งสองค่ามีนัยสำคัญหลังการปรับแก้ด้วยวิธีของ Holm) ชุดทดสอบ: oic v0.2, **ตรวจทานโดย LLM ไม่ใช่โดยเจ้าของภาษา (PAR-42)** {{1}}รายละเอียด{{2}}",
-      "status": "approved",
+      "translation": "**ผลลัพธ์หลัก** บนกฎหมายประกันภัยของไทย (en→th, Claude Sonnet 5.5) โดเมนประกันภัย (อภิธานศัพท์ หน่วยความจำการแปล และถ้อยคำเฉพาะโดเมน) ช่วยเพิ่มค่า chrF **+3.3 [+2.6, +4.0]** และความถูกต้องของคำศัพท์เฉพาะ **+7 pp [+5, +10]** เมื่อเทียบกับโมเดลเดียวกันที่ไม่ใช้โดเมน (ช่วงความเชื่อมั่น 95% จาก paired bootstrap บน 311 รายการ โดย 187 รายการมีการระบุคำศัพท์ ทั้งสองค่ามีนัยสำคัญหลังการปรับแก้ด้วยวิธีของ Holm) ชุดทดสอบ: oic v0.2, **ตรวจทานโดย LLM ไม่ใช่โดยเจ้าของภาษา (PAR-42)** {{1}}รายละเอียด{{2}}",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
@@ -73,10 +73,10 @@
       "part": "body",
       "source": "{{1}}Eval results page: an ablation run, with the test set's LLM-reviewed note{{2}}",
       "machine_output": "{{1}}หน้าผลการประเมิน (Eval results): การรัน ablation พร้อมหมายเหตุของ test set ที่ผ่านการตรวจสอบโดย LLM{{2}}",
-      "translation": "{{1}}หน้าผลการประเมิน (Eval results): การรัน ablation พร้อมหมายเหตุของ test set ที่ผ่านการตรวจสอบโดย LLM{{2}}",
-      "status": "approved",
+      "translation": "{{1}}หน้าผลการประเมิน (Eval results): การรัน ablation พร้อมหมายเหตุของชุดทดสอบที่ผ่านการตรวจทานโดย LLM{{2}}",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
@@ -173,10 +173,10 @@
       "part": "body",
       "source": "**Needs-review flagging, measured honestly.** Each segment is flagged with reasons; the target of reviewing ~20% of items at a useful recall is **not** reached yet ({{1}}flagging results{{2}}).",
       "machine_output": "**การทำเครื่องหมาย needs-review ที่วัดผลอย่างตรงไปตรงมา** แต่ละ segment จะถูกทำเครื่องหมายพร้อมเหตุผล โดยเป้าหมายในการตรวจสอบรายการประมาณ 20% ที่ค่า recall ซึ่งใช้งานได้จริง **ยังไม่บรรลุ** ({{1}}ผลการทำเครื่องหมาย{{2}})",
-      "translation": "**การทำเครื่องหมาย needs-review ที่วัดผลอย่างตรงไปตรงมา** แต่ละ segment จะถูกทำเครื่องหมายพร้อมเหตุผล โดยเป้าหมายในการตรวจสอบรายการประมาณ 20% ที่ค่า recall ซึ่งใช้งานได้จริง **ยังไม่บรรลุ** ({{1}}ผลการทำเครื่องหมาย{{2}})",
-      "status": "approved",
+      "translation": "**การติดธง needs-review ที่วัดผลอย่างตรงไปตรงมา** แต่ละเซกเมนต์จะถูกติดธงพร้อมเหตุผล โดยเป้าหมายในการตรวจทานรายการประมาณ 20% ที่ค่า recall ซึ่งใช้งานได้จริง **ยังไม่บรรลุ** ({{1}}ผลการติดธง{{2}})",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
@@ -243,10 +243,10 @@
       "part": "body",
       "source": "**Modes** turn context features on one at a time: {{1}} → {{2}} → {{3}}, with {{4}} as an external baseline and leave-one-out modes for ablation. Terms are checked in every mode, so modes compare directly.",
       "machine_output": "**Modes** เปิดใช้ฟีเจอร์บริบทครั้งละหนึ่งฟีเจอร์ ได้แก่ {{1}} → {{2}} → {{3}} โดยมี {{4}} เป็นเกณฑ์เปรียบเทียบภายนอก และมีโหมด leave-one-out สำหรับการทำ ablation ระบบตรวจสอบคำศัพท์ในทุกโหมด จึงทำให้เปรียบเทียบผลระหว่างโหมดได้โดยตรง",
-      "translation": "**Modes** เปิดใช้ฟีเจอร์บริบทครั้งละหนึ่งฟีเจอร์ ได้แก่ {{1}} → {{2}} → {{3}} โดยมี {{4}} เป็นเกณฑ์เปรียบเทียบภายนอก และมีโหมด leave-one-out สำหรับการทำ ablation ระบบตรวจสอบคำศัพท์ในทุกโหมด จึงทำให้เปรียบเทียบผลระหว่างโหมดได้โดยตรง",
-      "status": "approved",
+      "translation": "**Modes** เปิดใช้ฟีเจอร์บริบทครั้งละหนึ่งฟีเจอร์ ได้แก่ {{1}} → {{2}} → {{3}} โดยมี {{4}} เป็นbaseline ภายนอก และมีโหมด leave-one-out สำหรับการทำ ablation ระบบตรวจสอบคำศัพท์ในทุกโหมด จึงทำให้เปรียบเทียบผลระหว่างโหมดได้โดยตรง",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
@@ -293,8 +293,8 @@
       "part": "body",
       "source": "{{1}}Using Parlance{{2}}: full setup, HTTP API, domains, desktop UI, review loop, needs-review flags, terminology QA, document translation (DOCX, PDF, scans) and subtitles from audio and video (both off by default; a setting turns each on), development commands.",
       "machine_output": "{{1}}การใช้งาน Parlance{{2}}: การตั้งค่าแบบครบถ้วน, HTTP API, โดเมน, UI บนเดสก์ท็อป, ลูปการตรวจทาน, แฟลก needs-review, การตรวจสอบคุณภาพ (QA) ของคำศัพท์เฉพาะ, การแปลเอกสาร (DOCX, PDF, ไฟล์สแกน) และคำบรรยายจากเสียงและวิดีโอ (ปิดไว้เป็นค่าเริ่มต้นทั้งสองอย่าง และเปิดแต่ละฟีเจอร์ได้ด้วยการตั้งค่า), คำสั่งสำหรับการพัฒนา",
-      "translation": "{{1}}การใช้งาน Parlance{{2}}: การตั้งค่าแบบครบถ้วน, HTTP API, โดเมน, UI บนเดสก์ท็อป, ลูปการตรวจทาน, แฟลก needs-review, การตรวจสอบคุณภาพ (QA) ของคำศัพท์เฉพาะ, การแปลเอกสาร (DOCX, PDF, ไฟล์สแกน) และคำบรรยายจากเสียงและวิดีโอ (ปิดไว้เป็นค่าเริ่มต้นทั้งสองอย่าง และเปิดแต่ละฟีเจอร์ได้ด้วยการตั้งค่า), คำสั่งสำหรับการพัฒนา",
-      "status": "approved",
+      "translation": "{{1}}การใช้งาน Parlance{{2}}: การตั้งค่าแบบครบถ้วน, HTTP API, โดเมน, desktop UI, วงจรตรวจทาน, การติดธง needs-review, การตรวจสอบคุณภาพ (QA) ของคำศัพท์เฉพาะ, การแปลเอกสาร (DOCX, PDF, ไฟล์สแกน) และคำบรรยายจากเสียงและวิดีโอ (ปิดไว้เป็นค่าเริ่มต้นทั้งสองอย่าง และเปิดแต่ละฟีเจอร์ได้ด้วยการตั้งค่า), คำสั่งสำหรับการพัฒนา",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
       "reviewed_on": "2026-12-24",
       "warnings": []
@@ -303,10 +303,10 @@
       "part": "body",
       "source": "{{1}}Evaluating translations{{2}}: translation memory hit rates, ablation study, significance, local models, the public test sets, sizes and faster runs.",
       "machine_output": "{{1}}การประเมินคำแปล{{2}}: อัตราการพบในหน่วยความจำการแปล (translation memory hit rates), ablation study, นัยสำคัญทางสถิติ, โมเดลภายในเครื่อง, ชุดทดสอบสาธารณะ, ขนาด และการรันที่เร็วขึ้น",
-      "translation": "{{1}}การประเมินคำแปล{{2}}: อัตราการพบในหน่วยความจำการแปล (translation memory hit rates), ablation study, นัยสำคัญทางสถิติ, โมเดลภายในเครื่อง, ชุดทดสอบสาธารณะ, ขนาด และการรันที่เร็วขึ้น",
-      "status": "approved",
+      "translation": "{{1}}การประเมินคำแปล{{2}}: อัตราการพบในหน่วยความจำการแปล (translation memory hit rates), ablation study, นัยสำคัญทางสถิติ, โมเดลในเครื่อง, ชุดทดสอบสาธารณะ, ขนาด และการรันที่เร็วขึ้น",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
@@ -333,10 +333,10 @@
       "part": "body",
       "source": "{{1}}Deploying Parlance{{2}}: one {{3}} for Postgres, API and UI in a customer's environment; local-model option for data residency; cost per 1,000 segments.",
       "machine_output": "{{1}}การติดตั้งใช้งาน Parlance{{2}}: {{3}} หนึ่งชุดสำหรับ Postgres, API และ UI ในสภาพแวดล้อมของลูกค้า; ตัวเลือกโมเดลภายในเครื่อง (local model) เพื่อรองรับข้อกำหนดด้านถิ่นที่เก็บข้อมูล (data residency); ต้นทุนต่อ 1,000 เซกเมนต์",
-      "translation": "{{1}}การติดตั้งใช้งาน Parlance{{2}}: {{3}} หนึ่งชุดสำหรับ Postgres, API และ UI ในสภาพแวดล้อมของลูกค้า; ตัวเลือกโมเดลภายในเครื่อง (local model) เพื่อรองรับข้อกำหนดด้านถิ่นที่เก็บข้อมูล (data residency); ต้นทุนต่อ 1,000 เซกเมนต์",
-      "status": "approved",
+      "translation": "{{1}}การติดตั้งใช้งาน Parlance{{2}}: {{3}} หนึ่งชุดสำหรับ Postgres, API และ UI ในสภาพแวดล้อมของลูกค้า; ตัวเลือกโมเดลในเครื่อง (local model) เพื่อรองรับข้อกำหนดด้านถิ่นที่เก็บข้อมูล (data residency); ต้นทุนต่อ 1,000 เซกเมนต์",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": [
         "output much longer than the source"
       ]
@@ -435,10 +435,10 @@
       "part": "body",
       "source": "Review status",
       "machine_output": "สถานะการตรวจสอบ",
-      "translation": "สถานะการตรวจสอบ",
-      "status": "approved",
+      "translation": "สถานะการตรวจทาน",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
@@ -615,10 +615,10 @@
       "part": "body",
       "source": "**Needs-review flagging does not yet let a reviewer skip most segments.** Without the LLM judge almost every segment is flagged; with it, the flags catch only a little more than chance ({{1}}results{{2}}).",
       "machine_output": "**การติดธงว่าต้องตรวจสอบ (needs-review) ยังไม่ช่วยให้ผู้ตรวจสอบข้ามเซกเมนต์ส่วนใหญ่ได้** หากไม่ใช้ LLM judge เกือบทุกเซกเมนต์จะถูกติดธง แต่เมื่อใช้ LLM judge ธงที่ติดจะจับข้อผิดพลาดได้มากกว่าการสุ่มเพียงเล็กน้อย ({{1}}results{{2}})",
-      "translation": "**การติดธงว่าต้องตรวจสอบ (needs-review) ยังไม่ช่วยให้ผู้ตรวจสอบข้ามเซกเมนต์ส่วนใหญ่ได้** หากไม่ใช้ LLM judge เกือบทุกเซกเมนต์จะถูกติดธง แต่เมื่อใช้ LLM judge ธงที่ติดจะจับข้อผิดพลาดได้มากกว่าการสุ่มเพียงเล็กน้อย ({{1}}results{{2}})",
-      "status": "approved",
+      "translation": "**การติดธงว่าต้องตรวจทาน (needs-review) ยังไม่ช่วยให้ผู้ตรวจทานข้ามเซกเมนต์ส่วนใหญ่ได้** หากไม่ใช้ LLM judge เกือบทุกเซกเมนต์จะถูกติดธง แต่เมื่อใช้ LLM judge ธงที่ติดจะจับข้อผิดพลาดได้มากกว่าการสุ่มเพียงเล็กน้อย ({{1}}results{{2}})",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
@@ -745,10 +745,10 @@
       "part": "banner:partly reviewed",
       "source": "⚠️ **This is a machine translation of the English {{1}}, made by Parlance, and only partly reviewed: {{2}} has reviewed {{3}} of {{4}} segments.** The rest has not been reviewed and may contain errors. The {{5}}English original{{6}} is the authoritative version and wins wherever the two differ. Translated with model {{7}} on {{8}} from English {{9}} commit {{10}}.",
       "machine_output": "⚠️ **นี่คือการแปลด้วยเครื่องของ {{1}} ฉบับภาษาอังกฤษ จัดทำโดย Parlance และผ่านการตรวจทานเพียงบางส่วน: {{2}} ตรวจทานแล้ว {{3}} จากทั้งหมด {{4}} ส่วน** ส่วนที่เหลือยังไม่ได้รับการตรวจทานและอาจมีข้อผิดพลาด {{5}}ต้นฉบับภาษาอังกฤษ{{6}}เป็นฉบับที่ถือเป็นหลัก และให้ยึดถือฉบับดังกล่าวในกรณีที่ทั้งสองฉบับแตกต่างกัน แปลด้วยโมเดล {{7}} เมื่อ {{8}} จากคอมมิต {{10}} ของ {{9}} ฉบับภาษาอังกฤษ",
-      "translation": "⚠️ **นี่คือการแปลด้วยเครื่องของ {{1}} ฉบับภาษาอังกฤษ จัดทำโดย Parlance และผ่านการตรวจทานเพียงบางส่วน: {{2}} ตรวจทานแล้ว {{3}} จากทั้งหมด {{4}} ส่วน** ส่วนที่เหลือยังไม่ได้รับการตรวจทานและอาจมีข้อผิดพลาด {{5}}ต้นฉบับภาษาอังกฤษ{{6}}เป็นฉบับที่ถือเป็นหลัก และให้ยึดถือฉบับดังกล่าวในกรณีที่ทั้งสองฉบับแตกต่างกัน แปลด้วยโมเดล {{7}} เมื่อ {{8}} จากคอมมิต {{10}} ของ {{9}} ฉบับภาษาอังกฤษ",
-      "status": "approved",
+      "translation": "⚠️ **นี่คือการแปลด้วยเครื่องของ {{1}} ฉบับภาษาอังกฤษ จัดทำโดย Parlance และผ่านการตรวจทานเพียงบางส่วน: {{2}} ตรวจทานแล้ว {{3}} จากทั้งหมด {{4}} เซกเมนต์** ส่วนที่เหลือยังไม่ได้รับการตรวจทานและอาจมีข้อผิดพลาด {{5}}ต้นฉบับภาษาอังกฤษ{{6}}เป็นฉบับที่ถือเป็นหลัก และให้ยึดถือฉบับดังกล่าวในกรณีที่ทั้งสองฉบับแตกต่างกัน แปลด้วยโมเดล {{7}} เมื่อ {{8}} จากคอมมิต {{10}} ของ {{9}} ฉบับภาษาอังกฤษ",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
