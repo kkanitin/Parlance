@@ -4,10 +4,10 @@
   "target_lang": "th",
   "domain": "software-docs",
   "order": 0,
-  "source_sha256": "1200b25d63fa5823e666927a2ce1da72521038e2a2c0fdbe942cee76b0204a3c",
-  "source_commit": "351e6bd",
+  "source_sha256": "7965c4adaeb9ee33ae084f9ef90bad2dbdc89180b2b53ddc5d213b83d8e25892",
+  "source_commit": "c6c88cd",
   "model": "claude-sonnet-5-5",
-  "translated_on": "2026-11-26",
+  "translated_on": "2026-12-24",
   "segments": [
     {
       "part": "body",
@@ -291,12 +291,12 @@
     },
     {
       "part": "body",
-      "source": "{{1}}Using Parlance{{2}}: full setup, HTTP API, domains, desktop UI, review loop, needs-review flags, terminology QA, document translation (DOCX, PDF, scans), subtitles from audio and video, development commands.",
-      "machine_output": "{{1}}การใช้งาน Parlance{{2}}: การตั้งค่าแบบครบถ้วน, HTTP API, โดเมน, UI บนเดสก์ท็อป, ลูปการตรวจทาน, แฟลก needs-review, การตรวจสอบคุณภาพ (QA) ของคำศัพท์เฉพาะ, การแปลเอกสาร (DOCX, PDF, ไฟล์สแกน), คำบรรยายจากเสียงและวิดีโอ, คำสั่งสำหรับการพัฒนา",
-      "translation": "{{1}}การใช้งาน Parlance{{2}}: การตั้งค่าแบบครบถ้วน, HTTP API, โดเมน, UI บนเดสก์ท็อป, ลูปการตรวจทาน, แฟลก needs-review, การตรวจสอบคุณภาพ (QA) ของคำศัพท์เฉพาะ, การแปลเอกสาร (DOCX, PDF, ไฟล์สแกน), คำบรรยายจากเสียงและวิดีโอ, คำสั่งสำหรับการพัฒนา",
-      "status": "approved",
-      "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "source": "{{1}}Using Parlance{{2}}: full setup, HTTP API, domains, desktop UI, review loop, needs-review flags, terminology QA, document translation (DOCX, PDF, scans) and subtitles from audio and video (both off by default; a setting turns each on), development commands.",
+      "machine_output": "{{1}}การใช้งาน Parlance{{2}}: การตั้งค่าแบบครบถ้วน, HTTP API, โดเมน, UI บนเดสก์ท็อป, ลูปการตรวจทาน, แฟลก needs-review, การตรวจสอบคุณภาพ (QA) ของคำศัพท์เฉพาะ, การแปลเอกสาร (DOCX, PDF, ไฟล์สแกน) และคำบรรยายจากเสียงและวิดีโอ (ปิดไว้เป็นค่าเริ่มต้นทั้งสองอย่าง และเปิดแต่ละฟีเจอร์ได้ด้วยการตั้งค่า), คำสั่งสำหรับการพัฒนา",
+      "translation": "{{1}}การใช้งาน Parlance{{2}}: การตั้งค่าแบบครบถ้วน, HTTP API, โดเมน, UI บนเดสก์ท็อป, ลูปการตรวจทาน, แฟลก needs-review, การตรวจสอบคุณภาพ (QA) ของคำศัพท์เฉพาะ, การแปลเอกสาร (DOCX, PDF, ไฟล์สแกน) และคำบรรยายจากเสียงและวิดีโอ (ปิดไว้เป็นค่าเริ่มต้นทั้งสองอย่าง และเปิดแต่ละฟีเจอร์ได้ด้วยการตั้งค่า), คำสั่งสำหรับการพัฒนา",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
       "warnings": []
     },
     {
@@ -822,6 +822,18 @@
       "input_tokens": 1801,
       "output_tokens": 848,
       "cost_usd": 0.012082
+    },
+    {
+      "on": "2026-12-24",
+      "model": "claude-sonnet-5-5",
+      "mode": "full",
+      "prompt_version": "translate.v1@8efe4b52",
+      "translated": 1,
+      "reused": 74,
+      "failed": 0,
+      "input_tokens": 771,
+      "output_tokens": 272,
+      "cost_usd": 0.004262
     }
   ]
 }
