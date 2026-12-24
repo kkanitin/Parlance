@@ -132,6 +132,13 @@ def render_speed_comparison(
         f"draft, critique, refine and naturalize calls. **> +{guardrail:g}%** marks a latency "
         "or cost rise to report with the quality it bought (PAR-198)."
     ]
+    shared = [name for name, run in (("A", a), ("B", b)) if run is not None and run.share_answers]
+    if shared:
+        lines += [
+            "",
+            f"> **No times for {' and '.join(shared)}:** made with `--share-answers`, where a "
+            "shared answer takes no time. Cost and calls still compare.",
+        ]
     differ = conditions_differ(a, b)
     if differ:
         lines += [

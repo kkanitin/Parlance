@@ -302,9 +302,12 @@ local CI block in `agent/docs/commands.md`).
   **ADR 0012 keeps `refine` out of every mode and off by default**. Don't add it to `full`
   or change the default scope without re-measuring.
 - `pipeline/shared_answers.py` (PAR-239) — `SharedAnswers`, a `ChatModel` wrapper that sends
-  each distinct prompt once. `build_pipeline(share_answers=True)` puts it around the
-  translator and the meaning check's model; only `eval --share-answers` asks for it, so that
-  variants differing after the draft start from the same draft.
+  each distinct prompt once. `build_pipeline(share_answers=True)` puts it around every chat
+  model it builds (translator, critic, meaning check, quality judge); only `eval
+  --share-answers` asks for it, so that variants differing after the draft start from the same
+  draft (`window` variants with such a pass cannot; the eval warns). Shared answers take no
+  time, so `speed.untimed` and `tables.without_shared_times` leave the run's times out, also
+  when reading a run written before they did.
 - `naturalize/` (PAR-220, epic PAR-217) — optional pass after the draft (and after refine,
   when both are on): rewrite the target so it reads as if written natively for its genre,
   then keep each segment's rewrite only if accuracy still holds. Accuracy is protected by

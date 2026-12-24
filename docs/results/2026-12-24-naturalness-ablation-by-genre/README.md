@@ -219,6 +219,10 @@ So the check reduces meaning changes but does not remove them all.
 Formatting costs nothing: it is a rule. The times undo the shared answers and include the
 meaning check in every rewrite step, so the check's own time cannot be read from them.
 
+**Do not read `avg_latency_ms` in the `manifest.json` files.** Those numbers count a shared answer
+as taking no time, so a step with more calls can look faster. Parlance now leaves them out for
+runs with `share_answers`.
+
 ## Limits
 
 - One grader, who built the pipeline and reviewed the Thai pack, on 30 items.

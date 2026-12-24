@@ -109,10 +109,17 @@ the same features without that one, when the run has that variant.
 Two drafts from the same prompt differ even at temperature 0, so variants that differ only
 in a pass after the draft are also compared through that noise. `--share-answers` (PAR-239)
 sends each distinct prompt once and gives every variant the same answer, so they start from
-one draft. Each variant's cost still counts every answer it used, so the run costs less than
-their sum; its times are not comparable (a shared answer takes none). The manifest records it
-as `share_answers`. A `naturalize` result also keeps `unchecked`, the text as it would be
-without the meaning check, to measure that check without a second run.
+one draft. It covers every model call: draft, refine, critic, naturalize, meaning check and
+quality estimate. Each variant's cost still counts every answer it used, so the run costs less
+than their sum. A shared answer takes no time, so the run's latency and times show as "–"
+everywhere, `experiments record` included. The manifest records it as `share_answers`.
+
+It does **not** hold with `window`: that prompt contains the variant's own earlier outputs, so
+once a later pass changes one, the rest of that document gets its own drafts. The eval warns
+when a `window` variant has such a pass.
+
+A `naturalize` result also keeps `unchecked`, the text as it would be without the
+meaning check, to measure that check without a second run.
 
 The
 **Comparisons** table shows Δ chrF and Δ Term acc. as above, with Holm correction
@@ -465,7 +472,8 @@ uv run parlance eval-speed runs/<id>   # writes runs/<id>/speed.json from result
 ```
 
 A run made before PAR-229 has model time, tokens and cost; its item, document and stage
-times and its model calls show as "–", never as 0.
+times and its model calls show as "–", never as 0. A run with `--share-answers` has cost and
+calls but no times.
 
 What each number means (over an item's successful translation; errored items are left
 out):

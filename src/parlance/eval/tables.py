@@ -10,8 +10,9 @@ import itertools
 import math
 import statistics
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -204,6 +205,16 @@ def summarize(results: list[ItemResult]) -> list[SummaryRow]:
             )
         )
     return rows
+
+
+def without_shared_times(
+    rows: Sequence[SummaryRow], manifest: Mapping[str, Any]
+) -> list[SummaryRow]:
+    """``rows`` with no latency when the run shared answers (`eval --share-answers`): a
+    shared answer takes no time, so a variant with more calls would look faster."""
+    if not manifest.get("share_answers"):
+        return list(rows)
+    return [row.model_copy(update={"avg_latency_ms": None}) for row in rows]
 
 
 @dataclass(frozen=True)

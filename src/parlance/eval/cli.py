@@ -279,6 +279,27 @@ def _document_variants(
     return document_variants
 
 
+def _shared_window_notes(variants: list[Variant]) -> list[str]:
+    """Why `--share-answers` cannot give every `window` variant the same drafts, if so.
+
+    A `window` prompt holds the variant's own earlier outputs, so once a pass after the
+    draft changes one, the variant's later prompts are its own and nothing is shared.
+    """
+    own = [
+        v.label
+        for v in variants
+        if v.features.window
+        and (v.features.refine or v.features.naturalize or v.features.locale_formatting)
+    ]
+    if len(variants) < 2 or not own:
+        return []
+    return [
+        f"--share-answers cannot give {', '.join(own)} the other variants' drafts throughout: "
+        "with window, a prompt holds the variant's own earlier outputs, so after the first "
+        "output its pass changes in a document, its drafts there are its own"
+    ]
+
+
 @dataclass(frozen=True)
 class _PromptTemplates:
     """The prompt template ids a run's manifest names."""
@@ -493,8 +514,9 @@ def evaluate(
             "--share-answers",
             help="Send each distinct prompt once and give every variant that answer, so "
             "variants that differ only after the draft start from the same draft (drafts "
-            "differ from call to call even at temperature 0). Costs are still counted per "
-            "variant; times are not comparable, since a shared answer takes none.",
+            "differ from call to call even at temperature 0; not with window, whose prompts "
+            "hold the variant's own outputs). Costs are still counted per variant; times are "
+            "left out, since a shared answer takes none.",
         ),
     ] = False,
 ) -> None:
@@ -512,7 +534,8 @@ def evaluate(
         raise typer.BadParameter(str(exc)) from exc
     items, locales = _load_items(test_set, limit, target_locale or [])
     _check_genre(genre, variants)
-    for note in genre_notes(genre, variants, {i.target_lang for i in items}):
+    notes = genre_notes(genre, variants, {i.target_lang for i in items})
+    for note in notes + (_shared_window_notes(variants) if share_answers else []):
         typer.secho(f"warning: {note}", fg=typer.colors.YELLOW, err=True)
 
     settings = get_settings()
@@ -614,8 +637,8 @@ def evaluate(
         "machine": machine_info(),
         # System messages marked as prompt-cache breakpoints (PAR-175; Anthropic models only).
         "prompt_cache": settings.prompt_cache,
-        # Identical prompts answered once (`--share-answers`, PAR-239): speed.json's times and
-        # the sum of the variants' costs are then not what the run took.
+        # Identical prompts answered once (`--share-answers`, PAR-239): the summary and
+        # speed.json then have no times, and the run cost less than its variants' sum.
         "share_answers": share_answers,
         # Calls retried after a rate limit (HTTP 429), and the backoff used (PAR-54).
         "rate_limit_retries": sum(r.rate_limit_retries for r in results),

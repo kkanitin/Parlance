@@ -1,6 +1,6 @@
 """Builds a `TranslationPipeline` from settings (shared by CLI, API and eval)."""
 
-from collections.abc import Collection, Iterable
+from collections.abc import Callable, Collection, Iterable
 from pathlib import Path
 
 from pydantic import SecretStr
@@ -133,8 +133,9 @@ def build_pipeline(
     ``quality_estimate`` overrides `Settings.quality_estimate` (a CLI flag).
     ``naturalize_raises_rate_limits``: a rate-limited naturalize rewrite is raised (the
     eval, which retries items) instead of keeping the draft with a warning.
-    ``share_answers``: the translator and the meaning check answer an identical prompt once
-    (`SharedAnswers`, for an eval that compares passes on the same draft).
+    ``share_answers``: every model the pipeline calls (translator, critic, meaning check,
+    quality judge) answers an identical prompt once (`SharedAnswers`, for an eval that
+    compares passes on the same draft).
     """
 
     def chat(model: str) -> ChatModel:
@@ -155,12 +156,12 @@ def build_pipeline(
         machine_translators={name: build_machine_translator(settings, name) for name in machines},
         tracer=tracer or build_tracer(settings),
         memory_limit=settings.memory_limit,
-        quality_estimator=build_quality_estimator(settings)
+        quality_estimator=build_quality_estimator(settings, chat)
         if (settings.quality_estimate if quality_estimate is None else quality_estimate)
         else None,
         review_threshold=settings.review_threshold,
         # Built always (no call until a request asks for the `refine` feature).
-        critic=build_critic(settings),
+        critic=build_critic(settings, chat=chat),
         refiner=Refiner(settings.prompt_templates),
         refine_scope=settings.refine_scope,
         refine_min_severity=settings.refine_min_severity,
@@ -220,10 +221,16 @@ def _secret(value: SecretStr | None) -> str | None:
     return None if value is None else value.get_secret_value()
 
 
-def build_quality_estimator(settings: Settings) -> QualityEstimator:
-    """The LLM judge on `Settings.judge_model` (default: the translation model)."""
+def build_quality_estimator(
+    settings: Settings, chat: Callable[[str], ChatModel] | None = None
+) -> QualityEstimator:
+    """The LLM judge on `Settings.judge_model` (default: the translation model).
+
+    ``chat`` builds its chat model from the name (default: `build_chat_model`).
+    """
+    model = settings.judge_model or settings.llm_model
     return LLMJudgeEstimator(
-        build_chat_model(settings, settings.judge_model or settings.llm_model),
+        chat(model) if chat else build_chat_model(settings, model),
         settings.prompt_templates,
     )
 
@@ -257,13 +264,19 @@ def build_scorer(
     )
 
 
-def build_critic(settings: Settings, version: str = "v1") -> MqmCritic:
+def build_critic(
+    settings: Settings, version: str = "v1", *, chat: Callable[[str], ChatModel] | None = None
+) -> MqmCritic:
     """The MQM critic on `Settings.critic_model` (PAR-164), with critique.<version>.
 
     Built here with its own chat model, not looked up through the pipeline's models, so
     the pipeline never refuses it (`UnknownModelError`) for not being a translation model.
-    The refine pass uses v1; translation scoring uses v2 (PAR-194).
+    The refine pass uses v1; translation scoring uses v2 (PAR-194). ``chat`` builds the
+    chat model from its name (default: `build_chat_model`).
     """
+    model = settings.critic_model
     return MqmCritic(
-        build_chat_model(settings, settings.critic_model), settings.prompt_templates, version
+        chat(model) if chat else build_chat_model(settings, model),
+        settings.prompt_templates,
+        version,
     )
