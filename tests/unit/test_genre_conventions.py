@@ -2,6 +2,7 @@
 document's genre and what it falls back to, the leakage checks, and the Thai entries."""
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,7 @@ from parlance.naturalize.meaning import MeaningChecker
 from parlance.naturalize.rewriter import Rewriter
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles import get_profile
+from parlance.profiles.registry import available_languages
 from parlance.profiles.translationese import (
     GenreEntry,
     TranslationesePack,
@@ -125,14 +127,12 @@ def test_a_broken_genre_entry_is_refused(genres: dict[str, Any], message: str) -
         _pack(genres=genres)
 
 
-def test_an_entry_renders_the_conventions_it_has() -> None:
-    assert GenreEntry.model_validate(LEGISLATION).render().splitlines() == [
-        '- For "as the case may be", write "whichever applies"',
-        "- Write numbers with the digits ٠١٢٣٤٥٦٧٨٩",
-        "- End a list item with no punctuation",
-    ]
-    assert GenreEntry(list_item_end=";").render() == '- End a list item with ";"'
-    assert GenreEntry().render() == ""
+def test_an_entry_renders_its_set_phrases_only() -> None:
+    # Digits and list endings are applied by rule (`locale_formatting`), never by a prompt.
+    assert GenreEntry.model_validate(LEGISLATION).render() == (
+        '- For "as the case may be", write "whichever applies"'
+    )
+    assert GenreEntry(digits="0123456789", list_item_end=";").render() == ""
 
 
 # --- Choosing the excerpt ----------------------------------------------------------------
@@ -168,6 +168,20 @@ def test_an_excerpt_that_repeats_an_excluded_text_is_passed_over() -> None:
     assert chosen("something else") == "an insurance statute excerpt"
     assert chosen(item) == "a general statute excerpt"
     assert chosen(item, "a general statute excerpt") is None
+
+
+def test_every_excerpt_of_the_genre_is_listed_the_domains_own_first() -> None:
+    pack = _pack(genres={"legislation": LEGISLATION})
+
+    def texts(domain: str | None, genre: str | None, *exclude: str) -> list[str]:
+        found = pack.native_examples_for(domain, genre, profile=EN, exclude=exclude)
+        return [example.text for example in found]
+
+    statute, general = "an insurance statute excerpt", "a general statute excerpt"
+    assert texts("insurance", "legislation") == [statute, general]
+    assert texts("insurance", "legislation", statute) == [general]
+    assert texts("insurance", "poetry") == []
+    assert texts("insurance", None) == ["the policy excerpt"]
 
 
 def test_repeats_needs_forty_characters_in_a_row_or_the_whole_excerpt() -> None:
@@ -361,6 +375,160 @@ def test_an_item_that_is_in_an_excerpt_is_not_shown_it() -> None:
     assert report.native_example
 
 
+# --- In the translate prompt (`genre_conventions`, PAR-235) -------------------------------
+
+STATUTE = TH_PACK.genres["legislation"]
+PROSE = TH_PACK.genres["general_prose"]
+
+
+def _draft_prompt(features: list[str], **fields: Any) -> tuple[str, str, TranslationResult]:
+    chat = FakeChatModel(reply=lambda text: text)
+    result = _translate(chat, features, **fields)
+    system, user = chat.prompts[0]
+    return system, user, result
+
+
+@pytest.mark.parametrize("stable", [False, True])
+def test_the_translate_prompt_shows_the_genres_phrases_and_every_excerpt(stable: bool) -> None:
+    features = ["register", *(["stable_prefix"] if stable else [])]
+    plain_system, plain_user, plain = _draft_prompt(features, genre="legislation")
+    system, user, result = _draft_prompt([*features, "genre_conventions"], genre="legislation")
+    # With the document template the section is in the cacheable system message.
+    shown, other = (system, user) if stable else (user, system)
+    assert STATUTE.render() in shown
+    assert all(e.text in shown for e in STATUTE.native_examples)
+    assert "Genre: legislation." in shown
+    assert STATUTE.digits is not None
+    assert STATUTE.digits not in shown
+    assert other == (plain_user if stable else plain_system)
+    assert result.prompt_version is not None
+    assert plain.prompt_version is not None
+    assert result.prompt_version.startswith(f"{plain.prompt_version}+genre_conventions.v1@")
+    assert len(result.prompt_version) <= 64  # `experiment.prompt_template`
+    report = result.genre_conventions
+    assert report is not None
+    assert (report.genre, report.pack) == ("legislation", TH_PACK.pack_id)
+    assert (report.set_phrases, report.native_examples) == (len(STATUTE.set_phrases), 3)
+    assert (report.in_translate_prompt, report.in_rewrite_prompt) == (True, False)
+
+
+def test_a_genre_without_set_phrases_shows_its_excerpts_only() -> None:
+    _, user, result = _draft_prompt(["genre_conventions"], genre="general_prose")
+    assert all(e.text in user for e in PROSE.native_examples)
+    assert "Set phrases" not in user
+    assert result.genre_conventions is not None
+    assert result.genre_conventions.set_phrases == 0
+
+
+@pytest.mark.parametrize(
+    ("fields", "note"),
+    [
+        ({"genre": "poetry"}, "no 'poetry' genre entry for th"),
+        ({}, "genre_conventions and genre_rewrite change nothing without a genre"),
+        (
+            {"genre": "legislation", "source": "th", "target": "en"},
+            "no 'legislation' genre entry for en",
+        ),
+    ],
+)
+@pytest.mark.parametrize("flags", [["genre_conventions"], ["genre_rewrite"]])
+def test_without_an_entry_the_prompts_are_as_without_the_flag(
+    flags: list[str], fields: dict[str, Any], note: str
+) -> None:
+    base = ["register", "naturalize"]
+    calls = []
+    for features in (base, [*base, *flags]):
+        chat = FakeChatModel(reply=lambda text: text)
+        result = _translate(chat, features, **fields)
+        assert result.naturalize is not None
+        calls.append((chat.prompts, result.prompt_version, result.naturalize.template))
+    assert calls[0] == calls[1]
+    assert result.genre_conventions is None
+    assert any(note in warning for warning in result.warnings)
+
+
+def test_an_excerpt_that_repeats_the_item_is_in_neither_prompt() -> None:
+    first, second, _ = STATUTE.native_examples
+    chat = FakeChatModel(reply=lambda text: text)
+    result = _translate(
+        chat,
+        ["naturalize", "genre_conventions", "genre_rewrite"],
+        genre="legislation",
+        memory_exclude=["Read.", first.text],
+    )
+    for system, user in chat.prompts:
+        assert first.text not in system + user
+        assert second.text in system + user
+    assert result.genre_conventions is not None
+    assert result.genre_conventions.native_examples == 2
+
+
+def test_the_genre_template_names_no_language_and_uses_only_latin_script() -> None:
+    raw = (PROMPTS_DIR / "genre_conventions.v1.md").read_text(encoding="utf-8")
+    for code in available_languages():
+        assert not re.search(rf"\b{get_profile(code).name}\b", raw, re.IGNORECASE)
+    assert all(ord(ch) < 0x250 for ch in raw if ch.isalpha())
+
+
+# --- In the rewrite (`genre_rewrite`, PAR-235) ---------------------------------------------
+
+GENERAL_LIST = "Remove the signs of translation, such as:"
+
+
+def test_the_phrases_replace_the_general_list_in_the_rewrite() -> None:
+    system, report = _rewrite(["naturalize", "genre_rewrite"], genre="legislation")
+    assert GENERAL_LIST not in system
+    assert STATUTE.render() in system
+    assert all(e.text in system for e in STATUTE.native_examples)
+    assert "Genre: legislation" in system
+    assert "Keep every fact, number" in system  # the hard rules stay
+    assert report.template.startswith("naturalize.v3@")
+    assert (report.genre, report.pack) == ("legislation", TH_PACK.pack_id)
+    assert report.native_example
+
+
+def test_a_genre_without_phrases_keeps_the_general_list_in_the_rewrite() -> None:
+    system, _ = _rewrite(["naturalize", "genre_rewrite"], genre="general_prose")
+    assert GENERAL_LIST in system
+    assert all(e.text in system for e in PROSE.native_examples)
+
+
+def test_the_rewrite_keeps_the_language_pack_beside_the_genres_conventions() -> None:
+    system, _ = _rewrite([*PACKED, "genre_rewrite"], genre="legislation")
+    assert TH_PACK.render() in system
+    assert STATUTE.render() in system
+    assert system.count(STATUTE.native_examples[0].text) == 1
+
+
+def test_each_flag_changes_its_own_prompt_only() -> None:
+    def prompts(*flags: str) -> list[tuple[str, str]]:
+        chat = FakeChatModel(reply=lambda text: text)
+        result = _translate(chat, ["naturalize", *flags], genre="legislation")
+        assert result.naturalize is not None
+        return chat.prompts
+
+    draft, rewrite = prompts()
+    assert prompts("genre_conventions")[0] != draft
+    assert prompts("genre_conventions")[1] == rewrite
+    assert prompts("genre_rewrite")[0] == draft
+    assert prompts("genre_rewrite")[1] != rewrite
+    both = prompts("genre_conventions", "genre_rewrite")
+    assert both == [prompts("genre_conventions")[0], prompts("genre_rewrite")[1]]
+
+
+def test_a_failed_genre_rewrite_still_names_its_template() -> None:
+    def fail(user: str) -> str:
+        if "Rewrite each" in user:
+            raise RuntimeError("down")
+        return "[1] อ่านกรมธรรม์"
+
+    result = _translate(
+        ScriptedChatModel(fail), ["naturalize", "genre_rewrite"], genre="legislation"
+    )
+    assert result.naturalize is not None
+    assert result.naturalize.template.startswith("naturalize.v3@")
+
+
 # --- The commands -------------------------------------------------------------------------
 
 
@@ -382,12 +550,29 @@ def test_eval_sends_the_genre_and_records_it(
     [
         (["--genre", "legislation"], "language_pack"),  # would be recorded and never used
         (["--features", ",".join(PACKED), "--genre", "Statute law"], "not a genre key"),
+        (["--features", "glossary,genre_conventions"], "genre_conventions needs"),
+        (["--features", "naturalize,genre_rewrite"], "genre_rewrite needs"),
     ],
 )
 def test_eval_refuses_a_genre_it_cannot_use(options: list[str], message: str) -> None:
     result = CliRunner().invoke(cli.app, ["eval", "--set", str(SMOKE), *options])
     assert result.exit_code == 2
     assert message in result.output
+
+
+def test_eval_records_the_templates_and_packs_of_the_genre_features(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sets = ("glossary,genre_conventions", "glossary,naturalize,genre_rewrite")
+    extra = ("--features", sets[0], "--features", sets[1], "--genre", "legislation")
+    run_dir = eval_run(tmp_path, monkeypatch, modes="glossary", extra=extra, chat=FakeChatModel())
+    manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+    templates = manifest["variant_prompt_templates"]
+    plain = templates["glossary"]
+    assert templates["llm[glossary+genre_conventions]"].startswith(f"{plain}+genre_conventions.v1@")
+    assert templates["llm[glossary+naturalize+genre_rewrite]"] == plain
+    assert manifest["genre_conventions"]["packs"]["th"]["id"] == TH_PACK.pack_id
+    assert manifest["naturalize"]["genre_template"].startswith("naturalize.v3@")
 
 
 def test_translate_prints_the_genre_warning_once(monkeypatch: pytest.MonkeyPatch) -> None:

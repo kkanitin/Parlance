@@ -40,7 +40,9 @@ GENRE_DESCRIPTION = (
     "What kind of text the document is, as a key of the target language's genre "
     "conventions, e.g. `legislation` or `general_prose` (`profiles/translationese`): "
     "lowercase letters, digits and underscores. Used with the `language_pack` feature, "
-    "to choose the native excerpt and to say in the naturalize prompts what the text is, and "
+    "to choose the native excerpt and to say in the naturalize prompts what the text is; with "
+    "`genre_conventions` and `genre_rewrite`, for the genre's set phrases and native excerpts "
+    "in the translate and the naturalize prompt; and "
     "with `locale_formatting`, for the genre's digits and list-item ending. A genre the "
     "language has no entry for gets its general patterns, no excerpt and no formatting. "
     "`warnings` says when it has no effect or no entry."
@@ -505,6 +507,19 @@ class LocaleFormattingReport(BaseModel):
     list_ends_changed: int = 0  # ";" at the end of an item replaced or dropped
 
 
+class GenreConventionsReport(BaseModel):
+    """The genre entry the prompts were shown (PAR-235, `genre_conventions` and
+    `genre_rewrite`): counts and ids, no text."""
+
+    genre: str  # the genre entry used
+    pack: str  # its pack's id, e.g. "th.v3@1a2b3c4d"
+    pack_status: Literal["unreviewed", "self-reviewed", "reviewed"]
+    set_phrases: int = 0
+    native_examples: int = 0  # excerpts shown; one that repeats the text is left out
+    in_translate_prompt: bool = False
+    in_rewrite_prompt: bool = False
+
+
 # Pipeline stages a translation's time is split into (PAR-229, `stage_timing.py`):
 # retrieve = segment, glossary lookup, memory retrieval and prompt build; translate = the
 # draft model call; critique and refine = the refine pass's calls; naturalize = the
@@ -565,6 +580,8 @@ class TranslationResult(BaseModel):
     naturalize: NaturalizeReport | None = None  # None when the `naturalize` feature was off
     # None when the `locale_formatting` feature was off or had no entry to format by.
     locale_formatting: LocaleFormattingReport | None = None
+    # None when neither genre flag was on or the genre has no entry (PAR-235).
+    genre_conventions: GenreConventionsReport | None = None
     # With `defined_terms` (PAR-173): the request's defined terms found in this source,
     # checked in the output as glossary terms are. Kept apart from `terms`, so term
     # accuracy and the needs-review flag do not change between variants. None when off.

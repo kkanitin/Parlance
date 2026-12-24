@@ -66,6 +66,7 @@ from parlance.models import GlossaryTerm
 from parlance.pipeline.factory import build_glossary, memory_source
 from parlance.pipeline.modes import (
     ABLATION_MODES,
+    ModeFeatures,
     Variant,
     feature_variant,
     machines_for,
@@ -151,6 +152,17 @@ def _run_label(text: str, labels: set[str]) -> str | None:
     return None
 
 
+# Features a variant is compared without by default (`_compare_pairs`), in table order.
+COMPARED_WITHOUT = (
+    "refine",
+    "naturalize",
+    "language_pack",
+    "locale_formatting",
+    "genre_conventions",
+    "genre_rewrite",
+)
+
+
 def _compare_pairs(values: list[str], variants: list[Variant]) -> list[tuple[str, str]]:
     """``--compare A:B`` pairs, then the default pairs for passes added on top of a set.
 
@@ -161,7 +173,9 @@ def _compare_pairs(values: list[str], variants: list[Variant]) -> list[tuple[str
     - a naturalize variant against the same set without naturalize (PAR-221); a
       ``language_pack`` variant has none, because ``language_pack`` needs ``naturalize``;
     - a ``language_pack`` variant against the same set without the pack;
-    - a ``locale_formatting`` variant against the same set without it (PAR-236).
+    - a ``locale_formatting`` variant against the same set without it (PAR-236);
+    - a ``genre_conventions`` or ``genre_rewrite`` variant against the same set without that
+      flag (PAR-235).
 
     Model names contain ``:``, so every split point is tried and the one where both sides
     name a variant of this run wins; none or more than one is an error.
@@ -187,15 +201,15 @@ def _compare_pairs(values: list[str], variants: list[Variant]) -> list[tuple[str
             )
         pairs.append(pair)
     for v in variants:
-        bases = []
-        if v.features.refine:
-            bases.append(replace(v.features, refine=False))
-        if v.features.naturalize and not v.features.language_pack:
-            bases.append(replace(v.features, naturalize=False))
-        if v.features.language_pack:
-            bases.append(replace(v.features, language_pack=False))
-        if v.features.locale_formatting:
-            bases.append(replace(v.features, locale_formatting=False))
+        bases = [
+            ModeFeatures(**{**asdict(v.features), name: False})
+            for name in COMPARED_WITHOUT
+            if getattr(v.features, name)
+            # language_pack and genre_rewrite need naturalize, so no variant lacks only that
+            and not (
+                name == "naturalize" and (v.features.language_pack or v.features.genre_rewrite)
+            )
+        ]
         for without in bases:
             single = (without, v.model, v.no_domain)
             pairs.extend(
@@ -205,13 +219,19 @@ def _compare_pairs(values: list[str], variants: list[Variant]) -> list[tuple[str
 
 
 def _check_genre(genre: str | None, variants: list[Variant]) -> None:
-    """Refuse a ``--genre`` no variant uses, and `locale_formatting` with none to follow."""
-    formatting = any(v.features.locale_formatting for v in variants)
-    if genre is None and formatting:  # a paid variant that differs in its label only
-        raise typer.BadParameter("locale_formatting needs --genre", param_hint="--features")
-    if genre is not None and not formatting and not any(v.features.language_pack for v in variants):
+    """Refuse a ``--genre`` no variant uses, and a feature that has none to follow."""
+    needs = [
+        name
+        for name in ("locale_formatting", "genre_conventions", "genre_rewrite")
+        if any(getattr(v.features, name) for v in variants)
+    ]
+    if genre is None and needs:  # a paid variant that differs in its label only
+        raise typer.BadParameter(f"{needs[0]} needs --genre", param_hint="--features")
+    if genre is not None and not needs and not any(v.features.language_pack for v in variants):
         raise typer.BadParameter(  # the manifest would name a genre no call used
-            "needs a --features set with language_pack or locale_formatting", param_hint="--genre"
+            "needs a --features set with language_pack, genre_conventions, genre_rewrite or "
+            "locale_formatting",
+            param_hint="--genre",
         )
 
 
@@ -263,7 +283,9 @@ def _document_manifest(
     if not variants:
         return None
     return {
-        "prompt_template": pipeline.prompt_template_id_for(variants[0].features),
+        "prompt_template": pipeline.prompt_template_id_for(
+            replace(variants[0].features, genre_conventions=False)
+        ),
         "variants": [v.label for v in variants],
         "window_size": window_size,
         "cost_charged_to": "the first item of each (variant, document, direction), at the "
@@ -295,13 +317,16 @@ def _refine_manifest(settings: Settings, info: dict[str, str] | None) -> dict[st
 
 
 def _naturalize_manifest(
-    info: dict[str, str] | None, variants: list[Variant]
+    info: dict[str, str] | None, variants: list[Variant], genre_template: str | None = None
 ) -> dict[str, Any] | None:
     if info is None or not any(v.features.naturalize for v in variants):
         return None
-    if not any(v.features.language_pack for v in variants):
-        return dict(info)
-    return {**info, "packs": packs_info()}
+    manifest: dict[str, Any] = dict(info)
+    if any(v.features.genre_rewrite for v in variants):
+        manifest["genre_template"] = genre_template
+    if any(v.features.language_pack or v.features.genre_rewrite for v in variants):
+        manifest["packs"] = packs_info()
+    return manifest
 
 
 def _git_sha() -> str | None:
@@ -377,8 +402,9 @@ def evaluate(
             help="A:B adds a Comparisons table: variant A minus variant B (chrF and term "
             "accuracy with paired significance, cost and latency per segment). A and B are "
             "labels of this run's variants, modes or feature sets, e.g. full@m:full. Repeat "
-            "for several pairs. Each refine, naturalize or language_pack variant is compared "
-            "with the same features without that pass anyway.",
+            "for several pairs. Each refine, naturalize, language_pack, genre_conventions, "
+            "genre_rewrite or locale_formatting variant is compared with the same features "
+            "without it anyway.",
         ),
     ] = None,
     glossary_csv: GlossaryCsvOption = None,
@@ -599,7 +625,18 @@ def evaluate(
         # used `naturalize`. What it did per variant is in `naturalize_counts`. With a
         # `language_pack` variant, every shipped translationese pack's id and review
         # status by language (PAR-219), so a result can say its pack was unreviewed.
-        "naturalize": _naturalize_manifest(pipeline.naturalize_info, variants),
+        "naturalize": _naturalize_manifest(
+            pipeline.naturalize_info,
+            variants,
+            pipeline.genre_rewrite_template_id
+            if any(v.features.genre_rewrite for v in variants)
+            else None,
+        ),
+        # Genre conventions in a prompt (PAR-235): the packs they came from, by language;
+        # None when no variant used `genre_conventions` or `genre_rewrite`.
+        "genre_conventions": {"packs": packs_info()}
+        if any(v.features.genre_conventions or v.features.genre_rewrite for v in variants)
+        else None,
         # Locale formatting (PAR-236): the packs whose genre entry the rule followed, by
         # language; None when no variant used `locale_formatting`.
         "locale_formatting": {"packs": packs_info()}

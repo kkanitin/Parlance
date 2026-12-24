@@ -38,11 +38,13 @@ def test_every_mode_has_features() -> None:
 def test_section_markers_cover_every_feature() -> None:
     # `refine` and `naturalize` add no prompt section: they are passes after the draft
     # (PAR-166, PAR-220); `language_pack` changes only the naturalize prompt (PAR-219) and
-    # `locale_formatting` only the output (PAR-236). The
+    # `locale_formatting` only the output (PAR-236); the genre flags (PAR-235) need a genre
+    # and are tested in `test_genre_conventions.py`. The
     # document-context features (PAR-173) render translate.v2 and are tested on their own
     # (`test_document_context_prompt.py`).
     document = {"stable_prefix", "summary", "defined_terms", "window"}
     passes = {"refine", "naturalize", "language_pack", "locale_formatting"}
+    passes |= {"genre_conventions", "genre_rewrite"}
     assert set(SECTION_MARKERS) == set(FEATURE_NAMES) - passes - document
 
 
@@ -68,6 +70,18 @@ def test_locale_formatting_is_a_feature_of_its_own_but_not_in_full() -> None:
     assert "full-minus-locale_formatting" not in {m.value for m in Mode}
     variant = feature_variant(["locale_formatting", "glossary"])  # needs no other pass
     assert variant.label == "llm[glossary+locale_formatting]"
+
+
+def test_the_genre_flags_are_separate_features_and_not_in_full() -> None:
+    full = FEATURES[Mode.FULL]
+    assert not full.genre_conventions
+    assert not full.genre_rewrite
+    assert not any("genre" in m.value for m in Mode)
+    assert feature_variant(["genre_conventions"]).label == "llm[genre_conventions]"
+    both = feature_variant(["genre_rewrite", "genre_conventions", "naturalize", "stable_prefix"])
+    assert both.label == "llm[naturalize+genre_conventions+genre_rewrite+stable_prefix]"
+    with pytest.raises(UnknownModeError, match="`genre_rewrite` needs `naturalize`"):
+        feature_variant(["glossary", "genre_rewrite"])
 
 
 def test_refine_is_a_feature_but_not_in_full() -> None:

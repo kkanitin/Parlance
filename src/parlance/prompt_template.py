@@ -29,6 +29,10 @@ DOCUMENT_TEMPLATE_VERSION = "v2"
 # Each side of the window (preceding source, preceding target, following source) is cut
 # to this many characters, nearest text kept, as document translation cuts `context_before`.
 MAX_WINDOW_CHARS = 600
+# The genre section of the translate prompt (PAR-235), a file of its own: adding it to the
+# translate templates would change their ids, and so every earlier run's prompt.
+GENRE_TEMPLATE_FILE = "genre_conventions.v1.md"
+GENRE_SECTIONS = ("genre", "set_phrases", "examples")
 
 
 class PromptTemplateError(ValueError):
@@ -55,10 +59,24 @@ class DocumentWindow:
         return any(t.strip() for t in (*self.preceding_source, *self.following_source))
 
 
+@dataclass(frozen=True)
+class GenreText:
+    """A genre's native conventions, as the prompts show them (PAR-235)."""
+
+    genre: str  # as a reader would say it, e.g. "general prose"
+    set_phrases: str = ""  # rendered lines; empty = the genre has none
+    examples: tuple[str, ...] = ()  # native excerpts, best first
+
+    @property
+    def joined_examples(self) -> str:
+        """The excerpts as one block, a blank line between two."""
+        return "\n\n".join(self.examples)
+
+
 class PromptTemplate:
     """Parsed template file."""
 
-    def __init__(self, path: Traversable) -> None:
+    def __init__(self, path: Traversable, required: Sequence[str] = REQUIRED_SECTIONS) -> None:
         if not path.is_file():
             raise PromptTemplateError(f"Prompt template not found: {path}")
         raw = path.read_text(encoding="utf-8")
@@ -67,7 +85,7 @@ class PromptTemplate:
         self.sections = {
             name: body.strip() for name, body in zip(parts[1::2], parts[2::2], strict=True)
         }
-        missing = [s for s in REQUIRED_SECTIONS if s not in self.sections]
+        missing = [s for s in required if s not in self.sections]
         if missing:
             raise PromptTemplateError(f"{path.name}: missing sections {missing}")
         stem = path.name.removesuffix(".md")
@@ -97,6 +115,7 @@ class PromptBuilder:
         self.template = PromptTemplate(prompts_dir / f"{name}.{version}.md")
         self._document_path = prompts_dir / f"{name}.{document_version}.md"
         self._document_template: PromptTemplate | None = None
+        self._genre_template: PromptTemplate | None = None
 
     @property
     def document_template(self) -> PromptTemplate:
@@ -105,6 +124,23 @@ class PromptBuilder:
         if self._document_template is None:
             self._document_template = PromptTemplate(self._document_path)
         return self._document_template
+
+    @property
+    def genre_template(self) -> PromptTemplate:
+        """The genre section's template, loaded on first use (as `document_template`)."""
+        if self._genre_template is None:
+            self._genre_template = PromptTemplate(
+                self.prompts_dir / GENRE_TEMPLATE_FILE, GENRE_SECTIONS
+            )
+        return self._genre_template
+
+    def template_id(self, *, document_template: bool, genre: bool) -> str:
+        """The id of the prompt built with these parts: ``translate.v3@…``, and
+        ``translate.v3@…+genre_conventions.v1@…`` with the genre section."""
+        base = self.document_template if document_template else self.template
+        return (
+            f"{base.template_id}+{self.genre_template.template_id}" if genre else base.template_id
+        )
 
     def build(
         self,
@@ -124,6 +160,7 @@ class PromptBuilder:
         summary: str | None = None,
         defined_terms: Sequence[DefinedTerm] | None = None,
         window: DocumentWindow | None = None,
+        genre: GenreText | None = None,
     ) -> BuiltPrompt:
         """Render the prompt for one batch of segments.
 
@@ -134,6 +171,8 @@ class PromptBuilder:
         ``document_template`` renders `translate.v2` (PAR-173), the only template with
         ``summary``, ``defined_terms`` and ``window`` sections; a non-empty ``window``
         replaces ``context_before``.
+
+        ``genre`` adds the genre section (PAR-235) to either template, after the register.
         """
         if document_template:
             return self._build_document(
@@ -150,6 +189,7 @@ class PromptBuilder:
                 summary=summary,
                 defined_terms=defined_terms,
                 window=window,
+                genre=genre,
             )
         t = self.template
         optional: list[str] = []
@@ -161,6 +201,8 @@ class PromptBuilder:
             optional.append(
                 t.render("register", instruction=register.instruction_for(register_domain))
             )
+        if genre:
+            optional.append(self._genre_section(genre, target))
         if context_before and context_before.strip():
             optional.append(t.render("context", context=context_before.strip()))
         if memory:
@@ -181,8 +223,21 @@ class PromptBuilder:
         return BuiltPrompt(
             system=t.render("system", **names),
             user=user.strip(),
-            template_id=t.template_id,
+            template_id=self.template_id(document_template=False, genre=genre is not None),
         )
+
+    def _genre_section(self, genre: GenreText, target: LanguageProfile) -> str:
+        t = self.genre_template
+        parts = [t.render("genre", genre=genre.genre, target_name=target.name)]
+        if genre.set_phrases:
+            parts.append(
+                t.render("set_phrases", set_phrases=genre.set_phrases, target_name=target.name)
+            )
+        if genre.examples:
+            parts.append(
+                t.render("examples", examples=genre.joined_examples, target_name=target.name)
+            )
+        return "\n\n".join(parts)
 
     def _build_document(
         self,
@@ -200,6 +255,7 @@ class PromptBuilder:
         summary: str | None,
         defined_terms: Sequence[DefinedTerm] | None,
         window: DocumentWindow | None,
+        genre: GenreText | None,
     ) -> BuiltPrompt:
         t = self.document_template
         stable: list[str] = []
@@ -207,6 +263,8 @@ class PromptBuilder:
             stable.append(t.render("domain", domain=domain))
         if register:
             stable.append(t.render("register", instruction=register))
+        if genre:
+            stable.append(self._genre_section(genre, target))
         if summary and summary.strip():
             stable.append(t.render("summary", summary=summary.strip()))
         if defined_terms:
@@ -233,7 +291,11 @@ class PromptBuilder:
             segments=format_segments(segments),
             **names,
         )
-        return BuiltPrompt(system=system.strip(), user=user.strip(), template_id=t.template_id)
+        return BuiltPrompt(
+            system=system.strip(),
+            user=user.strip(),
+            template_id=self.template_id(document_template=True, genre=genre is not None),
+        )
 
 
 def glossary_entries(terms: Sequence[GlossaryTerm]) -> str:

@@ -36,6 +36,13 @@ class ModeFeatures:
     # without one for its domain. Needs `naturalize`;
     # a language with no pack gets the general categories only, as without this flag.
     language_pack: bool = False
+    # A genre's native conventions (PAR-235, `pipeline/genre_conventions`): the set phrases and
+    # excerpts of the target pack's entry for the request's genre, in the translate prompt
+    # (`genre_conventions`) or in the naturalize prompt, where the set phrases replace the
+    # general list (`genre_rewrite`, needs `naturalize`). With no genre or no entry for it the
+    # prompts are as without the flag. Never in `full`.
+    genre_conventions: bool = False
+    genre_rewrite: bool = False
     # Locale formatting by rule (PAR-236, `pipeline/locale_formatting`): the output gets the
     # digits and list-item ending of the target pack's entry for the request's genre, before
     # the checks. No model call and no prompt section, so it needs no other feature; with no
@@ -210,7 +217,7 @@ def parse_features(names: Iterable[str]) -> ModeFeatures:
 
     Raises UnknownModeError naming any unknown feature, when no feature is given (an
     empty set would silently mean `plain`; ask for that mode by name instead), or for
-    `language_pack` without `naturalize`.
+    `language_pack` or `genre_rewrite` without `naturalize`.
     """
     wanted = {name.strip() for name in names if name.strip()}
     if not wanted:
@@ -220,9 +227,10 @@ def parse_features(names: Iterable[str]) -> ModeFeatures:
     unknown = sorted(wanted - set(FEATURE_NAMES))
     if unknown:
         raise UnknownModeError(f"unknown feature(s) {unknown}; choose from {list(FEATURE_NAMES)}")
-    if "language_pack" in wanted and "naturalize" not in wanted:
-        # Alone it would change nothing but the label.
-        raise UnknownModeError("feature `language_pack` needs `naturalize`")
+    for name in ("language_pack", "genre_rewrite"):
+        if name in wanted and "naturalize" not in wanted:
+            # Alone it would change nothing but the label.
+            raise UnknownModeError(f"feature `{name}` needs `naturalize`")
     flags: dict[str, bool] = dict.fromkeys(wanted, True)
     return ModeFeatures("llm", None, **flags)
 

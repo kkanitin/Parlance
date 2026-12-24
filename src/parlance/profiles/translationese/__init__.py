@@ -12,9 +12,11 @@ pack (`load_pack` returns None) and the rewrite uses the general kinds only; a g
 entry gets the language's patterns and no excerpt. No code branches on a language: the file is
 found by the profile's code, as `profiles/registry.py` resolves languages (ADR 0004).
 
-Only the excerpt of a genre entry reaches a prompt today. The digits and list punctuation are
-applied to the output by rule (`pipeline/locale_formatting`, PAR-236, behind the
-`locale_formatting` feature); the set phrases are data for PAR-235 (where to apply them).
+With `language_pack` one excerpt of a genre entry is shown to the rewrite. Its set phrases and
+all its excerpts go in the translate prompt with `genre_conventions` and in the rewrite prompt
+with `genre_rewrite` (PAR-235, `pipeline/genre_conventions`). The digits and list punctuation
+never go in a prompt: they are applied to the output by rule (`pipeline/locale_formatting`,
+PAR-236, behind the `locale_formatting` feature).
 
 A pack starts ``unreviewed``. It is ``self-reviewed`` when a native speaker who works on the
 project has checked every entry, and ``reviewed`` when an independent one has; both need the
@@ -134,14 +136,9 @@ class GenreEntry(_Strict):
         return value
 
     def render(self) -> str:
-        """The conventions as prompt lines; empty when the entry has none."""
-        lines = [f'- For "{p.replaces}", write "{p.phrase}"' for p in self.set_phrases]
-        if self.digits is not None:
-            lines.append(f"- Write numbers with the digits {self.digits}")
-        if self.list_item_end is not None:
-            ending = f'"{self.list_item_end}"' if self.list_item_end else "no punctuation"
-            lines.append(f"- End a list item with {ending}")
-        return "\n".join(lines)
+        """The set phrases as prompt lines; empty when the entry has none. The digits and
+        the list-item ending are not in it: `locale_formatting` applies them by rule."""
+        return "\n".join(f'- For "{p.replaces}", write "{p.phrase}"' for p in self.set_phrases)
 
 
 class Review(_Strict):
@@ -231,15 +228,27 @@ class TranslationesePack(_Strict):
         profile: LanguageProfile | None = None,
         exclude: Sequence[str] = (),
     ) -> NativeExample | None:
-        """The excerpt to show for a document, or None.
+        """The one excerpt to show for a document (`native_examples_for`'s first), or None."""
+        examples = self.native_examples_for(domain, genre, profile=profile, exclude=exclude)
+        return next(iter(examples), None)
 
-        With a ``genre``: the genre entry's first excerpt for ``domain``, else its first; None
-        when the pack has no entry for the genre (an excerpt of another genre would teach the
-        wrong conventions). Without one: the pack's first excerpt for ``domain``; None with
-        no domain or none for it.
+    def native_examples_for(
+        self,
+        domain: str | None,
+        genre: str | None = None,
+        *,
+        profile: LanguageProfile | None = None,
+        exclude: Sequence[str] = (),
+    ) -> list[NativeExample]:
+        """The excerpts that fit a document, best first.
+
+        With a ``genre``: the genre entry's excerpts, those for ``domain`` first; none when
+        the pack has no entry for the genre (an excerpt of another genre would teach the
+        wrong conventions). Without one: the pack's excerpts for ``domain``; none with no
+        domain.
 
         Leakage guard, like translation memory's: an excerpt that repeats a text in
-        ``exclude`` (`repeats`, in ``profile``'s normalization) is passed over.
+        ``exclude`` (`repeats`, in ``profile``'s normalization) is left out.
         """
         if genre:
             entry = self.genres.get(genre)
@@ -249,12 +258,10 @@ class TranslationesePack(_Strict):
         elif domain:
             examples = [e for e in self.native_examples if e.domain == domain]
         else:
-            return None
+            return []
         if profile is None or not exclude:
-            return next(iter(examples), None)
-        return next(
-            (e for e in examples if not any(repeats(e.text, t, profile) for t in exclude)), None
-        )
+            return list(examples)
+        return [e for e in examples if not any(repeats(e.text, t, profile) for t in exclude)]
 
 
 def repeats(excerpt: str, text: str, profile: LanguageProfile) -> bool:
