@@ -62,6 +62,7 @@ or the compose file is specific to one machine. The ones a deploy needs:
 | --- | --- | --- |
 | `PARLANCE_LLM_MODEL` | `anthropic/claude-sonnet-5-5` | Any LiteLLM model string. |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, … | unset | The provider key; LiteLLM reads it directly. |
+| `PARLANCE_DOCUMENT_TRANSLATION_ENABLED`, `PARLANCE_MEDIA_TRANSLATION_ENABLED` | `false` | Turn on document translation, and audio and video translation. While one is off, its UI pages (and `POST /translate/document`) answer 404. |
 | `PARLANCE_EMBEDDER` | `hashing` | Translation memory embedder. Must match the one used at import. |
 | `PARLANCE_QUALITY_ESTIMATE`, `PARLANCE_JUDGE_MODEL`, `PARLANCE_REVIEW_THRESHOLD` | off, model, 0.7 | Needs-review flags ([usage](usage.md#confidence-and-needs-review-flags)). |
 | `PARLANCE_CRITIC_MODEL` | `anthropic/claude-opus-5-5` | MQM critic for the optional refine pass; a different model from the translator's. |
