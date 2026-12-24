@@ -8,12 +8,13 @@ from pydantic import BaseModel, Field
 
 from parlance.models import Usage
 from parlance.profiles import LanguageProfile, RegisterOption
-from parlance.prompt_template import PromptTemplate, parse_numbered_output
+from parlance.prompt_template import GenreText, PromptTemplate, parse_numbered_output
 from parlance.refine.critic import flatten
 from parlance.translators.base import ChatModel, is_rate_limit
 
 TEMPLATE_NAME = "naturalize"
 DEFAULT_VERSION = "v2"  # v1 has no examples section (PAR-219)
+GENRE_VERSION = "v3"  # the prompt for a genre's own conventions (PAR-235, `genre_rewrite`)
 # The document's earlier target segments shown as context: the last few, nearest kept.
 MAX_PRECEDING_SEGMENTS = 3
 NATURALIZE_FAILED_WARNING = "naturalize failed ({error}); kept the draft"
@@ -56,10 +57,26 @@ class Rewriter:
 
     def __init__(self, prompts_dir: Traversable, version: str = DEFAULT_VERSION) -> None:
         self._template = PromptTemplate(prompts_dir / f"{TEMPLATE_NAME}.{version}.md")
+        self._genre_path = prompts_dir / f"{TEMPLATE_NAME}.{GENRE_VERSION}.md"
+        self._genre_template: PromptTemplate | None = None
 
     @property
     def template_id(self) -> str:
         return self._template.template_id
+
+    @property
+    def genre_template_id(self) -> str:
+        """The id of the prompt used with a genre's conventions (``conventions``)."""
+        return self._template_for(genre=True).template_id
+
+    def _template_for(self, *, genre: bool) -> PromptTemplate:
+        """`naturalize.v3` with a genre's conventions, loaded on first use: a prompts folder
+        without it still rewrites with the default version."""
+        if not genre:
+            return self._template
+        if self._genre_template is None:
+            self._genre_template = PromptTemplate(self._genre_path)
+        return self._genre_template
 
     def rewrite(
         self,
@@ -74,6 +91,7 @@ class Rewriter:
         preceding: Sequence[str] = (),
         pack: str | None = None,
         native_example: str | None = None,
+        conventions: GenreText | None = None,
     ) -> Rewrite:
         """Rewrite every draft in one call, numbered 1..n.
 
@@ -83,6 +101,8 @@ class Rewriter:
         ``pack``: a language's translationese patterns, rendered (PAR-219,
         `profiles.translationese`); None = the general categories only.
         ``native_example``: a short text written natively in the genre, for tone; None = none.
+        ``conventions``: the genre's own conventions (PAR-235): `naturalize.v3`, where its set
+        phrases replace the general list of signs and its excerpts replace ``native_example``.
         A rate limit is raised; any other failure, broken numbering (including a line
         outside the numbering) or an empty or "merged" answer keeps every draft with a
         warning. An answer that only says the text is unchanged keeps that draft. Nothing
@@ -98,7 +118,7 @@ class Rewriter:
             rewritten=[False] * len(drafts),
             model=None,
             usage=Usage(),
-            template_id=self.template_id,
+            template_id=self._template_for(genre=conventions is not None).template_id,
         )
         to_send = [index for index, draft in enumerate(drafts) if draft.strip()]
         if not to_send:
@@ -114,6 +134,7 @@ class Rewriter:
             preceding=preceding,
             pack=pack,
             native_example=native_example,
+            conventions=conventions,
         )
         try:
             completion = chat.complete(system, user)
@@ -164,13 +185,23 @@ class Rewriter:
         preceding: Sequence[str],
         pack: str | None,
         native_example: str | None,
+        conventions: GenreText | None,
     ) -> tuple[str, str]:
         """The (system, user) messages. The system message depends only on the document
-        (language, genre, register, pack, native example), so it is identical for every call
+        (language, genre, register, pack, native text), so it is identical for every call
         of one document and can be cached; the context and the texts go in the user message."""
-        t = self._template
+        t = self._template_for(genre=conventions is not None)
         names = {"target_name": target.name, "target_locale": target_locale}
-        system = [t.render("system", **names)]
+        if conventions is None:
+            system = [t.render("system", **names)]
+        else:
+            native_example = conventions.joined_examples
+            signs = (
+                t.render("set_phrases", set_phrases=conventions.set_phrases, **names)
+                if conventions.set_phrases
+                else t.render("signs", **names)
+            )
+            system = [t.render("system", signs=signs, **names)]
         if genre and genre.strip():
             system.append(t.render("genre", genre=genre.strip()))
         if register:

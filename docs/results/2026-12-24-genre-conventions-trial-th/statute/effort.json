@@ -1,0 +1,32 @@
+{
+  "base": {
+    "segments": 88,
+    "cost_usd": 0.26283400000000007,
+    "elapsed_ms": 117060.02600000001
+  },
+  "A": {
+    "segments": 88,
+    "cost_usd": 0.20625899999999994,
+    "elapsed_ms": 115913.63700000002
+  },
+  "B": {
+    "segments": 88,
+    "cost_usd": 0.43576000000000004,
+    "elapsed_ms": 213815.72999999998,
+    "sent": 88,
+    "rewritten": 15,
+    "accepted": 12,
+    "rejected": 3,
+    "rejected_by_meaning": 2
+  },
+  "AB": {
+    "segments": 88,
+    "cost_usd": 0.3947429999999999,
+    "elapsed_ms": 224877.88399999996,
+    "sent": 88,
+    "rewritten": 16,
+    "accepted": 14,
+    "rejected": 2,
+    "rejected_by_meaning": 0
+  }
+}

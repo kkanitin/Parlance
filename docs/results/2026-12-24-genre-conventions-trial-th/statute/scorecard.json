@@ -1,0 +1,154 @@
+{
+  "run": "20261224T091813Z-paired",
+  "scored_at": "2026-12-24T09:23:43+00:00",
+  "dataset_sha256": "dd5caa261058a4fa91a69bd47ab145905282756cc1ac70e3dba0cb919f0bdec5",
+  "dataset_version": "oic-insurance-acts@0.3",
+  "scoring_method_version": 3,
+  "target_locale_overrides": {
+    "en": "en-US"
+  },
+  "weights": {
+    "mqm": 0.5,
+    "terminology": 0.3,
+    "metric": 0.2
+  },
+  "mqm_severity_weights": {
+    "minor": 1.0,
+    "major": 5.0,
+    "critical": 25.0
+  },
+  "terminology_weights": {
+    "adherence": 0.7,
+    "consistency": 0.3
+  },
+  "critical_cap": 0.0,
+  "critic_model": null,
+  "critique_template": null,
+  "judge_repeats": 0,
+  "comet": {
+    "enabled": false,
+    "model": "Unbabel/wmt22-comet-da",
+    "qe_model": "Unbabel/wmt20-comet-qe-da"
+  },
+  "glossary_source": "data/public/v0.3/glossary.csv",
+  "glossary_sha256": "58644a1f4670261bb87b67f0ed536556ee07bf5c783f147034122c982118d2f8",
+  "words_per_rate": 500,
+  "scoring_failures": {
+    "items": 0,
+    "repeats": 0
+  },
+  "summary": [
+    {
+      "variant": "llm[domain+glossary+register+context+memory+genre_conventions+locale_formatting+stable_prefix]",
+      "pair": "en->th",
+      "items": 50,
+      "scored": 50,
+      "l1_failed_items": 2,
+      "gate_failures": {
+        "facts": 2,
+        "negation": 0,
+        "identifiers": 2,
+        "omission": 0,
+        "format": 0
+      },
+      "terminology_adherence": 100.0,
+      "terminology_items": 44,
+      "terminology_consistency": 92.0,
+      "metric": 79.6778047036703,
+      "metric_name": "chrf",
+      "mqm": null,
+      "mqm_items": 0,
+      "mqm_major_per_500_words": null,
+      "mqm_minor_per_500_words": null,
+      "english_words": 0,
+      "overall": 86.76096687468726,
+      "cost_usd": null,
+      "mqm_repeat_stdev": null,
+      "overall_repeat_stdev": null
+    },
+    {
+      "variant": "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]",
+      "pair": "en->th",
+      "items": 50,
+      "scored": 50,
+      "l1_failed_items": 1,
+      "gate_failures": {
+        "facts": 1,
+        "negation": 0,
+        "identifiers": 1,
+        "omission": 0,
+        "format": 0
+      },
+      "terminology_adherence": 99.24242424242425,
+      "terminology_items": 44,
+      "terminology_consistency": 96.0,
+      "metric": 78.50023017854039,
+      "metric_name": "chrf",
+      "mqm": null,
+      "mqm_items": 0,
+      "mqm_major_per_500_words": null,
+      "mqm_minor_per_500_words": null,
+      "english_words": 0,
+      "overall": 87.36228437715872,
+      "cost_usd": null,
+      "mqm_repeat_stdev": null,
+      "overall_repeat_stdev": null
+    },
+    {
+      "variant": "llm[domain+glossary+register+context+memory+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+      "pair": "en->th",
+      "items": 50,
+      "scored": 50,
+      "l1_failed_items": 2,
+      "gate_failures": {
+        "facts": 2,
+        "negation": 0,
+        "identifiers": 2,
+        "omission": 0,
+        "format": 0
+      },
+      "terminology_adherence": 100.0,
+      "terminology_items": 44,
+      "terminology_consistency": 96.0,
+      "metric": 78.82561260843596,
+      "metric_name": "chrf",
+      "mqm": null,
+      "mqm_items": 0,
+      "mqm_major_per_500_words": null,
+      "mqm_minor_per_500_words": null,
+      "english_words": 0,
+      "overall": 86.26334761925511,
+      "cost_usd": null,
+      "mqm_repeat_stdev": null,
+      "overall_repeat_stdev": null
+    },
+    {
+      "variant": "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+      "pair": "en->th",
+      "items": 50,
+      "scored": 50,
+      "l1_failed_items": 1,
+      "gate_failures": {
+        "facts": 1,
+        "negation": 0,
+        "identifiers": 1,
+        "omission": 0,
+        "format": 0
+      },
+      "terminology_adherence": 99.24242424242425,
+      "terminology_items": 44,
+      "terminology_consistency": 92.0,
+      "metric": 78.48012325023242,
+      "metric_name": "chrf",
+      "mqm": null,
+      "mqm_items": 0,
+      "mqm_major_per_500_words": null,
+      "mqm_minor_per_500_words": null,
+      "english_words": 0,
+      "overall": 87.56830397321983,
+      "cost_usd": null,
+      "mqm_repeat_stdev": null,
+      "overall_repeat_stdev": null
+    }
+  ]
+}

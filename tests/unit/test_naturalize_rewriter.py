@@ -156,6 +156,21 @@ def test_version_one_without_an_examples_section_still_renders_a_pack() -> None:
     assert system.endswith("Language-specific patterns to avoid:\n- pattern")
 
 
+def test_the_genre_template_is_version_two_with_a_swappable_list_and_more_excerpts() -> None:
+    raw = (PROMPTS_DIR / "naturalize.v3.md").read_text(encoding="utf-8")
+    for code in available_languages():
+        assert not re.search(rf"\b{get_profile(code).name}\b", raw, re.IGNORECASE)
+    assert all(ord(ch) < 0x250 for ch in raw if ch.isalpha()), "a non-Latin letter"
+    assert "$source" not in raw
+    old, new = PromptTemplate(TEMPLATE), PromptTemplate(PROMPTS_DIR / "naturalize.v3.md")
+    names = {"target_name": "X", "target_locale": "x"}
+    # With no set phrases v3 is v2 plus the excerpts, so only the excerpts can differ.
+    general = new.render("signs", **names)
+    assert new.render("system", signs=general, **names) == old.render("system", **names)
+    for section in ("user", "genre", "register", "pack", "context"):
+        assert new.sections[section] == old.sections[section]
+
+
 def test_the_preceding_context_is_the_last_segments_flattened() -> None:
     assert MAX_PRECEDING_SEGMENTS == 3
     chat = FakeChatModel(reply=lambda text: text)

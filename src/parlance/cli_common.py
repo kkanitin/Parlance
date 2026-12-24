@@ -65,8 +65,9 @@ GenreOption = Annotated[
         callback=_genre_key,
         help="The text's genre, e.g. legislation or general_prose. With the language_pack "
         "feature it chooses the native excerpt and names the genre in the naturalize "
-        "prompts; with locale_formatting it chooses the digits and list punctuation. It "
-        "changes nothing without one of them.",
+        "prompts; with genre_conventions or genre_rewrite it chooses the set phrases and "
+        "excerpts in the translate or naturalize prompt; with locale_formatting, the digits "
+        "and list punctuation. It changes nothing without one of them.",
     ),
 ]
 
@@ -77,8 +78,15 @@ def genre_notes(
     """`genre_warning` for each target, before any call; one line per reason."""
     packed = any(v.features.language_pack for v in variants)
     formatted = any(v.features.locale_formatting for v in variants)
+    conventions = any(v.features.genre_conventions or v.features.genre_rewrite for v in variants)
     notes = {
-        genre_warning(genre, get_profile(t), language_pack=packed, locale_formatting=formatted)
+        genre_warning(
+            genre,
+            get_profile(t),
+            language_pack=packed,
+            locale_formatting=formatted,
+            conventions=conventions,
+        )
         for t in targets
     }
     return sorted(note for note in notes if note is not None)

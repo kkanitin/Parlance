@@ -103,8 +103,8 @@ modes or feature sets of the run, e.g. `full@ollama_chat/qwen3:8b:full`). Each
 `refine` variant is compared with the same features without `refine` anyway, each
 `naturalize` variant with the same features without `naturalize`, each
 `language_pack` variant with the same features without `language_pack` (PAR-221), and each
-`locale_formatting` variant with the same features without it (PAR-236), when
-the run has that variant. The
+`genre_conventions`, `genre_rewrite` (PAR-235) or `locale_formatting` (PAR-236) variant with
+the same features without that one, when the run has that variant. The
 **Comparisons** table shows Δ chrF and Δ Term acc. as above, with Holm correction
 within that table. It also shows Δ cost and Δ model latency **per segment**: each
 variant's cost and latency over its successful items, divided by their segments.
@@ -258,7 +258,7 @@ labels). It stores configuration, scores,
   it is named by its start time), so a committed run renamed `run-1` keeps its own id
 - dataset version and sha256, subset, target locale overrides
 - prompt template (the one each variant ran on: `variant_prompt_templates` in the
-  manifest), model (a Google or DeepL variant's own, never the LLM's), temperature,
+  manifest; it names the genre section when at least one item was shown it), model (a Google or DeepL variant's own, never the LLM's), temperature,
   features
 - translation memory limit, minimum score, embedder and snapshot hash
 - glossary source and content hash (`glossary_sha256` in the manifest)

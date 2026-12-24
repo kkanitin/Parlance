@@ -126,7 +126,11 @@ local CI block in `agent/docs/commands.md`).
   naturalize prompt only; `parse_features` refuses it without `naturalize` (it would change
   nothing but the label). `locale_formatting` (PAR-236) is a rule on the output, with no
   prompt section and no model call; it needs a request `genre` but no other feature, and is
-  not in `full`. The document-context flags (PAR-173)
+  not in `full`. `genre_conventions` and `genre_rewrite` (PAR-235) show the request genre's
+  set phrases and native excerpts in the translate or the naturalize prompt; the second is
+  refused without `naturalize`, and neither is in `full`. The PAR-235 trial (en→th) chose
+  `genre_rewrite`, on thin evidence; `genre_conventions` did not gain. Defaults wait for
+  PAR-239. The document-context flags (PAR-173)
   `stable_prefix`, `summary`, `defined_terms` and `window` are not in `full` either;
   `document` (ADR 0013) is a named mode = `full` + `summary` + `window`, built from
   `_FULL` and with no `document-minus-*` modes. `ModeFeatures.document_template` is true
@@ -303,7 +307,7 @@ local CI block in `agent/docs/commands.md`).
   `src/parlance/prompts/naturalize.v2.md` (v1 has no examples section; it is kept for
   older runs). **The source is not in the prompt** (that is
   what pulls output toward the source's structure); only the numbered target drafts, the
-  genre (`document_summary`, else with `language_pack` the request's genre key, else the
+  genre (`document_summary`, else with `language_pack` or `genre_rewrite` the request's genre key, else the
   domain: `runner._described_genre`, also for the meaning check), the register (with the `register` feature),
   the preceding target segments (with `window`) and, with `language_pack` (PAR-219), the
   target language's translationese pack (`profiles/translationese`: its patterns rendered,
@@ -388,8 +392,17 @@ local CI block in `agent/docs/commands.md`).
   source URL, retrieval date and licence. `genres` (PAR-234) keys `GenreEntry` by genre: set
   phrases, digits, list-item ending and excerpts. `native_example_for(domain, genre)` picks
   the excerpt: a known genre's own, none for an unknown genre, by domain with no genre; it
-  passes over one that `repeats` a text in `memory_exclude`. Only the excerpt reaches a
-  prompt; `GenreEntry.render` waits for PAR-235. The digits and list-item ending are applied
+  passes over one that `repeats` a text in `memory_exclude`. `native_examples_for` gives all
+  of a genre's (same guard) and `GenreEntry.render` its set phrases: both reach a prompt only
+  through `pipeline/genre_conventions.py` (PAR-235). There `conventions_for` chooses one
+  `GenreText` per request in `prepare`, so `genre_conventions` and `genre_rewrite` always show
+  the same data. The translate section is its own file, `genre_conventions.v1.md`, appended by
+  `PromptBuilder` after the register (editing `translate.v*` would change their ids); the
+  template id is then `translate.v3@…+genre_conventions.v1@…`, in reports and manifests too
+  only when a request was shown the section (`prompt_template_id_for`); eval resolves every
+  template id before its first call, so a missing file costs nothing. `genre_rewrite` uses
+  `naturalize.v3.md`, where the general list is a section that set phrases replace; every
+  other naturalize request stays on v2. The digits and list-item ending are applied
   by `pipeline/locale_formatting.py` (PAR-236): `prepare` builds a `LocaleFormatter` when the
   feature is on and the entry has formatting, and the runner applies it to every answer as it
   arrives (`_formatted` for the draft, `_formatted_changes` for refined segments and
@@ -822,8 +835,8 @@ local CI block in `agent/docs/commands.md`).
   --compare A:B` (labels, modes or feature sets; every `:` split point is tried because
   model names contain `:`) plus each `refine` variant against the same features without
   `refine` (PAR-221: each `naturalize` variant without `naturalize`, each `language_pack`
-  variant without `language_pack`; never pack against no naturalize; PAR-236: each
-  `locale_formatting` variant without it) go in
+  variant without `language_pack`; never pack against no naturalize; PAR-235, PAR-236: each
+  `genre_conventions`, `genre_rewrite` or `locale_formatting` variant without it) go in
   `manifest["compare"]`; `comparison_table` (table `comparison`, its own Holm
   family) shows Δ chrF and Δ term accuracy paired, and Δ cost and latency **per segment**
   from the rows (`SummaryRow.segments`, None in older manifests). `refine_counts` (critiqued,

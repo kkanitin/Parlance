@@ -26,6 +26,7 @@ TEMPLATE_IDS = {
     "translate.v2.md": "translate.v2@95448e2c",
     "critique.v2.md": "critique.v2@675b0386",
     "translate.v3.md": "translate.v3@8e3ebf8f",
+    "naturalize.v2.md": "naturalize.v2@f45cd91a",
 }
 
 

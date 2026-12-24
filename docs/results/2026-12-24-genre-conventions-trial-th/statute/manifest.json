@@ -1,0 +1,790 @@
+{
+  "run_id": "20261224T091813Z-paired",
+  "started_at": "2026-12-24T09:18:13+00:00",
+  "finished_at": "2026-12-24T09:19:41+00:00",
+  "dataset": "data/public/v0.3/test_set.tuning.jsonl",
+  "dataset_sha256": "dd5caa261058a4fa91a69bd47ab145905282756cc1ac70e3dba0cb919f0bdec5",
+  "dataset_version": "oic-insurance-acts@0.3",
+  "subset": {
+    "name": "tuning",
+    "split": true,
+    "items": 100,
+    "of": 622,
+    "source": "test_set.jsonl",
+    "seed": 20261127,
+    "strata": "within each direction: document, has expected terms, has a translation memory match",
+    "matches_record": true
+  },
+  "items": 50,
+  "target_locale_overrides": {
+    "en": "en-US"
+  },
+  "genre": "legislation",
+  "review_status": {
+    "fixed": 40,
+    "approved": 10
+  },
+  "origins": [
+    "public"
+  ],
+  "modes": [
+    "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]",
+    "llm[domain+glossary+register+context+memory+genre_conventions+locale_formatting+stable_prefix]",
+    "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+    "llm[domain+glossary+register+context+memory+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]"
+  ],
+  "concurrency": 8,
+  "machine": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "architecture": "AMD64",
+    "processor": "Intel64 Family 6 Model 191 Stepping 2, GenuineIntel",
+    "cpu_count": 20,
+    "memory_gb": 31.7,
+    "gpu": [
+      "NVIDIA GeForce RTX 3070"
+    ]
+  },
+  "prompt_cache": true,
+  "rate_limit_retries": 0,
+  "rate_limit_backoff": {
+    "max_retries": 6,
+    "base_seconds": 2.0,
+    "max_seconds": 60.0
+  },
+  "feature_sets": {
+    "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]": {
+      "engine": "llm",
+      "machine": null,
+      "domain": true,
+      "glossary": true,
+      "register": true,
+      "context": true,
+      "memory": true,
+      "refine": false,
+      "naturalize": false,
+      "language_pack": false,
+      "genre_conventions": false,
+      "genre_rewrite": false,
+      "locale_formatting": true,
+      "stable_prefix": true,
+      "summary": false,
+      "defined_terms": false,
+      "window": false
+    },
+    "llm[domain+glossary+register+context+memory+genre_conventions+locale_formatting+stable_prefix]": {
+      "engine": "llm",
+      "machine": null,
+      "domain": true,
+      "glossary": true,
+      "register": true,
+      "context": true,
+      "memory": true,
+      "refine": false,
+      "naturalize": false,
+      "language_pack": false,
+      "genre_conventions": true,
+      "genre_rewrite": false,
+      "locale_formatting": true,
+      "stable_prefix": true,
+      "summary": false,
+      "defined_terms": false,
+      "window": false
+    },
+    "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]": {
+      "engine": "llm",
+      "machine": null,
+      "domain": true,
+      "glossary": true,
+      "register": true,
+      "context": true,
+      "memory": true,
+      "refine": false,
+      "naturalize": true,
+      "language_pack": false,
+      "genre_conventions": false,
+      "genre_rewrite": true,
+      "locale_formatting": true,
+      "stable_prefix": true,
+      "summary": false,
+      "defined_terms": false,
+      "window": false
+    },
+    "llm[domain+glossary+register+context+memory+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]": {
+      "engine": "llm",
+      "machine": null,
+      "domain": true,
+      "glossary": true,
+      "register": true,
+      "context": true,
+      "memory": true,
+      "refine": false,
+      "naturalize": true,
+      "language_pack": false,
+      "genre_conventions": true,
+      "genre_rewrite": true,
+      "locale_formatting": true,
+      "stable_prefix": true,
+      "summary": false,
+      "defined_terms": false,
+      "window": false
+    }
+  },
+  "no_domain_variants": [],
+  "compare": [
+    [
+      "llm[domain+glossary+register+context+memory+genre_conventions+locale_formatting+stable_prefix]",
+      "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]"
+    ],
+    [
+      "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+      "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]"
+    ],
+    [
+      "llm[domain+glossary+register+context+memory+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+      "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]"
+    ],
+    [
+      "llm[domain+glossary+register+context+memory+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+      "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]"
+    ]
+  ],
+  "llm_model": "anthropic/claude-sonnet-5-5",
+  "llm_temperature": 0.0,
+  "llm_endpoint": null,
+  "llm_model_details": null,
+  "variant_models": {
+    "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]": "anthropic/claude-sonnet-5-5",
+    "llm[domain+glossary+register+context+memory+genre_conventions+locale_formatting+stable_prefix]": "anthropic/claude-sonnet-5-5",
+    "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]": "anthropic/claude-sonnet-5-5",
+    "llm[domain+glossary+register+context+memory+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]": "anthropic/claude-sonnet-5-5"
+  },
+  "llm_models": {
+    "anthropic/claude-sonnet-5-5": {
+      "endpoint": null,
+      "details": null,
+      "completion_params": {}
+    }
+  },
+  "pricing": {
+    "usd_per_1k_input_tokens": null,
+    "usd_per_1k_output_tokens": null,
+    "applies_to": "models without a LiteLLM price (a 0.0 price for a local model counts as none)"
+  },
+  "prompt_template": "translate.v1@8efe4b52",
+  "variant_prompt_templates": {
+    "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]": "translate.v3@8e3ebf8f",
+    "llm[domain+glossary+register+context+memory+genre_conventions+locale_formatting+stable_prefix]": "translate.v3@8e3ebf8f+genre_conventions.v1@63444021",
+    "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]": "translate.v3@8e3ebf8f",
+    "llm[domain+glossary+register+context+memory+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]": "translate.v3@8e3ebf8f+genre_conventions.v1@63444021"
+  },
+  "document_template_version": "v3",
+  "document_context": null,
+  "consistency": [
+    {
+      "variant": "llm[domain+glossary+register+context+memory+genre_conventions+locale_formatting+stable_prefix]",
+      "doc_id": "life-act",
+      "pair": "en->th",
+      "terms": 25,
+      "one_way": 23,
+      "distinct_mean": 1.08,
+      "share": 0.92
+    },
+    {
+      "variant": "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]",
+      "doc_id": "life-act",
+      "pair": "en->th",
+      "terms": 25,
+      "one_way": 24,
+      "distinct_mean": 1.04,
+      "share": 0.96
+    },
+    {
+      "variant": "llm[domain+glossary+register+context+memory+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+      "doc_id": "life-act",
+      "pair": "en->th",
+      "terms": 25,
+      "one_way": 24,
+      "distinct_mean": 1.04,
+      "share": 0.96
+    },
+    {
+      "variant": "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+      "doc_id": "life-act",
+      "pair": "en->th",
+      "terms": 25,
+      "one_way": 23,
+      "distinct_mean": 1.08,
+      "share": 0.92
+    }
+  ],
+  "quality_estimate": null,
+  "refine": null,
+  "naturalize": {
+    "template": "naturalize.v2@f45cd91a",
+    "meaning_check": "meaning_check.v1@6b930df1",
+    "meaning_check_model": "anthropic/claude-opus-5-5",
+    "genre_template": "naturalize.v3@1161350c",
+    "packs": {
+      "th": {
+        "id": "th.v3@76f94f65",
+        "version": 3,
+        "status": "self-reviewed",
+        "sha256": "76f94f658360300b0a5a8a74b95ecf853ed9195161ec52e4a9a6de2b7c097bbe",
+        "patterns": 10,
+        "genres": [
+          "general_prose",
+          "legislation"
+        ]
+      }
+    }
+  },
+  "genre_conventions": {
+    "packs": {
+      "th": {
+        "id": "th.v3@76f94f65",
+        "version": 3,
+        "status": "self-reviewed",
+        "sha256": "76f94f658360300b0a5a8a74b95ecf853ed9195161ec52e4a9a6de2b7c097bbe",
+        "patterns": 10,
+        "genres": [
+          "general_prose",
+          "legislation"
+        ]
+      }
+    }
+  },
+  "locale_formatting": {
+    "packs": {
+      "th": {
+        "id": "th.v3@76f94f65",
+        "version": 3,
+        "status": "self-reviewed",
+        "sha256": "76f94f658360300b0a5a8a74b95ecf853ed9195161ec52e4a9a6de2b7c097bbe",
+        "patterns": 10,
+        "genres": [
+          "general_prose",
+          "legislation"
+        ]
+      }
+    }
+  },
+  "machine_translators": {},
+  "glossary_source": "data/public/v0.3/glossary.csv",
+  "glossary_sha256": "58644a1f4670261bb87b67f0ed536556ee07bf5c783f147034122c982118d2f8",
+  "glossary_terms": 57,
+  "translation_memory": {
+    "source": "data/public/v0.3/translation_memory.csv",
+    "limit": 3,
+    "min_score": 0.5,
+    "snapshot": {
+      "rows": 118,
+      "sha256": "da76f791da74406f1077011b1037cf2f76c96a24408632c2ed48b4101f9e63d8",
+      "embedder": "hashing-trigram"
+    },
+    "leakage_rule": "Translation memory entries whose normalized source text occurs in the item's source, or whose normalized target text occurs in the item's reference, are never retrieved."
+  },
+  "git_sha": "75a8a75-dirty",
+  "versions": {
+    "parlance": "0.1.0",
+    "python": "3.12.12",
+    "litellm": "1.108.1",
+    "sacrebleu": "2.6.0",
+    "numpy": "1.26.4",
+    "pythainlp": "5.4.0"
+  },
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "summary": [
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+genre_conventions+locale_formatting+stable_prefix]",
+      "n": 50,
+      "errors": 0,
+      "unsupported": 0,
+      "chrf": 78.94997509745019,
+      "term_accuracy": 0.9644970414201184,
+      "forbidden": 0,
+      "memory_hit_rate": 0.58,
+      "comet": null,
+      "avg_latency_ms": 2299.26,
+      "cost_usd": 0.206259,
+      "cost_per_1k_items": 4.125179999999999,
+      "pricing": "provider",
+      "numbering_failures": 0,
+      "numbering_failure_rate": 0.0,
+      "extra_text": 0,
+      "extra_text_rate": 0.0,
+      "input_tokens": 116167,
+      "cache_read_input_tokens": 73950,
+      "cache_creation_input_tokens": 0,
+      "segments": 88
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]",
+      "n": 50,
+      "errors": 0,
+      "unsupported": 0,
+      "chrf": 77.94129677835966,
+      "term_accuracy": 0.9763313609467456,
+      "forbidden": 0,
+      "memory_hit_rate": 0.58,
+      "comet": null,
+      "avg_latency_ms": 2319.68,
+      "cost_usd": 0.262834,
+      "cost_per_1k_items": 5.25668,
+      "pricing": "provider",
+      "numbering_failures": 0,
+      "numbering_failure_rate": 0.0,
+      "extra_text": 0,
+      "extra_text_rate": 0.0,
+      "input_tokens": 57567,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 0,
+      "segments": 88
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+      "n": 50,
+      "errors": 0,
+      "unsupported": 0,
+      "chrf": 78.8545565692544,
+      "term_accuracy": 0.9763313609467456,
+      "forbidden": 0,
+      "memory_hit_rate": 0.58,
+      "comet": null,
+      "avg_latency_ms": 4471.62,
+      "cost_usd": 0.394743,
+      "cost_per_1k_items": 7.8948599999999995,
+      "pricing": "provider",
+      "numbering_failures": 0,
+      "numbering_failure_rate": 0.0,
+      "extra_text": 0,
+      "extra_text_rate": 0.0,
+      "input_tokens": 214016,
+      "cache_read_input_tokens": 155580,
+      "cache_creation_input_tokens": 0,
+      "segments": 88
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+      "n": 50,
+      "errors": 0,
+      "unsupported": 0,
+      "chrf": 78.72520083845906,
+      "term_accuracy": 0.9704142011834319,
+      "forbidden": 0,
+      "memory_hit_rate": 0.58,
+      "comet": null,
+      "avg_latency_ms": 4236.34,
+      "cost_usd": 0.43576000000000004,
+      "cost_per_1k_items": 8.715200000000001,
+      "pricing": "provider",
+      "numbering_failures": 0,
+      "numbering_failure_rate": 0.0,
+      "extra_text": 0,
+      "extra_text_rate": 0.0,
+      "input_tokens": 157413,
+      "cache_read_input_tokens": 83090,
+      "cache_creation_input_tokens": 0,
+      "segments": 88
+    }
+  ],
+  "naturalize_counts": [
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+      "items": 50,
+      "segments": 88,
+      "sent": 88,
+      "rewritten": 16,
+      "accepted": 14,
+      "rejected": 2,
+      "rejection_reasons": {
+        "facts": 1,
+        "identifiers": 1,
+        "terms": 1
+      },
+      "fallbacks": 0,
+      "cost_usd": 0.15843800000000002,
+      "unpriced_calls": 0,
+      "meaning_checked": 14,
+      "meaning_cost_usd": 0.033426000000000004,
+      "meaning_unpriced_calls": 0
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+      "items": 50,
+      "segments": 88,
+      "sent": 88,
+      "rewritten": 15,
+      "accepted": 12,
+      "rejected": 3,
+      "rejection_reasons": {
+        "meaning:added": 1,
+        "meaning:changed": 1,
+        "terms": 1
+      },
+      "fallbacks": 0,
+      "cost_usd": 0.15515600000000002,
+      "unpriced_calls": 0,
+      "meaning_checked": 14,
+      "meaning_cost_usd": 0.03863,
+      "meaning_unpriced_calls": 0
+    }
+  ],
+  "flagging": {
+    "bad_chrf_below": 60.0,
+    "rows": [
+      {
+        "mode": "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.5,
+        "items": 50,
+        "flagged": 9,
+        "bad": 5,
+        "caught": 3,
+        "bad_chrf": 2,
+        "caught_chrf": 0,
+        "bad_term": 3,
+        "caught_term": 3
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.7,
+        "items": 50,
+        "flagged": 50,
+        "bad": 5,
+        "caught": 5,
+        "bad_chrf": 2,
+        "caught_chrf": 2,
+        "bad_term": 3,
+        "caught_term": 3
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.8,
+        "items": 50,
+        "flagged": 50,
+        "bad": 5,
+        "caught": 5,
+        "bad_chrf": 2,
+        "caught_chrf": 2,
+        "bad_term": 3,
+        "caught_term": 3
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.85,
+        "items": 50,
+        "flagged": 50,
+        "bad": 5,
+        "caught": 5,
+        "bad_chrf": 2,
+        "caught_chrf": 2,
+        "bad_term": 3,
+        "caught_term": 3
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.9,
+        "items": 50,
+        "flagged": 50,
+        "bad": 5,
+        "caught": 5,
+        "bad_chrf": 2,
+        "caught_chrf": 2,
+        "bad_term": 3,
+        "caught_term": 3
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.95,
+        "items": 50,
+        "flagged": 50,
+        "bad": 5,
+        "caught": 5,
+        "bad_chrf": 2,
+        "caught_chrf": 2,
+        "bad_term": 3,
+        "caught_term": 3
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+genre_conventions+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.5,
+        "items": 50,
+        "flagged": 11,
+        "bad": 7,
+        "caught": 4,
+        "bad_chrf": 3,
+        "caught_chrf": 0,
+        "bad_term": 4,
+        "caught_term": 4
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+genre_conventions+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.7,
+        "items": 50,
+        "flagged": 50,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 3,
+        "caught_chrf": 3,
+        "bad_term": 4,
+        "caught_term": 4
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+genre_conventions+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.8,
+        "items": 50,
+        "flagged": 50,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 3,
+        "caught_chrf": 3,
+        "bad_term": 4,
+        "caught_term": 4
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+genre_conventions+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.85,
+        "items": 50,
+        "flagged": 50,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 3,
+        "caught_chrf": 3,
+        "bad_term": 4,
+        "caught_term": 4
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+genre_conventions+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.9,
+        "items": 50,
+        "flagged": 50,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 3,
+        "caught_chrf": 3,
+        "bad_term": 4,
+        "caught_term": 4
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+genre_conventions+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.95,
+        "items": 50,
+        "flagged": 50,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 3,
+        "caught_chrf": 3,
+        "bad_term": 4,
+        "caught_term": 4
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.5,
+        "items": 50,
+        "flagged": 9,
+        "bad": 6,
+        "caught": 3,
+        "bad_chrf": 3,
+        "caught_chrf": 0,
+        "bad_term": 3,
+        "caught_term": 3
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.7,
+        "items": 50,
+        "flagged": 50,
+        "bad": 6,
+        "caught": 6,
+        "bad_chrf": 3,
+        "caught_chrf": 3,
+        "bad_term": 3,
+        "caught_term": 3
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.8,
+        "items": 50,
+        "flagged": 50,
+        "bad": 6,
+        "caught": 6,
+        "bad_chrf": 3,
+        "caught_chrf": 3,
+        "bad_term": 3,
+        "caught_term": 3
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.85,
+        "items": 50,
+        "flagged": 50,
+        "bad": 6,
+        "caught": 6,
+        "bad_chrf": 3,
+        "caught_chrf": 3,
+        "bad_term": 3,
+        "caught_term": 3
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.9,
+        "items": 50,
+        "flagged": 50,
+        "bad": 6,
+        "caught": 6,
+        "bad_chrf": 3,
+        "caught_chrf": 3,
+        "bad_term": 3,
+        "caught_term": 3
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.95,
+        "items": 50,
+        "flagged": 50,
+        "bad": 6,
+        "caught": 6,
+        "bad_chrf": 3,
+        "caught_chrf": 3,
+        "bad_term": 3,
+        "caught_term": 3
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.5,
+        "items": 50,
+        "flagged": 10,
+        "bad": 7,
+        "caught": 3,
+        "bad_chrf": 4,
+        "caught_chrf": 0,
+        "bad_term": 3,
+        "caught_term": 3
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.7,
+        "items": 50,
+        "flagged": 50,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 4,
+        "caught_chrf": 4,
+        "bad_term": 3,
+        "caught_term": 3
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.8,
+        "items": 50,
+        "flagged": 50,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 4,
+        "caught_chrf": 4,
+        "bad_term": 3,
+        "caught_term": 3
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.85,
+        "items": 50,
+        "flagged": 50,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 4,
+        "caught_chrf": 4,
+        "bad_term": 3,
+        "caught_term": 3
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.9,
+        "items": 50,
+        "flagged": 50,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 4,
+        "caught_chrf": 4,
+        "bad_term": 3,
+        "caught_term": 3
+      },
+      {
+        "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.95,
+        "items": 50,
+        "flagged": 50,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 4,
+        "caught_chrf": 4,
+        "bad_term": 3,
+        "caught_term": 3
+      }
+    ],
+    "quality_coverage": []
+  }
+}

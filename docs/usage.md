@@ -76,10 +76,37 @@ uv run parlance translate --genre legislation --from en --to th \
 ```
 
 A genre with no entry gets the language's general patterns and no excerpt, with a warning.
-Without `language_pack` or `locale_formatting` a genre changes nothing, also with a warning. The API returns both in
-the result's `warnings`. A value that is not a key (`Legislation`, `Statute law`) is refused.
-`eval` refuses `--genre` unless a feature set has `language_pack` or `locale_formatting`, and
-records it in the manifest. The entry format is in [data formats](data-formats.md).
+Without `language_pack`, `locale_formatting` or one of the two flags below, a genre changes
+nothing, also with a warning. The API returns both in the result's `warnings`. A value that is
+not a key (`Legislation`, `Statute law`) is refused. `eval` refuses `--genre` unless a feature
+set has one of these features, and records it in the manifest. The entry format is in [data formats](data-formats.md).
+
+### Genre conventions in the prompts
+
+Two flags (PAR-235) show the model everything the genre's entry says about wording: its set
+phrases and all of its native excerpts. Both are off by default and in no mode.
+
+| Flag | Where the conventions go |
+|---|---|
+| `genre_conventions` | The translate prompt, after the register |
+| `genre_rewrite` | The naturalize prompt, so it needs `naturalize`. The set phrases replace the general list of signs of translation |
+
+```bash
+uv run parlance translate --genre legislation --from en --to th \
+  --features domain,glossary,register,genre_conventions,locale_formatting \
+  "In the case where a company violates section 27, the Registrar may order it to rectify."
+```
+
+- A genre with no set phrases (`general_prose`) gets the excerpts only, and `genre_rewrite`
+  keeps the general list.
+- The genre's digits and list endings are not in the prompts; add `locale_formatting`.
+- With no genre, or no entry for it, the prompts are as without the flags and `warnings` says
+  so. `eval` refuses the flags without `--genre`.
+- The result's `genre_conventions` says which entry was shown, its review status and where.
+- **Use `genre_rewrite` if you use one.** In a small blind trial on en→th
+  ([PAR-235](results/2026-12-24-genre-conventions-trial-th/README.md)) it was the only one to
+  gain, narrowly, and it costs 1.7 to 3.6 times as much per segment. `genre_conventions` did
+  not gain and is not recommended.
 
 ### Locale formatting
 

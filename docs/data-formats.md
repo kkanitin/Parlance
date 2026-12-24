@@ -121,12 +121,13 @@ no file has no pack, and the naturalize rewrite uses the general categories only
     For both of these, null or absent means the genre has no convention. The
     `locale_formatting` feature applies them to the output (PAR-236,
     [usage](usage.md#locale-formatting)).
-  - `native_examples`: as above. The rewrite shows the first one for the request's domain,
-    or else the entry's first.
+  - `native_examples`: as above. With `language_pack` the rewrite shows the first one for the
+    request's domain, or else the entry's first. `genre_conventions` and `genre_rewrite`
+    (PAR-235, [usage](usage.md#genre-conventions-in-the-prompts)) show all of them and the
+    set phrases.
 - **Fallbacks:** a genre the pack has no entry for gets the language's patterns and no
   excerpt; a language with no pack gets the general categories.
-- **Only the excerpt reaches a prompt today.** Digits and list punctuation are applied to the
-  output by rule; set phrases are data for PAR-235.
+- **Digits and list punctuation never reach a prompt:** they are applied to the output by rule.
 - **Leakage:** no excerpt may share 40 characters in a row, spaces aside, with anything in
   `data/public/` (a unit test checks). At run time an excerpt that repeats one of the
   request's `memory_exclude` texts (in an eval: the item's source and reference) is passed

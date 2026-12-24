@@ -41,6 +41,7 @@ numbers are produced is in [Evaluating translations](evaluation.md).
 - [Naturalness: the gap to native Thai, statute and general text](#naturalness-the-gap-to-native-thai-statute-and-general-text)
 - [Naturalness: the judge is not trusted for en→th](#naturalness-the-judge-is-not-trusted-for-enth)
 - [The Thai pack: the owner's self-review](#the-thai-pack-the-owners-self-review)
+- [Genre conventions: translate prompt or rewrite](#genre-conventions-translate-prompt-or-rewrite)
 
 ## Baseline: Sonnet 5.5 on the insurance test set
 
@@ -1677,3 +1678,26 @@ review.
   true of them. Nothing was re-run with `th.v3`.
 - **The pattern rate still misreads encyclopedic Thai.** The counting rules were kept, and
   they still match 28 times in 48 native Wikipedia paragraphs.
+
+## Genre conventions: translate prompt or rewrite
+
+PAR-235 (epic PAR-230). Thai set phrases and native excerpts were shown in the translate prompt
+(A), in the naturalize rewrite (B) or in both, on 50 statute and 48 general en→th items
+([write-up and files](results/2026-12-24-genre-conventions-trial-th/README.md); about $16.45).
+A variant had to win both the owner's blind ranking of 24 items (a **self-review**) and the
+judge, by a rule fixed before the run.
+
+| Variant | Owner vs baseline | Judge, statute | Judge, general | Passes |
+|---|---|---|---|---|
+| A, translate prompt | 33.3 [16.7, 54.2] | 60.3 [50.0, 70.7] | 66.7 [53.8, 78.1] | no |
+| **B, rewrite** | **60.4 [45.8, 75.0]** | 54.3 [49.3, 59.7] | 83.7 [76.0, 90.3] | **yes** |
+| A+B | 41.7 [20.8, 62.5] | 64.0 [54.3, 74.0] | 80.9 [70.8, 89.6] | no |
+
+- **B is chosen, on thin evidence:** 9 items better, 4 worse, 11 unchanged. It costs 1.7 times
+  the baseline per segment on statute text and 3.6 times on general text.
+- **The conventions may not be the reason.** There was no arm with the plain rewrite; PAR-239
+  has to separate them.
+- **The judge alone would have counted all three as gains,** including A and A+B, which the
+  owner ranked below the baseline.
+- Both flags stay off by default. The statute references are LLM-reviewed and the general set
+  is unreviewed.

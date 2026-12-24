@@ -1,0 +1,299 @@
+{
+  "grader": "owner (self-review)",
+  "items": [
+    {
+      "number": 1,
+      "genre": "general",
+      "item_id": "th-wikipedia-toilets-in-thailand-p3-back",
+      "rank": {
+        "base": 4,
+        "A": 3,
+        "B": 1,
+        "AB": 2
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 2,
+      "genre": "statute",
+      "item_id": "life-act-s85.2-i01-en-th",
+      "rank": {
+        "base": 2,
+        "A": 3,
+        "B": 2,
+        "AB": 1
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 3,
+      "genre": "general",
+      "item_id": "th-wikipedia-siam-square-p3-back",
+      "rank": {
+        "base": 1,
+        "A": 2,
+        "B": 4,
+        "AB": 3
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 4,
+      "genre": "general",
+      "item_id": "th-wikipedia-toilets-in-thailand-p6-back",
+      "rank": {
+        "base": 2,
+        "A": 3,
+        "B": 1,
+        "AB": 4
+      },
+      "wrong_meaning": [
+        "A",
+        "AB"
+      ]
+    },
+    {
+      "number": 5,
+      "genre": "statute",
+      "item_id": "life-act-s20-en-th",
+      "rank": {
+        "base": 2,
+        "A": 3,
+        "B": 1,
+        "AB": 3
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 6,
+      "genre": "general",
+      "item_id": "th-wikipedia-toilets-in-thailand-p2-back",
+      "rank": {
+        "base": 2,
+        "A": 3,
+        "B": 1,
+        "AB": 4
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 7,
+      "genre": "general",
+      "item_id": "th-wikipedia-luk-thung-p2-back",
+      "rank": {
+        "base": 3,
+        "A": 4,
+        "B": 2,
+        "AB": 1
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 8,
+      "genre": "statute",
+      "item_id": "life-act-s55-en-th",
+      "rank": {
+        "base": 2,
+        "A": 1,
+        "B": 2,
+        "AB": 1
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 9,
+      "genre": "statute",
+      "item_id": "life-act-s115-i02-en-th",
+      "rank": {
+        "base": 2,
+        "A": 1,
+        "B": 2,
+        "AB": 1
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 10,
+      "genre": "statute",
+      "item_id": "life-act-s87.2-i03-en-th",
+      "rank": {
+        "base": 1,
+        "A": 2,
+        "B": 1,
+        "AB": 2
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 11,
+      "genre": "statute",
+      "item_id": "life-act-s86-en-th",
+      "rank": {
+        "base": 1,
+        "A": 2,
+        "B": 1,
+        "AB": 2
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 12,
+      "genre": "statute",
+      "item_id": "life-act-s87.1-i03-en-th",
+      "rank": {
+        "base": 3,
+        "A": 1,
+        "B": 2,
+        "AB": 1
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 13,
+      "genre": "statute",
+      "item_id": "life-act-s127-i02-en-th",
+      "rank": {
+        "base": 1,
+        "A": 2,
+        "B": 1,
+        "AB": 2
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 14,
+      "genre": "statute",
+      "item_id": "life-act-s07-en-th",
+      "rank": {
+        "base": 1,
+        "A": 2,
+        "B": 1,
+        "AB": 2
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 15,
+      "genre": "general",
+      "item_id": "th-wikipedia-love-of-siam-p3-back",
+      "rank": {
+        "base": 1,
+        "A": 3,
+        "B": 2,
+        "AB": 3
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 16,
+      "genre": "general",
+      "item_id": "th-wikipedia-toilets-in-thailand-p4-back",
+      "rank": {
+        "base": 1,
+        "A": 3,
+        "B": 1,
+        "AB": 2
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 17,
+      "genre": "general",
+      "item_id": "th-wikipedia-sunthorn-phu-p3-back",
+      "rank": {
+        "base": 1,
+        "A": 2,
+        "B": 3,
+        "AB": 2
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 18,
+      "genre": "statute",
+      "item_id": "life-act-s71-en-th",
+      "rank": {
+        "base": 4,
+        "A": 2,
+        "B": 3,
+        "AB": 1
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 19,
+      "genre": "general",
+      "item_id": "th-wikipedia-mitr-chaibancha-p2-back",
+      "rank": {
+        "base": 3,
+        "A": 4,
+        "B": 1,
+        "AB": 2
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 20,
+      "genre": "general",
+      "item_id": "th-wikipedia-luk-thung-p3-back",
+      "rank": {
+        "base": 3,
+        "A": 1,
+        "B": 4,
+        "AB": 2
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 21,
+      "genre": "general",
+      "item_id": "th-wikipedia-siam-square-p6-back",
+      "rank": {
+        "base": 1,
+        "A": 2,
+        "B": 1,
+        "AB": 2
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 22,
+      "genre": "statute",
+      "item_id": "life-act-s35-i05-en-th",
+      "rank": {
+        "base": 2,
+        "A": 1,
+        "B": 2,
+        "AB": 3
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 23,
+      "genre": "statute",
+      "item_id": "life-act-s83.3-i02-en-th",
+      "rank": {
+        "base": 1,
+        "A": 2,
+        "B": 1,
+        "AB": 2
+      },
+      "wrong_meaning": []
+    },
+    {
+      "number": 24,
+      "genre": "general",
+      "item_id": "th-wikipedia-cinema-of-thailand-p6-back",
+      "rank": {
+        "base": 3,
+        "A": 2,
+        "B": 1,
+        "AB": 2
+      },
+      "wrong_meaning": [
+        "base",
+        "B"
+      ]
+    }
+  ]
+}
