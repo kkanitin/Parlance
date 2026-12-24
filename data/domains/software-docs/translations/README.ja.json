@@ -4,10 +4,10 @@
   "target_lang": "ja",
   "domain": "software-docs",
   "order": 1,
-  "source_sha256": "1200b25d63fa5823e666927a2ce1da72521038e2a2c0fdbe942cee76b0204a3c",
-  "source_commit": "351e6bd",
+  "source_sha256": "7965c4adaeb9ee33ae084f9ef90bad2dbdc89180b2b53ddc5d213b83d8e25892",
+  "source_commit": "c6c88cd",
   "model": "claude-sonnet-5-5",
-  "translated_on": "2026-11-26",
+  "translated_on": "2026-12-24",
   "segments": [
     {
       "part": "body",
@@ -295,9 +295,9 @@
     },
     {
       "part": "body",
-      "source": "{{1}}Using Parlance{{2}}: full setup, HTTP API, domains, desktop UI, review loop, needs-review flags, terminology QA, document translation (DOCX, PDF, scans), subtitles from audio and video, development commands.",
-      "machine_output": "{{1}}Parlanceの使い方{{2}}:セットアップ全般、HTTP API、ドメイン、デスクトップUI、レビューループ、要レビューフラグ、用語QA、文書翻訳(DOCX、PDF、スキャン文書)、音声・動画からの字幕生成、開発用コマンド。",
-      "translation": "{{1}}Parlanceの使い方{{2}}:セットアップ全般、HTTP API、ドメイン、デスクトップUI、レビューループ、要レビューフラグ、用語QA、文書翻訳(DOCX、PDF、スキャン文書)、音声・動画からの字幕生成、開発用コマンド。",
+      "source": "{{1}}Using Parlance{{2}}: full setup, HTTP API, domains, desktop UI, review loop, needs-review flags, terminology QA, document translation (DOCX, PDF, scans) and subtitles from audio and video (both off by default; a setting turns each on), development commands.",
+      "machine_output": "{{1}}Parlance の使用{{2}}：完全なセットアップ、HTTP API、ドメイン、デスクトップ UI、レビューループ、要レビューフラグ、用語 QA、文書翻訳（DOCX、PDF、スキャン文書）、音声および動画からの字幕生成（いずれもデフォルトではオフであり、設定によってそれぞれオンにする）、開発用コマンド。",
+      "translation": "{{1}}Parlance の使用{{2}}：完全なセットアップ、HTTP API、ドメイン、デスクトップ UI、レビューループ、要レビューフラグ、用語 QA、文書翻訳（DOCX、PDF、スキャン文書）、音声および動画からの字幕生成（いずれもデフォルトではオフであり、設定によってそれぞれオンにする）、開発用コマンド。",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -826,6 +826,18 @@
       "input_tokens": 1173,
       "output_tokens": 527,
       "cost_usd": 0.007616
+    },
+    {
+      "on": "2026-12-24",
+      "model": "claude-sonnet-5-5",
+      "mode": "full",
+      "prompt_version": "translate.v1@8efe4b52",
+      "translated": 1,
+      "reused": 74,
+      "failed": 0,
+      "input_tokens": 480,
+      "output_tokens": 149,
+      "cost_usd": 0.00245
     }
   ]
 }

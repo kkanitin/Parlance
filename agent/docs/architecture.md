@@ -1066,6 +1066,15 @@ local CI block in `agent/docs/commands.md`).
   the body is read (PAR-143); a new route taking an `UploadFile` goes in
   `app.UPLOAD_PATHS` (`tests/unit/test_upload_limit.py` checks it). The limit is
   `PARLANCE_DOCUMENT_MAX_MB`, except `MEDIA_UPLOAD_PATHS` (`PARLANCE_MEDIA_MAX_MB`).
+  `toggles.py: ToggleMiddleware` (PAR-246) answers 404 for every route of a translation
+  method that is turned off, before the upload limit and before the body is read. A
+  `Toggle` names the method, its setting and its path prefixes, so a new route under a
+  prefix is covered; a new prefix goes in `TOGGLES`. Both settings
+  (`document_translation_enabled`, `media_translation_enabled`) are off by default. The
+  templates hide the tabs and home cards with `documents_on()` / `media_on()`
+  (`ui/common.py`), and `translate-document` / `translate-media` call
+  `cli_common.exit_if_off` first. A test of either method uses the `translation_methods_on`
+  fixture (`tests/unit/conftest.py`); without it a test sees the shipped default, off.
 - `ui/` — server-rendered UI (ADR 0009): Jinja2 `templates/`, `static/`
   (`app.css`, `app.js`, vendored `vendor/htmx.min.js`; no CDN, no JS build).
   `routes.py` mounts one module per page (`translate.py`, `document.py`, `media.py`,

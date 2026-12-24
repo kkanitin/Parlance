@@ -43,6 +43,7 @@ from parlance.api.dependencies import (
     score_or_http_error,
     translate_or_http_error,
 )
+from parlance.api.toggles import Toggle, ToggleMiddleware
 from parlance.api.upload_limit import UploadLimitMiddleware
 from parlance.db import get_engine
 from parlance.documents.service import DOCX_MEDIA_TYPE
@@ -64,6 +65,7 @@ from parlance.terminology_qa.summary import BatchSummary, summarize
 from parlance.ui import media as ui_media
 from parlance.ui import routes as ui_routes
 from parlance.ui.common import error as ui_error
+from parlance.ui.common import method_off as ui_method_off
 from parlance.ui.document_store import get_document_jobs
 from parlance.ui.media_store import get_media_jobs
 
@@ -161,6 +163,18 @@ app.add_middleware(
 )
 
 
+def _refuse_turned_off(scope: Scope, toggle: Toggle) -> Response:
+    """The UI gets a readable page or panel; the JSON API gets a `detail`."""
+    if scope["path"].startswith("/ui/"):
+        return ui_method_off(Request(scope), toggle.method, toggle.setting)
+    detail = f"{toggle.method} is turned off on this server ({toggle.setting})"
+    return JSONResponse({"detail": detail}, status_code=404)
+
+
+# Added last, so it runs first: a method that is off answers 404, not an upload error.
+app.add_middleware(ToggleMiddleware, refuse=_refuse_turned_off)
+
+
 class ReviewRequest(BaseModel):
     """Review decisions for one or more segments."""
 
@@ -205,6 +219,7 @@ MAX_HEADER_FAILED_BLOCKS = 100
             "report as JSON (no document text; at most "
             f"{MAX_HEADER_FAILED_BLOCKS} failed blocks listed).",
         },
+        404: {"description": "Document translation is turned off on this server"},
         413: {"description": "Over the size, page or block limit"},
         415: {"description": "Not a DOCX, PDF, PNG or JPEG"},
         422: {"description": "Unreadable or scanned file, or a bad language, register or model"},

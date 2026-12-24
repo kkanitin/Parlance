@@ -30,6 +30,9 @@ from parlance.translation_memory.repository import EmptyTranslationMemoryReposit
 from parlance.translators.base import ChatCompletion
 from parlance.ui.document import _with_document_context
 
+# Both methods are off by default (PAR-246).
+pytestmark = pytest.mark.usefixtures("translation_methods_on")
+
 PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "documents"
 FULL = FEATURES[Mode.FULL].enabled

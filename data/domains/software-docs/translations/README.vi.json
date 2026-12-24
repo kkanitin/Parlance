@@ -4,10 +4,10 @@
   "target_lang": "vi",
   "domain": "software-docs",
   "order": 2,
-  "source_sha256": "1200b25d63fa5823e666927a2ce1da72521038e2a2c0fdbe942cee76b0204a3c",
-  "source_commit": "351e6bd",
+  "source_sha256": "7965c4adaeb9ee33ae084f9ef90bad2dbdc89180b2b53ddc5d213b83d8e25892",
+  "source_commit": "c6c88cd",
   "model": "claude-sonnet-5-5",
-  "translated_on": "2026-11-26",
+  "translated_on": "2026-12-24",
   "segments": [
     {
       "part": "body",
@@ -291,9 +291,9 @@
     },
     {
       "part": "body",
-      "source": "{{1}}Using Parlance{{2}}: full setup, HTTP API, domains, desktop UI, review loop, needs-review flags, terminology QA, document translation (DOCX, PDF, scans), subtitles from audio and video, development commands.",
-      "machine_output": "{{1}}Sử dụng Parlance{{2}}: thiết lập đầy đủ, HTTP API, các domain, giao diện desktop, vòng lặp rà soát, cờ needs-review, QA thuật ngữ, dịch tài liệu (DOCX, PDF, bản quét), phụ đề từ âm thanh và video, các lệnh phát triển.",
-      "translation": "{{1}}Sử dụng Parlance{{2}}: thiết lập đầy đủ, HTTP API, các domain, giao diện desktop, vòng lặp rà soát, cờ needs-review, QA thuật ngữ, dịch tài liệu (DOCX, PDF, bản quét), phụ đề từ âm thanh và video, các lệnh phát triển.",
+      "source": "{{1}}Using Parlance{{2}}: full setup, HTTP API, domains, desktop UI, review loop, needs-review flags, terminology QA, document translation (DOCX, PDF, scans) and subtitles from audio and video (both off by default; a setting turns each on), development commands.",
+      "machine_output": "{{1}}Sử dụng Parlance{{2}}: thiết lập đầy đủ, HTTP API, các domain, giao diện máy tính để bàn, vòng lặp rà soát, cờ needs-review, kiểm tra chất lượng thuật ngữ, dịch tài liệu (DOCX, PDF, bản quét) và phụ đề từ âm thanh và video (cả hai đều tắt theo mặc định; mỗi tính năng được bật bằng một thiết lập), các lệnh phát triển.",
+      "translation": "{{1}}Sử dụng Parlance{{2}}: thiết lập đầy đủ, HTTP API, các domain, giao diện máy tính để bàn, vòng lặp rà soát, cờ needs-review, kiểm tra chất lượng thuật ngữ, dịch tài liệu (DOCX, PDF, bản quét) và phụ đề từ âm thanh và video (cả hai đều tắt theo mặc định; mỗi tính năng được bật bằng một thiết lập), các lệnh phát triển.",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -820,6 +820,18 @@
       "input_tokens": 1187,
       "output_tokens": 716,
       "cost_usd": 0.009534
+    },
+    {
+      "on": "2026-12-24",
+      "model": "claude-sonnet-5-5",
+      "mode": "full",
+      "prompt_version": "translate.v1@8efe4b52",
+      "translated": 1,
+      "reused": 74,
+      "failed": 0,
+      "input_tokens": 478,
+      "output_tokens": 185,
+      "cost_usd": 0.002806
     }
   ]
 }

@@ -13,6 +13,7 @@ from fastapi.templating import Jinja2Templates
 
 from parlance import __version__
 from parlance.api.dependencies import INTERNAL_ERROR_DETAIL
+from parlance.config import get_settings
 from parlance.domains import DEFAULT_DOMAIN
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles import get_profile
@@ -30,6 +31,9 @@ UI_REQUEST_TIMEOUT_SECONDS = 600
 templates = Jinja2Templates(directory=UI_DIR / "templates")
 templates.env.globals["version"] = __version__
 templates.env.globals["request_timeout_ms"] = UI_REQUEST_TIMEOUT_SECONDS * 1000
+# Which translation methods the tabs and home cards offer (PAR-246); called per render.
+templates.env.globals["documents_on"] = lambda: get_settings().document_translation_enabled
+templates.env.globals["media_on"] = lambda: get_settings().media_translation_enabled
 # Python 3.12 has no type for .woff2, so the vendored fonts would go out as text/plain.
 mimetypes.add_type("font/woff2", ".woff2")
 static_files = StaticFiles(directory=UI_DIR / "static")
@@ -106,4 +110,21 @@ def error(request: Request, status_code: int, title: str, message: str) -> HTMLR
         "_error.html",
         {"title": title, "message": message},
         status_code=status_code,
+    )
+
+
+def method_off(request: Request, method: str, setting: str) -> HTMLResponse:
+    """The 404 for a translation method that is turned off (PAR-246).
+
+    An htmx request gets the error panel; a visit (an old bookmark) gets a whole page.
+    """
+    title = f"{method} is turned off"
+    message = f"To use it, ask whoever runs Parlance to set {setting}=true and restart."
+    if request.headers.get("HX-Request"):
+        return error(request, 404, title, message)
+    return templates.TemplateResponse(
+        request,
+        "method_off.html",
+        {"page": "translate", "title": title, "message": message},
+        status_code=404,
     )

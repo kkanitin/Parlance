@@ -14,6 +14,8 @@ from typing import Any
 
 import pytest
 
+from parlance.config import get_settings
+
 _LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 
 
@@ -60,3 +62,13 @@ def _no_dependency_overrides() -> Iterator[None]:
     api = sys.modules.get("parlance.api.app")
     if api is not None:
         api.app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def translation_methods_on(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Turn on document and audio/video translation, which are off by default (PAR-246)."""
+    monkeypatch.setenv("PARLANCE_DOCUMENT_TRANSLATION_ENABLED", "true")
+    monkeypatch.setenv("PARLANCE_MEDIA_TRANSLATION_ENABLED", "true")
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()

@@ -45,6 +45,9 @@ from parlance.ui.document_store import (
 from tests.fakes import FakeChatModel, FakeOcrEngine
 from tests.ocr_samples import ENGLISH_PAGE
 
+# Both methods are off by default (PAR-246).
+pytestmark = pytest.mark.usefixtures("translation_methods_on")
+
 ROOT = Path(__file__).resolve().parents[2]
 PROMPTS_DIR = ROOT / "src" / "parlance" / "prompts"
 FIXTURES = ROOT / "tests" / "fixtures" / "documents"

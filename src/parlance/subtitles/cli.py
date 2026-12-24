@@ -15,6 +15,7 @@ from parlance.cli_common import (
     GlossaryCsvOption,
     MemoryFileOption,
     build_or_exit,
+    exit_if_off,
     flushing_traces,
 )
 from parlance.config import get_settings
@@ -68,8 +69,14 @@ def translate_media(
     Needs the `audio` extra (and ffmpeg for video). Writes <name>.<to>.srt/.vtt with the
     source's cue times and <name>.<to>.transcript.txt with source, translation and
     warnings per cue. Files over PARLANCE_MEDIA_MAX_MB or PARLANCE_MEDIA_MAX_MINUTES are
-    refused before transcription.
+    refused before transcription. Off unless PARLANCE_MEDIA_TRANSLATION_ENABLED=true.
     """
+    settings = get_settings()
+    exit_if_off(
+        settings.media_translation_enabled,
+        "audio and video translation",
+        "PARLANCE_MEDIA_TRANSLATION_ENABLED",
+    )
     try:
         source_profile, target_profile = get_profile(source_lang), get_profile(target_lang)
     except UnknownLanguageError as exc:
@@ -79,7 +86,6 @@ def translate_media(
         variant = with_model(variant, model)
     except ValueError as exc:
         raise typer.BadParameter(str(exc), param_hint="--model") from exc
-    settings = get_settings()
     pipeline = build_or_exit(
         settings,
         glossary_csv,

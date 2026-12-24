@@ -49,6 +49,9 @@ from parlance.subtitles.translate import CaptionsCancelledError, TranslatedCapti
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from tests.fakes import FakeChatModel, FakeTranscriber
 
+# Both methods are off by default (PAR-246).
+pytestmark = pytest.mark.usefixtures("translation_methods_on")
+
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests" / "fixtures" / "audio" / "two_utterances.wav"
 LIMITS = MediaLimits(max_bytes=5 * 1024 * 1024, max_seconds=600)

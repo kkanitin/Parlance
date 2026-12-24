@@ -40,6 +40,9 @@ from parlance.ui.media import clock, short_clock
 from parlance.ui.media_store import MediaJob, MediaJobStore, get_media_jobs
 from tests.fakes import FakeChatModel, FakeTranscriber
 
+# Both methods are off by default (PAR-246).
+pytestmark = pytest.mark.usefixtures("translation_methods_on")
+
 ROOT = Path(__file__).resolve().parents[2]
 PROMPTS_DIR = ROOT / "src" / "parlance" / "prompts"
 FIXTURE = ROOT / "tests" / "fixtures" / "audio" / "two_utterances.wav"

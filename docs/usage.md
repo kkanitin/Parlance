@@ -184,6 +184,10 @@ CLI: translation needs a model key, and saving reviews needs Postgres
 (`docker compose up -d`), as does terminology QA (it reads the glossary from
 there). Eval results need neither.
 
+The Document and Audio or video tabs are turned off by default, so the Translate page
+offers text only. Set `PARLANCE_DOCUMENT_TRANSLATION_ENABLED=true` or
+`PARLANCE_MEDIA_TRANSLATION_ENABLED=true` in `.env` and restart to turn one on.
+
 | Page | What it does |
 |---|---|
 | **Translate** | Paste Thai or English text, pick the direction, domain and mode, and see the translation with the context it used: glossary terms found (and whether the output used them), translation memory examples and warnings. |
@@ -597,6 +601,10 @@ top 100) because its kanji compounds are not split into words. See
 
 ## Translate a document
 
+**Off by default.** Set `PARLANCE_DOCUMENT_TRANSLATION_ENABLED=true` (in `.env`) first.
+Until then the UI has no Document tab, `POST /translate/document` answers 404, and
+`parlance translate-document` stops with an error. A running server needs a restart.
+
 Hand over a DOCX, a PDF or a page image (PNG/JPG) and get back a translated DOCX
 that keeps the layout, plus a report. Each paragraph and table cell is translated with the same
 glossary, translation memory and register as a single request. The default mode is
@@ -777,6 +785,10 @@ record does not show, or when a number or interval of the English README is miss
 from a translation. `tests/unit/test_markdown_links.py` checks the translations' links.
 
 ## Audio and video (subtitles)
+
+**Off by default.** Set `PARLANCE_MEDIA_TRANSLATION_ENABLED=true` (in `.env`) first.
+Until then the UI has no Audio or video tab and `parlance translate-media` stops with an
+error. A running server needs a restart.
 
 Parlance can transcribe a recording and translate it into subtitles that keep
 the original timings. Speech-to-text runs locally with

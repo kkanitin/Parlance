@@ -153,8 +153,8 @@ flowchart LR
 - [Case study](docs/case-study.md): problem, approach, measured outcome, tradeoffs.
 - [Using Parlance](docs/usage.md): full setup, HTTP API, domains, desktop UI,
   review loop, needs-review flags, terminology QA, document translation (DOCX, PDF,
-  scans), subtitles from audio and video,
-  development commands.
+  scans) and subtitles from audio and video (both off by default; a setting turns each
+  on), development commands.
 - [Evaluating translations](docs/evaluation.md): translation memory hit rates,
   ablation study, significance, local models, the public test sets, sizes and
   faster runs.

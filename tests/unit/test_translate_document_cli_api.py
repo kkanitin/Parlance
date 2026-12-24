@@ -36,6 +36,9 @@ from parlance.translation_memory.repository import EmptyTranslationMemoryReposit
 from tests.fakes import FakeChatModel, FakeOcrEngine
 from tests.ocr_samples import ENGLISH_PAGE
 
+# Both methods are off by default (PAR-246).
+pytestmark = pytest.mark.usefixtures("translation_methods_on")
+
 PROMPTS_DIR = Path(__file__).resolve().parents[2] / "src" / "parlance" / "prompts"
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "documents"
 SECRET = "Excess"  # in the DOCX fixture; the fake model fails on it in some tests
