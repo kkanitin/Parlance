@@ -1708,7 +1708,7 @@ judge, by a rule fixed before the run.
 PAR-239, the last story of epic PAR-230. The naturalize steps were added one at a time to one
 shared draft, and a rule fixed before the runs decided the defaults
 ([write-up and files](results/2026-12-24-naturalness-ablation-by-genre/README.md), [ADR
-0016](adr/0016-genre-defaults.md), proposed; $21.43).
+0016](adr/0016-genre-defaults.md); $21.43).
 
 | en→th, final rewrite vs its own draft | Statute | General | Pooled |
 |---|---|---|---|

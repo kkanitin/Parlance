@@ -1,6 +1,6 @@
 # ADR 0016 — Genre defaults: formatting on, the naturalize rewrite opt-in
 
-**Status:** proposed · 2026-12-24
+**Status:** accepted · 2026-12-24
 
 ## Context
 Epic PAR-230 built three things to make a translation read as if it had been written in the

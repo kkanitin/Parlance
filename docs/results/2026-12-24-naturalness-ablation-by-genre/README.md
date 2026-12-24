@@ -5,7 +5,7 @@ statute and general text, and decides what is on by default for each genre.
 
 **Outcome: locale formatting goes on by default when a request names a genre. The rewrite stays
 opt-in for both genres.** The owner's blind ranking does not show that it reads better, although
-the judge says it does ([ADR 0016](../../adr/0016-genre-defaults.md), proposed).
+the judge says it does ([ADR 0016](../../adr/0016-genre-defaults.md)).
 
 *The rule and the method below were committed before the runs (`9273db7`) and have not been
 changed since. The results follow them.*
