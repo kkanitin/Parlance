@@ -1,0 +1,41 @@
+{
+  "en->th": {
+    "base": {
+      "segments": 73,
+      "cost_usd": 0.19381799999999996,
+      "elapsed_ms": 79549.18999999997
+    },
+    "rewrite": {
+      "segments": 73,
+      "cost_usd": 0.3410740000000001,
+      "elapsed_ms": 244120.57900000006,
+      "rewritten": 42,
+      "kept": 40,
+      "held_by_meaning": 2
+    },
+    "genre": {
+      "segments": 73,
+      "cost_usd": 0.31257400000000013,
+      "elapsed_ms": 209510.05299999996,
+      "rewritten": 28,
+      "kept": 27,
+      "held_by_meaning": 2
+    },
+    "format": {
+      "segments": 73,
+      "cost_usd": 0.31286600000000003,
+      "elapsed_ms": 209586.47400000005,
+      "rewritten": 22,
+      "kept": 21,
+      "held_by_meaning": 2
+    },
+    "check": {
+      "segments": 73,
+      "cost_usd": 0.382476,
+      "elapsed_ms": 209586.47400000005,
+      "rewritten": 22,
+      "kept": 19,
+      "held_by_meaning": 2
+    }
+  }
+}

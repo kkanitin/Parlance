@@ -1,0 +1,49 @@
+{
+  "a": {
+    "run_id": null,
+    "variant": null
+  },
+  "b": {
+    "run_id": "20261224T103626Z-5-steps",
+    "variant": "check"
+  },
+  "dataset_sha256": "8b38f15fce515f85af9137eb46bcb6949633d727ed72c6e91511c08fad22e2e5",
+  "genre": "encyclopedia article",
+  "layout": "kept",
+  "pair": "en->th",
+  "judge_model": "anthropic/claude-opus-5-5",
+  "judge_template": "naturalness.v1@f6c6b862",
+  "repeats": 1,
+  "seed": 20261107,
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "created_at": "2026-12-24T10:45:05.821277Z",
+  "summaries": [
+    {
+      "pair": "en->th",
+      "items": 48,
+      "judged": 48,
+      "b_win_rate": 35.41666666666667,
+      "ci_low": 22.916666666666668,
+      "ci_high": 50.0,
+      "p_value": 0.054094590540945904,
+      "verdict": "none",
+      "tie_share": 0.0,
+      "first_preferred_share": 41.666666666666664,
+      "meaning_changed_a": 29.166666666666668,
+      "meaning_changed_b": 27.083333333333332,
+      "unparsed": 0,
+      "failed_repeats": 0,
+      "cost_usd": 0.6283000000000001
+    }
+  ]
+}

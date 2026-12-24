@@ -1,0 +1,2731 @@
+{
+  "judge": {
+    "statute": {
+      "en->th": {
+        "base-vs-native": {
+          "win_rate": 12.0,
+          "interval": [
+            4.0,
+            20.0
+          ],
+          "p": 9.999000099990002e-05,
+          "verdict": "a",
+          "items": 50,
+          "flags": [
+            5,
+            11
+          ],
+          "flagged_b": [
+            "life-act-s23-en-th",
+            "life-act-s27.2-i02-en-th",
+            "life-act-s66.1-en-th",
+            "life-act-s87.2-i03-en-th",
+            "life-act-s115-i03-en-th"
+          ],
+          "rise": {
+            "items": 50,
+            "mean": -12.0,
+            "interval": [
+              -26.0,
+              2.0
+            ]
+          },
+          "scores": {
+            "life-act-s01-en-th": 0.0,
+            "life-act-s07-en-th": 0.0,
+            "life-act-s19-i06-en-th": 0.0,
+            "life-act-s20-en-th": 0.0,
+            "life-act-s21-en-th": 0.0,
+            "life-act-s23-en-th": 0.0,
+            "life-act-s27.1-en-th": 0.0,
+            "life-act-s27.2-i02-en-th": 0.0,
+            "life-act-s27.5-i02-en-th": 100.0,
+            "life-act-s27.7-i01-en-th": 0.0,
+            "life-act-s33-intro-en-th": 0.0,
+            "life-act-s33-i04-en-th": 100.0,
+            "life-act-s33-i11-en-th": 0.0,
+            "life-act-s33-i15-en-th": 0.0,
+            "life-act-s35-intro-en-th": 0.0,
+            "life-act-s35-i05-en-th": 0.0,
+            "life-act-s37.1-en-th": 0.0,
+            "life-act-s55-en-th": 0.0,
+            "life-act-s66.1-en-th": 0.0,
+            "life-act-s66.3-en-th": 0.0,
+            "life-act-s68-en-th": 0.0,
+            "life-act-s70.1-en-th": 0.0,
+            "life-act-s71-en-th": 100.0,
+            "life-act-s77-en-th": 0.0,
+            "life-act-s83.3-i02-en-th": 0.0,
+            "life-act-s83.4-i05-en-th": 0.0,
+            "life-act-s83.6-en-th": 100.0,
+            "life-act-s83.9-i02-en-th": 0.0,
+            "life-act-s85-i03-en-th": 0.0,
+            "life-act-s85-i04-en-th": 0.0,
+            "life-act-s85.2-i01-en-th": 0.0,
+            "life-act-s86-en-th": 0.0,
+            "life-act-s86.2-i02-en-th": 0.0,
+            "life-act-s86.2-i05-en-th": 0.0,
+            "life-act-s86.3-i02-en-th": 0.0,
+            "life-act-s87.1-i03-en-th": 0.0,
+            "life-act-s87.2-i03-en-th": 0.0,
+            "life-act-s87.3-intro-en-th": 0.0,
+            "life-act-s87.4-en-th": 0.0,
+            "life-act-s91-en-th": 0.0,
+            "life-act-s93-en-th": 100.0,
+            "life-act-s98-en-th": 0.0,
+            "life-act-s115-i02-en-th": 0.0,
+            "life-act-s115-i03-en-th": 0.0,
+            "life-act-s119-en-th": 0.0,
+            "life-act-s120-en-th": 0.0,
+            "life-act-s122-en-th": 100.0,
+            "life-act-s125-en-th": 0.0,
+            "life-act-s127-i02-en-th": 0.0,
+            "life-act-s128-en-th": 0.0
+          },
+          "cost_usd": 0.55254
+        },
+        "check-vs-base": {
+          "win_rate": 74.0,
+          "interval": [
+            67.0,
+            81.0
+          ],
+          "p": 9.999000099990002e-05,
+          "verdict": "b",
+          "items": 50,
+          "flags": [
+            1,
+            1
+          ],
+          "flagged_b": [
+            "life-act-s87.2-i03-en-th"
+          ],
+          "rise": {
+            "items": 50,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "scores": {
+            "life-act-s01-en-th": 50.0,
+            "life-act-s07-en-th": 50.0,
+            "life-act-s19-i06-en-th": 100.0,
+            "life-act-s20-en-th": 100.0,
+            "life-act-s21-en-th": 50.0,
+            "life-act-s23-en-th": 50.0,
+            "life-act-s27.1-en-th": 100.0,
+            "life-act-s27.2-i02-en-th": 100.0,
+            "life-act-s27.5-i02-en-th": 100.0,
+            "life-act-s27.7-i01-en-th": 100.0,
+            "life-act-s33-intro-en-th": 100.0,
+            "life-act-s33-i04-en-th": 100.0,
+            "life-act-s33-i11-en-th": 100.0,
+            "life-act-s33-i15-en-th": 100.0,
+            "life-act-s35-intro-en-th": 100.0,
+            "life-act-s35-i05-en-th": 100.0,
+            "life-act-s37.1-en-th": 50.0,
+            "life-act-s55-en-th": 50.0,
+            "life-act-s66.1-en-th": 50.0,
+            "life-act-s66.3-en-th": 50.0,
+            "life-act-s68-en-th": 50.0,
+            "life-act-s70.1-en-th": 50.0,
+            "life-act-s71-en-th": 50.0,
+            "life-act-s77-en-th": 50.0,
+            "life-act-s83.3-i02-en-th": 100.0,
+            "life-act-s83.4-i05-en-th": 100.0,
+            "life-act-s83.6-en-th": 50.0,
+            "life-act-s83.9-i02-en-th": 100.0,
+            "life-act-s85-i03-en-th": 100.0,
+            "life-act-s85-i04-en-th": 100.0,
+            "life-act-s85.2-i01-en-th": 50.0,
+            "life-act-s86-en-th": 50.0,
+            "life-act-s86.2-i02-en-th": 100.0,
+            "life-act-s86.2-i05-en-th": 100.0,
+            "life-act-s86.3-i02-en-th": 100.0,
+            "life-act-s87.1-i03-en-th": 100.0,
+            "life-act-s87.2-i03-en-th": 100.0,
+            "life-act-s87.3-intro-en-th": 100.0,
+            "life-act-s87.4-en-th": 100.0,
+            "life-act-s91-en-th": 50.0,
+            "life-act-s93-en-th": 50.0,
+            "life-act-s98-en-th": 50.0,
+            "life-act-s115-i02-en-th": 100.0,
+            "life-act-s115-i03-en-th": 50.0,
+            "life-act-s119-en-th": 50.0,
+            "life-act-s120-en-th": 50.0,
+            "life-act-s122-en-th": 50.0,
+            "life-act-s125-en-th": 0.0,
+            "life-act-s127-i02-en-th": 50.0,
+            "life-act-s128-en-th": 50.0
+          },
+          "cost_usd": 0.576724
+        },
+        "check-vs-native": {
+          "win_rate": 25.0,
+          "interval": [
+            14.975000000000023,
+            37.0
+          ],
+          "p": 0.0004999500049995,
+          "verdict": "a",
+          "items": 50,
+          "flags": [
+            5,
+            7
+          ],
+          "flagged_b": [
+            "life-act-s23-en-th",
+            "life-act-s27.2-i02-en-th",
+            "life-act-s87.2-i03-en-th",
+            "life-act-s115-i02-en-th",
+            "life-act-s115-i03-en-th"
+          ],
+          "rise": {
+            "items": 50,
+            "mean": -4.0,
+            "interval": [
+              -16.0,
+              8.0
+            ]
+          },
+          "scores": {
+            "life-act-s01-en-th": 0.0,
+            "life-act-s07-en-th": 100.0,
+            "life-act-s19-i06-en-th": 0.0,
+            "life-act-s20-en-th": 0.0,
+            "life-act-s21-en-th": 0.0,
+            "life-act-s23-en-th": 0.0,
+            "life-act-s27.1-en-th": 0.0,
+            "life-act-s27.2-i02-en-th": 100.0,
+            "life-act-s27.5-i02-en-th": 100.0,
+            "life-act-s27.7-i01-en-th": 0.0,
+            "life-act-s33-intro-en-th": 0.0,
+            "life-act-s33-i04-en-th": 100.0,
+            "life-act-s33-i11-en-th": 100.0,
+            "life-act-s33-i15-en-th": 0.0,
+            "life-act-s35-intro-en-th": 50.0,
+            "life-act-s35-i05-en-th": 0.0,
+            "life-act-s37.1-en-th": 0.0,
+            "life-act-s55-en-th": 0.0,
+            "life-act-s66.1-en-th": 0.0,
+            "life-act-s66.3-en-th": 0.0,
+            "life-act-s68-en-th": 0.0,
+            "life-act-s70.1-en-th": 0.0,
+            "life-act-s71-en-th": 100.0,
+            "life-act-s77-en-th": 0.0,
+            "life-act-s83.3-i02-en-th": 100.0,
+            "life-act-s83.4-i05-en-th": 0.0,
+            "life-act-s83.6-en-th": 100.0,
+            "life-act-s83.9-i02-en-th": 0.0,
+            "life-act-s85-i03-en-th": 50.0,
+            "life-act-s85-i04-en-th": 50.0,
+            "life-act-s85.2-i01-en-th": 0.0,
+            "life-act-s86-en-th": 0.0,
+            "life-act-s86.2-i02-en-th": 50.0,
+            "life-act-s86.2-i05-en-th": 50.0,
+            "life-act-s86.3-i02-en-th": 0.0,
+            "life-act-s87.1-i03-en-th": 0.0,
+            "life-act-s87.2-i03-en-th": 0.0,
+            "life-act-s87.3-intro-en-th": 0.0,
+            "life-act-s87.4-en-th": 0.0,
+            "life-act-s91-en-th": 0.0,
+            "life-act-s93-en-th": 0.0,
+            "life-act-s98-en-th": 100.0,
+            "life-act-s115-i02-en-th": 0.0,
+            "life-act-s115-i03-en-th": 0.0,
+            "life-act-s119-en-th": 0.0,
+            "life-act-s120-en-th": 0.0,
+            "life-act-s122-en-th": 100.0,
+            "life-act-s125-en-th": 0.0,
+            "life-act-s127-i02-en-th": 0.0,
+            "life-act-s128-en-th": 0.0
+          },
+          "cost_usd": 0.5410320000000001
+        },
+        "format-vs-base": {
+          "win_rate": 73.33333333333333,
+          "interval": [
+            65.66666666666666,
+            81.0
+          ],
+          "p": 9.999000099990002e-05,
+          "verdict": "b",
+          "items": 50,
+          "flags": [
+            2,
+            1
+          ],
+          "flagged_b": [
+            "life-act-s66.1-en-th",
+            "life-act-s87.2-i03-en-th"
+          ],
+          "rise": {
+            "items": 50,
+            "mean": 2.0,
+            "interval": [
+              0.0,
+              6.0
+            ]
+          },
+          "scores": {
+            "life-act-s01-en-th": 50.0,
+            "life-act-s07-en-th": 50.0,
+            "life-act-s19-i06-en-th": 100.0,
+            "life-act-s20-en-th": 100.0,
+            "life-act-s21-en-th": 50.0,
+            "life-act-s23-en-th": 50.0,
+            "life-act-s27.1-en-th": 100.0,
+            "life-act-s27.2-i02-en-th": 100.0,
+            "life-act-s27.5-i02-en-th": 100.0,
+            "life-act-s27.7-i01-en-th": 100.0,
+            "life-act-s33-intro-en-th": 100.0,
+            "life-act-s33-i04-en-th": 100.0,
+            "life-act-s33-i11-en-th": 100.0,
+            "life-act-s33-i15-en-th": 100.0,
+            "life-act-s35-intro-en-th": 50.0,
+            "life-act-s35-i05-en-th": 100.0,
+            "life-act-s37.1-en-th": 50.0,
+            "life-act-s55-en-th": 50.0,
+            "life-act-s66.1-en-th": 100.0,
+            "life-act-s66.3-en-th": 50.0,
+            "life-act-s68-en-th": 16.666666666666668,
+            "life-act-s70.1-en-th": 50.0,
+            "life-act-s71-en-th": 50.0,
+            "life-act-s77-en-th": 50.0,
+            "life-act-s83.3-i02-en-th": 100.0,
+            "life-act-s83.4-i05-en-th": 100.0,
+            "life-act-s83.6-en-th": 50.0,
+            "life-act-s83.9-i02-en-th": 100.0,
+            "life-act-s85-i03-en-th": 100.0,
+            "life-act-s85-i04-en-th": 100.0,
+            "life-act-s85.2-i01-en-th": 50.0,
+            "life-act-s86-en-th": 50.0,
+            "life-act-s86.2-i02-en-th": 100.0,
+            "life-act-s86.2-i05-en-th": 100.0,
+            "life-act-s86.3-i02-en-th": 100.0,
+            "life-act-s87.1-i03-en-th": 100.0,
+            "life-act-s87.2-i03-en-th": 100.0,
+            "life-act-s87.3-intro-en-th": 100.0,
+            "life-act-s87.4-en-th": 100.0,
+            "life-act-s91-en-th": 50.0,
+            "life-act-s93-en-th": 50.0,
+            "life-act-s98-en-th": 50.0,
+            "life-act-s115-i02-en-th": 100.0,
+            "life-act-s115-i03-en-th": 50.0,
+            "life-act-s119-en-th": 50.0,
+            "life-act-s120-en-th": 50.0,
+            "life-act-s122-en-th": 50.0,
+            "life-act-s125-en-th": 0.0,
+            "life-act-s127-i02-en-th": 50.0,
+            "life-act-s128-en-th": 50.0
+          },
+          "cost_usd": 0.61268
+        },
+        "genre-vs-base": {
+          "win_rate": 63.66666666666666,
+          "interval": [
+            56.991666666666674,
+            70.66666666666667
+          ],
+          "p": 0.0012998700129987,
+          "verdict": "b",
+          "items": 50,
+          "flags": [
+            2,
+            0
+          ],
+          "flagged_b": [
+            "life-act-s66.1-en-th",
+            "life-act-s115-i02-en-th"
+          ],
+          "rise": {
+            "items": 50,
+            "mean": 4.0,
+            "interval": [
+              0.0,
+              10.0
+            ]
+          },
+          "scores": {
+            "life-act-s01-en-th": 50.0,
+            "life-act-s07-en-th": 50.0,
+            "life-act-s19-i06-en-th": 100.0,
+            "life-act-s20-en-th": 100.0,
+            "life-act-s21-en-th": 50.0,
+            "life-act-s23-en-th": 50.0,
+            "life-act-s27.1-en-th": 50.0,
+            "life-act-s27.2-i02-en-th": 100.0,
+            "life-act-s27.5-i02-en-th": 50.0,
+            "life-act-s27.7-i01-en-th": 100.0,
+            "life-act-s33-intro-en-th": 50.0,
+            "life-act-s33-i04-en-th": 100.0,
+            "life-act-s33-i11-en-th": 50.0,
+            "life-act-s33-i15-en-th": 100.0,
+            "life-act-s35-intro-en-th": 100.0,
+            "life-act-s35-i05-en-th": 0.0,
+            "life-act-s37.1-en-th": 50.0,
+            "life-act-s55-en-th": 50.0,
+            "life-act-s66.1-en-th": 100.0,
+            "life-act-s66.3-en-th": 50.0,
+            "life-act-s68-en-th": 83.33333333333333,
+            "life-act-s70.1-en-th": 50.0,
+            "life-act-s71-en-th": 50.0,
+            "life-act-s77-en-th": 50.0,
+            "life-act-s83.3-i02-en-th": 100.0,
+            "life-act-s83.4-i05-en-th": 100.0,
+            "life-act-s83.6-en-th": 50.0,
+            "life-act-s83.9-i02-en-th": 100.0,
+            "life-act-s85-i03-en-th": 50.0,
+            "life-act-s85-i04-en-th": 50.0,
+            "life-act-s85.2-i01-en-th": 50.0,
+            "life-act-s86-en-th": 50.0,
+            "life-act-s86.2-i02-en-th": 100.0,
+            "life-act-s86.2-i05-en-th": 100.0,
+            "life-act-s86.3-i02-en-th": 100.0,
+            "life-act-s87.1-i03-en-th": 100.0,
+            "life-act-s87.2-i03-en-th": 50.0,
+            "life-act-s87.3-intro-en-th": 50.0,
+            "life-act-s87.4-en-th": 50.0,
+            "life-act-s91-en-th": 50.0,
+            "life-act-s93-en-th": 50.0,
+            "life-act-s98-en-th": 50.0,
+            "life-act-s115-i02-en-th": 50.0,
+            "life-act-s115-i03-en-th": 50.0,
+            "life-act-s119-en-th": 50.0,
+            "life-act-s120-en-th": 50.0,
+            "life-act-s122-en-th": 50.0,
+            "life-act-s125-en-th": 0.0,
+            "life-act-s127-i02-en-th": 50.0,
+            "life-act-s128-en-th": 50.0
+          },
+          "cost_usd": 0.445828
+        },
+        "genre-vs-rewrite": {
+          "win_rate": 50.33333333333334,
+          "interval": [
+            39.99999999999999,
+            60.33333333333333
+          ],
+          "p": 1.0,
+          "verdict": "none",
+          "items": 50,
+          "flags": [
+            2,
+            4
+          ],
+          "flagged_b": [
+            "life-act-s66.1-en-th",
+            "life-act-s115-i02-en-th"
+          ],
+          "rise": {
+            "items": 50,
+            "mean": -4.0,
+            "interval": [
+              -14.0,
+              6.0
+            ]
+          },
+          "scores": {
+            "life-act-s01-en-th": 50.0,
+            "life-act-s07-en-th": 50.0,
+            "life-act-s19-i06-en-th": 66.66666666666667,
+            "life-act-s20-en-th": 33.333333333333336,
+            "life-act-s21-en-th": 50.0,
+            "life-act-s23-en-th": 50.0,
+            "life-act-s27.1-en-th": 0.0,
+            "life-act-s27.2-i02-en-th": 100.0,
+            "life-act-s27.5-i02-en-th": 50.0,
+            "life-act-s27.7-i01-en-th": 100.0,
+            "life-act-s33-intro-en-th": 50.0,
+            "life-act-s33-i04-en-th": 83.33333333333333,
+            "life-act-s33-i11-en-th": 0.0,
+            "life-act-s33-i15-en-th": 83.33333333333333,
+            "life-act-s35-intro-en-th": 66.66666666666667,
+            "life-act-s35-i05-en-th": 0.0,
+            "life-act-s37.1-en-th": 100.0,
+            "life-act-s55-en-th": 100.0,
+            "life-act-s66.1-en-th": 33.333333333333336,
+            "life-act-s66.3-en-th": 16.666666666666668,
+            "life-act-s68-en-th": 50.0,
+            "life-act-s70.1-en-th": 66.66666666666667,
+            "life-act-s71-en-th": 50.0,
+            "life-act-s77-en-th": 50.0,
+            "life-act-s83.3-i02-en-th": 100.0,
+            "life-act-s83.4-i05-en-th": 100.0,
+            "life-act-s83.6-en-th": 50.0,
+            "life-act-s83.9-i02-en-th": 83.33333333333333,
+            "life-act-s85-i03-en-th": 0.0,
+            "life-act-s85-i04-en-th": 50.0,
+            "life-act-s85.2-i01-en-th": 100.0,
+            "life-act-s86-en-th": 50.0,
+            "life-act-s86.2-i02-en-th": 100.0,
+            "life-act-s86.2-i05-en-th": 100.0,
+            "life-act-s86.3-i02-en-th": 100.0,
+            "life-act-s87.1-i03-en-th": 100.0,
+            "life-act-s87.2-i03-en-th": 50.0,
+            "life-act-s87.3-intro-en-th": 16.666666666666668,
+            "life-act-s87.4-en-th": 0.0,
+            "life-act-s91-en-th": 0.0,
+            "life-act-s93-en-th": 0.0,
+            "life-act-s98-en-th": 50.0,
+            "life-act-s115-i02-en-th": 50.0,
+            "life-act-s115-i03-en-th": 0.0,
+            "life-act-s119-en-th": 0.0,
+            "life-act-s120-en-th": 0.0,
+            "life-act-s122-en-th": 16.666666666666668,
+            "life-act-s125-en-th": 0.0,
+            "life-act-s127-i02-en-th": 0.0,
+            "life-act-s128-en-th": 100.0
+          },
+          "cost_usd": 1.204612
+        },
+        "rewrite-vs-base": {
+          "win_rate": 59.333333333333336,
+          "interval": [
+            50.65833333333333,
+            68.00833333333333
+          ],
+          "p": 0.056894310568943104,
+          "verdict": "none",
+          "items": 50,
+          "flags": [
+            4,
+            0
+          ],
+          "flagged_b": [
+            "life-act-s37.1-en-th",
+            "life-act-s70.1-en-th",
+            "life-act-s83.6-en-th",
+            "life-act-s127-i02-en-th"
+          ],
+          "rise": {
+            "items": 50,
+            "mean": 8.0,
+            "interval": [
+              2.0,
+              16.0
+            ]
+          },
+          "scores": {
+            "life-act-s01-en-th": 50.0,
+            "life-act-s07-en-th": 50.0,
+            "life-act-s19-i06-en-th": 0.0,
+            "life-act-s20-en-th": 100.0,
+            "life-act-s21-en-th": 50.0,
+            "life-act-s23-en-th": 50.0,
+            "life-act-s27.1-en-th": 100.0,
+            "life-act-s27.2-i02-en-th": 50.0,
+            "life-act-s27.5-i02-en-th": 50.0,
+            "life-act-s27.7-i01-en-th": 16.666666666666668,
+            "life-act-s33-intro-en-th": 50.0,
+            "life-act-s33-i04-en-th": 100.0,
+            "life-act-s33-i11-en-th": 100.0,
+            "life-act-s33-i15-en-th": 66.66666666666667,
+            "life-act-s35-intro-en-th": 66.66666666666667,
+            "life-act-s35-i05-en-th": 100.0,
+            "life-act-s37.1-en-th": 33.333333333333336,
+            "life-act-s55-en-th": 16.666666666666668,
+            "life-act-s66.1-en-th": 100.0,
+            "life-act-s66.3-en-th": 33.333333333333336,
+            "life-act-s68-en-th": 50.0,
+            "life-act-s70.1-en-th": 33.333333333333336,
+            "life-act-s71-en-th": 50.0,
+            "life-act-s77-en-th": 50.0,
+            "life-act-s83.3-i02-en-th": 100.0,
+            "life-act-s83.4-i05-en-th": 66.66666666666667,
+            "life-act-s83.6-en-th": 50.0,
+            "life-act-s83.9-i02-en-th": 100.0,
+            "life-act-s85-i03-en-th": 100.0,
+            "life-act-s85-i04-en-th": 50.0,
+            "life-act-s85.2-i01-en-th": 0.0,
+            "life-act-s86-en-th": 50.0,
+            "life-act-s86.2-i02-en-th": 0.0,
+            "life-act-s86.2-i05-en-th": 0.0,
+            "life-act-s86.3-i02-en-th": 50.0,
+            "life-act-s87.1-i03-en-th": 83.33333333333333,
+            "life-act-s87.2-i03-en-th": 50.0,
+            "life-act-s87.3-intro-en-th": 66.66666666666667,
+            "life-act-s87.4-en-th": 100.0,
+            "life-act-s91-en-th": 100.0,
+            "life-act-s93-en-th": 100.0,
+            "life-act-s98-en-th": 50.0,
+            "life-act-s115-i02-en-th": 50.0,
+            "life-act-s115-i03-en-th": 100.0,
+            "life-act-s119-en-th": 66.66666666666667,
+            "life-act-s120-en-th": 100.0,
+            "life-act-s122-en-th": 16.666666666666668,
+            "life-act-s125-en-th": 50.0,
+            "life-act-s127-i02-en-th": 100.0,
+            "life-act-s128-en-th": 0.0
+          },
+          "cost_usd": 1.097636
+        }
+      },
+      "th->en": {
+        "check-vs-base": {
+          "win_rate": 71.0,
+          "interval": [
+            62.324999999999996,
+            79.66666666666667
+          ],
+          "p": 9.999000099990002e-05,
+          "verdict": "b",
+          "items": 50,
+          "flags": [
+            3,
+            1
+          ],
+          "flagged_b": [
+            "life-act-s18-th-en",
+            "life-act-s83.6-th-en",
+            "life-act-s86.2-i06-th-en"
+          ],
+          "rise": {
+            "items": 50,
+            "mean": 4.0,
+            "interval": [
+              0.0,
+              10.0
+            ]
+          },
+          "scores": {
+            "life-act-s08-th-en": 100.0,
+            "life-act-s12-th-en": 100.0,
+            "life-act-s13-th-en": 50.0,
+            "life-act-s14.2-th-en": 66.66666666666667,
+            "life-act-s17-th-en": 66.66666666666667,
+            "life-act-s18-th-en": 100.0,
+            "life-act-s23-th-en": 50.0,
+            "life-act-s27-th-en": 100.0,
+            "life-act-s27.4-th-en": 100.0,
+            "life-act-s27.5-i01-th-en": 0.0,
+            "life-act-s27.7-intro-th-en": 100.0,
+            "life-act-s30-th-en": 0.0,
+            "life-act-s32-th-en": 50.0,
+            "life-act-s33-i12-th-en": 100.0,
+            "life-act-s33-i15-th-en": 0.0,
+            "life-act-s35-i02-th-en": 100.0,
+            "life-act-s35-i04-th-en": 50.0,
+            "life-act-s35-i08-th-en": 50.0,
+            "life-act-s38-i03-th-en": 50.0,
+            "life-act-s43-intro-th-en": 33.333333333333336,
+            "life-act-s43-i01-th-en": 100.0,
+            "life-act-s49-th-en": 100.0,
+            "life-act-s50-th-en": 50.0,
+            "life-act-s51-i04-th-en": 50.0,
+            "life-act-s54-th-en": 100.0,
+            "life-act-s55-th-en": 50.0,
+            "life-act-s70.1-th-en": 50.0,
+            "life-act-s74-th-en": 100.0,
+            "life-act-s77-th-en": 100.0,
+            "life-act-s83.6-th-en": 100.0,
+            "life-act-s84-th-en": 100.0,
+            "life-act-s85-intro-th-en": 100.0,
+            "life-act-s85-i05-th-en": 50.0,
+            "life-act-s85.1-intro-th-en": 0.0,
+            "life-act-s85.1-i02-th-en": 50.0,
+            "life-act-s85.2-intro-th-en": 100.0,
+            "life-act-s86-th-en": 83.33333333333333,
+            "life-act-s86.2-i06-th-en": 83.33333333333333,
+            "life-act-s86.2-i07-th-en": 100.0,
+            "life-act-s86.3-i01-th-en": 100.0,
+            "life-act-s87-th-en": 100.0,
+            "life-act-s87.3-i03-th-en": 50.0,
+            "life-act-s88-intro-th-en": 50.0,
+            "life-act-s88-i02-th-en": 50.0,
+            "life-act-s93-th-en": 33.333333333333336,
+            "life-act-s115-i03-th-en": 100.0,
+            "life-act-s118-th-en": 50.0,
+            "life-act-s123-th-en": 83.33333333333333,
+            "life-act-s124-th-en": 100.0,
+            "life-act-s126-th-en": 100.0
+          },
+          "cost_usd": 0.8336
+        },
+        "rewrite-vs-base": {
+          "win_rate": 79.0,
+          "interval": [
+            70.0,
+            87.33333333333334
+          ],
+          "p": 9.999000099990002e-05,
+          "verdict": "b",
+          "items": 50,
+          "flags": [
+            8,
+            1
+          ],
+          "flagged_b": [
+            "life-act-s14.2-th-en",
+            "life-act-s18-th-en",
+            "life-act-s51-i04-th-en",
+            "life-act-s70.1-th-en",
+            "life-act-s83.6-th-en",
+            "life-act-s86.2-i06-th-en",
+            "life-act-s88-intro-th-en",
+            "life-act-s88-i02-th-en"
+          ],
+          "rise": {
+            "items": 50,
+            "mean": 14.0,
+            "interval": [
+              6.0,
+              24.0
+            ]
+          },
+          "scores": {
+            "life-act-s08-th-en": 100.0,
+            "life-act-s12-th-en": 100.0,
+            "life-act-s13-th-en": 50.0,
+            "life-act-s14.2-th-en": 66.66666666666667,
+            "life-act-s17-th-en": 33.333333333333336,
+            "life-act-s18-th-en": 100.0,
+            "life-act-s23-th-en": 100.0,
+            "life-act-s27-th-en": 100.0,
+            "life-act-s27.4-th-en": 100.0,
+            "life-act-s27.5-i01-th-en": 0.0,
+            "life-act-s27.7-intro-th-en": 100.0,
+            "life-act-s30-th-en": 0.0,
+            "life-act-s32-th-en": 33.333333333333336,
+            "life-act-s33-i12-th-en": 100.0,
+            "life-act-s33-i15-th-en": 0.0,
+            "life-act-s35-i02-th-en": 100.0,
+            "life-act-s35-i04-th-en": 50.0,
+            "life-act-s35-i08-th-en": 66.66666666666667,
+            "life-act-s38-i03-th-en": 50.0,
+            "life-act-s43-intro-th-en": 100.0,
+            "life-act-s43-i01-th-en": 83.33333333333333,
+            "life-act-s49-th-en": 100.0,
+            "life-act-s50-th-en": 100.0,
+            "life-act-s51-i04-th-en": 0.0,
+            "life-act-s54-th-en": 100.0,
+            "life-act-s55-th-en": 100.0,
+            "life-act-s70.1-th-en": 100.0,
+            "life-act-s74-th-en": 100.0,
+            "life-act-s77-th-en": 100.0,
+            "life-act-s83.6-th-en": 100.0,
+            "life-act-s84-th-en": 100.0,
+            "life-act-s85-intro-th-en": 100.0,
+            "life-act-s85-i05-th-en": 50.0,
+            "life-act-s85.1-intro-th-en": 66.66666666666667,
+            "life-act-s85.1-i02-th-en": 83.33333333333333,
+            "life-act-s85.2-intro-th-en": 100.0,
+            "life-act-s86-th-en": 100.0,
+            "life-act-s86.2-i06-th-en": 83.33333333333333,
+            "life-act-s86.2-i07-th-en": 100.0,
+            "life-act-s86.3-i01-th-en": 100.0,
+            "life-act-s87-th-en": 100.0,
+            "life-act-s87.3-i03-th-en": 50.0,
+            "life-act-s88-intro-th-en": 100.0,
+            "life-act-s88-i02-th-en": 100.0,
+            "life-act-s93-th-en": 33.333333333333336,
+            "life-act-s115-i03-th-en": 100.0,
+            "life-act-s118-th-en": 66.66666666666667,
+            "life-act-s123-th-en": 83.33333333333333,
+            "life-act-s124-th-en": 100.0,
+            "life-act-s126-th-en": 100.0
+          },
+          "cost_usd": 1.102664
+        }
+      }
+    },
+    "general": {
+      "en->th": {
+        "base-vs-native": {
+          "win_rate": 18.75,
+          "interval": [
+            8.333333333333334,
+            29.166666666666668
+          ],
+          "p": 9.999000099990002e-05,
+          "verdict": "a",
+          "items": 48,
+          "flags": [
+            10,
+            15
+          ],
+          "flagged_b": [
+            "th-wikipedia-luk-thung-p4-back",
+            "th-wikipedia-luk-thung-p5-back",
+            "th-wikipedia-siam-square-p2-back",
+            "th-wikipedia-siam-square-p3-back",
+            "th-wikipedia-phetphra-uma-p1-back",
+            "th-wikipedia-phetphra-uma-p6-back",
+            "th-wikipedia-mitr-chaibancha-p2-back",
+            "th-wikipedia-cinema-of-thailand-p1-back",
+            "th-wikipedia-cinema-of-thailand-p3-back",
+            "th-wikipedia-cinema-of-thailand-p6-back"
+          ],
+          "rise": {
+            "items": 48,
+            "mean": -10.416666666666666,
+            "interval": [
+              -27.083333333333332,
+              6.25
+            ]
+          },
+          "scores": {
+            "th-wikipedia-toilets-in-thailand-p1-back": 0.0,
+            "th-wikipedia-toilets-in-thailand-p2-back": 100.0,
+            "th-wikipedia-toilets-in-thailand-p3-back": 0.0,
+            "th-wikipedia-toilets-in-thailand-p4-back": 0.0,
+            "th-wikipedia-toilets-in-thailand-p5-back": 0.0,
+            "th-wikipedia-toilets-in-thailand-p6-back": 0.0,
+            "th-wikipedia-luk-thung-p1-back": 0.0,
+            "th-wikipedia-luk-thung-p2-back": 0.0,
+            "th-wikipedia-luk-thung-p3-back": 0.0,
+            "th-wikipedia-luk-thung-p4-back": 100.0,
+            "th-wikipedia-luk-thung-p5-back": 0.0,
+            "th-wikipedia-luk-thung-p6-back": 0.0,
+            "th-wikipedia-siam-square-p1-back": 0.0,
+            "th-wikipedia-siam-square-p2-back": 0.0,
+            "th-wikipedia-siam-square-p3-back": 100.0,
+            "th-wikipedia-siam-square-p4-back": 0.0,
+            "th-wikipedia-siam-square-p5-back": 100.0,
+            "th-wikipedia-siam-square-p6-back": 0.0,
+            "th-wikipedia-phetphra-uma-p1-back": 0.0,
+            "th-wikipedia-phetphra-uma-p2-back": 0.0,
+            "th-wikipedia-phetphra-uma-p3-back": 0.0,
+            "th-wikipedia-phetphra-uma-p4-back": 0.0,
+            "th-wikipedia-phetphra-uma-p5-back": 0.0,
+            "th-wikipedia-phetphra-uma-p6-back": 0.0,
+            "th-wikipedia-mitr-chaibancha-p1-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p2-back": 0.0,
+            "th-wikipedia-mitr-chaibancha-p3-back": 0.0,
+            "th-wikipedia-mitr-chaibancha-p4-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p5-back": 0.0,
+            "th-wikipedia-mitr-chaibancha-p6-back": 0.0,
+            "th-wikipedia-sunthorn-phu-p1-back": 0.0,
+            "th-wikipedia-sunthorn-phu-p2-back": 0.0,
+            "th-wikipedia-sunthorn-phu-p3-back": 0.0,
+            "th-wikipedia-sunthorn-phu-p4-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p5-back": 0.0,
+            "th-wikipedia-sunthorn-phu-p6-back": 0.0,
+            "th-wikipedia-love-of-siam-p1-back": 0.0,
+            "th-wikipedia-love-of-siam-p2-back": 0.0,
+            "th-wikipedia-love-of-siam-p3-back": 0.0,
+            "th-wikipedia-love-of-siam-p4-back": 0.0,
+            "th-wikipedia-love-of-siam-p5-back": 0.0,
+            "th-wikipedia-love-of-siam-p6-back": 0.0,
+            "th-wikipedia-cinema-of-thailand-p1-back": 0.0,
+            "th-wikipedia-cinema-of-thailand-p2-back": 0.0,
+            "th-wikipedia-cinema-of-thailand-p3-back": 0.0,
+            "th-wikipedia-cinema-of-thailand-p4-back": 0.0,
+            "th-wikipedia-cinema-of-thailand-p5-back": 100.0,
+            "th-wikipedia-cinema-of-thailand-p6-back": 100.0
+          },
+          "cost_usd": 0.625652
+        },
+        "check-vs-base": {
+          "win_rate": 81.59722222222221,
+          "interval": [
+            75.33854166666667,
+            88.19444444444446
+          ],
+          "p": 9.999000099990002e-05,
+          "verdict": "b",
+          "items": 48,
+          "flags": [
+            2,
+            3
+          ],
+          "flagged_b": [
+            "th-wikipedia-siam-square-p3-back",
+            "th-wikipedia-phetphra-uma-p1-back"
+          ],
+          "rise": {
+            "items": 48,
+            "mean": -2.0833333333333335,
+            "interval": [
+              -6.25,
+              0.0
+            ]
+          },
+          "scores": {
+            "th-wikipedia-toilets-in-thailand-p1-back": 100.0,
+            "th-wikipedia-toilets-in-thailand-p2-back": 100.0,
+            "th-wikipedia-toilets-in-thailand-p3-back": 33.333333333333336,
+            "th-wikipedia-toilets-in-thailand-p4-back": 50.0,
+            "th-wikipedia-toilets-in-thailand-p5-back": 100.0,
+            "th-wikipedia-toilets-in-thailand-p6-back": 50.0,
+            "th-wikipedia-luk-thung-p1-back": 100.0,
+            "th-wikipedia-luk-thung-p2-back": 100.0,
+            "th-wikipedia-luk-thung-p3-back": 100.0,
+            "th-wikipedia-luk-thung-p4-back": 100.0,
+            "th-wikipedia-luk-thung-p5-back": 100.0,
+            "th-wikipedia-luk-thung-p6-back": 83.33333333333333,
+            "th-wikipedia-siam-square-p1-back": 66.66666666666667,
+            "th-wikipedia-siam-square-p2-back": 100.0,
+            "th-wikipedia-siam-square-p3-back": 100.0,
+            "th-wikipedia-siam-square-p4-back": 100.0,
+            "th-wikipedia-siam-square-p5-back": 100.0,
+            "th-wikipedia-siam-square-p6-back": 100.0,
+            "th-wikipedia-phetphra-uma-p1-back": 100.0,
+            "th-wikipedia-phetphra-uma-p2-back": 100.0,
+            "th-wikipedia-phetphra-uma-p3-back": 100.0,
+            "th-wikipedia-phetphra-uma-p4-back": 50.0,
+            "th-wikipedia-phetphra-uma-p5-back": 100.0,
+            "th-wikipedia-phetphra-uma-p6-back": 50.0,
+            "th-wikipedia-mitr-chaibancha-p1-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p2-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p3-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p4-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p5-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p6-back": 50.0,
+            "th-wikipedia-sunthorn-phu-p1-back": 50.0,
+            "th-wikipedia-sunthorn-phu-p2-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p3-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p4-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p5-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p6-back": 83.33333333333333,
+            "th-wikipedia-love-of-siam-p1-back": 50.0,
+            "th-wikipedia-love-of-siam-p2-back": 50.0,
+            "th-wikipedia-love-of-siam-p3-back": 83.33333333333333,
+            "th-wikipedia-love-of-siam-p4-back": 100.0,
+            "th-wikipedia-love-of-siam-p5-back": 66.66666666666667,
+            "th-wikipedia-love-of-siam-p6-back": 50.0,
+            "th-wikipedia-cinema-of-thailand-p1-back": 50.0,
+            "th-wikipedia-cinema-of-thailand-p2-back": 50.0,
+            "th-wikipedia-cinema-of-thailand-p3-back": 50.0,
+            "th-wikipedia-cinema-of-thailand-p4-back": 50.0,
+            "th-wikipedia-cinema-of-thailand-p5-back": 50.0,
+            "th-wikipedia-cinema-of-thailand-p6-back": 100.0
+          },
+          "cost_usd": 1.1372120000000001
+        },
+        "check-vs-native": {
+          "win_rate": 35.41666666666667,
+          "interval": [
+            22.916666666666668,
+            50.0
+          ],
+          "p": 0.054094590540945904,
+          "verdict": "none",
+          "items": 48,
+          "flags": [
+            13,
+            14
+          ],
+          "flagged_b": [
+            "th-wikipedia-luk-thung-p4-back",
+            "th-wikipedia-luk-thung-p5-back",
+            "th-wikipedia-luk-thung-p6-back",
+            "th-wikipedia-siam-square-p2-back",
+            "th-wikipedia-siam-square-p3-back",
+            "th-wikipedia-phetphra-uma-p1-back",
+            "th-wikipedia-phetphra-uma-p3-back",
+            "th-wikipedia-phetphra-uma-p6-back",
+            "th-wikipedia-mitr-chaibancha-p2-back",
+            "th-wikipedia-cinema-of-thailand-p1-back",
+            "th-wikipedia-cinema-of-thailand-p2-back",
+            "th-wikipedia-cinema-of-thailand-p3-back",
+            "th-wikipedia-cinema-of-thailand-p6-back"
+          ],
+          "rise": {
+            "items": 48,
+            "mean": -2.0833333333333335,
+            "interval": [
+              -18.75,
+              14.583333333333334
+            ]
+          },
+          "scores": {
+            "th-wikipedia-toilets-in-thailand-p1-back": 100.0,
+            "th-wikipedia-toilets-in-thailand-p2-back": 100.0,
+            "th-wikipedia-toilets-in-thailand-p3-back": 0.0,
+            "th-wikipedia-toilets-in-thailand-p4-back": 0.0,
+            "th-wikipedia-toilets-in-thailand-p5-back": 100.0,
+            "th-wikipedia-toilets-in-thailand-p6-back": 0.0,
+            "th-wikipedia-luk-thung-p1-back": 100.0,
+            "th-wikipedia-luk-thung-p2-back": 100.0,
+            "th-wikipedia-luk-thung-p3-back": 0.0,
+            "th-wikipedia-luk-thung-p4-back": 100.0,
+            "th-wikipedia-luk-thung-p5-back": 0.0,
+            "th-wikipedia-luk-thung-p6-back": 0.0,
+            "th-wikipedia-siam-square-p1-back": 100.0,
+            "th-wikipedia-siam-square-p2-back": 100.0,
+            "th-wikipedia-siam-square-p3-back": 0.0,
+            "th-wikipedia-siam-square-p4-back": 100.0,
+            "th-wikipedia-siam-square-p5-back": 100.0,
+            "th-wikipedia-siam-square-p6-back": 0.0,
+            "th-wikipedia-phetphra-uma-p1-back": 0.0,
+            "th-wikipedia-phetphra-uma-p2-back": 100.0,
+            "th-wikipedia-phetphra-uma-p3-back": 0.0,
+            "th-wikipedia-phetphra-uma-p4-back": 0.0,
+            "th-wikipedia-phetphra-uma-p5-back": 100.0,
+            "th-wikipedia-phetphra-uma-p6-back": 0.0,
+            "th-wikipedia-mitr-chaibancha-p1-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p2-back": 0.0,
+            "th-wikipedia-mitr-chaibancha-p3-back": 0.0,
+            "th-wikipedia-mitr-chaibancha-p4-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p5-back": 0.0,
+            "th-wikipedia-mitr-chaibancha-p6-back": 0.0,
+            "th-wikipedia-sunthorn-phu-p1-back": 0.0,
+            "th-wikipedia-sunthorn-phu-p2-back": 0.0,
+            "th-wikipedia-sunthorn-phu-p3-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p4-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p5-back": 0.0,
+            "th-wikipedia-sunthorn-phu-p6-back": 0.0,
+            "th-wikipedia-love-of-siam-p1-back": 0.0,
+            "th-wikipedia-love-of-siam-p2-back": 100.0,
+            "th-wikipedia-love-of-siam-p3-back": 0.0,
+            "th-wikipedia-love-of-siam-p4-back": 0.0,
+            "th-wikipedia-love-of-siam-p5-back": 0.0,
+            "th-wikipedia-love-of-siam-p6-back": 0.0,
+            "th-wikipedia-cinema-of-thailand-p1-back": 0.0,
+            "th-wikipedia-cinema-of-thailand-p2-back": 0.0,
+            "th-wikipedia-cinema-of-thailand-p3-back": 0.0,
+            "th-wikipedia-cinema-of-thailand-p4-back": 0.0,
+            "th-wikipedia-cinema-of-thailand-p5-back": 0.0,
+            "th-wikipedia-cinema-of-thailand-p6-back": 0.0
+          },
+          "cost_usd": 0.6283000000000001
+        },
+        "genre-vs-base": {
+          "win_rate": 93.05555555555554,
+          "interval": [
+            86.80555555555554,
+            97.56944444444444
+          ],
+          "p": 9.999000099990002e-05,
+          "verdict": "b",
+          "items": 48,
+          "flags": [
+            7,
+            1
+          ],
+          "flagged_b": [
+            "th-wikipedia-toilets-in-thailand-p4-back",
+            "th-wikipedia-phetphra-uma-p5-back",
+            "th-wikipedia-love-of-siam-p1-back",
+            "th-wikipedia-love-of-siam-p2-back",
+            "th-wikipedia-cinema-of-thailand-p2-back",
+            "th-wikipedia-cinema-of-thailand-p3-back",
+            "th-wikipedia-cinema-of-thailand-p5-back"
+          ],
+          "rise": {
+            "items": 48,
+            "mean": 12.5,
+            "interval": [
+              2.0833333333333335,
+              22.916666666666668
+            ]
+          },
+          "scores": {
+            "th-wikipedia-toilets-in-thailand-p1-back": 100.0,
+            "th-wikipedia-toilets-in-thailand-p2-back": 100.0,
+            "th-wikipedia-toilets-in-thailand-p3-back": 0.0,
+            "th-wikipedia-toilets-in-thailand-p4-back": 100.0,
+            "th-wikipedia-toilets-in-thailand-p5-back": 100.0,
+            "th-wikipedia-toilets-in-thailand-p6-back": 100.0,
+            "th-wikipedia-luk-thung-p1-back": 100.0,
+            "th-wikipedia-luk-thung-p2-back": 100.0,
+            "th-wikipedia-luk-thung-p3-back": 100.0,
+            "th-wikipedia-luk-thung-p4-back": 100.0,
+            "th-wikipedia-luk-thung-p5-back": 100.0,
+            "th-wikipedia-luk-thung-p6-back": 100.0,
+            "th-wikipedia-siam-square-p1-back": 66.66666666666667,
+            "th-wikipedia-siam-square-p2-back": 100.0,
+            "th-wikipedia-siam-square-p3-back": 100.0,
+            "th-wikipedia-siam-square-p4-back": 100.0,
+            "th-wikipedia-siam-square-p5-back": 100.0,
+            "th-wikipedia-siam-square-p6-back": 100.0,
+            "th-wikipedia-phetphra-uma-p1-back": 100.0,
+            "th-wikipedia-phetphra-uma-p2-back": 100.0,
+            "th-wikipedia-phetphra-uma-p3-back": 100.0,
+            "th-wikipedia-phetphra-uma-p4-back": 100.0,
+            "th-wikipedia-phetphra-uma-p5-back": 100.0,
+            "th-wikipedia-phetphra-uma-p6-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p1-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p2-back": 66.66666666666667,
+            "th-wikipedia-mitr-chaibancha-p3-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p4-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p5-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p6-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p1-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p2-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p3-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p4-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p5-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p6-back": 50.0,
+            "th-wikipedia-love-of-siam-p1-back": 100.0,
+            "th-wikipedia-love-of-siam-p2-back": 100.0,
+            "th-wikipedia-love-of-siam-p3-back": 66.66666666666667,
+            "th-wikipedia-love-of-siam-p4-back": 100.0,
+            "th-wikipedia-love-of-siam-p5-back": 50.0,
+            "th-wikipedia-love-of-siam-p6-back": 100.0,
+            "th-wikipedia-cinema-of-thailand-p1-back": 100.0,
+            "th-wikipedia-cinema-of-thailand-p2-back": 100.0,
+            "th-wikipedia-cinema-of-thailand-p3-back": 100.0,
+            "th-wikipedia-cinema-of-thailand-p4-back": 100.0,
+            "th-wikipedia-cinema-of-thailand-p5-back": 100.0,
+            "th-wikipedia-cinema-of-thailand-p6-back": 66.66666666666667
+          },
+          "cost_usd": 1.6460400000000002
+        },
+        "genre-vs-rewrite": {
+          "win_rate": 51.38888888888889,
+          "interval": [
+            38.19444444444444,
+            64.23611111111111
+          ],
+          "p": 0.8706129387061294,
+          "verdict": "none",
+          "items": 48,
+          "flags": [
+            9,
+            11
+          ],
+          "flagged_b": [
+            "th-wikipedia-toilets-in-thailand-p1-back",
+            "th-wikipedia-toilets-in-thailand-p4-back",
+            "th-wikipedia-phetphra-uma-p1-back",
+            "th-wikipedia-phetphra-uma-p2-back",
+            "th-wikipedia-love-of-siam-p1-back",
+            "th-wikipedia-cinema-of-thailand-p1-back",
+            "th-wikipedia-cinema-of-thailand-p2-back",
+            "th-wikipedia-cinema-of-thailand-p3-back",
+            "th-wikipedia-cinema-of-thailand-p5-back"
+          ],
+          "rise": {
+            "items": 48,
+            "mean": -4.166666666666667,
+            "interval": [
+              -16.666666666666668,
+              6.25
+            ]
+          },
+          "scores": {
+            "th-wikipedia-toilets-in-thailand-p1-back": 0.0,
+            "th-wikipedia-toilets-in-thailand-p2-back": 16.666666666666668,
+            "th-wikipedia-toilets-in-thailand-p3-back": 33.333333333333336,
+            "th-wikipedia-toilets-in-thailand-p4-back": 83.33333333333333,
+            "th-wikipedia-toilets-in-thailand-p5-back": 33.333333333333336,
+            "th-wikipedia-toilets-in-thailand-p6-back": 0.0,
+            "th-wikipedia-luk-thung-p1-back": 33.333333333333336,
+            "th-wikipedia-luk-thung-p2-back": 100.0,
+            "th-wikipedia-luk-thung-p3-back": 0.0,
+            "th-wikipedia-luk-thung-p4-back": 0.0,
+            "th-wikipedia-luk-thung-p5-back": 100.0,
+            "th-wikipedia-luk-thung-p6-back": 100.0,
+            "th-wikipedia-siam-square-p1-back": 100.0,
+            "th-wikipedia-siam-square-p2-back": 100.0,
+            "th-wikipedia-siam-square-p3-back": 0.0,
+            "th-wikipedia-siam-square-p4-back": 33.333333333333336,
+            "th-wikipedia-siam-square-p5-back": 100.0,
+            "th-wikipedia-siam-square-p6-back": 0.0,
+            "th-wikipedia-phetphra-uma-p1-back": 0.0,
+            "th-wikipedia-phetphra-uma-p2-back": 66.66666666666667,
+            "th-wikipedia-phetphra-uma-p3-back": 100.0,
+            "th-wikipedia-phetphra-uma-p4-back": 0.0,
+            "th-wikipedia-phetphra-uma-p5-back": 100.0,
+            "th-wikipedia-phetphra-uma-p6-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p1-back": 0.0,
+            "th-wikipedia-mitr-chaibancha-p2-back": 33.333333333333336,
+            "th-wikipedia-mitr-chaibancha-p3-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p4-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p5-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p6-back": 66.66666666666667,
+            "th-wikipedia-sunthorn-phu-p1-back": 33.333333333333336,
+            "th-wikipedia-sunthorn-phu-p2-back": 0.0,
+            "th-wikipedia-sunthorn-phu-p3-back": 50.0,
+            "th-wikipedia-sunthorn-phu-p4-back": 0.0,
+            "th-wikipedia-sunthorn-phu-p5-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p6-back": 100.0,
+            "th-wikipedia-love-of-siam-p1-back": 100.0,
+            "th-wikipedia-love-of-siam-p2-back": 0.0,
+            "th-wikipedia-love-of-siam-p3-back": 0.0,
+            "th-wikipedia-love-of-siam-p4-back": 100.0,
+            "th-wikipedia-love-of-siam-p5-back": 0.0,
+            "th-wikipedia-love-of-siam-p6-back": 100.0,
+            "th-wikipedia-cinema-of-thailand-p1-back": 0.0,
+            "th-wikipedia-cinema-of-thailand-p2-back": 100.0,
+            "th-wikipedia-cinema-of-thailand-p3-back": 66.66666666666667,
+            "th-wikipedia-cinema-of-thailand-p4-back": 16.666666666666668,
+            "th-wikipedia-cinema-of-thailand-p5-back": 100.0,
+            "th-wikipedia-cinema-of-thailand-p6-back": 0.0
+          },
+          "cost_usd": 1.7707760000000001
+        },
+        "rewrite-vs-base": {
+          "win_rate": 84.72222222222221,
+          "interval": [
+            75.0,
+            93.05555555555554
+          ],
+          "p": 9.999000099990002e-05,
+          "verdict": "b",
+          "items": 48,
+          "flags": [
+            13,
+            1
+          ],
+          "flagged_b": [
+            "th-wikipedia-toilets-in-thailand-p3-back",
+            "th-wikipedia-toilets-in-thailand-p4-back",
+            "th-wikipedia-siam-square-p1-back",
+            "th-wikipedia-phetphra-uma-p5-back",
+            "th-wikipedia-mitr-chaibancha-p2-back",
+            "th-wikipedia-sunthorn-phu-p1-back",
+            "th-wikipedia-sunthorn-phu-p2-back",
+            "th-wikipedia-sunthorn-phu-p5-back",
+            "th-wikipedia-love-of-siam-p1-back",
+            "th-wikipedia-love-of-siam-p2-back",
+            "th-wikipedia-cinema-of-thailand-p1-back",
+            "th-wikipedia-cinema-of-thailand-p2-back",
+            "th-wikipedia-cinema-of-thailand-p5-back"
+          ],
+          "rise": {
+            "items": 48,
+            "mean": 25.0,
+            "interval": [
+              12.5,
+              37.5
+            ]
+          },
+          "scores": {
+            "th-wikipedia-toilets-in-thailand-p1-back": 100.0,
+            "th-wikipedia-toilets-in-thailand-p2-back": 100.0,
+            "th-wikipedia-toilets-in-thailand-p3-back": 33.333333333333336,
+            "th-wikipedia-toilets-in-thailand-p4-back": 100.0,
+            "th-wikipedia-toilets-in-thailand-p5-back": 100.0,
+            "th-wikipedia-toilets-in-thailand-p6-back": 100.0,
+            "th-wikipedia-luk-thung-p1-back": 100.0,
+            "th-wikipedia-luk-thung-p2-back": 33.333333333333336,
+            "th-wikipedia-luk-thung-p3-back": 100.0,
+            "th-wikipedia-luk-thung-p4-back": 100.0,
+            "th-wikipedia-luk-thung-p5-back": 100.0,
+            "th-wikipedia-luk-thung-p6-back": 0.0,
+            "th-wikipedia-siam-square-p1-back": 66.66666666666667,
+            "th-wikipedia-siam-square-p2-back": 100.0,
+            "th-wikipedia-siam-square-p3-back": 100.0,
+            "th-wikipedia-siam-square-p4-back": 100.0,
+            "th-wikipedia-siam-square-p5-back": 50.0,
+            "th-wikipedia-siam-square-p6-back": 100.0,
+            "th-wikipedia-phetphra-uma-p1-back": 100.0,
+            "th-wikipedia-phetphra-uma-p2-back": 100.0,
+            "th-wikipedia-phetphra-uma-p3-back": 100.0,
+            "th-wikipedia-phetphra-uma-p4-back": 100.0,
+            "th-wikipedia-phetphra-uma-p5-back": 100.0,
+            "th-wikipedia-phetphra-uma-p6-back": 50.0,
+            "th-wikipedia-mitr-chaibancha-p1-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p2-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p3-back": 0.0,
+            "th-wikipedia-mitr-chaibancha-p4-back": 0.0,
+            "th-wikipedia-mitr-chaibancha-p5-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p6-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p1-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p2-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p3-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p4-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p5-back": 33.333333333333336,
+            "th-wikipedia-sunthorn-phu-p6-back": 0.0,
+            "th-wikipedia-love-of-siam-p1-back": 100.0,
+            "th-wikipedia-love-of-siam-p2-back": 100.0,
+            "th-wikipedia-love-of-siam-p3-back": 100.0,
+            "th-wikipedia-love-of-siam-p4-back": 100.0,
+            "th-wikipedia-love-of-siam-p5-back": 100.0,
+            "th-wikipedia-love-of-siam-p6-back": 100.0,
+            "th-wikipedia-cinema-of-thailand-p1-back": 100.0,
+            "th-wikipedia-cinema-of-thailand-p2-back": 100.0,
+            "th-wikipedia-cinema-of-thailand-p3-back": 100.0,
+            "th-wikipedia-cinema-of-thailand-p4-back": 100.0,
+            "th-wikipedia-cinema-of-thailand-p5-back": 100.0,
+            "th-wikipedia-cinema-of-thailand-p6-back": 100.0
+          },
+          "cost_usd": 1.599096
+        },
+        "format-vs-base": {
+          "win_rate": 93.05555555555554,
+          "interval": [
+            86.80555555555554,
+            97.56944444444444
+          ],
+          "p": 9.999000099990002e-05,
+          "verdict": "b",
+          "items": 48,
+          "flags": [
+            7,
+            1
+          ],
+          "flagged_b": [
+            "th-wikipedia-toilets-in-thailand-p4-back",
+            "th-wikipedia-phetphra-uma-p5-back",
+            "th-wikipedia-love-of-siam-p1-back",
+            "th-wikipedia-love-of-siam-p2-back",
+            "th-wikipedia-cinema-of-thailand-p2-back",
+            "th-wikipedia-cinema-of-thailand-p3-back",
+            "th-wikipedia-cinema-of-thailand-p5-back"
+          ],
+          "rise": {
+            "items": 48,
+            "mean": 12.5,
+            "interval": [
+              2.0833333333333335,
+              22.916666666666668
+            ]
+          },
+          "scores": {
+            "th-wikipedia-toilets-in-thailand-p1-back": 100.0,
+            "th-wikipedia-toilets-in-thailand-p2-back": 100.0,
+            "th-wikipedia-toilets-in-thailand-p3-back": 0.0,
+            "th-wikipedia-toilets-in-thailand-p4-back": 100.0,
+            "th-wikipedia-toilets-in-thailand-p5-back": 100.0,
+            "th-wikipedia-toilets-in-thailand-p6-back": 100.0,
+            "th-wikipedia-luk-thung-p1-back": 100.0,
+            "th-wikipedia-luk-thung-p2-back": 100.0,
+            "th-wikipedia-luk-thung-p3-back": 100.0,
+            "th-wikipedia-luk-thung-p4-back": 100.0,
+            "th-wikipedia-luk-thung-p5-back": 100.0,
+            "th-wikipedia-luk-thung-p6-back": 100.0,
+            "th-wikipedia-siam-square-p1-back": 66.66666666666667,
+            "th-wikipedia-siam-square-p2-back": 100.0,
+            "th-wikipedia-siam-square-p3-back": 100.0,
+            "th-wikipedia-siam-square-p4-back": 100.0,
+            "th-wikipedia-siam-square-p5-back": 100.0,
+            "th-wikipedia-siam-square-p6-back": 100.0,
+            "th-wikipedia-phetphra-uma-p1-back": 100.0,
+            "th-wikipedia-phetphra-uma-p2-back": 100.0,
+            "th-wikipedia-phetphra-uma-p3-back": 100.0,
+            "th-wikipedia-phetphra-uma-p4-back": 100.0,
+            "th-wikipedia-phetphra-uma-p5-back": 100.0,
+            "th-wikipedia-phetphra-uma-p6-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p1-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p2-back": 66.66666666666667,
+            "th-wikipedia-mitr-chaibancha-p3-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p4-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p5-back": 100.0,
+            "th-wikipedia-mitr-chaibancha-p6-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p1-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p2-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p3-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p4-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p5-back": 100.0,
+            "th-wikipedia-sunthorn-phu-p6-back": 50.0,
+            "th-wikipedia-love-of-siam-p1-back": 100.0,
+            "th-wikipedia-love-of-siam-p2-back": 100.0,
+            "th-wikipedia-love-of-siam-p3-back": 66.66666666666667,
+            "th-wikipedia-love-of-siam-p4-back": 100.0,
+            "th-wikipedia-love-of-siam-p5-back": 50.0,
+            "th-wikipedia-love-of-siam-p6-back": 100.0,
+            "th-wikipedia-cinema-of-thailand-p1-back": 100.0,
+            "th-wikipedia-cinema-of-thailand-p2-back": 100.0,
+            "th-wikipedia-cinema-of-thailand-p3-back": 100.0,
+            "th-wikipedia-cinema-of-thailand-p4-back": 100.0,
+            "th-wikipedia-cinema-of-thailand-p5-back": 100.0,
+            "th-wikipedia-cinema-of-thailand-p6-back": 66.66666666666667
+          },
+          "cost_usd": 0.0
+        }
+      }
+    },
+    "ja": {
+      "en->ja": {
+        "check-vs-base": {
+          "win_rate": 53.205128205128204,
+          "interval": [
+            44.23076923076923,
+            61.53846153846154
+          ],
+          "p": 0.6945305469453055,
+          "verdict": "none",
+          "items": 26,
+          "flags": [
+            0,
+            0
+          ],
+          "flagged_b": [],
+          "rise": {
+            "items": 26,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "scores": {
+            "insurance-act-a002-02-en-ja": 50.0,
+            "insurance-act-a006-12-en-ja": 50.0,
+            "insurance-act-a006-14-en-ja": 100.0,
+            "insurance-act-a030-02-en-ja": 50.0,
+            "insurance-act-a032-02-en-ja": 100.0,
+            "insurance-act-a036-03-en-ja": 50.0,
+            "insurance-act-a040-04-en-ja": 50.0,
+            "insurance-act-a042-02-en-ja": 50.0,
+            "insurance-act-a044-02-en-ja": 0.0,
+            "insurance-act-a050-01-en-ja": 83.33333333333333,
+            "insurance-act-a054-02-en-ja": 50.0,
+            "insurance-act-a055-05-en-ja": 50.0,
+            "insurance-act-a059-01-en-ja": 50.0,
+            "insurance-act-a062-01-en-ja": 50.0,
+            "insurance-act-a063-02-en-ja": 50.0,
+            "insurance-act-a073-02-en-ja": 0.0,
+            "insurance-act-a078-01-en-ja": 50.0,
+            "insurance-act-a080-02-en-ja": 100.0,
+            "insurance-act-a080-05-en-ja": 50.0,
+            "insurance-act-a084-01-en-ja": 50.0,
+            "insurance-act-a087-06-en-ja": 50.0,
+            "insurance-act-a090-02-en-ja": 50.0,
+            "insurance-act-a091-02-en-ja": 50.0,
+            "insurance-act-a091-03-en-ja": 50.0,
+            "insurance-act-a093-03-en-ja": 50.0,
+            "insurance-act-a096-02-en-ja": 50.0
+          },
+          "cost_usd": 0.143116
+        }
+      },
+      "ja->en": {
+        "check-vs-base": {
+          "win_rate": 61.11111111111111,
+          "interval": [
+            51.38888888888889,
+            72.22222222222221
+          ],
+          "p": 0.06979302069793021,
+          "verdict": "none",
+          "items": 24,
+          "flags": [
+            0,
+            0
+          ],
+          "flagged_b": [],
+          "rise": {
+            "items": 24,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "scores": {
+            "insurance-act-a002-06-ja-en": 50.0,
+            "insurance-act-a005-01-ja-en": 100.0,
+            "insurance-act-a019-01-ja-en": 50.0,
+            "insurance-act-a020-03-ja-en": 100.0,
+            "insurance-act-a021-02-ja-en": 50.0,
+            "insurance-act-a022-01-ja-en": 50.0,
+            "insurance-act-a022-03-ja-en": 100.0,
+            "insurance-act-a023-03-ja-en": 100.0,
+            "insurance-act-a028-05-ja-en": 50.0,
+            "insurance-act-a029-02-ja-en": 50.0,
+            "insurance-act-a031-05-ja-en": 50.0,
+            "insurance-act-a034-03-ja-en": 50.0,
+            "insurance-act-a040-01-ja-en": 50.0,
+            "insurance-act-a040-09-ja-en": 50.0,
+            "insurance-act-a041-01-ja-en": 100.0,
+            "insurance-act-a046-02-ja-en": 50.0,
+            "insurance-act-a051-01-ja-en": 83.33333333333333,
+            "insurance-act-a058-01-ja-en": 50.0,
+            "insurance-act-a059-04-ja-en": 50.0,
+            "insurance-act-a065-01-ja-en": 33.333333333333336,
+            "insurance-act-a067-01-ja-en": 50.0,
+            "insurance-act-a084-02-ja-en": 50.0,
+            "insurance-act-a085-03-ja-en": 0.0,
+            "insurance-act-a090-03-ja-en": 100.0
+          },
+          "cost_usd": 0.187672
+        }
+      }
+    },
+    "vi": {
+      "en->vi": {
+        "check-vs-base": {
+          "win_rate": 83.33333333333333,
+          "interval": [
+            74.66666666666667,
+            92.0
+          ],
+          "p": 9.999000099990002e-05,
+          "verdict": "b",
+          "items": 25,
+          "flags": [
+            2,
+            1
+          ],
+          "flagged_b": [
+            "fleurs-test-s1663-en-vi",
+            "fleurs-test-s1833-en-vi"
+          ],
+          "rise": {
+            "items": 25,
+            "mean": 4.0,
+            "interval": [
+              0.0,
+              12.0
+            ]
+          },
+          "scores": {
+            "fleurs-test-s1660-en-vi": 100.0,
+            "fleurs-test-s1663-en-vi": 100.0,
+            "fleurs-test-s1693-en-vi": 100.0,
+            "fleurs-test-s1700-en-vi": 100.0,
+            "fleurs-test-s1748-en-vi": 50.0,
+            "fleurs-test-s1772-en-vi": 100.0,
+            "fleurs-test-s1774-en-vi": 66.66666666666667,
+            "fleurs-test-s1784-en-vi": 50.0,
+            "fleurs-test-s1804-en-vi": 66.66666666666667,
+            "fleurs-test-s1815-en-vi": 100.0,
+            "fleurs-test-s1825-en-vi": 50.0,
+            "fleurs-test-s1833-en-vi": 100.0,
+            "fleurs-test-s1848-en-vi": 100.0,
+            "fleurs-test-s1877-en-vi": 100.0,
+            "fleurs-test-s1878-en-vi": 100.0,
+            "fleurs-test-s1879-en-vi": 100.0,
+            "fleurs-test-s1890-en-vi": 100.0,
+            "fleurs-test-s1911-en-vi": 100.0,
+            "fleurs-test-s1927-en-vi": 50.0,
+            "fleurs-test-s1936-en-vi": 50.0,
+            "fleurs-test-s1938-en-vi": 100.0,
+            "fleurs-test-s1948-en-vi": 100.0,
+            "fleurs-test-s1955-en-vi": 100.0,
+            "fleurs-test-s1986-en-vi": 50.0,
+            "fleurs-test-s1989-en-vi": 50.0
+          },
+          "cost_usd": 0.318656
+        }
+      },
+      "vi->en": {
+        "check-vs-base": {
+          "win_rate": 70.0,
+          "interval": [
+            60.0,
+            80.0
+          ],
+          "p": 0.0013998600139986002,
+          "verdict": "b",
+          "items": 25,
+          "flags": [
+            1,
+            0
+          ],
+          "flagged_b": [
+            "fleurs-test-s1921-vi-en"
+          ],
+          "rise": {
+            "items": 25,
+            "mean": 4.0,
+            "interval": [
+              0.0,
+              12.0
+            ]
+          },
+          "scores": {
+            "fleurs-test-s1682-vi-en": 50.0,
+            "fleurs-test-s1741-vi-en": 83.33333333333333,
+            "fleurs-test-s1751-vi-en": 100.0,
+            "fleurs-test-s1771-vi-en": 100.0,
+            "fleurs-test-s1790-vi-en": 50.0,
+            "fleurs-test-s1794-vi-en": 100.0,
+            "fleurs-test-s1797-vi-en": 50.0,
+            "fleurs-test-s1808-vi-en": 100.0,
+            "fleurs-test-s1841-vi-en": 50.0,
+            "fleurs-test-s1845-vi-en": 100.0,
+            "fleurs-test-s1857-vi-en": 100.0,
+            "fleurs-test-s1866-vi-en": 50.0,
+            "fleurs-test-s1869-vi-en": 50.0,
+            "fleurs-test-s1883-vi-en": 100.0,
+            "fleurs-test-s1905-vi-en": 50.0,
+            "fleurs-test-s1909-vi-en": 50.0,
+            "fleurs-test-s1913-vi-en": 50.0,
+            "fleurs-test-s1921-vi-en": 100.0,
+            "fleurs-test-s1926-vi-en": 100.0,
+            "fleurs-test-s1934-vi-en": 50.0,
+            "fleurs-test-s1937-vi-en": 100.0,
+            "fleurs-test-s1960-vi-en": 16.666666666666668,
+            "fleurs-test-s1966-vi-en": 50.0,
+            "fleurs-test-s1993-vi-en": 50.0,
+            "fleurs-test-s2000-vi-en": 50.0
+          },
+          "cost_usd": 0.2242
+        }
+      }
+    }
+  },
+  "accuracy": {
+    "statute": {
+      "en->th": {
+        "base": {
+          "items": 50,
+          "l1_failed": {},
+          "l1_new": [],
+          "l2": 100.0,
+          "l2_difference": {
+            "items": 44,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 92.17279851436615,
+          "metric_difference": {
+            "items": 50,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 77.32957371757561,
+          "chrf_difference": null
+        },
+        "rewrite": {
+          "items": 50,
+          "l1_failed": {},
+          "l1_new": [],
+          "l2": 100.0,
+          "l2_difference": {
+            "items": 44,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 92.1575459440549,
+          "metric_difference": {
+            "items": 50,
+            "mean": -0.015252570311228624,
+            "interval": [
+              -0.19734588613112786,
+              0.17974026997884093
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 76.45909602076111,
+          "chrf_difference": {
+            "delta": -0.870477696814504,
+            "ci_low": -1.6272606315969347,
+            "ci_high": -0.23654898640923577,
+            "p_adjusted": 0.0344965503449655,
+            "significant": true
+          }
+        },
+        "genre": {
+          "items": 50,
+          "l1_failed": {},
+          "l1_new": [],
+          "l2": 100.0,
+          "l2_difference": {
+            "items": 44,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 92.51793426275253,
+          "metric_difference": {
+            "items": 50,
+            "mean": 0.34513574838638306,
+            "interval": [
+              0.13251720815896953,
+              0.6078457618753115
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 77.4600794925872,
+          "chrf_difference": {
+            "delta": 0.130505775011585,
+            "ci_low": -0.35205541449104333,
+            "ci_high": 0.6545114359347505,
+            "p_adjusted": 0.6065393460653935,
+            "significant": false
+          }
+        },
+        "format": {
+          "items": 50,
+          "l1_failed": {},
+          "l1_new": [],
+          "l2": 100.0,
+          "l2_difference": {
+            "items": 44,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 93.38404248158136,
+          "metric_difference": {
+            "items": 50,
+            "mean": 1.21124396721522,
+            "interval": [
+              0.7218639542659125,
+              1.7735671833157536
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 78.15232103834539,
+          "chrf_difference": {
+            "delta": 0.8227473207697784,
+            "ci_low": 0.4197191792469788,
+            "ci_high": 1.492785471049975,
+            "p_adjusted": 0.000999900009999,
+            "significant": true
+          }
+        },
+        "check": {
+          "items": 50,
+          "l1_failed": {},
+          "l1_new": [],
+          "l2": 100.0,
+          "l2_difference": {
+            "items": 44,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 93.36484418312708,
+          "metric_difference": {
+            "items": 50,
+            "mean": 1.1920456687609353,
+            "interval": [
+              0.697728731234868,
+              1.7600531314810117
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 78.09689923067432,
+          "chrf_difference": {
+            "delta": 0.7673255130987116,
+            "ci_low": 0.36590208525376583,
+            "ci_high": 1.447597315059659,
+            "p_adjusted": 0.0011998800119988001,
+            "significant": true
+          }
+        }
+      },
+      "th->en": {
+        "base": {
+          "items": 50,
+          "l1_failed": {},
+          "l1_new": [],
+          "l2": 98.76164239800605,
+          "l2_difference": {
+            "items": 44,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 87.33960702021915,
+          "metric_difference": {
+            "items": 50,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 69.71906028193833,
+          "chrf_difference": null
+        },
+        "rewrite": {
+          "items": 50,
+          "l1_failed": {},
+          "l1_new": [],
+          "l2": 98.76164239800605,
+          "l2_difference": {
+            "items": 44,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 86.5647990802924,
+          "metric_difference": {
+            "items": 50,
+            "mean": -0.7748079399267825,
+            "interval": [
+              -1.3271043027440703,
+              -0.3134207571546232
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 66.08020368919429,
+          "chrf_difference": {
+            "delta": -3.638856592744034,
+            "ci_low": -5.384423530307399,
+            "ci_high": -2.310198467442446,
+            "p_adjusted": 0.0004999500049995,
+            "significant": true
+          }
+        },
+        "genre": {
+          "items": 50,
+          "l1_failed": {},
+          "l1_new": [],
+          "l2": 98.76164239800605,
+          "l2_difference": {
+            "items": 44,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 86.5647990802924,
+          "metric_difference": {
+            "items": 50,
+            "mean": -0.7748079399267825,
+            "interval": [
+              -1.3271043027440703,
+              -0.3134207571546232
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 66.08020368919429,
+          "chrf_difference": {
+            "delta": -3.638856592744034,
+            "ci_low": -5.384423530307399,
+            "ci_high": -2.310198467442446,
+            "p_adjusted": 0.0004999500049995,
+            "significant": true
+          }
+        },
+        "format": {
+          "items": 50,
+          "l1_failed": {},
+          "l1_new": [],
+          "l2": 98.76164239800605,
+          "l2_difference": {
+            "items": 44,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 86.5647990802924,
+          "metric_difference": {
+            "items": 50,
+            "mean": -0.7748079399267825,
+            "interval": [
+              -1.3271043027440703,
+              -0.3134207571546232
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 66.08020368919429,
+          "chrf_difference": {
+            "delta": -3.638856592744034,
+            "ci_low": -5.384423530307399,
+            "ci_high": -2.310198467442446,
+            "p_adjusted": 0.0004999500049995,
+            "significant": true
+          }
+        },
+        "check": {
+          "items": 50,
+          "l1_failed": {},
+          "l1_new": [],
+          "l2": 98.76164239800605,
+          "l2_difference": {
+            "items": 44,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 86.66141236821812,
+          "metric_difference": {
+            "items": 50,
+            "mean": -0.6781946520010623,
+            "interval": [
+              -1.1995615936815736,
+              -0.2611965854962666
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 66.69876615413234,
+          "chrf_difference": {
+            "delta": -3.0202941278059825,
+            "ci_low": -4.742495317016001,
+            "ci_high": -1.7464731707046894,
+            "p_adjusted": 0.0004999500049995,
+            "significant": true
+          }
+        }
+      }
+    },
+    "extra": {
+      "en->th": {
+        "base": {
+          "items": 50,
+          "l1_failed": {},
+          "l1_new": [],
+          "l2": 97.34848484848486,
+          "l2_difference": {
+            "items": 44,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 93.53654130299884,
+          "metric_difference": {
+            "items": 50,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 82.08767366780127,
+          "chrf_difference": null
+        },
+        "rewrite": {
+          "items": 50,
+          "l1_failed": {},
+          "l1_new": [],
+          "l2": 97.34848484848486,
+          "l2_difference": {
+            "items": 44,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 93.30699767669043,
+          "metric_difference": {
+            "items": 50,
+            "mean": -0.22954362630844088,
+            "interval": [
+              -0.4686565642555552,
+              0.001920499404271944
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 81.07865842765312,
+          "chrf_difference": {
+            "delta": -1.0090152401481447,
+            "ci_low": -2.416407607001916,
+            "ci_high": 0.23654044126158025,
+            "p_adjusted": 0.6854314568543146,
+            "significant": false
+          }
+        },
+        "genre": {
+          "items": 50,
+          "l1_failed": {},
+          "l1_new": [],
+          "l2": 97.34848484848486,
+          "l2_difference": {
+            "items": 44,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 93.672214726607,
+          "metric_difference": {
+            "items": 50,
+            "mean": 0.13567342360814422,
+            "interval": [
+              -0.11971198668082546,
+              0.4243502055605252
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 81.75920825637431,
+          "chrf_difference": {
+            "delta": -0.3284654114269614,
+            "ci_low": -1.0637201801088427,
+            "ci_high": 0.24468570549246837,
+            "p_adjusted": 1.0,
+            "significant": false
+          }
+        },
+        "format": {
+          "items": 50,
+          "l1_failed": {},
+          "l1_new": [],
+          "l2": 97.34848484848486,
+          "l2_difference": {
+            "items": 44,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 94.53222260872522,
+          "metric_difference": {
+            "items": 50,
+            "mean": 0.9956813057263694,
+            "interval": [
+              0.5133571411172551,
+              1.5221615423758825
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 82.32515925609698,
+          "chrf_difference": {
+            "delta": 0.2374855882957121,
+            "ci_low": -0.5054471680194069,
+            "ci_high": 0.9547236480709446,
+            "p_adjusted": 1.0,
+            "significant": false
+          }
+        },
+        "check": {
+          "items": 50,
+          "l1_failed": {},
+          "l1_new": [],
+          "l2": 97.34848484848486,
+          "l2_difference": {
+            "items": 44,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 94.60148904720941,
+          "metric_difference": {
+            "items": 50,
+            "mean": 1.0649477442105613,
+            "interval": [
+              0.618488987286886,
+              1.5564241737127307
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 82.55763567855516,
+          "chrf_difference": {
+            "delta": 0.4699620107538891,
+            "ci_low": -0.19882910020696618,
+            "ci_high": 1.1376216019702985,
+            "p_adjusted": 0.6854314568543146,
+            "significant": false
+          }
+        }
+      }
+    },
+    "general": {
+      "en->th": {
+        "base": {
+          "items": 48,
+          "l1_failed": {
+            "th-wikipedia-siam-square-p1-back": [
+              "facts"
+            ],
+            "th-wikipedia-love-of-siam-p3-back": [
+              "facts"
+            ],
+            "th-wikipedia-cinema-of-thailand-p2-back": [
+              "facts"
+            ]
+          },
+          "l1_new": [],
+          "l2": null,
+          "l2_difference": {
+            "items": 0,
+            "mean": null,
+            "interval": null
+          },
+          "metric": 87.95595554309705,
+          "metric_difference": {
+            "items": 48,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 67.37597516205334,
+          "chrf_difference": null
+        },
+        "rewrite": {
+          "items": 48,
+          "l1_failed": {
+            "th-wikipedia-siam-square-p1-back": [
+              "facts"
+            ],
+            "th-wikipedia-love-of-siam-p3-back": [
+              "facts"
+            ],
+            "th-wikipedia-cinema-of-thailand-p2-back": [
+              "facts"
+            ]
+          },
+          "l1_new": [],
+          "l2": null,
+          "l2_difference": {
+            "items": 0,
+            "mean": null,
+            "interval": null
+          },
+          "metric": 86.57652001517515,
+          "metric_difference": {
+            "items": 48,
+            "mean": -1.379435527921906,
+            "interval": [
+              -3.0482464115771037,
+              0.40035851023692004
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 64.59754678448849,
+          "chrf_difference": {
+            "delta": -2.7784283775648504,
+            "ci_low": -3.7975426821620197,
+            "ci_high": -1.829342831417192,
+            "p_adjusted": 0.0004999500049995,
+            "significant": true
+          }
+        },
+        "genre": {
+          "items": 48,
+          "l1_failed": {
+            "th-wikipedia-siam-square-p1-back": [
+              "facts"
+            ],
+            "th-wikipedia-love-of-siam-p3-back": [
+              "facts"
+            ],
+            "th-wikipedia-cinema-of-thailand-p2-back": [
+              "facts"
+            ]
+          },
+          "l1_new": [],
+          "l2": null,
+          "l2_difference": {
+            "items": 0,
+            "mean": null,
+            "interval": null
+          },
+          "metric": 87.10769904260006,
+          "metric_difference": {
+            "items": 48,
+            "mean": -0.8482565004969874,
+            "interval": [
+              -2.1062883830939727,
+              0.6881206185956062
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 64.75878020384836,
+          "chrf_difference": {
+            "delta": -2.6171949582049763,
+            "ci_low": -3.649189430620435,
+            "ci_high": -1.6303052847672515,
+            "p_adjusted": 0.0007999200079992001,
+            "significant": true
+          }
+        },
+        "format": {
+          "items": 48,
+          "l1_failed": {
+            "th-wikipedia-siam-square-p1-back": [
+              "facts"
+            ],
+            "th-wikipedia-love-of-siam-p3-back": [
+              "facts"
+            ],
+            "th-wikipedia-cinema-of-thailand-p2-back": [
+              "facts"
+            ]
+          },
+          "l1_new": [],
+          "l2": null,
+          "l2_difference": {
+            "items": 0,
+            "mean": null,
+            "interval": null
+          },
+          "metric": 87.10769904260006,
+          "metric_difference": {
+            "items": 48,
+            "mean": -0.8482565004969874,
+            "interval": [
+              -2.1062883830939727,
+              0.6881206185956062
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 64.75878020384836,
+          "chrf_difference": {
+            "delta": -2.6171949582049763,
+            "ci_low": -3.649189430620435,
+            "ci_high": -1.6303052847672515,
+            "p_adjusted": 0.0007999200079992001,
+            "significant": true
+          }
+        },
+        "check": {
+          "items": 48,
+          "l1_failed": {
+            "th-wikipedia-siam-square-p1-back": [
+              "facts"
+            ],
+            "th-wikipedia-love-of-siam-p3-back": [
+              "facts"
+            ],
+            "th-wikipedia-cinema-of-thailand-p2-back": [
+              "facts"
+            ]
+          },
+          "l1_new": [],
+          "l2": null,
+          "l2_difference": {
+            "items": 0,
+            "mean": null,
+            "interval": null
+          },
+          "metric": 87.59045661737521,
+          "metric_difference": {
+            "items": 48,
+            "mean": -0.36549892572183484,
+            "interval": [
+              -1.4752220522819297,
+              1.0726925756205752
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 65.94120879177665,
+          "chrf_difference": {
+            "delta": -1.4347663702766909,
+            "ci_low": -2.4529782696483173,
+            "ci_high": -0.5889660089528012,
+            "p_adjusted": 0.0015998400159984002,
+            "significant": true
+          }
+        }
+      }
+    },
+    "ja": {
+      "en->ja": {
+        "base": {
+          "items": 26,
+          "l1_failed": {
+            "insurance-act-a006-12-en-ja": [
+              "facts"
+            ],
+            "insurance-act-a080-02-en-ja": [
+              "facts"
+            ],
+            "insurance-act-a080-05-en-ja": [
+              "facts"
+            ]
+          },
+          "l1_new": [],
+          "l2": 100.0,
+          "l2_difference": {
+            "items": 24,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 95.81151535877815,
+          "metric_difference": {
+            "items": 26,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 75.88262771692315,
+          "chrf_difference": null
+        },
+        "check": {
+          "items": 26,
+          "l1_failed": {
+            "insurance-act-a006-12-en-ja": [
+              "facts"
+            ],
+            "insurance-act-a080-02-en-ja": [
+              "facts"
+            ],
+            "insurance-act-a080-05-en-ja": [
+              "facts"
+            ]
+          },
+          "l1_new": [],
+          "l2": 100.0,
+          "l2_difference": {
+            "items": 24,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 95.78084510106306,
+          "metric_difference": {
+            "items": 26,
+            "mean": -0.0306702577150785,
+            "interval": [
+              -0.2035907025520618,
+              0.11148682007422814
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 75.10849723671755,
+          "chrf_difference": {
+            "delta": -0.7741304802055993,
+            "ci_low": -2.8124819314401814,
+            "ci_high": 1.1720130300017,
+            "p_adjusted": 0.47115288471152883,
+            "significant": false
+          }
+        }
+      },
+      "ja->en": {
+        "base": {
+          "items": 24,
+          "l1_failed": {
+            "insurance-act-a031-05-ja-en": [
+              "facts",
+              "identifiers"
+            ]
+          },
+          "l1_new": [],
+          "l2": 100.0,
+          "l2_difference": {
+            "items": 22,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 86.66078398625056,
+          "metric_difference": {
+            "items": 24,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 70.93418464435817,
+          "chrf_difference": null
+        },
+        "check": {
+          "items": 24,
+          "l1_failed": {
+            "insurance-act-a031-05-ja-en": [
+              "facts",
+              "identifiers"
+            ]
+          },
+          "l1_new": [],
+          "l2": 100.0,
+          "l2_difference": {
+            "items": 22,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 86.25790600975354,
+          "metric_difference": {
+            "items": 24,
+            "mean": -0.40287797649701435,
+            "interval": [
+              -1.026867044468721,
+              -0.00701612482468288
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 66.64389641033375,
+          "chrf_difference": {
+            "delta": -4.290288234024416,
+            "ci_low": -7.950430792433639,
+            "ci_high": -1.1180503894123608,
+            "p_adjusted": 0.007699230076992301,
+            "significant": true
+          }
+        }
+      }
+    },
+    "vi": {
+      "en->vi": {
+        "base": {
+          "items": 25,
+          "l1_failed": {
+            "fleurs-test-s1748-en-vi": [
+              "facts"
+            ]
+          },
+          "l1_new": [],
+          "l2": 100.0,
+          "l2_difference": {
+            "items": 7,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 89.5897513628006,
+          "metric_difference": {
+            "items": 25,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 60.83766232414835,
+          "chrf_difference": null
+        },
+        "check": {
+          "items": 25,
+          "l1_failed": {
+            "fleurs-test-s1748-en-vi": [
+              "facts"
+            ]
+          },
+          "l1_new": [],
+          "l2": 100.0,
+          "l2_difference": {
+            "items": 7,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 89.13369762897491,
+          "metric_difference": {
+            "items": 25,
+            "mean": -0.4560537338256836,
+            "interval": [
+              -0.9289649248123169,
+              -0.048667186498642184
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 57.47676756243316,
+          "chrf_difference": {
+            "delta": -3.360894761715187,
+            "ci_low": -5.652631360698435,
+            "ci_high": -1.2074528238079207,
+            "p_adjusted": 0.0064993500649935,
+            "significant": true
+          }
+        }
+      },
+      "vi->en": {
+        "base": {
+          "items": 25,
+          "l1_failed": {
+            "fleurs-test-s1913-vi-en": [
+              "negation"
+            ]
+          },
+          "l1_new": [],
+          "l2": 100.0,
+          "l2_difference": {
+            "items": 7,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 87.79892003536224,
+          "metric_difference": {
+            "items": 25,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 62.20528861421917,
+          "chrf_difference": null
+        },
+        "check": {
+          "items": 25,
+          "l1_failed": {
+            "fleurs-test-s1913-vi-en": [
+              "negation"
+            ]
+          },
+          "l1_new": [],
+          "l2": 100.0,
+          "l2_difference": {
+            "items": 7,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 87.38032603263855,
+          "metric_difference": {
+            "items": 25,
+            "mean": -0.41859400272369385,
+            "interval": [
+              -0.7711336046457291,
+              -0.11625257432460791
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 58.46465192607943,
+          "chrf_difference": {
+            "delta": -3.7406366881397375,
+            "ci_low": -6.25933682491676,
+            "ci_high": -1.3735963931228605,
+            "p_adjusted": 0.0006999300069993001,
+            "significant": true
+          }
+        }
+      }
+    }
+  },
+  "effort": {
+    "statute": {
+      "en->th": {
+        "base": {
+          "segments": 88,
+          "cost_usd": 0.25861399999999996,
+          "elapsed_ms": 112013.83299999997
+        },
+        "rewrite": {
+          "segments": 88,
+          "cost_usd": 0.47952200000000006,
+          "elapsed_ms": 323922.93999999994,
+          "rewritten": 41,
+          "kept": 40,
+          "held_by_meaning": 4
+        },
+        "genre": {
+          "segments": 88,
+          "cost_usd": 0.4138920000000001,
+          "elapsed_ms": 259585.54000000004,
+          "rewritten": 21,
+          "kept": 20,
+          "held_by_meaning": 2
+        },
+        "format": {
+          "segments": 88,
+          "cost_usd": 0.4130900000000001,
+          "elapsed_ms": 260352.07300000003,
+          "rewritten": 17,
+          "kept": 17,
+          "held_by_meaning": 1
+        },
+        "check": {
+          "segments": 88,
+          "cost_usd": 0.45917000000000013,
+          "elapsed_ms": 260352.07300000003,
+          "rewritten": 17,
+          "kept": 16,
+          "held_by_meaning": 1
+        }
+      },
+      "th->en": {
+        "base": {
+          "segments": 111,
+          "cost_usd": 0.157178,
+          "elapsed_ms": 87756.34300000001
+        },
+        "rewrite": {
+          "segments": 111,
+          "cost_usd": 0.30139400000000005,
+          "elapsed_ms": 268909.907,
+          "rewritten": 97,
+          "kept": 79,
+          "held_by_meaning": 15
+        },
+        "genre": {
+          "segments": 111,
+          "cost_usd": 0.30139400000000005,
+          "elapsed_ms": 279536.29699999996,
+          "rewritten": 97,
+          "kept": 79,
+          "held_by_meaning": 15
+        },
+        "format": {
+          "segments": 111,
+          "cost_usd": 0.30139400000000005,
+          "elapsed_ms": 280972.406,
+          "rewritten": 97,
+          "kept": 79,
+          "held_by_meaning": 15
+        },
+        "check": {
+          "segments": 111,
+          "cost_usd": 0.5149661999999997,
+          "elapsed_ms": 280972.406,
+          "rewritten": 97,
+          "kept": 64,
+          "held_by_meaning": 15
+        }
+      }
+    },
+    "extra": {
+      "en->th": {
+        "base": {
+          "segments": 73,
+          "cost_usd": 0.19381799999999996,
+          "elapsed_ms": 79549.18999999997
+        },
+        "rewrite": {
+          "segments": 73,
+          "cost_usd": 0.3410740000000001,
+          "elapsed_ms": 244120.57900000006,
+          "rewritten": 42,
+          "kept": 40,
+          "held_by_meaning": 2
+        },
+        "genre": {
+          "segments": 73,
+          "cost_usd": 0.31257400000000013,
+          "elapsed_ms": 209510.05299999996,
+          "rewritten": 28,
+          "kept": 27,
+          "held_by_meaning": 2
+        },
+        "format": {
+          "segments": 73,
+          "cost_usd": 0.31286600000000003,
+          "elapsed_ms": 209586.47400000005,
+          "rewritten": 22,
+          "kept": 21,
+          "held_by_meaning": 2
+        },
+        "check": {
+          "segments": 73,
+          "cost_usd": 0.382476,
+          "elapsed_ms": 209586.47400000005,
+          "rewritten": 22,
+          "kept": 19,
+          "held_by_meaning": 2
+        }
+      }
+    },
+    "general": {
+      "en->th": {
+        "base": {
+          "segments": 170,
+          "cost_usd": 0.23422600000000005,
+          "elapsed_ms": 174592.83799999993
+        },
+        "rewrite": {
+          "segments": 170,
+          "cost_usd": 0.5945980000000001,
+          "elapsed_ms": 513044.36300000007,
+          "rewritten": 139,
+          "kept": 137,
+          "held_by_meaning": 44
+        },
+        "genre": {
+          "segments": 170,
+          "cost_usd": 0.5035832,
+          "elapsed_ms": 491452.222,
+          "rewritten": 139,
+          "kept": 139,
+          "held_by_meaning": 50
+        },
+        "format": {
+          "segments": 170,
+          "cost_usd": 0.5035832,
+          "elapsed_ms": 495856.307,
+          "rewritten": 139,
+          "kept": 139,
+          "held_by_meaning": 50
+        },
+        "check": {
+          "segments": 170,
+          "cost_usd": 0.8828792,
+          "elapsed_ms": 495856.307,
+          "rewritten": 139,
+          "kept": 89,
+          "held_by_meaning": 50
+        }
+      }
+    },
+    "ja": {
+      "en->ja": {
+        "base": {
+          "segments": 27,
+          "cost_usd": 0.069608,
+          "elapsed_ms": 34105.532999999996
+        },
+        "check": {
+          "segments": 27,
+          "cost_usd": 0.151428,
+          "elapsed_ms": 92800.13599999998,
+          "rewritten": 7,
+          "kept": 6,
+          "held_by_meaning": 0
+        }
+      },
+      "ja->en": {
+        "base": {
+          "segments": 28,
+          "cost_usd": 0.050196000000000005,
+          "elapsed_ms": 32347.948999999997
+        },
+        "check": {
+          "segments": 28,
+          "cost_usd": 0.140915,
+          "elapsed_ms": 110710.656,
+          "rewritten": 28,
+          "kept": 9,
+          "held_by_meaning": 3
+        }
+      }
+    },
+    "vi": {
+      "en->vi": {
+        "base": {
+          "segments": 27,
+          "cost_usd": 0.048954000000000004,
+          "elapsed_ms": 42415.46
+        },
+        "check": {
+          "segments": 27,
+          "cost_usd": 0.21967720000000002,
+          "elapsed_ms": 132901.484,
+          "rewritten": 27,
+          "kept": 18,
+          "held_by_meaning": 7
+        }
+      },
+      "vi->en": {
+        "base": {
+          "segments": 31,
+          "cost_usd": 0.033102,
+          "elapsed_ms": 25329.344
+        },
+        "check": {
+          "segments": 31,
+          "cost_usd": 0.1447144,
+          "elapsed_ms": 90084.66199999998,
+          "rewritten": 23,
+          "kept": 14,
+          "held_by_meaning": 6
+        }
+      }
+    }
+  }
+}

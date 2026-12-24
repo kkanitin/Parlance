@@ -1,0 +1,80 @@
+{
+  "en->th": {
+    "base": {
+      "segments": 88,
+      "cost_usd": 0.25861399999999996,
+      "elapsed_ms": 112013.83299999997
+    },
+    "rewrite": {
+      "segments": 88,
+      "cost_usd": 0.47952200000000006,
+      "elapsed_ms": 323922.93999999994,
+      "rewritten": 41,
+      "kept": 40,
+      "held_by_meaning": 4
+    },
+    "genre": {
+      "segments": 88,
+      "cost_usd": 0.4138920000000001,
+      "elapsed_ms": 259585.54000000004,
+      "rewritten": 21,
+      "kept": 20,
+      "held_by_meaning": 2
+    },
+    "format": {
+      "segments": 88,
+      "cost_usd": 0.4130900000000001,
+      "elapsed_ms": 260352.07300000003,
+      "rewritten": 17,
+      "kept": 17,
+      "held_by_meaning": 1
+    },
+    "check": {
+      "segments": 88,
+      "cost_usd": 0.45917000000000013,
+      "elapsed_ms": 260352.07300000003,
+      "rewritten": 17,
+      "kept": 16,
+      "held_by_meaning": 1
+    }
+  },
+  "th->en": {
+    "base": {
+      "segments": 111,
+      "cost_usd": 0.157178,
+      "elapsed_ms": 87756.34300000001
+    },
+    "rewrite": {
+      "segments": 111,
+      "cost_usd": 0.30139400000000005,
+      "elapsed_ms": 268909.907,
+      "rewritten": 97,
+      "kept": 79,
+      "held_by_meaning": 15
+    },
+    "genre": {
+      "segments": 111,
+      "cost_usd": 0.30139400000000005,
+      "elapsed_ms": 279536.29699999996,
+      "rewritten": 97,
+      "kept": 79,
+      "held_by_meaning": 15
+    },
+    "format": {
+      "segments": 111,
+      "cost_usd": 0.30139400000000005,
+      "elapsed_ms": 280972.406,
+      "rewritten": 97,
+      "kept": 79,
+      "held_by_meaning": 15
+    },
+    "check": {
+      "segments": 111,
+      "cost_usd": 0.5149661999999997,
+      "elapsed_ms": 280972.406,
+      "rewritten": 97,
+      "kept": 64,
+      "held_by_meaning": 15
+    }
+  }
+}

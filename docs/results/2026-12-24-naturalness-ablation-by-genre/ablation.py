@@ -422,6 +422,9 @@ def judged(name: str) -> dict[str, dict[str, Any]]:
                 "scores": {r["item_id"]: s for r in mine if (s := trial._score(r)) is not None},
                 "cost_usd": summary["cost_usd"],
             }
+    for rows_by_stem in out.values():  # no text changed, so the same pairs were not paid twice
+        if "genre-vs-base" in rows_by_stem and "format-vs-base" not in rows_by_stem:
+            rows_by_stem["format-vs-base"] = rows_by_stem["genre-vs-base"] | {"cost_usd": 0.0}
     return out
 
 
