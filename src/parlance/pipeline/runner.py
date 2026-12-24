@@ -23,7 +23,7 @@ The runner only branches on *mode features*, never on language.
 import threading
 import time
 from collections import Counter
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from typing import Any
@@ -451,10 +451,15 @@ class TranslationPipeline:
             )
         return info
 
-    @property
-    def genre_rewrite_template_id(self) -> str | None:
-        """The naturalize prompt `genre_rewrite` uses, for manifests; None without a rewriter."""
-        return None if self._rewriter is None else self._rewriter.genre_template_id
+    def genre_rewrite_template_id_for(self, requests: Iterable[TranslationRequest]) -> str | None:
+        """The naturalize prompt `genre_rewrite` uses, for manifests; None without a rewriter
+        or when none of ``requests`` is shown a genre's conventions in it."""
+        if self._rewriter is None:
+            return None
+        shown = (_conventions(r, resolve(r).features) for r in requests)
+        if not any(c is not None and c.report.in_rewrite_prompt for c in shown):
+            return None
+        return self._rewriter.genre_template_id
 
     def domains(self) -> list[str]:
         """Domains with a glossary or translation memory entry, sorted (for a domain picker).
@@ -472,12 +477,17 @@ class TranslationPipeline:
         """Id of the prompt template used by LLM modes without document context."""
         return self._prompts.template.template_id
 
-    def prompt_template_id_for(self, features: ModeFeatures) -> str:
+    def prompt_template_id_for(
+        self, features: ModeFeatures, requests: Iterable[TranslationRequest] = ()
+    ) -> str:
         """Id of the template ``features`` use: `translate.v2` with any document feature,
-        and the genre section's id after it with `genre_conventions` (a request whose genre
-        has no entry is built without that section)."""
+        and the genre section's id after it when `genre_conventions` shows that section to
+        one of ``requests`` (the flag alone is not enough: a request with no genre, or whose
+        target language has no entry for it, is built without the section)."""
         return self._prompts.template_id(
-            document_template=features.document_template, genre=features.genre_conventions
+            document_template=features.document_template,
+            genre=features.genre_conventions
+            and any(_conventions(r, features) is not None for r in requests),
         )
 
     @property
@@ -571,14 +581,7 @@ class TranslationPipeline:
                 )
                 memory, memory_by_segment = retrieval.examples, retrieval.per_segment
 
-        conventions = conventions_for(
-            target_profile,
-            request.genre,
-            request.domain,
-            exclude=request.memory_exclude,
-            in_translate_prompt=features.genre_conventions,
-            in_rewrite_prompt=features.genre_rewrite,
-        )
+        conventions = _conventions(request, features)
 
         prompt = None
         if features.engine == "llm":
@@ -1706,6 +1709,18 @@ def _formatted_changes(
         done and document[index] != drafts[index]
         for index, done in zip(indexes, changed, strict=True)
     ]
+
+
+def _conventions(request: TranslationRequest, features: ModeFeatures) -> GenreConventions | None:
+    """What ``request``'s prompts show of its genre; None when they show nothing."""
+    return conventions_for(
+        get_profile(request.target_lang),
+        request.genre,
+        request.domain,
+        exclude=request.memory_exclude,
+        in_translate_prompt=features.genre_conventions,
+        in_rewrite_prompt=features.genre_rewrite,
+    )
 
 
 def _record_conventions(prepared: PreparedTranslation, report: NaturalizeReport) -> None:

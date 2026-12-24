@@ -4,7 +4,7 @@ import json
 import platform
 import subprocess
 from collections import Counter
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from importlib.metadata import version as package_version
 from pathlib import Path
@@ -57,7 +57,13 @@ from parlance.eval.flagging import (
 )
 from parlance.eval.progress import ProgressReporter
 from parlance.eval.report import write_run
-from parlance.eval.runner import DEFAULT_BACKOFF, LEAKAGE_RULE, ItemResult, run_eval
+from parlance.eval.runner import (
+    DEFAULT_BACKOFF,
+    LEAKAGE_RULE,
+    ItemResult,
+    eval_request,
+    run_eval,
+)
 from parlance.eval.scorecard import glossary_sha256, run_glossary
 from parlance.eval.significance import DEFAULT_SEED, SignificanceConfig
 from parlance.eval.speed import machine_info, speed_report, write_speed
@@ -77,6 +83,7 @@ from parlance.pipeline.modes import (
 )
 from parlance.pipeline.runner import TranslationPipeline
 from parlance.profiles.translationese import packs_info
+from parlance.prompt_template import PromptTemplateError
 from parlance.translation_memory.repository import (
     EmptyTranslationMemoryRepository,
     InMemoryTranslationMemoryRepository,
@@ -272,6 +279,43 @@ def _document_variants(
     return document_variants
 
 
+@dataclass(frozen=True)
+class _PromptTemplates:
+    """The prompt template ids a run's manifest names."""
+
+    by_variant: dict[str, str]  # the LLM variants' translate prompts
+    genre_rewrite: str | None  # None when no item's rewrite is shown a genre's conventions
+
+
+def _prompt_templates_or_exit(
+    pipeline: TranslationPipeline,
+    items: list[EvalItem],
+    variants: list[Variant],
+    genre: str | None,
+) -> _PromptTemplates:
+    """The templates the run's requests will use, loaded before any call is paid for: a
+    prompts folder that lacks one stops the run here, not after it."""
+    requests = {
+        v.label: [eval_request(i, v).model_copy(update={"genre": genre}) for i in items]
+        for v in variants
+        if v.features.engine == "llm"
+    }
+    try:
+        return _PromptTemplates(
+            by_variant={
+                v.label: pipeline.prompt_template_id_for(v.features, requests[v.label])
+                for v in variants
+                if v.label in requests
+            },
+            genre_rewrite=pipeline.genre_rewrite_template_id_for(
+                r for group in requests.values() for r in group
+            ),
+        )
+    except PromptTemplateError as exc:
+        typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(2) from exc
+
+
 def _document_manifest(
     pipeline: TranslationPipeline,
     variants: list[Variant],
@@ -283,9 +327,7 @@ def _document_manifest(
     if not variants:
         return None
     return {
-        "prompt_template": pipeline.prompt_template_id_for(
-            replace(variants[0].features, genre_conventions=False)
-        ),
+        "prompt_template": pipeline.prompt_template_id_for(variants[0].features),
         "variants": [v.label for v in variants],
         "window_size": window_size,
         "cost_charged_to": "the first item of each (variant, document, direction), at the "
@@ -485,6 +527,7 @@ def evaluate(
         # naturalize measure.
         naturalize_raises_rate_limits=True,
     )
+    prompt_templates = _prompt_templates_or_exit(pipeline, items, variants, genre)
     memory_snapshot = memory.snapshot()
     uses_llm = any(v.features.engine == "llm" for v in variants)
     documents = (
@@ -600,12 +643,9 @@ def evaluate(
         },
         "prompt_template": pipeline.prompt_template_id if uses_llm else None,
         # The template each LLM variant ran on: any document feature, `stable_prefix`
-        # included, uses the document template (PARLANCE_DOCUMENT_TEMPLATE_VERSION).
-        "variant_prompt_templates": {
-            v.label: pipeline.prompt_template_id_for(v.features)
-            for v in variants
-            if v.features.engine == "llm"
-        },
+        # included, uses the document template (PARLANCE_DOCUMENT_TEMPLATE_VERSION). The genre
+        # section is named when at least one item was shown it; results.jsonl has each item's.
+        "variant_prompt_templates": prompt_templates.by_variant,
         "document_template_version": settings.document_template_version,
         # Document context (PAR-176): translate.v2, the window size, how its cost is
         # charged, and each document's summary and defined terms per model.
@@ -628,9 +668,7 @@ def evaluate(
         "naturalize": _naturalize_manifest(
             pipeline.naturalize_info,
             variants,
-            pipeline.genre_rewrite_template_id
-            if any(v.features.genre_rewrite for v in variants)
-            else None,
+            prompt_templates.genre_rewrite,
         ),
         # Genre conventions in a prompt (PAR-235): the packs they came from, by language;
         # None when no variant used `genre_conventions` or `genre_rewrite`.

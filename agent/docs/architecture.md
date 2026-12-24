@@ -398,7 +398,9 @@ local CI block in `agent/docs/commands.md`).
   `GenreText` per request in `prepare`, so `genre_conventions` and `genre_rewrite` always show
   the same data. The translate section is its own file, `genre_conventions.v1.md`, appended by
   `PromptBuilder` after the register (editing `translate.v*` would change their ids); the
-  template id is then `translate.v3@…+genre_conventions.v1@…`. `genre_rewrite` uses
+  template id is then `translate.v3@…+genre_conventions.v1@…`, in reports and manifests too
+  only when a request was shown the section (`prompt_template_id_for`); eval resolves every
+  template id before its first call, so a missing file costs nothing. `genre_rewrite` uses
   `naturalize.v3.md`, where the general list is a section that set phrases replace; every
   other naturalize request stays on v2. The digits and list-item ending are applied
   by `pipeline/locale_formatting.py` (PAR-236): `prepare` builds a `LocaleFormatter` when the

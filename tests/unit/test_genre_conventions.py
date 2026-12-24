@@ -3,6 +3,7 @@ document's genre and what it falls back to, the leakage checks, and the Thai ent
 
 import json
 import re
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +13,8 @@ from typer.testing import CliRunner
 
 from parlance import cli
 from parlance.config import Settings
+from parlance.documents.translate import translate_document
+from parlance.eval import cli as eval_cli
 from parlance.eval.dataset import load_dataset
 from parlance.glossary.repository import InMemoryGlossaryRepository
 from parlance.models import Mode, NaturalizeReport, TranslationRequest, TranslationResult
@@ -29,9 +32,10 @@ from parlance.profiles.translationese import (
     repeats,
 )
 from parlance.prompt_template import PromptBuilder
+from parlance.sources.base import Block, Document
 from parlance.translation_memory.repository import EmptyTranslationMemoryRepository
 from parlance.translators.base import ChatModel
-from tests.eval_runs import SMOKE, eval_run
+from tests.eval_runs import GLOSSARY_CSV, SMOKE, eval_run
 from tests.fakes import FakeChatModel, ScriptedChatModel
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -573,6 +577,80 @@ def test_eval_records_the_templates_and_packs_of_the_genre_features(
     assert templates["llm[glossary+naturalize+genre_rewrite]"] == plain
     assert manifest["genre_conventions"]["packs"]["th"]["id"] == TH_PACK.pack_id
     assert manifest["naturalize"]["genre_template"].startswith("naturalize.v3@")
+
+
+@pytest.mark.parametrize(
+    ("genre", "direction"), [("legislatoin", "en"), ("legislation", "th")], ids=["typo", "th-en"]
+)
+def test_eval_names_no_genre_template_that_no_item_was_sent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, genre: str, direction: str
+) -> None:
+    lines = SMOKE.read_text(encoding="utf-8").splitlines()
+    test_set = tmp_path / "one_direction.jsonl"
+    kept = [line for line in lines if json.loads(line)["source_lang"] == direction]
+    test_set.write_text("\n".join(kept), encoding="utf-8")
+    features = "glossary,naturalize,genre_conventions,genre_rewrite"
+    extra = ("--set", str(test_set), "--features", features, "--genre", genre)
+    run_dir = eval_run(tmp_path / "runs", monkeypatch, modes="glossary", extra=extra)
+    manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+    label = "llm[glossary+naturalize+genre_conventions+genre_rewrite]"
+    templates = manifest["variant_prompt_templates"]
+    assert templates[label] == templates["glossary"]
+    results = (run_dir / "results.jsonl").read_text(encoding="utf-8").splitlines()
+    sent = {json.loads(line)["result"]["prompt_version"] for line in results}
+    assert sent == {templates[label]}
+    assert manifest["naturalize"]["genre_template"] is None
+
+
+@pytest.mark.parametrize(
+    ("features", "missing"),
+    [
+        ("glossary,genre_conventions", "genre_conventions.v1.md"),
+        ("glossary,naturalize,genre_rewrite", "naturalize.v3.md"),
+    ],
+)
+def test_eval_stops_before_any_call_when_a_genre_template_is_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, features: str, missing: str
+) -> None:
+    prompts = tmp_path / "prompts"
+    shutil.copytree(PROMPTS_DIR, prompts)
+    (prompts / missing).unlink()
+    settings = Settings.model_validate({"embedder": "hashing", "prompts_dir": prompts})
+    monkeypatch.setattr(eval_cli, "get_settings", lambda: settings)
+    chat = FakeChatModel()
+    monkeypatch.setattr("parlance.pipeline.factory.LiteLLMChatModel", lambda **_: chat)
+    command = ["eval", "--set", str(SMOKE), "--modes", "glossary", "--features", features]
+    command += ["--genre", "legislation", "--glossary-csv", str(GLOSSARY_CSV)]
+    result = CliRunner().invoke(cli.app, [*command, "--out", str(tmp_path / "runs")])
+    assert result.exit_code == 2, result.output
+    assert "Prompt template not found" in result.output
+    assert chat.prompts == []
+
+
+@pytest.mark.parametrize(
+    ("genre", "shown"), [(None, False), ("poetry", False), ("legislation", True)]
+)
+def test_a_document_report_names_the_prompt_its_blocks_were_sent(
+    genre: str | None, shown: bool
+) -> None:
+    pipeline = TranslationPipeline(
+        glossary=InMemoryGlossaryRepository([]),
+        memory=EmptyTranslationMemoryRepository(),
+        prompt_builder=PromptBuilder(PROMPTS_DIR),
+        chat_model=FakeChatModel(),
+    )
+    request = TranslationRequest(
+        text="",
+        source_lang="en",
+        target_lang="th",
+        features=["glossary", "genre_conventions"],
+        genre=genre,
+    )
+    done = translate_document(pipeline, Document(blocks=[Block(text="Read it.")]), request)
+    sent = pipeline.translate(request.model_copy(update={"text": "Read it."}))
+    assert done.report.translated == 1
+    assert done.report.prompt_version == sent.prompt_version
+    assert ("+genre_conventions.v1@" in (done.report.prompt_version or "")) is shown
 
 
 def test_translate_prints_the_genre_warning_once(monkeypatch: pytest.MonkeyPatch) -> None:

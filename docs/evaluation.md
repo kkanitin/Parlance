@@ -258,7 +258,7 @@ labels). It stores configuration, scores,
   it is named by its start time), so a committed run renamed `run-1` keeps its own id
 - dataset version and sha256, subset, target locale overrides
 - prompt template (the one each variant ran on: `variant_prompt_templates` in the
-  manifest), model (a Google or DeepL variant's own, never the LLM's), temperature,
+  manifest; it names the genre section when at least one item was shown it), model (a Google or DeepL variant's own, never the LLM's), temperature,
   features
 - translation memory limit, minimum score, embedder and snapshot hash
 - glossary source and content hash (`glossary_sha256` in the manifest)
