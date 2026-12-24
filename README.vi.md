@@ -5,7 +5,7 @@
 > ⚠️ **Đây là bản dịch máy của README tiếng Anh, được thực hiện bởi Parlance. Chưa có ai rà soát bản dịch này.** Bản dịch có thể chứa lỗi. [Bản gốc tiếng Anh](README.md) là phiên bản có giá trị chính thức và sẽ được ưu tiên áp dụng ở bất kỳ điểm nào có sự khác biệt giữa hai phiên bản. Được dịch bằng mô hình `claude-sonnet-5-5` vào 2026-12-24 từ README tiếng Anh, commit `86449f2`.
 
 <!-- parlance:languages:start -->
-**Languages:** [English](README.md) (original) · [ไทย](README.th.md) (translated by Parlance, partly reviewed) · [日本語](README.ja.md) (translated by Parlance, unreviewed) · **Tiếng Việt** (translated by Parlance, unreviewed)
+**Languages:** [English](README.md) (original) · [ไทย](README.th.md) (translated by Parlance, reviewed) · [日本語](README.ja.md) (translated by Parlance, unreviewed) · **Tiếng Việt** (translated by Parlance, unreviewed)
 <!-- parlance:languages:end -->
 
 # Parlance
