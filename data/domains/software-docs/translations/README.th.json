@@ -294,9 +294,9 @@
       "source": "{{1}}Using Parlance{{2}}: full setup, HTTP API, domains, desktop UI, review loop, needs-review flags, terminology QA, document translation (DOCX, PDF, scans) and subtitles from audio and video (both off by default; a setting turns each on), development commands.",
       "machine_output": "{{1}}การใช้งาน Parlance{{2}}: การตั้งค่าแบบครบถ้วน, HTTP API, โดเมน, UI บนเดสก์ท็อป, ลูปการตรวจทาน, แฟลก needs-review, การตรวจสอบคุณภาพ (QA) ของคำศัพท์เฉพาะ, การแปลเอกสาร (DOCX, PDF, ไฟล์สแกน) และคำบรรยายจากเสียงและวิดีโอ (ปิดไว้เป็นค่าเริ่มต้นทั้งสองอย่าง และเปิดแต่ละฟีเจอร์ได้ด้วยการตั้งค่า), คำสั่งสำหรับการพัฒนา",
       "translation": "{{1}}การใช้งาน Parlance{{2}}: การตั้งค่าแบบครบถ้วน, HTTP API, โดเมน, UI บนเดสก์ท็อป, ลูปการตรวจทาน, แฟลก needs-review, การตรวจสอบคุณภาพ (QA) ของคำศัพท์เฉพาะ, การแปลเอกสาร (DOCX, PDF, ไฟล์สแกน) และคำบรรยายจากเสียงและวิดีโอ (ปิดไว้เป็นค่าเริ่มต้นทั้งสองอย่าง และเปิดแต่ละฟีเจอร์ได้ด้วยการตั้งค่า), คำสั่งสำหรับการพัฒนา",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
