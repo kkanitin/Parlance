@@ -12,7 +12,7 @@ names the model, date and source commit, and gives its review status.
 | File | What it is | Review status | Reviewer |
 | --- | --- | --- | --- |
 | `README.md` | **Original** (English) | n/a | n/a |
-| `README.th.md` | Translation by Parlance | **Reviewed by a human** (2026-11-14: 69 segments approved, 1 corrected). It falls back to "partly reviewed" when a re-translation changes segments | Kanitin Krikriengsri |
+| `README.th.md` | Translation by Parlance | **Reviewed by a human**, the project owner (a self-review, not an independent one): all 89 segments, 62 approved and 27 corrected, last on 2026-12-24. It falls back to "partly reviewed" when a re-translation changes segments | Kanitin Krikriengsri |
 | `README.ja.md` | Translation by Parlance | **Not reviewed by anyone** | none |
 | `README.vi.md` | Translation by Parlance | **Not reviewed by anyone** | none |
 
@@ -23,8 +23,8 @@ text, and `tests/unit/test_readme_translations.py` checks that they agree.
 
 | File | Contents |
 | --- | --- |
-| `glossary.csv` | 30 terms (`sd-001`…`sd-030`), 10 each for en→th, en→ja and en→vi |
-| `translation_memory.csv` | The 64 distinct approved and corrected Thai README segments (en→th), written by `parlance markdown review-import`; origin `public` (the README is the project's own public text) |
+| `glossary.csv` | 43 terms (`sd-001`…`sd-043`): 23 for en→th, 10 each for en→ja and en→vi |
+| `translation_memory.csv` | The 83 distinct approved and corrected Thai README segments (en→th), written by `parlance markdown review-import`; origin `public` (the README is the project's own public text) |
 | `translations/README.<lang>.json` | The record per language: source content hash and commit, model, date, every segment's source, machine output, translation and review status (reviewer and date), and each run's tokens and cost |
 
 The `{{n}}` tokens in segments stand for inline markup the model never sees (code,
@@ -52,16 +52,24 @@ reviewed Thai pairs with terminology QA (no model call):
 uv run parlance qa --file data/domains/software-docs/translation_memory.csv --domain software-docs --glossary-csv data/domains/software-docs/glossary.csv
 ```
 
-64 pairs, 23 with glossary terms, 39 terms found: **100% term accuracy**, no forbidden
-variant, so no Thai entry needed fixing. That only says the reviewer accepted the
+At the first review (2026-11-14): 64 pairs, 23 with glossary terms, 39 terms found, **100%
+term accuracy**, no forbidden variant. That only says the reviewer accepted the
 glossary's wording, which the prompt had asked for; it is not an independent check of
-the terms. **The Japanese and Vietnamese entries are unreviewed**: nobody has checked
-them.
+the terms.
 
-**3. Translation memory.** Started empty. The Thai review (2026-11-14, Kanitin
-Krikriengsri: 69 approved, 1 corrected) wrote the 64 distinct reviewed pairs to
-`translation_memory.csv`. Later runs pass it as `--memory-file`, so changed paragraphs
-are translated next to approved wording. The one correction is the numbers check at
+PAR-241 added 13 en→th terms (`sd-031`…`sd-043`), so that the page uses one Thai word per
+thing: ตรวจทาน for a review by a person or an LLM reviewer, ตรวจสอบ for an automatic
+check. The approved pairs then had 6 forbidden variants, and the owner corrected 10
+segments before the next paid run, which uses those pairs as translation memory. Now
+(2026-12-24): 83 pairs, 39 with glossary terms, 90 terms found, 94.4% term accuracy, no
+forbidden variant. The 5 misses are not errors: "Set" as a table header, a link title kept
+in English, "reviewed" matched as "reviewer", and one heading the owner reworded.
+ **The Japanese and Vietnamese entries are unreviewed**: nobody has checked them.
+
+**3. Translation memory.** Started empty. The first Thai review (2026-11-14, Kanitin
+Krikriengsri: 69 approved, 1 corrected) wrote 64 distinct reviewed pairs to
+`translation_memory.csv`; it holds 83 since the review of 2026-12-24. Later runs pass it as `--memory-file`, so changed paragraphs
+are translated next to approved wording. The first review's one correction is the numbers check at
 work: the model wrote "−0.8 to −3.3 chrF" as "chrF lower by 0.8 to 3.3", and the
 corrected wording keeps the signed numbers.
 
@@ -71,12 +79,12 @@ chrF or term accuracy against, and an eval on machine output would measure the m
 against itself. The decision here is not "does the domain beat no domain" but "may this
 page be published", and the answer is the banner: published as a labelled machine
 translation, with Thai marked reviewed only when every segment is. The reviewed Thai
-segments are now a small en→th reference set (64 pairs) for a later baseline, though a
+segments are now a small en→th reference set (83 pairs) for a later baseline, though a
 set whose references are approved machine output favours the model that wrote them.
 
-## The run
+## The runs
 
-`uv run parlance markdown translate README.md --to th,ja,vi`, 2026-11-14, model
+**First run.** `uv run parlance markdown translate README.md --to th,ja,vi`, 2026-11-14, model
 `claude-sonnet-5-5`, mode `full`, prompt `translate.v1@8efe4b52`, from README commit
 `f03d26c`. 70 segments per language (67 README prose blocks with text, 3 banner
 variants); number-only table cells are not sent.
@@ -92,6 +100,19 @@ Every later run is appended to the record's `runs`, with what it translated, reu
 and paid. The checks flagged five segments: Thai wrote "−0.8 to −3.3 chrF" as
 "chrF lower by 0.8 to 3.3" (numbers changed form: corrected in review), and four outputs
 (one Thai, three Japanese) are longer than the source usually needs (advisory only).
+
+**PAR-241 run**, 2026-12-24, same model, mode and prompt, from README commit `86449f2`.
+The page now has 89 segments (86 README prose blocks with text, 3 banner variants). Thai
+ran with `--retranslate`, so 5 unchanged but unreviewed segments picked up the new terms.
+
+| Language | Translated | Reused | Input tokens | Output tokens | Cost (USD) |
+| --- | --- | --- | --- | --- | --- |
+| th | 28 | 61 | 14,736 | 5,002 | 0.079 |
+| ja | 23 | 66 | 9,727 | 2,246 | 0.042 |
+| vi | 23 | 66 | 9,843 | 3,052 | 0.050 |
+| **Total** | 74 | 193 | 34,306 | 10,300 | **0.172** |
+
+The owner then approved 11 of the 28 Thai segments and corrected 17.
 
 ## Regenerating after the English README changes
 
