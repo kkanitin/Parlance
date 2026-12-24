@@ -33,6 +33,9 @@ from parlance.translation_memory.repository import (
 from parlance.translation_memory.review import write_reviews
 from tests.fakes import FakeChatModel
 
+# Both methods are off by default (PAR-246).
+pytestmark = pytest.mark.usefixtures("translation_methods_on")
+
 ROOT = Path(__file__).resolve().parents[2]
 PROMPTS_DIR = ROOT / "src" / "parlance" / "prompts"
 GLOSSARY_CSV = ROOT / "data" / "glossary.csv"

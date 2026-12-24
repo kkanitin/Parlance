@@ -10,6 +10,7 @@ from parlance.cli_common import (
     GlossaryCsvOption,
     MemoryFileOption,
     build_or_exit,
+    exit_if_off,
     flushing_traces,
     parse_feature_set,
 )
@@ -78,8 +79,14 @@ def translate_document_command(
 
     A DOCX keeps its styles, numbering and tables; a PDF is rebuilt from its
     structure (headings, clauses, tables). Scanned PDFs and PNG/JPG images are read
-    by OCR (`uv sync --extra ocr`).
+    by OCR (`uv sync --extra ocr`). Off unless PARLANCE_DOCUMENT_TRANSLATION_ENABLED=true.
     """
+    settings = get_settings()
+    exit_if_off(
+        settings.document_translation_enabled,
+        "document translation",
+        "PARLANCE_DOCUMENT_TRANSLATION_ENABLED",
+    )
     variant = mode_variant(mode) if features is None else parse_feature_set(features)
     try:
         variant = with_model(variant, model)
@@ -97,7 +104,6 @@ def translate_document_command(
         features=variant.feature_names,
         model=variant.model,
     )
-    settings = get_settings()
     out = out or file.with_name(f"{file.stem}.{target_lang}.docx")
     if out.resolve() == file.resolve():
         raise typer.BadParameter("--out must not overwrite the input file", param_hint="--out")

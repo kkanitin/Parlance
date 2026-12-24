@@ -1,9 +1,12 @@
 {# What to translate, under the Translate page title (PAR-150, PAR-152): Text | Document |
-   Audio or video. `current` is "text", "document" or "media". #}
+   Audio or video. `current` is "text", "document" or "media". A method that is turned off
+   has no tab, and with only text left there is nothing to switch (PAR-246). #}
 {% macro translate_switch(current) -%}
+{% if documents_on() or media_on() %}
 <nav class="switch" aria-label="What to translate">
   <a href="/ui/translate" {% if current == "text" %}aria-current="page"{% endif %}>Text</a>
-  <a href="/ui/translate/document" {% if current == "document" %}aria-current="page"{% endif %}>Document</a>
-  <a href="/ui/translate/media" {% if current == "media" %}aria-current="page"{% endif %}>Audio or video</a>
+  {% if documents_on() %}<a href="/ui/translate/document" {% if current == "document" %}aria-current="page"{% endif %}>Document</a>{% endif %}
+  {% if media_on() %}<a href="/ui/translate/media" {% if current == "media" %}aria-current="page"{% endif %}>Audio or video</a>{% endif %}
 </nav>
+{% endif %}
 {%- endmacro %}

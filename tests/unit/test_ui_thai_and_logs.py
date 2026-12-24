@@ -43,6 +43,9 @@ from parlance.ui.document_store import DocumentJobStore, get_document_jobs
 from parlance.ui.media_store import MediaJobStore, get_media_jobs
 from tests.fakes import FakeChatModel, FakeTranscriber
 
+# Both methods are off by default (PAR-246).
+pytestmark = pytest.mark.usefixtures("translation_methods_on")
+
 ROOT = Path(__file__).resolve().parents[2]
 CSS = (ROOT / "src" / "parlance" / "ui" / "static" / "app.css").read_text(encoding="utf-8")
 

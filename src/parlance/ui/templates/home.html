@@ -13,12 +13,16 @@
   <a class="card" href="/ui/translate">{{ icon("translate", 28) }}
     <strong>Translate text</strong>
     <span>Paste Thai or English text and see which glossary terms and memory examples shaped the output.</span></a>
+  {% if documents_on() %}
   <a class="card" href="/ui/translate/document">{{ icon("document", 28) }}
     <strong>Translate a document</strong>
     <span>Upload a DOCX, PDF or page image and download a translated DOCX that keeps the layout, with a report.</span></a>
+  {% endif %}
+  {% if media_on() %}
   <a class="card" href="/ui/translate/media">{{ icon("subtitles", 28) }}
     <strong>Translate audio or video</strong>
     <span>Upload a recorded call or a training video and download translated subtitles (SRT or WebVTT) that keep the timings.</span></a>
+  {% endif %}
   <a class="card" href="/ui/review">{{ icon("review", 28) }}
     <strong>Review translations</strong>
     <span>Approve or correct machine translations one segment at a time. Saved segments go into translation memory.</span></a>

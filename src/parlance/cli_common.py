@@ -109,6 +109,18 @@ QualityEstimateOption = Annotated[
 ]
 
 
+def exit_if_off(enabled: bool, method: str, setting: str) -> None:
+    """Stop a command whose translation method is turned off (PAR-246), naming its setting."""
+    if enabled:
+        return
+    typer.secho(
+        f"error: {method} is turned off; set {setting}=true to turn it on",
+        fg=typer.colors.RED,
+        err=True,
+    )
+    raise typer.Exit(2)
+
+
 def build_or_exit(
     settings: Settings,
     glossary_csv: Path | None,

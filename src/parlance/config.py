@@ -146,6 +146,11 @@ class Settings(BaseSettings):
     memory_min_score: float = Field(default=0.5, ge=0.0, le=1.0)  # drop weaker matches
     memory_limit: int = Field(default=3, ge=0)  # examples per prompt (0 disables retrieval)
 
+    # Translation methods that can be turned off (PAR-246). Off = hidden in the UI, 404 from
+    # its routes and refused by its CLI command; text translation is always on.
+    document_translation_enabled: bool = False
+    media_translation_enabled: bool = False  # audio and video
+
     # Document translation (`parlance translate-document`, `POST /translate/document`).
     document_max_mb: float = Field(default=20.0, gt=0)  # upload size limit
     document_max_pages: int = Field(default=200, ge=1)  # PDF pages
