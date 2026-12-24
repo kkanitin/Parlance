@@ -1,0 +1,201 @@
+{
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "comparisons": [
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+genre_conventions+locale_formatting+stable_prefix]",
+      "baseline": "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]",
+      "metric": "chrf",
+      "n_paired": 50,
+      "delta": 1.008678319090535,
+      "ci_low": -0.11759301693601437,
+      "ci_high": 2.0335104121369114,
+      "p_value": 0.08919108089191082,
+      "p_adjusted": 0.35676432356764326,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+genre_conventions+locale_formatting+stable_prefix]",
+      "baseline": "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]",
+      "metric": "term_accuracy",
+      "n_paired": 44,
+      "delta": -1.1834319526627155,
+      "ci_low": -2.907831737346107,
+      "ci_high": 0.0,
+      "p_value": 0.4981501849815019,
+      "p_adjusted": 1.0,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+      "baseline": "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]",
+      "metric": "chrf",
+      "n_paired": 50,
+      "delta": 0.7839040600994025,
+      "ci_low": -0.5255387616924881,
+      "ci_high": 1.965135562761909,
+      "p_value": 0.40885911408859116,
+      "p_adjusted": 0.8312168783121687,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+      "baseline": "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]",
+      "metric": "term_accuracy",
+      "n_paired": 44,
+      "delta": -0.5917159763313578,
+      "ci_low": -2.0006756756756747,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "p_adjusted": 1.0,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+      "baseline": "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]",
+      "metric": "chrf",
+      "n_paired": 50,
+      "delta": 0.9132597908947417,
+      "ci_low": -0.41640957038510445,
+      "ci_high": 2.078596318899312,
+      "p_value": 0.2770722927707229,
+      "p_adjusted": 0.8312168783121687,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+      "baseline": "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]",
+      "metric": "term_accuracy",
+      "n_paired": 44,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "p_adjusted": 1.0,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+      "baseline": "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+      "metric": "chrf",
+      "n_paired": 50,
+      "delta": 0.12935573079533924,
+      "ci_low": -0.8157442013267313,
+      "ci_high": 1.15924749219454,
+      "p_value": 0.8013198680131987,
+      "p_adjusted": 0.8312168783121687,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+      "baseline": "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+      "metric": "term_accuracy",
+      "n_paired": 44,
+      "delta": 0.5917159763313578,
+      "ci_low": 0.0,
+      "ci_high": 2.0006756756756747,
+      "p_value": 1.0,
+      "p_adjusted": 1.0,
+      "significant": false
+    }
+  ],
+  "scores": [
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+genre_conventions+locale_formatting+stable_prefix]",
+      "metric": "chrf",
+      "n": 50,
+      "score": 78.94997509745019,
+      "ci_low": 76.30298357083247,
+      "ci_high": 81.93800179298533
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+genre_conventions+locale_formatting+stable_prefix]",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 96.44970414201184,
+      "ci_low": 92.73717623158964,
+      "ci_high": 99.39412084921067
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]",
+      "metric": "chrf",
+      "n": 50,
+      "score": 77.94129677835966,
+      "ci_low": 75.23128716057325,
+      "ci_high": 81.04294888873447
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+locale_formatting+stable_prefix]",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 97.63313609467455,
+      "ci_low": 94.53514484617112,
+      "ci_high": 100.0
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+      "metric": "chrf",
+      "n": 50,
+      "score": 78.8545565692544,
+      "ci_low": 76.51224289470336,
+      "ci_high": 81.31653933744549
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 97.63313609467455,
+      "ci_low": 94.53514484617112,
+      "ci_high": 100.0
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+      "metric": "chrf",
+      "n": 50,
+      "score": 78.72520083845906,
+      "ci_low": 76.50269233502172,
+      "ci_high": 81.24131847403333
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 97.0414201183432,
+      "ci_low": 93.36924493554328,
+      "ci_high": 100.0
+    }
+  ]
+}

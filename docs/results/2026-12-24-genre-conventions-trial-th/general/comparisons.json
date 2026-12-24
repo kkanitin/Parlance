@@ -1,0 +1,109 @@
+{
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "comparisons": [
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "llm[register+context+genre_conventions+locale_formatting+stable_prefix]",
+      "baseline": "llm[register+context+locale_formatting+stable_prefix]",
+      "metric": "chrf",
+      "n_paired": 48,
+      "delta": 1.157173319499023,
+      "ci_low": 0.2157814506591693,
+      "ci_high": 2.172706122231851,
+      "p_value": 0.0331966803319668,
+      "p_adjusted": 0.0663933606639336,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "llm[register+context+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+      "baseline": "llm[register+context+locale_formatting+stable_prefix]",
+      "metric": "chrf",
+      "n_paired": 48,
+      "delta": -0.16804486471278324,
+      "ci_low": -1.2246810373899772,
+      "ci_high": 0.883495388128559,
+      "p_value": 0.766023397660234,
+      "p_adjusted": 0.766023397660234,
+      "significant": false
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "llm[register+context+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+      "baseline": "llm[register+context+locale_formatting+stable_prefix]",
+      "metric": "chrf",
+      "n_paired": 48,
+      "delta": -1.9700083490767497,
+      "ci_low": -3.1614559112322795,
+      "ci_high": -0.7312564575676022,
+      "p_value": 0.0022997700229977,
+      "p_adjusted": 0.0091990800919908,
+      "significant": true
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "llm[register+context+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+      "baseline": "llm[register+context+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+      "metric": "chrf",
+      "n_paired": 48,
+      "delta": -1.8019634843639665,
+      "ci_low": -2.97920634799326,
+      "ci_high": -0.6961499861353955,
+      "p_value": 0.0030996900309969004,
+      "p_adjusted": 0.009299070092990702,
+      "significant": true
+    }
+  ],
+  "scores": [
+    {
+      "pair": "en->th",
+      "mode": "llm[register+context+genre_conventions+locale_formatting+stable_prefix]",
+      "metric": "chrf",
+      "n": 48,
+      "score": 67.83840056886761,
+      "ci_low": 65.6890131252647,
+      "ci_high": 69.98071313875472
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[register+context+locale_formatting+stable_prefix]",
+      "metric": "chrf",
+      "n": 48,
+      "score": 66.68122724936859,
+      "ci_low": 64.74204260826487,
+      "ci_high": 68.46173092458001
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[register+context+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+      "metric": "chrf",
+      "n": 48,
+      "score": 64.71121890029184,
+      "ci_low": 62.600446622340726,
+      "ci_high": 66.45121720516904
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[register+context+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+      "metric": "chrf",
+      "n": 48,
+      "score": 66.5131823846558,
+      "ci_low": 64.67449016193048,
+      "ci_high": 68.1093411227555
+    }
+  ]
+}

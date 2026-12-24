@@ -1,0 +1,17 @@
+{
+  "reader": "Claude (an LLM), not a native speaker",
+  "l1_false_positives": {},
+  "l1_new": {
+    "life-act-s122-en-th": "A and A+B: real. Section 118 came out as a mangled number with a broken character in it."
+  },
+  "meaning_flags_statute": {
+    "life-act-s122-en-th": "real: the mangled section number above",
+    "life-act-s66.1-en-th": "real: the set phrase for 'mutatis mutandis' added where the source does not say it",
+    "life-act-s66.3-en-th": "real: the 30-day limit moved away from the notification it applies to, 'daily' newspapers added, and one garbled clause",
+    "life-act-s37.1-en-th": "arguable: petition became complaint, resolution became mediation",
+    "life-act-s93-en-th": "not a change of meaning: another verb for placing reserves",
+    "life-act-s115-i02-en-th": "not a change of meaning: a law's title and its era written in full",
+    "life-act-s87.2-i03-en-th": "arguable (A+B only): other governmental agencies became other government departments"
+  },
+  "meaning_flags_general": "not classified one by one"
+}

@@ -23,7 +23,8 @@ next to this script, holds item ids and which letter is which variant.
 `ranks` checks a saved ranks file against the key and writes `ranks.json`: per item, each
 variant's rank and whether the owner marked its meaning as wrong. No text and no notes.
 
-`collect` copies the runs' text-free files into this folder, under short names.
+`collect` copies the runs' text-free files into this folder, under short names, and adds up
+each variant's own cost, time and rewrites (`effort.json`).
 
 `report` applies the decision rule (README, "Decision rule") to the committed files, prints the
 tables as Markdown and writes `tables.json`.
@@ -225,6 +226,25 @@ RUN_FILES = ("manifest.json", "summary.md", "comparisons.json", "speed.json")
 SCORE_FILES = ("scorecard.json", "scorecards.jsonl", "redrafts.json")
 
 
+def _effort(run: Path, genre: str) -> dict[str, dict[str, float]]:
+    """Per variant: segments, cost, time and what the rewrite did, from its own calls."""
+    by_label = {label(genre, v): v for v in ADDED}
+    out: dict[str, dict[str, float]] = {}
+    for row in read_results(run):
+        if row.result is None:
+            continue
+        total = out.setdefault(by_label[row.mode], {"segments": 0, "cost_usd": 0, "elapsed_ms": 0})
+        total["segments"] += row.result.segments
+        total["cost_usd"] += row.result.usage.cost_usd or 0
+        total["elapsed_ms"] += row.elapsed_ms or 0
+        if (rewrite := row.result.naturalize) is not None:
+            for name in ("sent", "rewritten", "accepted", "rejected"):
+                total[name] = total.get(name, 0) + getattr(rewrite, name)
+            by_meaning = sum(d for r, d in rewrite.rejection_reasons.items() if "meaning" in r)
+            total["rejected_by_meaning"] = total.get("rejected_by_meaning", 0) + by_meaning
+    return out
+
+
 def collect(_: argparse.Namespace) -> None:
     key = json.loads(KEY.read_text(encoding="utf-8"))
     for genre, source in key["sources"].items():
@@ -232,6 +252,7 @@ def collect(_: argparse.Namespace) -> None:
         (out / "naturalness").mkdir(parents=True, exist_ok=True)
         for name in (*RUN_FILES, *SCORE_FILES):
             shutil.copy(run / name, out / name)
+        _write(out / "effort.json", _effort(run, genre))
         variants = {label(genre, v): v for v in ADDED}
         for path in sorted((run / "naturalness").glob("*.json")):
             report = json.loads(path.read_text(encoding="utf-8"))
@@ -364,6 +385,19 @@ def accuracy_table(genre: str) -> dict[str, Any]:
     return out
 
 
+def _agreement(
+    items: Sequence[Mapping[str, Any]], judge: Mapping[str, Any], variant: str
+) -> dict[str, int]:
+    """On the sheet's items that both decided: how often owner and judge chose the same side."""
+    counts = {"same": 0, "opposite": 0}
+    for item in items:
+        score = judge[item["genre"]][variant]["scores"].get(item["item_id"])
+        owner = item["rank"]["base"] - item["rank"][variant]
+        if score is not None and score != 50 and owner:
+            counts["same" if (score > 50) == (owner > 0) else "opposite"] += 1
+    return counts
+
+
 def decide(owner: Mapping[str, Any], judge: Mapping[str, Any], l12: Mapping[str, Any]) -> Any:
     """README, "Decision rule", applied to every variant."""
     readings = json.loads(READINGS.read_text(encoding="utf-8")) if READINGS.exists() else {}
@@ -419,8 +453,19 @@ def report(_: argparse.Namespace) -> None:
                 if i in judge[g][y]["scores"]
             ]
             between[f"{x}-vs-{y}"] = _mean(differences)
+    letters = {i["item_id"]: i["letters"] for i in json.loads(KEY.read_text("utf-8"))["items"]}
+    unchanged = {
+        g: sum(
+            letters[i["item_id"]]["B"] == letters[i["item_id"]]["base"]
+            for i in items
+            if i["genre"] == g
+        )
+        for g in BASE
+    }
     tables = {
         "owner": owner,
+        "sheet_items_b_left_unchanged": unchanged,
+        "owner_judge_agreement": {v: _agreement(items, judge, v) for v in TRIED},
         "owner_wrong_meaning": {
             v: [i["item_id"] for i in items if v in i["wrong_meaning"]] for v in ADDED
         },
@@ -428,6 +473,9 @@ def report(_: argparse.Namespace) -> None:
         "judge_between": between,
         "native": {g: native_table(g) for g in BASE},
         "accuracy": l12,
+        "effort": {
+            g: json.loads((HERE / g / "effort.json").read_text(encoding="utf-8")) for g in BASE
+        },
         "decision": decide(owner, judge, l12),
     }
     _write(TABLES, tables)
@@ -471,6 +519,18 @@ def _print(tables: Mapping[str, Any]) -> None:
                 "–" if adherence is None else f"{adherence:.1f}",
             ]
             print(f"| {genre} | {NAMES[variant]} | {' | '.join(row)} |")
+    print("\n| Genre | Variant | USD / 1,000 segments | ms / segment | Rewritten | Kept |")
+    print("|---|---|---|---|---|---|")
+    for genre in BASE:
+        for variant, total in tables["effort"][genre].items():
+            count = total["segments"]
+            cost, time = 1000 * total["cost_usd"] / count, total["elapsed_ms"] / count
+            row = [f"{cost:.2f}", f"{time:,.0f}", "–", "–"]
+            if "sent" in total:
+                row[2:] = [f"{total['rewritten']} of {total['sent']}", str(total["accepted"])]
+            print(f"| {genre} | {NAMES[variant]} | {' | '.join(row)} |")
+    print("\nOwner and judge, same sheet items:", json.dumps(tables["owner_judge_agreement"]))
+    print("Sheet items B left unchanged:", json.dumps(tables["sheet_items_b_left_unchanged"]))
     print("\nJudge, variant against variant:", json.dumps(tables["judge_between"], indent=2))
     print("\nDecision:", json.dumps(tables["decision"], indent=2))
 

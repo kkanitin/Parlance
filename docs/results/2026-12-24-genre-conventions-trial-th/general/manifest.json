@@ -1,0 +1,748 @@
+{
+  "run_id": "20261224T091947Z-paired",
+  "started_at": "2026-12-24T09:19:47+00:00",
+  "finished_at": "2026-12-24T09:22:43+00:00",
+  "dataset": "data/public/th-native-general-v0.1/test_set.back.jsonl",
+  "dataset_sha256": "8b38f15fce515f85af9137eb46bcb6949633d727ed72c6e91511c08fad22e2e5",
+  "dataset_version": null,
+  "subset": null,
+  "items": 48,
+  "target_locale_overrides": {
+    "en": "en-US"
+  },
+  "genre": "general_prose",
+  "review_status": {
+    "pending": 48
+  },
+  "origins": [
+    "public"
+  ],
+  "modes": [
+    "llm[register+context+locale_formatting+stable_prefix]",
+    "llm[register+context+genre_conventions+locale_formatting+stable_prefix]",
+    "llm[register+context+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+    "llm[register+context+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]"
+  ],
+  "concurrency": 8,
+  "machine": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "architecture": "AMD64",
+    "processor": "Intel64 Family 6 Model 191 Stepping 2, GenuineIntel",
+    "cpu_count": 20,
+    "memory_gb": 31.7,
+    "gpu": [
+      "NVIDIA GeForce RTX 3070"
+    ]
+  },
+  "prompt_cache": true,
+  "rate_limit_retries": 0,
+  "rate_limit_backoff": {
+    "max_retries": 6,
+    "base_seconds": 2.0,
+    "max_seconds": 60.0
+  },
+  "feature_sets": {
+    "llm[register+context+locale_formatting+stable_prefix]": {
+      "engine": "llm",
+      "machine": null,
+      "domain": false,
+      "glossary": false,
+      "register": true,
+      "context": true,
+      "memory": false,
+      "refine": false,
+      "naturalize": false,
+      "language_pack": false,
+      "genre_conventions": false,
+      "genre_rewrite": false,
+      "locale_formatting": true,
+      "stable_prefix": true,
+      "summary": false,
+      "defined_terms": false,
+      "window": false
+    },
+    "llm[register+context+genre_conventions+locale_formatting+stable_prefix]": {
+      "engine": "llm",
+      "machine": null,
+      "domain": false,
+      "glossary": false,
+      "register": true,
+      "context": true,
+      "memory": false,
+      "refine": false,
+      "naturalize": false,
+      "language_pack": false,
+      "genre_conventions": true,
+      "genre_rewrite": false,
+      "locale_formatting": true,
+      "stable_prefix": true,
+      "summary": false,
+      "defined_terms": false,
+      "window": false
+    },
+    "llm[register+context+naturalize+genre_rewrite+locale_formatting+stable_prefix]": {
+      "engine": "llm",
+      "machine": null,
+      "domain": false,
+      "glossary": false,
+      "register": true,
+      "context": true,
+      "memory": false,
+      "refine": false,
+      "naturalize": true,
+      "language_pack": false,
+      "genre_conventions": false,
+      "genre_rewrite": true,
+      "locale_formatting": true,
+      "stable_prefix": true,
+      "summary": false,
+      "defined_terms": false,
+      "window": false
+    },
+    "llm[register+context+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]": {
+      "engine": "llm",
+      "machine": null,
+      "domain": false,
+      "glossary": false,
+      "register": true,
+      "context": true,
+      "memory": false,
+      "refine": false,
+      "naturalize": true,
+      "language_pack": false,
+      "genre_conventions": true,
+      "genre_rewrite": true,
+      "locale_formatting": true,
+      "stable_prefix": true,
+      "summary": false,
+      "defined_terms": false,
+      "window": false
+    }
+  },
+  "no_domain_variants": [],
+  "compare": [
+    [
+      "llm[register+context+genre_conventions+locale_formatting+stable_prefix]",
+      "llm[register+context+locale_formatting+stable_prefix]"
+    ],
+    [
+      "llm[register+context+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+      "llm[register+context+locale_formatting+stable_prefix]"
+    ],
+    [
+      "llm[register+context+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+      "llm[register+context+locale_formatting+stable_prefix]"
+    ],
+    [
+      "llm[register+context+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+      "llm[register+context+naturalize+genre_rewrite+locale_formatting+stable_prefix]"
+    ]
+  ],
+  "llm_model": "anthropic/claude-sonnet-5-5",
+  "llm_temperature": 0.0,
+  "llm_endpoint": null,
+  "llm_model_details": null,
+  "variant_models": {
+    "llm[register+context+locale_formatting+stable_prefix]": "anthropic/claude-sonnet-5-5",
+    "llm[register+context+genre_conventions+locale_formatting+stable_prefix]": "anthropic/claude-sonnet-5-5",
+    "llm[register+context+naturalize+genre_rewrite+locale_formatting+stable_prefix]": "anthropic/claude-sonnet-5-5",
+    "llm[register+context+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]": "anthropic/claude-sonnet-5-5"
+  },
+  "llm_models": {
+    "anthropic/claude-sonnet-5-5": {
+      "endpoint": null,
+      "details": null,
+      "completion_params": {}
+    }
+  },
+  "pricing": {
+    "usd_per_1k_input_tokens": null,
+    "usd_per_1k_output_tokens": null,
+    "applies_to": "models without a LiteLLM price (a 0.0 price for a local model counts as none)"
+  },
+  "prompt_template": "translate.v1@8efe4b52",
+  "variant_prompt_templates": {
+    "llm[register+context+locale_formatting+stable_prefix]": "translate.v3@8e3ebf8f",
+    "llm[register+context+genre_conventions+locale_formatting+stable_prefix]": "translate.v3@8e3ebf8f+genre_conventions.v1@63444021",
+    "llm[register+context+naturalize+genre_rewrite+locale_formatting+stable_prefix]": "translate.v3@8e3ebf8f",
+    "llm[register+context+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]": "translate.v3@8e3ebf8f+genre_conventions.v1@63444021"
+  },
+  "document_template_version": "v3",
+  "document_context": null,
+  "consistency": [],
+  "quality_estimate": null,
+  "refine": null,
+  "naturalize": {
+    "template": "naturalize.v2@f45cd91a",
+    "meaning_check": "meaning_check.v1@6b930df1",
+    "meaning_check_model": "anthropic/claude-opus-5-5",
+    "genre_template": "naturalize.v3@1161350c",
+    "packs": {
+      "th": {
+        "id": "th.v3@76f94f65",
+        "version": 3,
+        "status": "self-reviewed",
+        "sha256": "76f94f658360300b0a5a8a74b95ecf853ed9195161ec52e4a9a6de2b7c097bbe",
+        "patterns": 10,
+        "genres": [
+          "general_prose",
+          "legislation"
+        ]
+      }
+    }
+  },
+  "genre_conventions": {
+    "packs": {
+      "th": {
+        "id": "th.v3@76f94f65",
+        "version": 3,
+        "status": "self-reviewed",
+        "sha256": "76f94f658360300b0a5a8a74b95ecf853ed9195161ec52e4a9a6de2b7c097bbe",
+        "patterns": 10,
+        "genres": [
+          "general_prose",
+          "legislation"
+        ]
+      }
+    }
+  },
+  "locale_formatting": {
+    "packs": {
+      "th": {
+        "id": "th.v3@76f94f65",
+        "version": 3,
+        "status": "self-reviewed",
+        "sha256": "76f94f658360300b0a5a8a74b95ecf853ed9195161ec52e4a9a6de2b7c097bbe",
+        "patterns": 10,
+        "genres": [
+          "general_prose",
+          "legislation"
+        ]
+      }
+    }
+  },
+  "machine_translators": {},
+  "glossary_source": "data/glossary.csv",
+  "glossary_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "glossary_terms": 0,
+  "translation_memory": {
+    "source": "none",
+    "limit": 3,
+    "min_score": 0.5,
+    "snapshot": {
+      "rows": 0,
+      "sha256": null,
+      "embedder": null
+    },
+    "leakage_rule": "Translation memory entries whose normalized source text occurs in the item's source, or whose normalized target text occurs in the item's reference, are never retrieved."
+  },
+  "git_sha": "75a8a75-dirty",
+  "versions": {
+    "parlance": "0.1.0",
+    "python": "3.12.12",
+    "litellm": "1.108.1",
+    "sacrebleu": "2.6.0",
+    "numpy": "1.26.4",
+    "pythainlp": "5.4.0"
+  },
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "summary": [
+    {
+      "pair": "en->th",
+      "mode": "llm[register+context+genre_conventions+locale_formatting+stable_prefix]",
+      "n": 48,
+      "errors": 0,
+      "unsupported": 0,
+      "chrf": 67.83840056886761,
+      "term_accuracy": null,
+      "forbidden": 0,
+      "memory_hit_rate": null,
+      "comet": null,
+      "avg_latency_ms": 3691.625,
+      "cost_usd": 0.21852280000000002,
+      "cost_per_1k_items": 4.552558333333334,
+      "pricing": "provider",
+      "numbering_failures": 0,
+      "numbering_failure_rate": 0.0,
+      "extra_text": 0,
+      "extra_text_rate": 0.0,
+      "input_tokens": 64171,
+      "cache_read_input_tokens": 53568,
+      "cache_creation_input_tokens": 0,
+      "segments": 170
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[register+context+locale_formatting+stable_prefix]",
+      "n": 48,
+      "errors": 0,
+      "unsupported": 0,
+      "chrf": 66.68122724936859,
+      "term_accuracy": null,
+      "forbidden": 0,
+      "memory_hit_rate": null,
+      "comet": null,
+      "avg_latency_ms": 3562.5208333333335,
+      "cost_usd": 0.23783600000000002,
+      "cost_per_1k_items": 4.954916666666667,
+      "pricing": "provider",
+      "numbering_failures": 0,
+      "numbering_failure_rate": 0.0,
+      "extra_text": 0,
+      "extra_text_rate": 0.0,
+      "input_tokens": 23083,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 0,
+      "segments": 170
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[register+context+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+      "n": 48,
+      "errors": 0,
+      "unsupported": 0,
+      "chrf": 64.71121890029184,
+      "term_accuracy": null,
+      "forbidden": 0,
+      "memory_hit_rate": null,
+      "comet": null,
+      "avg_latency_ms": 10073.416666666666,
+      "cost_usd": 0.842646,
+      "cost_per_1k_items": 17.555125,
+      "pricing": "provider",
+      "numbering_failures": 0,
+      "numbering_failure_rate": 0.0,
+      "extra_text": 0,
+      "extra_text_rate": 0.0,
+      "input_tokens": 217640,
+      "cache_read_input_tokens": 147340,
+      "cache_creation_input_tokens": 0,
+      "segments": 170
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[register+context+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+      "n": 48,
+      "errors": 0,
+      "unsupported": 0,
+      "chrf": 66.5131823846558,
+      "term_accuracy": null,
+      "forbidden": 0,
+      "memory_hit_rate": null,
+      "comet": null,
+      "avg_latency_ms": 9622.333333333334,
+      "cost_usd": 0.8479992000000001,
+      "cost_per_1k_items": 17.66665,
+      "pricing": "provider",
+      "numbering_failures": 0,
+      "numbering_failure_rate": 0.0,
+      "extra_text": 0,
+      "extra_text_rate": 0.0,
+      "input_tokens": 179887,
+      "cache_read_input_tokens": 95232,
+      "cache_creation_input_tokens": 0,
+      "segments": 170
+    }
+  ],
+  "naturalize_counts": [
+    {
+      "pair": "en->th",
+      "mode": "llm[register+context+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+      "items": 48,
+      "segments": 170,
+      "sent": 170,
+      "rewritten": 123,
+      "accepted": 93,
+      "rejected": 30,
+      "rejection_reasons": {
+        "meaning:added": 2,
+        "meaning:changed": 3,
+        "meaning:dropped": 6,
+        "meaning:neighbour": 19
+      },
+      "fallbacks": 0,
+      "cost_usd": 0.2445192,
+      "unpriced_calls": 0,
+      "meaning_checked": 123,
+      "meaning_cost_usd": 0.362184,
+      "meaning_unpriced_calls": 0
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[register+context+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+      "items": 48,
+      "segments": 170,
+      "sent": 170,
+      "rewritten": 133,
+      "accepted": 93,
+      "rejected": 40,
+      "rejection_reasons": {
+        "facts": 1,
+        "length": 1,
+        "meaning:added": 4,
+        "meaning:changed": 5,
+        "meaning:dropped": 4,
+        "meaning:neighbour": 24,
+        "negation": 1
+      },
+      "fallbacks": 0,
+      "cost_usd": 0.26038120000000003,
+      "unpriced_calls": 0,
+      "meaning_checked": 130,
+      "meaning_cost_usd": 0.349072,
+      "meaning_unpriced_calls": 0
+    }
+  ],
+  "flagging": {
+    "bad_chrf_below": 60.0,
+    "rows": [
+      {
+        "mode": "llm[register+context+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.5,
+        "items": 48,
+        "flagged": 3,
+        "bad": 6,
+        "caught": 1,
+        "bad_chrf": 6,
+        "caught_chrf": 1,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.7,
+        "items": 48,
+        "flagged": 48,
+        "bad": 6,
+        "caught": 6,
+        "bad_chrf": 6,
+        "caught_chrf": 6,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.8,
+        "items": 48,
+        "flagged": 48,
+        "bad": 6,
+        "caught": 6,
+        "bad_chrf": 6,
+        "caught_chrf": 6,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.85,
+        "items": 48,
+        "flagged": 48,
+        "bad": 6,
+        "caught": 6,
+        "bad_chrf": 6,
+        "caught_chrf": 6,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.9,
+        "items": 48,
+        "flagged": 48,
+        "bad": 6,
+        "caught": 6,
+        "bad_chrf": 6,
+        "caught_chrf": 6,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.95,
+        "items": 48,
+        "flagged": 48,
+        "bad": 6,
+        "caught": 6,
+        "bad_chrf": 6,
+        "caught_chrf": 6,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+genre_conventions+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.5,
+        "items": 48,
+        "flagged": 3,
+        "bad": 7,
+        "caught": 0,
+        "bad_chrf": 7,
+        "caught_chrf": 0,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+genre_conventions+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.7,
+        "items": 48,
+        "flagged": 48,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 7,
+        "caught_chrf": 7,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+genre_conventions+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.8,
+        "items": 48,
+        "flagged": 48,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 7,
+        "caught_chrf": 7,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+genre_conventions+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.85,
+        "items": 48,
+        "flagged": 48,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 7,
+        "caught_chrf": 7,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+genre_conventions+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.9,
+        "items": 48,
+        "flagged": 48,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 7,
+        "caught_chrf": 7,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+genre_conventions+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.95,
+        "items": 48,
+        "flagged": 48,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 7,
+        "caught_chrf": 7,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.5,
+        "items": 48,
+        "flagged": 3,
+        "bad": 7,
+        "caught": 0,
+        "bad_chrf": 7,
+        "caught_chrf": 0,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.7,
+        "items": 48,
+        "flagged": 48,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 7,
+        "caught_chrf": 7,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.8,
+        "items": 48,
+        "flagged": 48,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 7,
+        "caught_chrf": 7,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.85,
+        "items": 48,
+        "flagged": 48,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 7,
+        "caught_chrf": 7,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.9,
+        "items": 48,
+        "flagged": 48,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 7,
+        "caught_chrf": 7,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.95,
+        "items": 48,
+        "flagged": 48,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 7,
+        "caught_chrf": 7,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.5,
+        "items": 48,
+        "flagged": 3,
+        "bad": 13,
+        "caught": 0,
+        "bad_chrf": 13,
+        "caught_chrf": 0,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.7,
+        "items": 48,
+        "flagged": 48,
+        "bad": 13,
+        "caught": 13,
+        "bad_chrf": 13,
+        "caught_chrf": 13,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.8,
+        "items": 48,
+        "flagged": 48,
+        "bad": 13,
+        "caught": 13,
+        "bad_chrf": 13,
+        "caught_chrf": 13,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.85,
+        "items": 48,
+        "flagged": 48,
+        "bad": 13,
+        "caught": 13,
+        "bad_chrf": 13,
+        "caught_chrf": 13,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.9,
+        "items": 48,
+        "flagged": 48,
+        "bad": 13,
+        "caught": 13,
+        "bad_chrf": 13,
+        "caught_chrf": 13,
+        "bad_term": 0,
+        "caught_term": 0
+      },
+      {
+        "mode": "llm[register+context+naturalize+genre_conventions+genre_rewrite+locale_formatting+stable_prefix]",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.95,
+        "items": 48,
+        "flagged": 48,
+        "bad": 13,
+        "caught": 13,
+        "bad_chrf": 13,
+        "caught_chrf": 13,
+        "bad_term": 0,
+        "caught_term": 0
+      }
+    ],
+    "quality_coverage": []
+  }
+}
