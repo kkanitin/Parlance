@@ -1,5 +1,5 @@
 <!-- parlance:languages:start -->
-**Languages:** **English** (original) · [ไทย](README.th.md) (translated by Parlance, partly reviewed) · [日本語](README.ja.md) (translated by Parlance, unreviewed) · [Tiếng Việt](README.vi.md) (translated by Parlance, unreviewed)
+**Languages:** **English** (original) · [ไทย](README.th.md) (translated by Parlance, reviewed) · [日本語](README.ja.md) (translated by Parlance, unreviewed) · [Tiếng Việt](README.vi.md) (translated by Parlance, unreviewed)
 <!-- parlance:languages:end -->
 
 # Parlance
@@ -19,7 +19,7 @@ policy), one term is translated three ways in one document, and a claims letter
 comes out in the register of a contract. Parlance gives an LLM what a professional
 translator would use (an approved glossary, translation memory, the surrounding
 document and the target register) and then **measures** each piece of that context:
-chrF against reference translations, terminology accuracy, cost and latency per
+chrF against reference translations, term accuracy, cost and latency per
 mode, with paired significance tests. It translates Thai↔English from any domain;
 insurance is the best-supported one.
 
@@ -52,7 +52,7 @@ Add `--dry-run` to see the prompt without calling a model (no key needed). The f
 setup with Postgres, the HTTP API and the desktop UI is in
 [Using Parlance](docs/usage.md#full-setup).
 
-## What this demonstrates
+## What this project demonstrates
 
 Each claim links to its evidence: a committed run with manifest, summary and
 comparisons under [`docs/results/`](docs/results/).
@@ -63,8 +63,10 @@ comparisons under [`docs/results/`](docs/results/).
   [how it works](docs/evaluation.md#is-a-difference-real)).
 - **An ablation that finds which context feature pays.** Translation memory brings
   the en→th chrF gain (+3.6 [+3.0, +4.4]); the glossary brings terminology (+7 pp
-  en→th, +13 pp th→en); domain, register and document context show no measurable
-  effect ([ablation](docs/results.md#which-context-feature-helps-ablation)).
+  en→th, +13 pp th→en). Domain wording alone, register, and the text just before the
+  segment show no measurable effect
+  ([ablation](docs/results.md#which-context-feature-helps-ablation)). That preceding
+  text is the older, simpler form of document context, not the `document` mode below.
 - **Local vs cloud model.** `qwen3:8b` on one desktop GPU is 17–23 chrF behind
   Sonnet 5.5 into Thai; the glossary closes the terminology gap (47% → 97–98%) but
   not the rest ([local vs cloud](docs/results.md#local-model-vs-cloud-model),
@@ -76,15 +78,16 @@ comparisons under [`docs/results/`](docs/results/).
 - **Needs-review flagging, measured honestly.** Each segment is flagged with
   reasons; the target of reviewing ~20% of items at a useful recall is **not**
   reached yet ([flagging results](docs/results.md#needs-review-flagging-can-a-reviewer-skip-most-segments)).
-- **A second pass, measured before it shipped as a default.** An MQM critic (Opus 5.5)
-  flags errors and the translator fixes only those spans. On the insurance set it
+- **A second pass, measured and kept opt-in.** An MQM critic (Opus 5.5) flags errors and
+  the translation model fixes only those spans. On the insurance set it
   changed 3–7% of segments for no significant chrF gain (+0.6 and +0.2) at 1.5–4.2× the
   cost per segment, so it stays opt-in
   ([critique and refine](docs/results.md#critique-and-refine-is-a-second-pass-worth-its-cost),
   [ADR 0012](docs/adr/0012-critique-and-refine-stays-opt-in.md)).
-- **Document-level context, with its cost stated.** A one-call document summary and a
-  window of neighbouring segments, with the model's own earlier translations, are the
-  `document` mode, the default for whole documents. On the insurance sets it raised
+- **Document-level context, with its cost stated.** The newer `document` mode, the
+  default for whole documents, adds a one-call document summary and a window of
+  neighbouring segments with the model's own earlier translations. The ablation above
+  did not test it. On the insurance sets it raised
   chrF by +0.7 to +5.4 in all four directions (largest into Japanese) at 1.4–1.7× the
   cost per segment. That is over the 1.5× limit set before the run into English, and
   the ADR says so. Pinned defined terms stay opt-in
@@ -95,7 +98,7 @@ comparisons under [`docs/results/`](docs/results/).
   data. These sets (ja v0.1, vi v0.1, th-fleurs v0.1) are **unreviewed**
   ([four more directions](docs/results.md#japanese-and-vietnamese-four-more-directions),
   [general domain](docs/results.md#general-domain-vs-insurance)).
-- **A reviewer loop that feeds memory.** Approved and corrected translations go back
+- **A review loop that feeds memory.** Approved and corrected translations go back
   into translation memory; writing back half a document lifts chrF on the other
   half by +1.4 to +1.6 ([write-back](docs/results.md#review-write-back)).
 
@@ -142,8 +145,8 @@ flowchart LR
   with `google` as an external baseline and leave-one-out modes for ablation.
   Terms are checked in every mode, so modes compare directly.
 - **Translation memory** retrieves approved translations of similar segments
-  (pgvector cosine + rapidfuzz re-ranking), with a leakage guard so a test item
-  never retrieves itself ([details](docs/evaluation.md#measuring-translation-memory)).
+  (pgvector cosine + rapidfuzz re-ranking), with a test-data leakage guard so a
+  test item never retrieves itself ([details](docs/evaluation.md#measuring-translation-memory)).
 - **One prompt template** is shared by all LLM modes, so the only difference
   between two modes is the feature being tested
   ([ADR 0005](docs/adr/0005-one-prompt-template-for-all-modes.md)).
@@ -164,8 +167,8 @@ flowchart LR
   glossary, translation memory, eval set, baseline and ablation, go/no-go, deploy, each
   step run on a toy domain.
 - [Deploying Parlance](docs/deploy.md): one `docker compose up` for Postgres, API and UI
-  in a customer's environment; local-model option for data residency; cost per 1,000
-  segments.
+  in a customer's environment. The guide also covers the local-model option for data
+  residency and the cost per 1,000 segments.
 - [Integrating a local LLM](docs/local-llm.md): Ollama, vLLM or LM Studio, end to end.
 - [Tracing with Langfuse](docs/tracing.md): one trace per translation, metadata only
   by default.
@@ -174,6 +177,21 @@ flowchart LR
 - [Dataset review guideline](docs/dataset-review-guideline.md) and the dataset cards
   in [`data/public/`](data/public/).
 - [Decisions (ADRs)](docs/adr/).
+
+<a id="checked-by-whom"></a>
+
+## What has been checked, and by whom
+
+I'm a native Thai speaker, not a linguist or a professional translator, and I built
+this system. So when I say the Thai reads well, I mean it reads naturally to me as a
+Thai reader. It is not an independent or expert review, and it does not validate any
+score on this page. For the other directions I rely on automatic scores and LLM judges.
+
+| Direction | Human check | What I claim |
+|---|---|---|
+| English→Thai | Partial, all by me. I read through all of the Thai README and decided on all 44 entries of the [Thai translationese pack and genre conventions](docs/results.md#the-thai-pack-the-owners-self-review). I also judged several small samples of output, among them ones of [15](docs/results.md#judge-calibration-can-the-l4-judge-be-trusted), [10](docs/results.md#naturalness-rewrite-pass-and-thai-pack-ablation) and [30](docs/results.md#naturalness-the-judge-is-not-trusted-for-enth) items (the last two blind). The test set's references are LLM-reviewed only. | The main focus, measured and partly judged by a native speaker |
+| Thai→English | None by a native English speaker | Measured by automatic scores; naturalness judged only by an LLM, not by a person |
+| Japanese, Vietnamese | None: I don't read either language | A language can be added without changing the core. Not a quality claim |
 
 ## Public test sets
 
@@ -198,7 +216,8 @@ summary and comparisons are committed in [`docs/results/`](docs/results/).
 
 - **No test set is native-reviewed.** oic v0.2 was reviewed by two LLM reviewers
   (Cohen's κ 0.76); the other sets are unreviewed. Read every score as "against
-  these references", not as human-judged quality.
+  these references", not as human-judged quality. What a person did check is in
+  [What has been checked, and by whom](#checked-by-whom).
 - **Needs-review flagging does not yet let a reviewer skip most segments.** Without
   the LLM judge almost every segment is flagged; with it, the flags catch only a
   little more than chance ([results](docs/results.md#needs-review-flagging-can-a-reviewer-skip-most-segments)).

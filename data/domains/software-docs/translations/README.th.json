@@ -4,8 +4,8 @@
   "target_lang": "th",
   "domain": "software-docs",
   "order": 0,
-  "source_sha256": "7965c4adaeb9ee33ae084f9ef90bad2dbdc89180b2b53ddc5d213b83d8e25892",
-  "source_commit": "c6c88cd",
+  "source_sha256": "4b734714df852bc55f3cb98b57e2370f0eac3aff34fbdc337dd860a0074d71ff",
+  "source_commit": "86449f2",
   "model": "claude-sonnet-5-5",
   "translated_on": "2026-12-24",
   "segments": [
@@ -31,22 +31,22 @@
     },
     {
       "part": "body",
-      "source": "Machine translation without context goes wrong in ways that matter in regulated work. \"Policy\" becomes นโยบาย (government policy) instead of กรมธรรม์ (insurance policy), one term is translated three ways in one document, and a claims letter comes out in the register of a contract. Parlance gives an LLM what a professional translator would use (an approved glossary, translation memory, the surrounding document and the target register) and then **measures** each piece of that context: chrF against reference translations, terminology accuracy, cost and latency per mode, with paired significance tests. It translates Thai↔English from any domain; insurance is the best-supported one.",
+      "source": "Machine translation without context goes wrong in ways that matter in regulated work. \"Policy\" becomes นโยบาย (government policy) instead of กรมธรรม์ (insurance policy), one term is translated three ways in one document, and a claims letter comes out in the register of a contract. Parlance gives an LLM what a professional translator would use (an approved glossary, translation memory, the surrounding document and the target register) and then **measures** each piece of that context: chrF against reference translations, term accuracy, cost and latency per mode, with paired significance tests. It translates Thai↔English from any domain; insurance is the best-supported one.",
       "machine_output": "การแปลด้วยเครื่องที่ไม่มีบริบทประกอบมักผิดพลาดในแบบที่ส่งผลสำคัญต่องานในอุตสาหกรรมที่มีการกำกับดูแล คำว่า \"policy\" ถูกแปลเป็น นโยบาย (นโยบายของรัฐบาล) แทนที่จะเป็น กรมธรรม์ (กรมธรรม์ประกันภัย) คำศัพท์เดียวถูกแปลสามแบบในเอกสารฉบับเดียว และจดหมายเรื่องการเรียกร้องสินไหมทดแทนออกมาในระดับภาษาแบบสัญญา Parlance มอบสิ่งที่นักแปลมืออาชีพใช้ให้แก่ LLM (อภิธานศัพท์ที่ได้รับอนุมัติ หน่วยความจำการแปล เอกสารส่วนที่อยู่รอบข้าง และระดับภาษาของภาษาปลายทาง) จากนั้น**วัดผล**บริบททุกส่วนดังกล่าว ได้แก่ chrF เทียบกับคำแปลอ้างอิง ความถูกต้องของคำศัพท์เฉพาะ ต้นทุนและเวลาแฝงในแต่ละโหมด พร้อมการทดสอบนัยสำคัญแบบจับคู่ แปลได้ทั้งไทย↔อังกฤษจากทุกสาขา โดยสาขาประกันภัยได้รับการรองรับดีที่สุด",
       "translation": "การแปลด้วยเครื่องที่ไม่มีบริบทประกอบมักผิดพลาดในแบบที่ส่งผลสำคัญต่องานในอุตสาหกรรมที่มีการกำกับดูแล คำว่า \"policy\" ถูกแปลเป็น นโยบาย (นโยบายของรัฐบาล) แทนที่จะเป็น กรมธรรม์ (กรมธรรม์ประกันภัย) คำศัพท์เดียวถูกแปลสามแบบในเอกสารฉบับเดียว และจดหมายเรื่องการเรียกร้องสินไหมทดแทนออกมาในระดับภาษาแบบสัญญา Parlance มอบสิ่งที่นักแปลมืออาชีพใช้ให้แก่ LLM (อภิธานศัพท์ที่ได้รับอนุมัติ หน่วยความจำการแปล เอกสารส่วนที่อยู่รอบข้าง และระดับภาษาของภาษาปลายทาง) จากนั้น**วัดผล**บริบททุกส่วนดังกล่าว ได้แก่ chrF เทียบกับคำแปลอ้างอิง ความถูกต้องของคำศัพท์เฉพาะ ต้นทุนและเวลาแฝงในแต่ละโหมด พร้อมการทดสอบนัยสำคัญแบบจับคู่ แปลได้ทั้งไทย↔อังกฤษจากทุกสาขา โดยสาขาประกันภัยได้รับการรองรับดีที่สุด",
       "status": "approved",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
       "part": "body",
       "source": "**Headline result.** On Thai insurance law (en→th, Claude Sonnet 5.5), the insurance domain (glossary, translation memory and domain wording) raises chrF by **+3.3 [+2.6, +4.0]** and term accuracy by **+7 pp [+5, +10]** over the same model with no domain (paired bootstrap 95% intervals over 311 items, 187 of them with labelled terms; both significant after Holm correction). Test set: oic v0.2, **LLM-reviewed, not native-reviewed (PAR-42)**. {{1}}Details{{2}}.",
       "machine_output": "**ผลลัพธ์หลัก** บนกฎหมายประกันภัยของไทย (en→th, Claude Sonnet 5.5) โดเมนประกันภัย (อภิธานศัพท์ หน่วยความจำการแปล และถ้อยคำเฉพาะโดเมน) ช่วยเพิ่มค่า chrF **+3.3 [+2.6, +4.0]** และความถูกต้องของคำศัพท์ **+7 pp [+5, +10]** เมื่อเทียบกับโมเดลเดียวกันที่ไม่ใช้โดเมน (ช่วงความเชื่อมั่น 95% จาก paired bootstrap บน 311 รายการ โดย 187 รายการมีการระบุคำศัพท์ ทั้งสองค่ามีนัยสำคัญหลังการปรับแก้ด้วยวิธีของ Holm) ชุดทดสอบ: oic v0.2, **ตรวจทานโดย LLM ไม่ใช่โดยเจ้าของภาษา (PAR-42)** {{1}}รายละเอียด{{2}}",
-      "translation": "**ผลลัพธ์หลัก** บนกฎหมายประกันภัยของไทย (en→th, Claude Sonnet 5.5) โดเมนประกันภัย (อภิธานศัพท์ หน่วยความจำการแปล และถ้อยคำเฉพาะโดเมน) ช่วยเพิ่มค่า chrF **+3.3 [+2.6, +4.0]** และความถูกต้องของคำศัพท์ **+7 pp [+5, +10]** เมื่อเทียบกับโมเดลเดียวกันที่ไม่ใช้โดเมน (ช่วงความเชื่อมั่น 95% จาก paired bootstrap บน 311 รายการ โดย 187 รายการมีการระบุคำศัพท์ ทั้งสองค่ามีนัยสำคัญหลังการปรับแก้ด้วยวิธีของ Holm) ชุดทดสอบ: oic v0.2, **ตรวจทานโดย LLM ไม่ใช่โดยเจ้าของภาษา (PAR-42)** {{1}}รายละเอียด{{2}}",
-      "status": "approved",
+      "translation": "**ผลลัพธ์หลัก** บนกฎหมายประกันภัยของไทย (en→th, Claude Sonnet 5.5) โดเมนประกันภัย (อภิธานศัพท์ หน่วยความจำการแปล และถ้อยคำเฉพาะโดเมน) ช่วยเพิ่มค่า chrF **+3.3 [+2.6, +4.0]** และความถูกต้องของคำศัพท์เฉพาะ **+7 pp [+5, +10]** เมื่อเทียบกับโมเดลเดียวกันที่ไม่ใช้โดเมน (ช่วงความเชื่อมั่น 95% จาก paired bootstrap บน 311 รายการ โดย 187 รายการมีการระบุคำศัพท์ ทั้งสองค่ามีนัยสำคัญหลังการปรับแก้ด้วยวิธีของ Holm) ชุดทดสอบ: oic v0.2, **ตรวจทานโดย LLM ไม่ใช่โดยเจ้าของภาษา (PAR-42)** {{1}}รายละเอียด{{2}}",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
@@ -73,10 +73,10 @@
       "part": "body",
       "source": "{{1}}Eval results page: an ablation run, with the test set's LLM-reviewed note{{2}}",
       "machine_output": "{{1}}หน้าผลการประเมิน (Eval results): การรัน ablation พร้อมหมายเหตุของ test set ที่ผ่านการตรวจสอบโดย LLM{{2}}",
-      "translation": "{{1}}หน้าผลการประเมิน (Eval results): การรัน ablation พร้อมหมายเหตุของ test set ที่ผ่านการตรวจสอบโดย LLM{{2}}",
-      "status": "approved",
+      "translation": "{{1}}หน้าผลการประเมิน (Eval results): การรัน ablation พร้อมหมายเหตุของชุดทดสอบที่ผ่านการตรวจทานโดย LLM{{2}}",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
@@ -111,12 +111,12 @@
     },
     {
       "part": "body",
-      "source": "What this demonstrates",
-      "machine_output": "สิ่งที่ตัวอย่างนี้แสดงให้เห็น",
-      "translation": "สิ่งที่ตัวอย่างนี้แสดงให้เห็น",
+      "source": "What this project demonstrates",
+      "machine_output": "สิ่งที่โปรเจกต์นี้แสดงให้เห็น",
+      "translation": "สิ่งที่โปรเจกต์นี้แสดงให้เห็น",
       "status": "approved",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
@@ -141,12 +141,12 @@
     },
     {
       "part": "body",
-      "source": "**An ablation that finds which context feature pays.** Translation memory brings the en→th chrF gain (+3.6 [+3.0, +4.4]); the glossary brings terminology (+7 pp en→th, +13 pp th→en); domain, register and document context show no measurable effect ({{1}}ablation{{2}}).",
-      "machine_output": "**การทดลองถอดองค์ประกอบ (ablation) ที่ช่วยหาว่าคุณลักษณะบริบทใดให้ผลคุ้มค่า** หน่วยความจำการแปลช่วยเพิ่มคะแนน chrF ของคู่ en→th (+3.6 [+3.0, +4.4]) ส่วนอภิธานศัพท์ช่วยด้านคำศัพท์เฉพาะ (+7 pp สำหรับ en→th, +13 pp สำหรับ th→en) ส่วนโดเมน ระดับภาษา และบริบทระดับเอกสารไม่แสดงผลที่วัดได้ ({{1}}ablation{{2}})",
-      "translation": "**การทดลองถอดองค์ประกอบ (ablation) ที่ช่วยหาว่าคุณลักษณะบริบทใดให้ผลคุ้มค่า** หน่วยความจำการแปลช่วยเพิ่มคะแนน chrF ของคู่ en→th (+3.6 [+3.0, +4.4]) ส่วนอภิธานศัพท์ช่วยด้านคำศัพท์เฉพาะ (+7 pp สำหรับ en→th, +13 pp สำหรับ th→en) ส่วนโดเมน ระดับภาษา และบริบทระดับเอกสารไม่แสดงผลที่วัดได้ ({{1}}ablation{{2}})",
-      "status": "approved",
+      "source": "**An ablation that finds which context feature pays.** Translation memory brings the en→th chrF gain (+3.6 [+3.0, +4.4]); the glossary brings terminology (+7 pp en→th, +13 pp th→en). Domain wording alone, register, and the text just before the segment show no measurable effect ({{1}}ablation{{2}}). That preceding text is the older, simpler form of document context, not the {{3}} mode below.",
+      "machine_output": "**การทดลองถอดองค์ประกอบ (ablation) ที่ช่วยหาว่าคุณลักษณะบริบทใดให้ผลคุ้มค่า** หน่วยความจำการแปลช่วยเพิ่มคะแนน chrF ของคู่ en→th (+3.6 [+3.0, +4.4]) ส่วนอภิธานศัพท์ช่วยด้านคำศัพท์เฉพาะ (+7 pp สำหรับ en→th, +13 pp สำหรับ th→en) การระบุโดเมนด้วยถ้อยคำเพียงอย่างเดียว ระดับภาษา และข้อความที่อยู่ก่อนหน้าเซกเมนต์ไม่แสดงผลที่วัดได้ ({{1}}ablation{{2}}) ข้อความก่อนหน้านั้นเป็นบริบทระดับเอกสารรูปแบบเก่าที่เรียบง่ายกว่า ไม่ใช่โหมด {{3}} ด้านล่าง",
+      "translation": "**การทดลองถอดองค์ประกอบ (ablation) ที่ช่วยหาว่าคุณลักษณะบริบทใดให้ผลคุ้มค่า** หน่วยความจำการแปลช่วยเพิ่มคะแนน chrF ของคู่ en→th (+3.6 [+3.0, +4.4]) ส่วนอภิธานศัพท์ช่วยด้านคำศัพท์เฉพาะ (+7 pp สำหรับ en→th, +13 pp สำหรับ th→en) ถ้อยคำเฉพาะโดเมนเพียงอย่างเดียว ระดับภาษา และข้อความที่อยู่ก่อนหน้าเซกเมนต์ไม่แสดงผลที่วัดได้ ({{1}}ablation{{2}}) ข้อความก่อนหน้านั้นเป็นบริบทระดับเอกสารรูปแบบเก่าที่เรียบง่ายกว่า ไม่ใช่โหมด {{3}} ด้านล่าง",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
@@ -173,30 +173,30 @@
       "part": "body",
       "source": "**Needs-review flagging, measured honestly.** Each segment is flagged with reasons; the target of reviewing ~20% of items at a useful recall is **not** reached yet ({{1}}flagging results{{2}}).",
       "machine_output": "**การทำเครื่องหมาย needs-review ที่วัดผลอย่างตรงไปตรงมา** แต่ละ segment จะถูกทำเครื่องหมายพร้อมเหตุผล โดยเป้าหมายในการตรวจสอบรายการประมาณ 20% ที่ค่า recall ซึ่งใช้งานได้จริง **ยังไม่บรรลุ** ({{1}}ผลการทำเครื่องหมาย{{2}})",
-      "translation": "**การทำเครื่องหมาย needs-review ที่วัดผลอย่างตรงไปตรงมา** แต่ละ segment จะถูกทำเครื่องหมายพร้อมเหตุผล โดยเป้าหมายในการตรวจสอบรายการประมาณ 20% ที่ค่า recall ซึ่งใช้งานได้จริง **ยังไม่บรรลุ** ({{1}}ผลการทำเครื่องหมาย{{2}})",
-      "status": "approved",
+      "translation": "**การติดธง needs-review ที่วัดผลอย่างตรงไปตรงมา** แต่ละเซกเมนต์จะถูกติดธงพร้อมเหตุผล โดยเป้าหมายในการตรวจทานรายการประมาณ 20% ที่ค่า recall ซึ่งใช้งานได้จริง **ยังไม่บรรลุ** ({{1}}ผลการติดธง{{2}})",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
       "part": "body",
-      "source": "**A second pass, measured before it shipped as a default.** An MQM critic (Opus 5.5) flags errors and the translator fixes only those spans. On the insurance set it changed 3–7% of segments for no significant chrF gain (+0.6 and +0.2) at 1.5–4.2× the cost per segment, so it stays opt-in ({{1}}critique and refine{{2}}, {{3}}ADR 0012{{4}}).",
-      "machine_output": "**การตรวจรอบที่สอง ซึ่งวัดผลก่อนนำออกใช้เป็นค่าเริ่มต้น** MQM critic (Opus 5.5) จะระบุข้อผิดพลาด และผู้แปลจะแก้ไขเฉพาะช่วงข้อความเหล่านั้นเท่านั้น ในชุดข้อมูลด้านประกันภัย การตรวจรอบนี้เปลี่ยนแปลงข้อความ 3–7% โดยไม่ได้ค่า chrF เพิ่มขึ้นอย่างมีนัยสำคัญ (+0.6 และ +0.2) แต่มีต้นทุนต่อข้อความสูงขึ้น 1.5–4.2 เท่า จึงยังคงเป็นตัวเลือกที่ต้องเปิดใช้เอง ({{1}}critique and refine{{2}}, {{3}}ADR 0012{{4}})",
-      "translation": "**การตรวจรอบที่สอง ซึ่งวัดผลก่อนนำออกใช้เป็นค่าเริ่มต้น** MQM critic (Opus 5.5) จะระบุข้อผิดพลาด และผู้แปลจะแก้ไขเฉพาะช่วงข้อความเหล่านั้นเท่านั้น ในชุดข้อมูลด้านประกันภัย การตรวจรอบนี้เปลี่ยนแปลงข้อความ 3–7% โดยไม่ได้ค่า chrF เพิ่มขึ้นอย่างมีนัยสำคัญ (+0.6 และ +0.2) แต่มีต้นทุนต่อข้อความสูงขึ้น 1.5–4.2 เท่า จึงยังคงเป็นตัวเลือกที่ต้องเปิดใช้เอง ({{1}}critique and refine{{2}}, {{3}}ADR 0012{{4}})",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "source": "**A second pass, measured and kept opt-in.** An MQM critic (Opus 5.5) flags errors and the translation model fixes only those spans. On the insurance set it changed 3–7% of segments for no significant chrF gain (+0.6 and +0.2) at 1.5–4.2× the cost per segment, so it stays opt-in ({{1}}critique and refine{{2}}, {{3}}ADR 0012{{4}}).",
+      "machine_output": "**รอบที่สองที่มีการวัดผลและเปิดใช้เฉพาะเมื่อเลือกเท่านั้น** MQM critic (Opus 5.5) ติดธงข้อผิดพลาด และโมเดลแปลจะแก้ไขเฉพาะช่วงข้อความเหล่านั้น ในชุดข้อมูลประกันภัย รอบนี้เปลี่ยนแปลงเซกเมนต์ 3–7% โดยไม่ได้คะแนน chrF เพิ่มขึ้นอย่างมีนัยสำคัญ (+0.6 และ +0.2) แต่มีต้นทุนต่อเซกเมนต์สูงขึ้น 1.5–4.2 เท่า จึงยังคงเปิดใช้เฉพาะเมื่อเลือกเท่านั้น ({{1}}critique and refine{{2}}, {{3}}ADR 0012{{4}})",
+      "translation": "**รอบที่สองที่มีการวัดผลและเปิดใช้เฉพาะเมื่อเลือกเท่านั้น** MQM critic (Opus 5.5) ติดธงข้อผิดพลาด และโมเดลแปลจะแก้ไขเฉพาะช่วงข้อความเหล่านั้น ในชุดข้อมูลประกันภัย รอบนี้เปลี่ยนแปลงเซกเมนต์ 3–7% โดยไม่ได้คะแนน chrF เพิ่มขึ้นอย่างมีนัยสำคัญ (+0.6 และ +0.2) แต่มีต้นทุนต่อเซกเมนต์เป็น 1.5–4.2 เท่าของเดิม จึงยังคงเปิดใช้เฉพาะเมื่อเลือกเท่านั้น ({{1}}critique and refine{{2}}, {{3}}ADR 0012{{4}})",
+      "status": "corrected",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
       "part": "body",
-      "source": "**Document-level context, with its cost stated.** A one-call document summary and a window of neighbouring segments, with the model's own earlier translations, are the {{1}} mode, the default for whole documents. On the insurance sets it raised chrF by +0.7 to +5.4 in all four directions (largest into Japanese) at 1.4–1.7× the cost per segment. That is over the 1.5× limit set before the run into English, and the ADR says so. Pinned defined terms stay opt-in ({{2}}document context{{3}}, {{4}}ADR 0013{{5}}).",
-      "machine_output": "**บริบทระดับเอกสารพร้อมระบุต้นทุนอย่างชัดเจน** การสรุปเอกสารด้วยการเรียกเพียงครั้งเดียว ร่วมกับหน้าต่างของเซกเมนต์ข้างเคียงและคำแปลก่อนหน้าของโมเดลเอง คือโหมด {{1}} ซึ่งเป็นค่าเริ่มต้นสำหรับเอกสารทั้งฉบับ ในชุดข้อมูลประกันภัย โหมดนี้เพิ่มค่า chrF ได้ +0.7 ถึง +5.4 ในทั้งสี่ทิศทางการแปล (มากที่สุดในการแปลเป็นภาษาญี่ปุ่น) โดยมีต้นทุนต่อเซกเมนต์เป็น 1.4–1.7 เท่า ในการแปลเป็นภาษาอังกฤษ ต้นทุนดังกล่าวเกินขีดจำกัด 1.5 เท่าที่กำหนดไว้ก่อนการทดสอบ และ ADR ก็ระบุไว้เช่นนั้น คำศัพท์ที่กำหนดและตรึงไว้ยังคงเป็นตัวเลือกที่ต้องเปิดใช้เอง ({{2}}document context{{3}}, {{4}}ADR 0013{{5}})",
-      "translation": "**บริบทระดับเอกสารพร้อมระบุต้นทุนอย่างชัดเจน** การสรุปเอกสารด้วยการเรียกเพียงครั้งเดียว ร่วมกับหน้าต่างของเซกเมนต์ข้างเคียงและคำแปลก่อนหน้าของโมเดลเอง คือโหมด {{1}} ซึ่งเป็นค่าเริ่มต้นสำหรับเอกสารทั้งฉบับ ในชุดข้อมูลประกันภัย โหมดนี้เพิ่มค่า chrF ได้ +0.7 ถึง +5.4 ในทั้งสี่ทิศทางการแปล (มากที่สุดในการแปลเป็นภาษาญี่ปุ่น) โดยมีต้นทุนต่อเซกเมนต์เป็น 1.4–1.7 เท่า ในการแปลเป็นภาษาอังกฤษ ต้นทุนดังกล่าวเกินขีดจำกัด 1.5 เท่าที่กำหนดไว้ก่อนการทดสอบ และ ADR ก็ระบุไว้เช่นนั้น คำศัพท์ที่กำหนดและตรึงไว้ยังคงเป็นตัวเลือกที่ต้องเปิดใช้เอง ({{2}}document context{{3}}, {{4}}ADR 0013{{5}})",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "source": "**Document-level context, with its cost stated.** The newer {{1}} mode, the default for whole documents, adds a one-call document summary and a window of neighbouring segments with the model's own earlier translations. The ablation above did not test it. On the insurance sets it raised chrF by +0.7 to +5.4 in all four directions (largest into Japanese) at 1.4–1.7× the cost per segment. That is over the 1.5× limit set before the run into English, and the ADR says so. Pinned defined terms stay opt-in ({{2}}document context{{3}}, {{4}}ADR 0013{{5}}).",
+      "machine_output": "**บริบทระดับเอกสาร พร้อมระบุต้นทุนอย่างชัดเจน** โหมด {{1}} รุ่นใหม่ ซึ่งเป็นค่าเริ่มต้นสำหรับเอกสารทั้งฉบับ จะเพิ่มบทสรุปเอกสารที่สร้างด้วยการเรียกโมเดลหนึ่งครั้ง และหน้าต่างของเซกเมนต์ข้างเคียงพร้อมคำแปลก่อนหน้าที่โมเดลแปลไว้เอง การทำ ablation ข้างต้นไม่ได้ทดสอบโหมดนี้ ในชุดข้อมูลประกัน โหมดนี้เพิ่มคะแนน chrF ได้ +0.7 ถึง +5.4 ในทั้งสี่ทิศทางการแปล (สูงสุดเมื่อแปลเป็นภาษาญี่ปุ่น) โดยมีต้นทุนต่อเซกเมนต์อยู่ที่ 1.4–1.7 เท่า ซึ่งเกินขีดจำกัด 1.5 เท่าที่กำหนดไว้ก่อนการทดสอบในทิศทางการแปลเป็นภาษาอังกฤษ และ ADR ก็ระบุไว้เช่นนั้น ศัพท์นิยามที่ปักหมุดไว้ยังคงเป็นแบบเลือกเปิดใช้เอง ({{2}}document context{{3}}, {{4}}ADR 0013{{5}})",
+      "translation": "**บริบทระดับเอกสาร พร้อมระบุต้นทุนอย่างชัดเจน** โหมด {{1}} รุ่นใหม่ ซึ่งเป็นค่าเริ่มต้นสำหรับเอกสารทั้งฉบับ จะเพิ่มบทสรุปเอกสารที่สร้างด้วยการเรียกโมเดลหนึ่งครั้ง และหน้าต่างของเซกเมนต์ข้างเคียงพร้อมคำแปลก่อนหน้าที่โมเดลแปลไว้เอง การทำ ablation ข้างต้นไม่ได้ทดสอบโหมดนี้ ในชุดข้อมูลประกันภัย โหมดนี้เพิ่มคะแนน chrF ได้ +0.7 ถึง +5.4 ในทั้งสี่ทิศทางการแปล (สูงสุดเมื่อแปลเป็นภาษาญี่ปุ่น) โดยมีต้นทุนต่อเซกเมนต์เป็น 1.4–1.7 เท่าของเดิม ซึ่งเมื่อแปลเป็นภาษาอังกฤษจะเกินขีดจำกัด 1.5 เท่าที่กำหนดไว้ก่อนการทดสอบ และ ADR ก็ระบุไว้เช่นนั้น ศัพท์นิยามที่ปักหมุดไว้ยังคงเป็นแบบเลือกเปิดใช้เอง ({{2}}document context{{3}}, {{4}}ADR 0013{{5}})",
+      "status": "corrected",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
@@ -211,12 +211,12 @@
     },
     {
       "part": "body",
-      "source": "**A reviewer loop that feeds memory.** Approved and corrected translations go back into translation memory; writing back half a document lifts chrF on the other half by +1.4 to +1.6 ({{1}}write-back{{2}}).",
-      "machine_output": "**วงจรผู้ตรวจทานที่ป้อนข้อมูลกลับเข้าสู่หน่วยความจำ** คำแปลที่ได้รับอนุมัติและที่แก้ไขแล้วจะถูกส่งกลับเข้าสู่หน่วยความจำการแปล การเขียนกลับครึ่งหนึ่งของเอกสารช่วยเพิ่มคะแนน chrF ของอีกครึ่งหนึ่งได้ +1.4 ถึง +1.6 ({{1}}write-back{{2}})",
-      "translation": "**วงจรผู้ตรวจทานที่ป้อนข้อมูลกลับเข้าสู่หน่วยความจำ** คำแปลที่ได้รับอนุมัติและที่แก้ไขแล้วจะถูกส่งกลับเข้าสู่หน่วยความจำการแปล การเขียนกลับครึ่งหนึ่งของเอกสารช่วยเพิ่มคะแนน chrF ของอีกครึ่งหนึ่งได้ +1.4 ถึง +1.6 ({{1}}write-back{{2}})",
-      "status": "approved",
+      "source": "**A review loop that feeds memory.** Approved and corrected translations go back into translation memory; writing back half a document lifts chrF on the other half by +1.4 to +1.6 ({{1}}write-back{{2}}).",
+      "machine_output": "**วงจรตรวจทานที่ป้อนข้อมูลกลับเข้าสู่หน่วยความจำ** คำแปลที่ได้รับอนุมัติและที่แก้ไขแล้วจะถูกส่งกลับเข้าสู่หน่วยความจำการแปล การเขียนกลับครึ่งหนึ่งของเอกสารช่วยเพิ่มคะแนน chrF ของอีกครึ่งหนึ่งได้ +1.4 ถึง +1.6 ({{1}}write-back{{2}})",
+      "translation": "**ผลการตรวจทานถูกป้อนกลับเข้าสู่หน่วยความจำการแปล** คำแปลที่อนุมัติหรือแก้ไขแล้วจะถูกบันทึกกลับเข้าหน่วยความจำการแปล โดยเมื่อบันทึกคำแปลครึ่งหนึ่งของเอกสารกลับเข้าไป คะแนน chrF ของอีกครึ่งที่เหลือจะเพิ่มขึ้น +1.4 ถึง +1.6 คะแนน ({{1}}write-back{{2}})",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
@@ -243,20 +243,20 @@
       "part": "body",
       "source": "**Modes** turn context features on one at a time: {{1}} → {{2}} → {{3}}, with {{4}} as an external baseline and leave-one-out modes for ablation. Terms are checked in every mode, so modes compare directly.",
       "machine_output": "**Modes** เปิดใช้ฟีเจอร์บริบทครั้งละหนึ่งฟีเจอร์ ได้แก่ {{1}} → {{2}} → {{3}} โดยมี {{4}} เป็นเกณฑ์เปรียบเทียบภายนอก และมีโหมด leave-one-out สำหรับการทำ ablation ระบบตรวจสอบคำศัพท์ในทุกโหมด จึงทำให้เปรียบเทียบผลระหว่างโหมดได้โดยตรง",
-      "translation": "**Modes** เปิดใช้ฟีเจอร์บริบทครั้งละหนึ่งฟีเจอร์ ได้แก่ {{1}} → {{2}} → {{3}} โดยมี {{4}} เป็นเกณฑ์เปรียบเทียบภายนอก และมีโหมด leave-one-out สำหรับการทำ ablation ระบบตรวจสอบคำศัพท์ในทุกโหมด จึงทำให้เปรียบเทียบผลระหว่างโหมดได้โดยตรง",
-      "status": "approved",
+      "translation": "**Modes** เปิดใช้ฟีเจอร์บริบทครั้งละหนึ่งฟีเจอร์ ได้แก่ {{1}} → {{2}} → {{3}} โดยมี {{4}} เป็นbaseline ภายนอก และมีโหมด leave-one-out สำหรับการทำ ablation ระบบตรวจสอบคำศัพท์ในทุกโหมด จึงทำให้เปรียบเทียบผลระหว่างโหมดได้โดยตรง",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
       "part": "body",
-      "source": "**Translation memory** retrieves approved translations of similar segments (pgvector cosine + rapidfuzz re-ranking), with a leakage guard so a test item never retrieves itself ({{1}}details{{2}}).",
-      "machine_output": "**หน่วยความจำการแปล** จะดึงข้อมูลคำแปลที่ได้รับอนุมัติของเซกเมนต์ที่คล้ายกัน (pgvector cosine และการจัดอันดับใหม่ด้วย rapidfuzz) พร้อมกลไกป้องกันการรั่วไหลเพื่อไม่ให้รายการทดสอบดึงข้อมูลของตัวเองกลับมา ({{1}}รายละเอียด{{2}})",
-      "translation": "**หน่วยความจำการแปล** จะดึงข้อมูลคำแปลที่ได้รับอนุมัติของเซกเมนต์ที่คล้ายกัน (pgvector cosine และการจัดอันดับใหม่ด้วย rapidfuzz) พร้อมกลไกป้องกันการรั่วไหลเพื่อไม่ให้รายการทดสอบดึงข้อมูลของตัวเองกลับมา ({{1}}รายละเอียด{{2}})",
-      "status": "approved",
+      "source": "**Translation memory** retrieves approved translations of similar segments (pgvector cosine + rapidfuzz re-ranking), with a test-data leakage guard so a test item never retrieves itself ({{1}}details{{2}}).",
+      "machine_output": "**หน่วยความจำการแปล** จะดึงข้อมูลคำแปลที่ได้รับอนุมัติของเซกเมนต์ที่คล้ายกัน (pgvector cosine และการจัดอันดับใหม่ด้วย rapidfuzz) พร้อมกลไกป้องกันการรั่วไหลของข้อมูลทดสอบเพื่อไม่ให้รายการทดสอบดึงข้อมูลของตัวเองกลับมา ({{1}}รายละเอียด{{2}})",
+      "translation": "**หน่วยความจำการแปล (Translation Memory)** จะดึงข้อมูลคำแปลที่ได้รับอนุมัติของเซกเมนต์ที่คล้ายกัน (pgvector cosine และการจัดอันดับใหม่ด้วย rapidfuzz) พร้อมกลไกป้องกันการรั่วไหลของข้อมูลทดสอบเพื่อไม่ให้รายการทดสอบดึงข้อมูลของตัวเองกลับมา ({{1}}รายละเอียด{{2}})",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
@@ -293,8 +293,8 @@
       "part": "body",
       "source": "{{1}}Using Parlance{{2}}: full setup, HTTP API, domains, desktop UI, review loop, needs-review flags, terminology QA, document translation (DOCX, PDF, scans) and subtitles from audio and video (both off by default; a setting turns each on), development commands.",
       "machine_output": "{{1}}การใช้งาน Parlance{{2}}: การตั้งค่าแบบครบถ้วน, HTTP API, โดเมน, UI บนเดสก์ท็อป, ลูปการตรวจทาน, แฟลก needs-review, การตรวจสอบคุณภาพ (QA) ของคำศัพท์เฉพาะ, การแปลเอกสาร (DOCX, PDF, ไฟล์สแกน) และคำบรรยายจากเสียงและวิดีโอ (ปิดไว้เป็นค่าเริ่มต้นทั้งสองอย่าง และเปิดแต่ละฟีเจอร์ได้ด้วยการตั้งค่า), คำสั่งสำหรับการพัฒนา",
-      "translation": "{{1}}การใช้งาน Parlance{{2}}: การตั้งค่าแบบครบถ้วน, HTTP API, โดเมน, UI บนเดสก์ท็อป, ลูปการตรวจทาน, แฟลก needs-review, การตรวจสอบคุณภาพ (QA) ของคำศัพท์เฉพาะ, การแปลเอกสาร (DOCX, PDF, ไฟล์สแกน) และคำบรรยายจากเสียงและวิดีโอ (ปิดไว้เป็นค่าเริ่มต้นทั้งสองอย่าง และเปิดแต่ละฟีเจอร์ได้ด้วยการตั้งค่า), คำสั่งสำหรับการพัฒนา",
-      "status": "approved",
+      "translation": "{{1}}การใช้งาน Parlance{{2}}: การตั้งค่าแบบครบถ้วน, HTTP API, โดเมน, desktop UI, วงจรตรวจทาน, การติดธง needs-review, การตรวจสอบคุณภาพ (QA) ของคำศัพท์เฉพาะ, การแปลเอกสาร (DOCX, PDF, ไฟล์สแกน) และคำบรรยายจากเสียงและวิดีโอ (ปิดไว้เป็นค่าเริ่มต้นทั้งสองอย่าง และเปิดแต่ละฟีเจอร์ได้ด้วยการตั้งค่า), คำสั่งสำหรับการพัฒนา",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
       "reviewed_on": "2026-12-24",
       "warnings": []
@@ -303,10 +303,10 @@
       "part": "body",
       "source": "{{1}}Evaluating translations{{2}}: translation memory hit rates, ablation study, significance, local models, the public test sets, sizes and faster runs.",
       "machine_output": "{{1}}การประเมินคำแปล{{2}}: อัตราการพบในหน่วยความจำการแปล (translation memory hit rates), ablation study, นัยสำคัญทางสถิติ, โมเดลภายในเครื่อง, ชุดทดสอบสาธารณะ, ขนาด และการรันที่เร็วขึ้น",
-      "translation": "{{1}}การประเมินคำแปล{{2}}: อัตราการพบในหน่วยความจำการแปล (translation memory hit rates), ablation study, นัยสำคัญทางสถิติ, โมเดลภายในเครื่อง, ชุดทดสอบสาธารณะ, ขนาด และการรันที่เร็วขึ้น",
-      "status": "approved",
+      "translation": "{{1}}การประเมินคำแปล{{2}}: อัตราการพบในหน่วยความจำการแปล (translation memory hit rates), ablation study, นัยสำคัญทางสถิติ, โมเดลในเครื่อง, ชุดทดสอบสาธารณะ, ขนาด และการรันที่เร็วขึ้น",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
@@ -331,15 +331,13 @@
     },
     {
       "part": "body",
-      "source": "{{1}}Deploying Parlance{{2}}: one {{3}} for Postgres, API and UI in a customer's environment; local-model option for data residency; cost per 1,000 segments.",
-      "machine_output": "{{1}}การติดตั้งใช้งาน Parlance{{2}}: {{3}} หนึ่งชุดสำหรับ Postgres, API และ UI ในสภาพแวดล้อมของลูกค้า; ตัวเลือกโมเดลภายในเครื่อง (local model) เพื่อรองรับข้อกำหนดด้านถิ่นที่เก็บข้อมูล (data residency); ต้นทุนต่อ 1,000 เซกเมนต์",
-      "translation": "{{1}}การติดตั้งใช้งาน Parlance{{2}}: {{3}} หนึ่งชุดสำหรับ Postgres, API และ UI ในสภาพแวดล้อมของลูกค้า; ตัวเลือกโมเดลภายในเครื่อง (local model) เพื่อรองรับข้อกำหนดด้านถิ่นที่เก็บข้อมูล (data residency); ต้นทุนต่อ 1,000 เซกเมนต์",
-      "status": "approved",
+      "source": "{{1}}Deploying Parlance{{2}}: one {{3}} for Postgres, API and UI in a customer's environment. The guide also covers the local-model option for data residency and the cost per 1,000 segments.",
+      "machine_output": "{{1}}การติดตั้งใช้งาน Parlance{{2}}: {{3}} หนึ่งชุดสำหรับ Postgres, API และ UI ในสภาพแวดล้อมของลูกค้า คู่มือนี้ยังครอบคลุมตัวเลือกโมเดลในเครื่อง (local model) เพื่อรองรับข้อกำหนดด้านถิ่นที่เก็บข้อมูล (data residency) และต้นทุนต่อ 1,000 เซกเมนต์",
+      "translation": "{{1}}การติดตั้งใช้งาน Parlance{{2}}: ใช้เพียง {{3}} เดียวสำหรับ Postgres, API และ UI ในสภาพแวดล้อมของลูกค้า คู่มือนี้ยังครอบคลุมทางเลือกในการใช้โมเดลในเครื่องเพื่อรองรับข้อกำหนดด้าน data residency และค่าใช้จ่ายต่อ 1,000 เซกเมนต์",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
-      "warnings": [
-        "output much longer than the source"
-      ]
+      "reviewed_on": "2026-12-24",
+      "warnings": []
     },
     {
       "part": "body",
@@ -393,6 +391,146 @@
     },
     {
       "part": "body",
+      "source": "What has been checked, and by whom",
+      "machine_output": "สิ่งที่ได้รับการตรวจสอบแล้ว และผู้ที่ตรวจสอบ",
+      "translation": "อะไรบ้างที่ผ่านการตรวจทาน และใครเป็นผู้ตรวจทาน",
+      "status": "corrected",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-24",
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "I'm a native Thai speaker, not a linguist or a professional translator, and I built this system. So when I say the Thai reads well, I mean it reads naturally to me as a Thai reader. It is not an independent or expert review, and it does not validate any score on this page. For the other directions I rely on automatic scores and LLM judges.",
+      "machine_output": "ผมเป็นเจ้าของภาษาไทย ไม่ใช่นักภาษาศาสตร์หรือนักแปลมืออาชีพ และเป็นผู้สร้างระบบนี้ขึ้นมาเอง ดังนั้นเมื่อบอกว่าภาษาไทยอ่านลื่นไหล หมายความว่าในฐานะผู้อ่านชาวไทย ผมรู้สึกว่าอ่านแล้วเป็นธรรมชาติ นี่ไม่ใช่การตรวจสอบโดยผู้เชี่ยวชาญหรือผู้ตรวจสอบอิสระ และไม่ได้ยืนยันความถูกต้องของคะแนนใดๆ ในหน้านี้ สำหรับทิศทางการแปลอื่นๆ ใช้คะแนนอัตโนมัติและ LLM judge เป็นหลัก",
+      "translation": "ผู้เขียนเป็นเจ้าของภาษาไทย ไม่ใช่นักภาษาศาสตร์หรือนักแปลมืออาชีพ และเป็นผู้สร้างระบบนี้ขึ้นมาเอง ดังนั้นเมื่อบอกว่าภาษาไทยอ่านลื่นไหล จึงหมายความว่าอ่านแล้วรู้สึกเป็นธรรมชาติในฐานะผู้อ่านชาวไทยคนหนึ่ง นี่ไม่ใช่การตรวจทานโดยผู้เชี่ยวชาญหรือผู้ตรวจทานอิสระ และไม่ได้ยืนยันความถูกต้องของคะแนนใดๆ ในหน้านี้ ส่วนทิศทางการแปลอื่นๆ อาศัยคะแนนอัตโนมัติและ LLM judge เป็นหลัก",
+      "status": "corrected",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-24",
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Direction",
+      "machine_output": "ทิศทาง",
+      "translation": "ทิศทาง",
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-24",
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Human check",
+      "machine_output": "การตรวจสอบโดยมนุษย์",
+      "translation": "การตรวจทานโดยมนุษย์",
+      "status": "corrected",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-24",
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "What I claim",
+      "machine_output": "สิ่งที่ฉันอ้างสิทธิ์",
+      "translation": "สิ่งที่กล่าวอ้าง",
+      "status": "corrected",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-24",
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "English→Thai",
+      "machine_output": "อังกฤษ→ไทย",
+      "translation": "อังกฤษ→ไทย",
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-24",
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Partial, all by me. I read through all of the Thai README and decided on all 44 entries of the {{1}}Thai translationese pack and genre conventions{{2}}. I also judged several small samples of output, among them ones of {{3}}15{{4}}, {{5}}10{{6}} and {{7}}30{{8}} items (the last two blind). The test set's references are LLM-reviewed only.",
+      "machine_output": "บางส่วน โดยผมเป็นผู้ตรวจทานเองทั้งหมด ผมอ่าน README ภาษาไทยทั้งหมด และตัดสินใจเกี่ยวกับรายการทั้ง 44 รายการของ {{1}}Thai translationese pack and genre conventions{{2}} ผมยังประเมินตัวอย่างผลลัพธ์ขนาดเล็กหลายชุด ซึ่งรวมถึงชุดที่มี {{3}}15{{4}}, {{5}}10{{6}} และ {{7}}30{{8}} รายการ (สองชุดหลังเป็นการประเมินแบบblind) คำตอบอ้างอิงของชุดทดสอบได้รับการตรวจทานโดย LLM เท่านั้น",
+      "translation": "บางส่วน โดยผู้เขียนเป็นผู้ตรวจทานเองทั้งหมด ผู้เขียนอ่าน README ภาษาไทยครบทั้งหมด และตัดสินรายการทั้ง 44 รายการของ {{1}}Thai translationese pack and genre conventions{{2}} นอกจากนี้ยังประเมินตัวอย่างผลลัพธ์ขนาดเล็กหลายชุด ซึ่งรวมถึงชุดที่มี {{3}}15{{4}}, {{5}}10{{6}} และ {{7}}30{{8}} รายการ (สองชุดหลังเป็นการประเมินแบบ blind) คำแปลอ้างอิงของชุดทดสอบได้รับการตรวจทานโดย LLM เท่านั้น",
+      "status": "corrected",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-24",
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "The main focus, measured and partly judged by a native speaker",
+      "machine_output": "จุดเน้นหลัก ซึ่งวัดผลและผู้พูดภาษาไทยเป็นภาษาแม่ตัดสินบางส่วน",
+      "translation": "จุดเน้นหลัก ซึ่งมีการวัดผล และมีเจ้าของภาษาเป็นผู้ประเมินบางส่วน",
+      "status": "corrected",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-24",
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Thai→English",
+      "machine_output": "ไทย→อังกฤษ",
+      "translation": "ไทย→อังกฤษ",
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-24",
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "None by a native English speaker",
+      "machine_output": "ไม่มีการตรวจสอบโดยเจ้าของภาษาอังกฤษ",
+      "translation": "ไม่มีการตรวจทานโดยเจ้าของภาษาอังกฤษ",
+      "status": "corrected",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-24",
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Measured by automatic scores; naturalness judged only by an LLM, not by a person",
+      "machine_output": "วัดผลด้วยคะแนนอัตโนมัติ; ความเป็นธรรมชาติตัดสินโดย LLM เท่านั้น ไม่ได้ตัดสินโดยบุคคล",
+      "translation": "วัดผลด้วยคะแนนอัตโนมัติ; ความเป็นธรรมชาติตัดสินโดย LLM เท่านั้น ไม่ได้ตัดสินโดยบุคคล",
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-24",
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Japanese, Vietnamese",
+      "machine_output": "ภาษาญี่ปุ่น, ภาษาเวียดนาม",
+      "translation": "ภาษาญี่ปุ่น, ภาษาเวียดนาม",
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-24",
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "None: I don't read either language",
+      "machine_output": "ไม่มี: ฉันอ่านไม่ได้ทั้งสองภาษา",
+      "translation": "ไม่มี: ผู้เขียนอ่านไม่ได้ทั้งสองภาษา",
+      "status": "corrected",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-24",
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "A language can be added without changing the core. Not a quality claim",
+      "machine_output": "สามารถเพิ่มภาษาได้โดยไม่ต้องเปลี่ยนแปลงส่วนหลัก (core) ไม่ใช่การรับรองคุณภาพ",
+      "translation": "สามารถเพิ่มภาษาได้โดยไม่ต้องเปลี่ยนแปลงส่วนหลัก (core) แต่ไม่ได้มีการรับรองคุณภาพ",
+      "status": "corrected",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-24",
+      "warnings": []
+    },
+    {
+      "part": "body",
       "source": "Public test sets",
       "machine_output": "ชุดทดสอบสาธารณะ",
       "translation": "ชุดทดสอบสาธารณะ",
@@ -435,10 +573,10 @@
       "part": "body",
       "source": "Review status",
       "machine_output": "สถานะการตรวจสอบ",
-      "translation": "สถานะการตรวจสอบ",
-      "status": "approved",
+      "translation": "สถานะการตรวจทาน",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
@@ -584,11 +722,11 @@
     {
       "part": "body",
       "source": "Every measured run, with its settings, 95% intervals and how to read it, is in {{1}}Results{{2}}: the Sonnet 5.5 baseline, the ablation, local vs cloud, Haiku vs Sonnet, general domain vs insurance, Japanese and Vietnamese, review write-back, terminology QA, speech, needs-review flagging, critique and refine, and document context. Each run's manifest, summary and comparisons are committed in {{3}}{{4}}{{5}}.",
-      "machine_output": "การรันที่วัดผลทุกครั้ง พร้อมการตั้งค่า ช่วงความเชื่อมั่น 95% และวิธีอ่านผล อยู่ใน {{1}}Results{{2}}: baseline ของ Sonnet 5.5, ablation, local เทียบกับ cloud, Haiku เทียบกับ Sonnet, โดเมนทั่วไปเทียบกับประกันภัย, ภาษาญี่ปุ่นและภาษาเวียดนาม, review write-back, การตรวจสอบคุณภาพ คำศัพท์เฉพาะ, เสียงพูด, การแจ้งเตือนรายการที่ต้องตรวจทาน, critique and refine และบริบทของเอกสาร manifest, summary และ comparisons ของการรันแต่ละครั้งถูก commit ไว้ใน {{3}}{{4}}{{5}}",
-      "translation": "การรันที่วัดผลทุกครั้ง พร้อมการตั้งค่า ช่วงความเชื่อมั่น 95% และวิธีอ่านผล อยู่ใน {{1}}Results{{2}}: baseline ของ Sonnet 5.5, ablation, local เทียบกับ cloud, Haiku เทียบกับ Sonnet, โดเมนทั่วไปเทียบกับประกันภัย, ภาษาญี่ปุ่นและภาษาเวียดนาม, review write-back, การตรวจสอบคุณภาพ คำศัพท์เฉพาะ, เสียงพูด, การแจ้งเตือนรายการที่ต้องตรวจทาน, critique and refine และบริบทของเอกสาร manifest, summary และ comparisons ของการรันแต่ละครั้งถูก commit ไว้ใน {{3}}{{4}}{{5}}",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "machine_output": "การรันที่วัดผลทุกครั้ง พร้อมการตั้งค่า ช่วงความเชื่อมั่น 95% และวิธีอ่านผล อยู่ใน {{1}}Results{{2}}: baseline ของ Sonnet 5.5, ablation, local เทียบกับ cloud, Haiku เทียบกับ Sonnet, โดเมนทั่วไปเทียบกับโดเมนประกันภัย, ภาษาญี่ปุ่นและภาษาเวียดนาม, การเขียนผลการตรวจทานกลับ, การตรวจสอบคุณภาพคำศัพท์เฉพาะ, เสียงพูด, การติดธงรายการที่ต้องตรวจทาน, critique and refine และบริบทของเอกสาร manifest, summary และ comparisons ของแต่ละการรันถูก commit ไว้ใน {{3}}{{4}}{{5}}",
+      "translation": "การรันที่วัดผลทุกครั้ง พร้อมการตั้งค่า ช่วงความเชื่อมั่น 95% และวิธีอ่านผล อยู่ใน {{1}}Results{{2}}: baseline ของ Sonnet 5.5, ablation, local เทียบกับ cloud, Haiku เทียบกับ Sonnet, โดเมนทั่วไปเทียบกับโดเมนประกันภัย, ภาษาญี่ปุ่นและภาษาเวียดนาม, การเขียนผลการตรวจทานกลับ, การตรวจสอบคุณภาพคำศัพท์เฉพาะ, เสียงพูด, การติดธงรายการที่ต้องตรวจทาน, critique and refine และบริบทของเอกสาร manifest, summary และ comparisons ของแต่ละการรันถูก commit ไว้ใน {{3}}{{4}}{{5}}",
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
@@ -603,22 +741,22 @@
     },
     {
       "part": "body",
-      "source": "**No test set is native-reviewed.** oic v0.2 was reviewed by two LLM reviewers (Cohen's κ 0.76); the other sets are unreviewed. Read every score as \"against these references\", not as human-judged quality.",
-      "machine_output": "**ไม่มีชุดทดสอบใดที่ผ่านการตรวจทานโดยเจ้าของภาษา** oic v0.2 ได้รับการตรวจทานโดยผู้ตรวจทาน LLM สองราย (Cohen's κ 0.76) ส่วนชุดอื่นยังไม่ผ่านการตรวจทาน ให้อ่านคะแนนทุกค่าในความหมายว่า \"เมื่อเทียบกับข้อมูลอ้างอิงเหล่านี้\" ไม่ใช่คุณภาพที่มนุษย์เป็นผู้ประเมิน",
-      "translation": "**ไม่มีชุดทดสอบใดที่ผ่านการตรวจทานโดยเจ้าของภาษา** oic v0.2 ได้รับการตรวจทานโดยผู้ตรวจทาน LLM สองราย (Cohen's κ 0.76) ส่วนชุดอื่นยังไม่ผ่านการตรวจทาน ให้อ่านคะแนนทุกค่าในความหมายว่า \"เมื่อเทียบกับข้อมูลอ้างอิงเหล่านี้\" ไม่ใช่คุณภาพที่มนุษย์เป็นผู้ประเมิน",
-      "status": "approved",
+      "source": "**No test set is native-reviewed.** oic v0.2 was reviewed by two LLM reviewers (Cohen's κ 0.76); the other sets are unreviewed. Read every score as \"against these references\", not as human-judged quality. What a person did check is in {{1}}What has been checked, and by whom{{2}}.",
+      "machine_output": "**ไม่มีชุดทดสอบใดที่ผ่านการตรวจทานโดยเจ้าของภาษา** oic v0.2 ได้รับการตรวจทานโดยผู้ตรวจทาน LLM สองราย (Cohen's κ 0.76) ส่วนชุดอื่นยังไม่ผ่านการตรวจทาน ให้อ่านคะแนนทุกค่าในความหมายว่า \"เมื่อเทียบกับข้อมูลอ้างอิงเหล่านี้\" ไม่ใช่คุณภาพที่มนุษย์เป็นผู้ประเมิน สิ่งที่มีบุคคลตรวจสอบจริงอยู่ในหัวข้อ {{1}}What has been checked, and by whom{{2}}",
+      "translation": "**ไม่มีชุดทดสอบใดที่ผ่านการตรวจทานโดยเจ้าของภาษา** oic v0.2 ได้รับการตรวจทานโดยผู้ตรวจทาน LLM สองราย (Cohen's κ 0.76) ส่วนชุดอื่นยังไม่ผ่านการตรวจทาน ให้อ่านคะแนนทุกค่าในความหมายว่า \"เมื่อเทียบกับข้อมูลอ้างอิงเหล่านี้\" ไม่ใช่คุณภาพที่มนุษย์เป็นผู้ประเมิน สิ่งที่มนุษย์ตรวจทานจริงดูได้ในหัวข้อ {{1}}อะไรบ้างที่ผ่านการตรวจทาน และใครเป็นผู้ตรวจทาน{{2}}",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
       "part": "body",
       "source": "**Needs-review flagging does not yet let a reviewer skip most segments.** Without the LLM judge almost every segment is flagged; with it, the flags catch only a little more than chance ({{1}}results{{2}}).",
       "machine_output": "**การติดธงว่าต้องตรวจสอบ (needs-review) ยังไม่ช่วยให้ผู้ตรวจสอบข้ามเซกเมนต์ส่วนใหญ่ได้** หากไม่ใช้ LLM judge เกือบทุกเซกเมนต์จะถูกติดธง แต่เมื่อใช้ LLM judge ธงที่ติดจะจับข้อผิดพลาดได้มากกว่าการสุ่มเพียงเล็กน้อย ({{1}}results{{2}})",
-      "translation": "**การติดธงว่าต้องตรวจสอบ (needs-review) ยังไม่ช่วยให้ผู้ตรวจสอบข้ามเซกเมนต์ส่วนใหญ่ได้** หากไม่ใช้ LLM judge เกือบทุกเซกเมนต์จะถูกติดธง แต่เมื่อใช้ LLM judge ธงที่ติดจะจับข้อผิดพลาดได้มากกว่าการสุ่มเพียงเล็กน้อย ({{1}}results{{2}})",
-      "status": "approved",
+      "translation": "**การติดธงว่าต้องตรวจทาน (needs-review) ยังไม่ช่วยให้ผู้ตรวจทานข้ามเซกเมนต์ส่วนใหญ่ได้** หากไม่ใช้ LLM judge เกือบทุกเซกเมนต์จะถูกติดธง แต่เมื่อใช้ LLM judge ธงที่ติดจะจับข้อผิดพลาดได้มากกว่าการสุ่มเพียงเล็กน้อย ({{1}}results{{2}})",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
@@ -694,31 +832,31 @@
     {
       "part": "body",
       "source": "**No authentication, TLS or per-user access control, by design.** The API and UI bind to loopback by default; a deployment puts them behind the customer's reverse proxy, VPN or SSO gateway ({{1}}Deploying Parlance{{2}}). The desktop UI is not deployed anywhere.",
-      "machine_output": "**ไม่มีการยืนยันตัวตน, TLS หรือการควบคุมการเข้าถึงรายผู้ใช้ โดยเป็นการออกแบบไว้เช่นนั้น** API และ UI ผูกกับ loopback โดยค่าเริ่มต้น การติดตั้งใช้งานต้องวางไว้หลัง reverse proxy, VPN หรือเกตเวย์ SSO ของลูกค้า ({{1}}Deploying Parlance{{2}}) UI บนเดสก์ท็อปไม่ได้ถูกนำไปติดตั้งใช้งานที่ใด",
-      "translation": "**ไม่มีการยืนยันตัวตน, TLS หรือการควบคุมการเข้าถึงรายผู้ใช้ โดยเป็นการออกแบบไว้เช่นนั้น** API และ UI ผูกกับ loopback โดยค่าเริ่มต้น การติดตั้งใช้งานต้องวางไว้หลัง reverse proxy, VPN หรือเกตเวย์ SSO ของลูกค้า ({{1}}Deploying Parlance{{2}}) UI บนเดสก์ท็อปไม่ได้ถูกนำไปติดตั้งใช้งานที่ใด",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "machine_output": "**ไม่มีการยืนยันตัวตน, TLS หรือการควบคุมการเข้าถึงรายผู้ใช้ โดยเป็นการออกแบบ** API และ UI จะผูกกับ loopback เป็นค่าเริ่มต้น การติดตั้งใช้งานต้องวางทั้งสองไว้หลัง reverse proxy, VPN หรือ SSO gateway ของลูกค้า ({{1}}Deploying Parlance{{2}}) desktop UI ไม่ได้ถูกติดตั้งใช้งานที่ใดเลย",
+      "translation": "**ไม่มีการยืนยันตัวตน, TLS หรือการควบคุมการเข้าถึงรายผู้ใช้ โดยตั้งใจออกแบบไว้เช่นนี้** API และ UI จะผูกกับ loopback เป็นค่าเริ่มต้น การติดตั้งใช้งานต้องวางทั้งสองไว้หลัง reverse proxy, VPN หรือ SSO gateway ของลูกค้า ({{1}}Deploying Parlance{{2}}) desktop UI ไม่ได้ถูกติดตั้งใช้งานที่ใดเลย",
+      "status": "corrected",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
       "part": "body",
       "source": "Licence",
-      "machine_output": "สัญญาอนุญาตใช้งาน",
-      "translation": "สัญญาอนุญาตใช้งาน",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "machine_output": "สัญญาอนุญาตให้ใช้สิทธิ",
+      "translation": "สัญญาอนุญาตให้ใช้สิทธิ",
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
       "part": "body",
       "source": "The code is released under the {{1}}MIT License{{2}}. That licence covers the code only. The data under {{3}}{{4}}{{5}} keeps the terms of its source (Thai insurance law from OIC, Japanese Law Translation, FLEURS and FLoRes), as recorded in each set's {{6}}, or in its {{7}} for the speech sample.",
-      "machine_output": "โค้ดเผยแพร่ภายใต้ {{1}}MIT License{{2}} สัญญาอนุญาตดังกล่าวครอบคลุมเฉพาะโค้ดเท่านั้น ข้อมูลภายใต้ {{3}}{{4}}{{5}} ยังคงอยู่ภายใต้ข้อกำหนดของแหล่งที่มา (กฎหมายประกันภัยของไทยจาก OIC, Japanese Law Translation, FLEURS และ FLoRes) ตามที่บันทึกไว้ใน {{6}} ของแต่ละชุดข้อมูล หรือใน {{7}} สำหรับตัวอย่างเสียงพูด",
-      "translation": "โค้ดเผยแพร่ภายใต้ {{1}}MIT License{{2}} สัญญาอนุญาตดังกล่าวครอบคลุมเฉพาะโค้ดเท่านั้น ข้อมูลภายใต้ {{3}}{{4}}{{5}} ยังคงอยู่ภายใต้ข้อกำหนดของแหล่งที่มา (กฎหมายประกันภัยของไทยจาก OIC, Japanese Law Translation, FLEURS และ FLoRes) ตามที่บันทึกไว้ใน {{6}} ของแต่ละชุดข้อมูล หรือใน {{7}} สำหรับตัวอย่างเสียงพูด",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "machine_output": "โค้ดนี้เผยแพร่ภายใต้ {{1}}MIT License{{2}} สัญญาอนุญาตดังกล่าวครอบคลุมเฉพาะโค้ดเท่านั้น ข้อมูลภายใต้ {{3}}{{4}}{{5}} ยังคงอยู่ภายใต้ข้อกำหนดของแหล่งที่มา (กฎหมายประกันภัยของไทยจาก OIC, Japanese Law Translation, FLEURS และ FLoRes) ตามที่บันทึกไว้ใน {{6}} ของแต่ละชุดข้อมูล หรือใน {{7}} สำหรับตัวอย่างเสียงพูด",
+      "translation": "โค้ดนี้เผยแพร่ภายใต้ {{1}}MIT License{{2}} สัญญาอนุญาตดังกล่าวครอบคลุมเฉพาะโค้ดเท่านั้น ข้อมูลภายใต้ {{3}}{{4}}{{5}} ยังคงอยู่ภายใต้ข้อกำหนดของแหล่งที่มา (กฎหมายประกันภัยของไทยจาก OIC, Japanese Law Translation, FLEURS และ FLoRes) ตามที่บันทึกไว้ใน {{6}} ของแต่ละชุดข้อมูล หรือใน {{7}} สำหรับตัวอย่างเสียงพูด",
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
@@ -726,9 +864,9 @@
       "source": "Bundled third-party files keep their own licences: the IBM Plex and Noto Sans Thai fonts are under the SIL Open Font License ({{1}} next to each), and htmx is under the Zero-Clause BSD licence.",
       "machine_output": "ไฟล์ของบุคคลที่สามที่รวมมาด้วยยังคงอยู่ภายใต้สัญญาอนุญาตของตนเอง: ฟอนต์ IBM Plex และ Noto Sans Thai อยู่ภายใต้ SIL Open Font License ({{1}} ที่อยู่ข้างไฟล์แต่ละรายการ) และ htmx อยู่ภายใต้สัญญาอนุญาต Zero-Clause BSD",
       "translation": "ไฟล์ของบุคคลที่สามที่รวมมาด้วยยังคงอยู่ภายใต้สัญญาอนุญาตของตนเอง: ฟอนต์ IBM Plex และ Noto Sans Thai อยู่ภายใต้ SIL Open Font License ({{1}} ที่อยู่ข้างไฟล์แต่ละรายการ) และ htmx อยู่ภายใต้สัญญาอนุญาต Zero-Clause BSD",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
@@ -745,10 +883,10 @@
       "part": "banner:partly reviewed",
       "source": "⚠️ **This is a machine translation of the English {{1}}, made by Parlance, and only partly reviewed: {{2}} has reviewed {{3}} of {{4}} segments.** The rest has not been reviewed and may contain errors. The {{5}}English original{{6}} is the authoritative version and wins wherever the two differ. Translated with model {{7}} on {{8}} from English {{9}} commit {{10}}.",
       "machine_output": "⚠️ **นี่คือการแปลด้วยเครื่องของ {{1}} ฉบับภาษาอังกฤษ จัดทำโดย Parlance และผ่านการตรวจทานเพียงบางส่วน: {{2}} ตรวจทานแล้ว {{3}} จากทั้งหมด {{4}} ส่วน** ส่วนที่เหลือยังไม่ได้รับการตรวจทานและอาจมีข้อผิดพลาด {{5}}ต้นฉบับภาษาอังกฤษ{{6}}เป็นฉบับที่ถือเป็นหลัก และให้ยึดถือฉบับดังกล่าวในกรณีที่ทั้งสองฉบับแตกต่างกัน แปลด้วยโมเดล {{7}} เมื่อ {{8}} จากคอมมิต {{10}} ของ {{9}} ฉบับภาษาอังกฤษ",
-      "translation": "⚠️ **นี่คือการแปลด้วยเครื่องของ {{1}} ฉบับภาษาอังกฤษ จัดทำโดย Parlance และผ่านการตรวจทานเพียงบางส่วน: {{2}} ตรวจทานแล้ว {{3}} จากทั้งหมด {{4}} ส่วน** ส่วนที่เหลือยังไม่ได้รับการตรวจทานและอาจมีข้อผิดพลาด {{5}}ต้นฉบับภาษาอังกฤษ{{6}}เป็นฉบับที่ถือเป็นหลัก และให้ยึดถือฉบับดังกล่าวในกรณีที่ทั้งสองฉบับแตกต่างกัน แปลด้วยโมเดล {{7}} เมื่อ {{8}} จากคอมมิต {{10}} ของ {{9}} ฉบับภาษาอังกฤษ",
-      "status": "approved",
+      "translation": "⚠️ **นี่คือการแปลด้วยเครื่องของ {{1}} ฉบับภาษาอังกฤษ จัดทำโดย Parlance และผ่านการตรวจทานเพียงบางส่วน: {{2}} ตรวจทานแล้ว {{3}} จากทั้งหมด {{4}} เซกเมนต์** ส่วนที่เหลือยังไม่ได้รับการตรวจทานและอาจมีข้อผิดพลาด {{5}}ต้นฉบับภาษาอังกฤษ{{6}}เป็นฉบับที่ถือเป็นหลัก และให้ยึดถือฉบับดังกล่าวในกรณีที่ทั้งสองฉบับแตกต่างกัน แปลด้วยโมเดล {{7}} เมื่อ {{8}} จากคอมมิต {{10}} ของ {{9}} ฉบับภาษาอังกฤษ",
+      "status": "corrected",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-24",
       "warnings": []
     },
     {
@@ -834,6 +972,18 @@
       "input_tokens": 771,
       "output_tokens": 272,
       "cost_usd": 0.004262
+    },
+    {
+      "on": "2026-12-24",
+      "model": "claude-sonnet-5-5",
+      "mode": "full",
+      "prompt_version": "translate.v1@8efe4b52",
+      "translated": 28,
+      "reused": 61,
+      "failed": 0,
+      "input_tokens": 14736,
+      "output_tokens": 5002,
+      "cost_usd": 0.079492
     }
   ]
 }

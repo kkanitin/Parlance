@@ -29,3 +29,16 @@ sd-027,en,vi,,vi-VN,software-docs,machine translation,bản dịch máy,,
 sd-028,en,vi,,vi-VN,software-docs,"LLM-reviewed, not native-reviewed","được LLM rà soát, không phải người bản ngữ rà soát",,Test-set review status: must not be softened.
 sd-029,en,vi,,vi-VN,software-docs,unreviewed,chưa được rà soát,đã được rà soát,Review status: must not be softened.
 sd-030,en,vi,,vi-VN,software-docs,No one has reviewed it,chưa có ai rà soát,,Banner disclaimer: must not be softened.
+sd-031,en,th,,th-TH,software-docs,eval harness,eval harness,ชุดทดสอบประเมินผล,Stays in English.
+sd-032,en,th,,th-TH,software-docs,test set,ชุดทดสอบ,,
+sd-033,en,th,,th-TH,software-docs,segment,เซกเมนต์,,
+sd-034,en,th,,th-TH,software-docs,flag,ติดธง,แฟลก,Needs-review flagging.
+sd-035,en,th,,th-TH,software-docs,flagged,ติดธง,แฟลก,Own row: matching covers only whole words and a regular plural.
+sd-036,en,th,,th-TH,software-docs,flagging,ติดธง,แฟลก,Own row: matching covers only whole words and a regular plural.
+sd-037,en,th,,th-TH,software-docs,baseline,baseline,ค่าพื้นฐาน,Stays in English.
+sd-038,en,th,,th-TH,software-docs,local model,โมเดลในเครื่อง,โมเดลภายในเครื่อง,
+sd-039,en,th,,th-TH,software-docs,term accuracy,ความถูกต้องของคำศัพท์เฉพาะ,,Metric name.
+sd-040,en,th,,th-TH,software-docs,reviewer,ผู้ตรวจทาน,ผู้ตรวจสอบ,ตรวจทาน is for a review by a person or an LLM reviewer; ตรวจสอบ is for automatic checks.
+sd-041,en,th,,th-TH,software-docs,review status,สถานะการตรวจทาน,สถานะการตรวจสอบ,ตรวจทาน is for a review by a person or an LLM reviewer; ตรวจสอบ is for automatic checks.
+sd-042,en,th,,th-TH,software-docs,review loop,วงจรตรวจทาน,,ตรวจทาน is for a review by a person or an LLM reviewer; ตรวจสอบ is for automatic checks.
+sd-043,en,th,,th-TH,software-docs,desktop UI,desktop UI,UI บนเดสก์ท็อป,Stays in English.

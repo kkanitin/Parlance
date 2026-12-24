@@ -4,8 +4,8 @@
   "target_lang": "ja",
   "domain": "software-docs",
   "order": 1,
-  "source_sha256": "7965c4adaeb9ee33ae084f9ef90bad2dbdc89180b2b53ddc5d213b83d8e25892",
-  "source_commit": "c6c88cd",
+  "source_sha256": "4b734714df852bc55f3cb98b57e2370f0eac3aff34fbdc337dd860a0074d71ff",
+  "source_commit": "86449f2",
   "model": "claude-sonnet-5-5",
   "translated_on": "2026-12-24",
   "segments": [
@@ -31,9 +31,9 @@
     },
     {
       "part": "body",
-      "source": "Machine translation without context goes wrong in ways that matter in regulated work. \"Policy\" becomes นโยบาย (government policy) instead of กรมธรรม์ (insurance policy), one term is translated three ways in one document, and a claims letter comes out in the register of a contract. Parlance gives an LLM what a professional translator would use (an approved glossary, translation memory, the surrounding document and the target register) and then **measures** each piece of that context: chrF against reference translations, terminology accuracy, cost and latency per mode, with paired significance tests. It translates Thai↔English from any domain; insurance is the best-supported one.",
-      "machine_output": "文脈なしの機械翻訳は、規制対象の業務において重大な問題となる形で誤りを生じる。「Policy」が、保険証券を意味する กรมธรรม์ ではなく政府の政策を意味する นโยบาย と訳されたり、1つの用語が1つの文書内で3通りに訳されたり、保険金請求に関する書簡が契約書の文体で出力されたりする。Parlance は、プロの翻訳者が用いるもの(承認済みの用語集、翻訳メモリ、前後の文書内容、および目標とする文体)を LLM に与え、さらにその文脈の各要素を**測定**する。測定対象は、参照訳に対する chrF、用語の正確性、モードごとのコストとレイテンシであり、対応のある有意差検定も行う。あらゆる分野のタイ語↔英語の翻訳に対応しており、保険分野が最も手厚くサポートされている。",
-      "translation": "文脈なしの機械翻訳は、規制対象の業務において重大な問題となる形で誤りを生じる。「Policy」が、保険証券を意味する กรมธรรม์ ではなく政府の政策を意味する นโยบาย と訳されたり、1つの用語が1つの文書内で3通りに訳されたり、保険金請求に関する書簡が契約書の文体で出力されたりする。Parlance は、プロの翻訳者が用いるもの(承認済みの用語集、翻訳メモリ、前後の文書内容、および目標とする文体)を LLM に与え、さらにその文脈の各要素を**測定**する。測定対象は、参照訳に対する chrF、用語の正確性、モードごとのコストとレイテンシであり、対応のある有意差検定も行う。あらゆる分野のタイ語↔英語の翻訳に対応しており、保険分野が最も手厚くサポートされている。",
+      "source": "Machine translation without context goes wrong in ways that matter in regulated work. \"Policy\" becomes นโยบาย (government policy) instead of กรมธรรม์ (insurance policy), one term is translated three ways in one document, and a claims letter comes out in the register of a contract. Parlance gives an LLM what a professional translator would use (an approved glossary, translation memory, the surrounding document and the target register) and then **measures** each piece of that context: chrF against reference translations, term accuracy, cost and latency per mode, with paired significance tests. It translates Thai↔English from any domain; insurance is the best-supported one.",
+      "machine_output": "文脈なしの機械翻訳は、規制産業の業務において重大な問題となる形で誤りを生じる。「Policy」が、保険証券を意味する กรมธรรม์ ではなく、政府の政策を意味する นโยบาย と訳されたり、1つの用語が1つの文書内で3通りに訳されたり、保険金請求に関する書面が契約書の文体で出力されたりする。Parlance は、プロの翻訳者が用いるもの(承認済みの用語集、翻訳メモリ、周辺の文書、および目的言語の文体)を LLM に与え、さらにその文脈の各要素を**測定**する。測定対象は、参照訳に対する chrF、用語の正確性、モードごとのコストとレイテンシであり、対応のある有意性検定も行う。あらゆる分野のタイ語↔英語の翻訳に対応しており、最も手厚くサポートしているのは保険分野である。",
+      "translation": "文脈なしの機械翻訳は、規制産業の業務において重大な問題となる形で誤りを生じる。「Policy」が、保険証券を意味する กรมธรรม์ ではなく、政府の政策を意味する นโยบาย と訳されたり、1つの用語が1つの文書内で3通りに訳されたり、保険金請求に関する書面が契約書の文体で出力されたりする。Parlance は、プロの翻訳者が用いるもの(承認済みの用語集、翻訳メモリ、周辺の文書、および目的言語の文体)を LLM に与え、さらにその文脈の各要素を**測定**する。測定対象は、参照訳に対する chrF、用語の正確性、モードごとのコストとレイテンシであり、対応のある有意性検定も行う。あらゆる分野のタイ語↔英語の翻訳に対応しており、最も手厚くサポートしているのは保険分野である。",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -111,9 +111,9 @@
     },
     {
       "part": "body",
-      "source": "What this demonstrates",
-      "machine_output": "このデモで示される内容",
-      "translation": "このデモで示される内容",
+      "source": "What this project demonstrates",
+      "machine_output": "本プロジェクトが示す内容",
+      "translation": "本プロジェクトが示す内容",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -141,9 +141,9 @@
     },
     {
       "part": "body",
-      "source": "**An ablation that finds which context feature pays.** Translation memory brings the en→th chrF gain (+3.6 [+3.0, +4.4]); the glossary brings terminology (+7 pp en→th, +13 pp th→en); domain, register and document context show no measurable effect ({{1}}ablation{{2}}).",
-      "machine_output": "**どのコンテキスト特徴量が効果を持つかを突き止めるアブレーション。** 翻訳メモリは en→th の chrF の向上(+3.6 [+3.0, +4.4])をもたらし、用語集は用語の正確性(en→th で +7 pp、th→en で +13 pp)を向上させる。一方、ドメイン、文体、文書コンテキストには、測定可能な効果は認められない({{1}}アブレーション{{2}})。",
-      "translation": "**どのコンテキスト特徴量が効果を持つかを突き止めるアブレーション。** 翻訳メモリは en→th の chrF の向上(+3.6 [+3.0, +4.4])をもたらし、用語集は用語の正確性(en→th で +7 pp、th→en で +13 pp)を向上させる。一方、ドメイン、文体、文書コンテキストには、測定可能な効果は認められない({{1}}アブレーション{{2}})。",
+      "source": "**An ablation that finds which context feature pays.** Translation memory brings the en→th chrF gain (+3.6 [+3.0, +4.4]); the glossary brings terminology (+7 pp en→th, +13 pp th→en). Domain wording alone, register, and the text just before the segment show no measurable effect ({{1}}ablation{{2}}). That preceding text is the older, simpler form of document context, not the {{3}} mode below.",
+      "machine_output": "**どのコンテキスト特徴が効果を生むかを突き止めるアブレーション。** 翻訳メモリは en→th の chrF の向上(+3.6 [+3.0, +4.4])をもたらし、用語集は用語の精度(en→th で +7 pp、th→en で +13 pp)を向上させる。ドメインを示す表現のみ、文体、およびセグメント直前のテキストには、測定可能な効果は見られない({{1}}ablation{{2}})。この直前のテキストは、文書コンテキストの旧来の単純な形式であり、以下の{{3}}モードとは異なる。",
+      "translation": "**どのコンテキスト特徴が効果を生むかを突き止めるアブレーション。** 翻訳メモリは en→th の chrF の向上(+3.6 [+3.0, +4.4])をもたらし、用語集は用語の精度(en→th で +7 pp、th→en で +13 pp)を向上させる。ドメインを示す表現のみ、文体、およびセグメント直前のテキストには、測定可能な効果は見られない({{1}}ablation{{2}})。この直前のテキストは、文書コンテキストの旧来の単純な形式であり、以下の{{3}}モードとは異なる。",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -185,9 +185,9 @@
     },
     {
       "part": "body",
-      "source": "**A second pass, measured before it shipped as a default.** An MQM critic (Opus 5.5) flags errors and the translator fixes only those spans. On the insurance set it changed 3–7% of segments for no significant chrF gain (+0.6 and +0.2) at 1.5–4.2× the cost per segment, so it stays opt-in ({{1}}critique and refine{{2}}, {{3}}ADR 0012{{4}}).",
-      "machine_output": "**デフォルトとして出荷する前に測定した第2パス。** MQM クリティック(Opus 5.5)がエラーにフラグを付け、翻訳者はそれらのスパンのみを修正する。insurance セットでは、セグメントの 3~7% が変更されたものの、chrF の向上は有意ではなく(+0.6 および +0.2)、セグメントあたりのコストは 1.5~4.2 倍であったため、オプトインのままとしている({{1}}critique and refine{{2}}、{{3}}ADR 0012{{4}})。",
-      "translation": "**デフォルトとして出荷する前に測定した第2パス。** MQM クリティック(Opus 5.5)がエラーにフラグを付け、翻訳者はそれらのスパンのみを修正する。insurance セットでは、セグメントの 3~7% が変更されたものの、chrF の向上は有意ではなく(+0.6 および +0.2)、セグメントあたりのコストは 1.5~4.2 倍であったため、オプトインのままとしている({{1}}critique and refine{{2}}、{{3}}ADR 0012{{4}})。",
+      "source": "**A second pass, measured and kept opt-in.** An MQM critic (Opus 5.5) flags errors and the translation model fixes only those spans. On the insurance set it changed 3–7% of segments for no significant chrF gain (+0.6 and +0.2) at 1.5–4.2× the cost per segment, so it stays opt-in ({{1}}critique and refine{{2}}, {{3}}ADR 0012{{4}}).",
+      "machine_output": "**測定のうえ、オプトインのままとした第2パス。** MQM critic(Opus 5.5)がエラーにフラグを付け、翻訳モデルはそれらの箇所のみを修正する。保険データセットでは、セグメントの 3–7% が変更されたが、chrF の有意な向上は見られず(+0.6 および +0.2)、セグメントあたりのコストは 1.5–4.2 倍となったため、オプトインのままとしている({{1}}critique and refine{{2}}、{{3}}ADR 0012{{4}})。",
+      "translation": "**測定のうえ、オプトインのままとした第2パス。** MQM critic(Opus 5.5)がエラーにフラグを付け、翻訳モデルはそれらの箇所のみを修正する。保険データセットでは、セグメントの 3–7% が変更されたが、chrF の有意な向上は見られず(+0.6 および +0.2)、セグメントあたりのコストは 1.5–4.2 倍となったため、オプトインのままとしている({{1}}critique and refine{{2}}、{{3}}ADR 0012{{4}})。",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -195,9 +195,9 @@
     },
     {
       "part": "body",
-      "source": "**Document-level context, with its cost stated.** A one-call document summary and a window of neighbouring segments, with the model's own earlier translations, are the {{1}} mode, the default for whole documents. On the insurance sets it raised chrF by +0.7 to +5.4 in all four directions (largest into Japanese) at 1.4–1.7× the cost per segment. That is over the 1.5× limit set before the run into English, and the ADR says so. Pinned defined terms stay opt-in ({{2}}document context{{3}}, {{4}}ADR 0013{{5}}).",
-      "machine_output": "**ドキュメントレベルのコンテキストと、そのコストの明示。** 1 回の呼び出しで生成するドキュメント要約と、モデル自身の先行する翻訳を含む近隣セグメントのウィンドウが {{1}} モードを構成しており、ドキュメント全体に対するデフォルトである。保険関連のセットでは、4 つのすべての方向で chrF が +0.7 から +5.4 向上し(日本語への翻訳で最大)、セグメントあたりのコストは 1.4〜1.7 倍であった。これは、英語への翻訳において実行前に設定された 1.5 倍の上限を超えており、ADR にもその旨が記載されている。固定された定義済み用語はオプトインのままである({{2}}document context{{3}}、{{4}}ADR 0013{{5}})。",
-      "translation": "**ドキュメントレベルのコンテキストと、そのコストの明示。** 1 回の呼び出しで生成するドキュメント要約と、モデル自身の先行する翻訳を含む近隣セグメントのウィンドウが {{1}} モードを構成しており、ドキュメント全体に対するデフォルトである。保険関連のセットでは、4 つのすべての方向で chrF が +0.7 から +5.4 向上し(日本語への翻訳で最大)、セグメントあたりのコストは 1.4〜1.7 倍であった。これは、英語への翻訳において実行前に設定された 1.5 倍の上限を超えており、ADR にもその旨が記載されている。固定された定義済み用語はオプトインのままである({{2}}document context{{3}}、{{4}}ADR 0013{{5}})。",
+      "source": "**Document-level context, with its cost stated.** The newer {{1}} mode, the default for whole documents, adds a one-call document summary and a window of neighbouring segments with the model's own earlier translations. The ablation above did not test it. On the insurance sets it raised chrF by +0.7 to +5.4 in all four directions (largest into Japanese) at 1.4–1.7× the cost per segment. That is over the 1.5× limit set before the run into English, and the ADR says so. Pinned defined terms stay opt-in ({{2}}document context{{3}}, {{4}}ADR 0013{{5}}).",
+      "machine_output": "**ドキュメントレベルのコンテキスト（コストを明示）。** 新しい {{1}} モードは、ドキュメント全体に対するデフォルトであり、1 回の呼び出しによるドキュメント要約と、モデル自身の過去の翻訳を含む隣接セグメントのウィンドウを追加する。上記のアブレーションではこれを検証していない。保険関連のセットでは、4 つすべての方向で chrF が +0.7 から +5.4 向上し（日本語方向で最大）、セグメントあたりのコストは 1.4～1.7 倍であった。これは、英語方向について実行前に設定した 1.5 倍の上限を超えており、ADR にもその旨が記載されている。固定された定義用語はオプトインのままである（{{2}}document context{{3}}、{{4}}ADR 0013{{5}}）。",
+      "translation": "**ドキュメントレベルのコンテキスト（コストを明示）。** 新しい {{1}} モードは、ドキュメント全体に対するデフォルトであり、1 回の呼び出しによるドキュメント要約と、モデル自身の過去の翻訳を含む隣接セグメントのウィンドウを追加する。上記のアブレーションではこれを検証していない。保険関連のセットでは、4 つすべての方向で chrF が +0.7 から +5.4 向上し（日本語方向で最大）、セグメントあたりのコストは 1.4～1.7 倍であった。これは、英語方向について実行前に設定した 1.5 倍の上限を超えており、ADR にもその旨が記載されている。固定された定義用語はオプトインのままである（{{2}}document context{{3}}、{{4}}ADR 0013{{5}}）。",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -215,9 +215,9 @@
     },
     {
       "part": "body",
-      "source": "**A reviewer loop that feeds memory.** Approved and corrected translations go back into translation memory; writing back half a document lifts chrF on the other half by +1.4 to +1.6 ({{1}}write-back{{2}}).",
-      "machine_output": "**メモリに反映されるレビュアーループ。** 承認された訳文および修正された訳文は翻訳メモリに書き戻される。文書の半分を書き戻すと、残りの半分の chrF が +1.4〜+1.6 向上する({{1}}write-back{{2}})。",
-      "translation": "**メモリに反映されるレビュアーループ。** 承認された訳文および修正された訳文は翻訳メモリに書き戻される。文書の半分を書き戻すと、残りの半分の chrF が +1.4〜+1.6 向上する({{1}}write-back{{2}})。",
+      "source": "**A review loop that feeds memory.** Approved and corrected translations go back into translation memory; writing back half a document lifts chrF on the other half by +1.4 to +1.6 ({{1}}write-back{{2}}).",
+      "machine_output": "**メモリに反映されるレビューループ。** 承認された訳文および修正された訳文は翻訳メモリに書き戻される。文書の半分を書き戻すと、残り半分の chrF が +1.4 から +1.6 向上する({{1}}write-back{{2}})。",
+      "translation": "**メモリに反映されるレビューループ。** 承認された訳文および修正された訳文は翻訳メモリに書き戻される。文書の半分を書き戻すと、残り半分の chrF が +1.4 から +1.6 向上する({{1}}write-back{{2}})。",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -255,9 +255,9 @@
     },
     {
       "part": "body",
-      "source": "**Translation memory** retrieves approved translations of similar segments (pgvector cosine + rapidfuzz re-ranking), with a leakage guard so a test item never retrieves itself ({{1}}details{{2}}).",
-      "machine_output": "**翻訳メモリ**は、類似セグメントの承認済み翻訳を検索する(pgvector cosine + rapidfuzz re-ranking)。リーク防止ガードにより、テスト項目が自分自身を検索することはない({{1}}詳細{{2}})。",
-      "translation": "**翻訳メモリ**は、類似セグメントの承認済み翻訳を検索する(pgvector cosine + rapidfuzz re-ranking)。リーク防止ガードにより、テスト項目が自分自身を検索することはない({{1}}詳細{{2}})。",
+      "source": "**Translation memory** retrieves approved translations of similar segments (pgvector cosine + rapidfuzz re-ranking), with a test-data leakage guard so a test item never retrieves itself ({{1}}details{{2}}).",
+      "machine_output": "**翻訳メモリ**は、類似セグメントの承認済み訳文を検索する（pgvector のコサイン類似度と rapidfuzz による再ランキング）。テストデータ漏えい防止機構により、テスト項目が自身を検索することはない（{{1}}詳細{{2}}）。",
+      "translation": "**翻訳メモリ**は、類似セグメントの承認済み訳文を検索する（pgvector のコサイン類似度と rapidfuzz による再ランキング）。テストデータ漏えい防止機構により、テスト項目が自身を検索することはない（{{1}}詳細{{2}}）。",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -335,9 +335,9 @@
     },
     {
       "part": "body",
-      "source": "{{1}}Deploying Parlance{{2}}: one {{3}} for Postgres, API and UI in a customer's environment; local-model option for data residency; cost per 1,000 segments.",
-      "machine_output": "{{1}}Parlance のデプロイ{{2}}:顧客環境における Postgres、API、UI 用の {{3}} 1 つ、データレジデンシー対応のローカルモデルオプション、1,000 セグメントあたりのコストについて説明する。",
-      "translation": "{{1}}Parlance のデプロイ{{2}}:顧客環境における Postgres、API、UI 用の {{3}} 1 つ、データレジデンシー対応のローカルモデルオプション、1,000 セグメントあたりのコストについて説明する。",
+      "source": "{{1}}Deploying Parlance{{2}}: one {{3}} for Postgres, API and UI in a customer's environment. The guide also covers the local-model option for data residency and the cost per 1,000 segments.",
+      "machine_output": "{{1}}Parlance のデプロイ{{2}}:顧客環境における Postgres、API、UI を単一の {{3}} でデプロイする。本ガイドでは、データレジデンシーに対応するためのローカルモデルのオプションと、1,000 セグメントあたりのコストについても扱う。",
+      "translation": "{{1}}Parlance のデプロイ{{2}}:顧客環境における Postgres、API、UI を単一の {{3}} でデプロイする。本ガイドでは、データレジデンシーに対応するためのローカルモデルのオプションと、1,000 セグメントあたりのコストについても扱う。",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -390,6 +390,146 @@
       "source": "{{1}}Decisions (ADRs){{2}}.",
       "machine_output": "{{1}}Decisions (ADRs){{2}}。",
       "translation": "{{1}}Decisions (ADRs){{2}}。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "What has been checked, and by whom",
+      "machine_output": "何が確認されたか、および誰が確認したか",
+      "translation": "何が確認されたか、および誰が確認したか",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "I'm a native Thai speaker, not a linguist or a professional translator, and I built this system. So when I say the Thai reads well, I mean it reads naturally to me as a Thai reader. It is not an independent or expert review, and it does not validate any score on this page. For the other directions I rely on automatic scores and LLM judges.",
+      "machine_output": "私はタイ語を母語とする話者であり、言語学者でもプロの翻訳者でもないが、このシステムを構築した。したがって、タイ語が自然に読めると述べる場合、それはタイ語の読み手である私にとって自然に読めるという意味である。これは独立した審査でも専門家による審査でもなく、このページに掲載されているいかなるスコアも検証するものではない。その他の翻訳方向については、自動評価スコアと LLM ジャッジに依拠している。",
+      "translation": "私はタイ語を母語とする話者であり、言語学者でもプロの翻訳者でもないが、このシステムを構築した。したがって、タイ語が自然に読めると述べる場合、それはタイ語の読み手である私にとって自然に読めるという意味である。これは独立した審査でも専門家による審査でもなく、このページに掲載されているいかなるスコアも検証するものではない。その他の翻訳方向については、自動評価スコアと LLM ジャッジに依拠している。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Direction",
+      "machine_output": "方向",
+      "translation": "方向",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Human check",
+      "machine_output": "人間による確認",
+      "translation": "人間による確認",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "What I claim",
+      "machine_output": "私が主張する内容",
+      "translation": "私が主張する内容",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "English→Thai",
+      "machine_output": "英語→タイ語",
+      "translation": "英語→タイ語",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Partial, all by me. I read through all of the Thai README and decided on all 44 entries of the {{1}}Thai translationese pack and genre conventions{{2}}. I also judged several small samples of output, among them ones of {{3}}15{{4}}, {{5}}10{{6}} and {{7}}30{{8}} items (the last two blind). The test set's references are LLM-reviewed only.",
+      "machine_output": "部分的な確認であり、すべて私が行った。タイ語の README をすべて通読し、{{1}}Thai translationese pack and genre conventions{{2}}の 44 件のエントリすべてについて判断を下した。また、出力の小規模なサンプルをいくつか評価した。その中には {{3}}15{{4}} 件、{{5}}10{{6}} 件、{{7}}30{{8}} 件のものがあり、後者の 2 つはブラインドで行った。テストセットのリファレンスは、LLM によるレビューのみを経ている。",
+      "translation": "部分的な確認であり、すべて私が行った。タイ語の README をすべて通読し、{{1}}Thai translationese pack and genre conventions{{2}}の 44 件のエントリすべてについて判断を下した。また、出力の小規模なサンプルをいくつか評価した。その中には {{3}}15{{4}} 件、{{5}}10{{6}} 件、{{7}}30{{8}} 件のものがあり、後者の 2 つはブラインドで行った。テストセットのリファレンスは、LLM によるレビューのみを経ている。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "The main focus, measured and partly judged by a native speaker",
+      "machine_output": "主な焦点は、ネイティブスピーカーによる測定および一部の判定が行われた点である。",
+      "translation": "主な焦点は、ネイティブスピーカーによる測定および一部の判定が行われた点である。",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Thai→English",
+      "machine_output": "タイ語→英語",
+      "translation": "タイ語→英語",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "None by a native English speaker",
+      "machine_output": "ネイティブの英語話者によるものは一切ない",
+      "translation": "ネイティブの英語話者によるものは一切ない",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Measured by automatic scores; naturalness judged only by an LLM, not by a person",
+      "machine_output": "自動スコアにより測定されており、自然さは人間ではなく LLM のみによって判定されている",
+      "translation": "自動スコアにより測定されており、自然さは人間ではなく LLM のみによって判定されている",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "Japanese, Vietnamese",
+      "machine_output": "日本語、ベトナム語",
+      "translation": "日本語、ベトナム語",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "None: I don't read either language",
+      "machine_output": "なし: どちらの言語も読むことができない",
+      "translation": "なし: どちらの言語も読むことができない",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "A language can be added without changing the core. Not a quality claim",
+      "machine_output": "言語は、コアを変更することなく追加できる。品質を保証するものではない",
+      "translation": "言語は、コアを変更することなく追加できる。品質を保証するものではない",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -607,13 +747,15 @@
     },
     {
       "part": "body",
-      "source": "**No test set is native-reviewed.** oic v0.2 was reviewed by two LLM reviewers (Cohen's κ 0.76); the other sets are unreviewed. Read every score as \"against these references\", not as human-judged quality.",
-      "machine_output": "**ネイティブによるレビューを受けたテストセットは存在しない。** oic v0.2 は 2 名の LLM レビュアーによるレビューを受けた（Cohen's κ 0.76）が、その他のセットは未レビューである。すべてのスコアは、人手で判定された品質ではなく、「これらのリファレンスに照らした結果」として読む必要がある。",
-      "translation": "**ネイティブによるレビューを受けたテストセットは存在しない。** oic v0.2 は 2 名の LLM レビュアーによるレビューを受けた（Cohen's κ 0.76）が、その他のセットは未レビューである。すべてのスコアは、人手で判定された品質ではなく、「これらのリファレンスに照らした結果」として読む必要がある。",
+      "source": "**No test set is native-reviewed.** oic v0.2 was reviewed by two LLM reviewers (Cohen's κ 0.76); the other sets are unreviewed. Read every score as \"against these references\", not as human-judged quality. What a person did check is in {{1}}What has been checked, and by whom{{2}}.",
+      "machine_output": "**ネイティブによるレビューを受けたテストセットは存在しない。** oic v0.2 は 2 名の LLM レビュアーによってレビューされた（Cohen's κ 0.76）が、その他のセットは未レビューである。すべてのスコアは、人間が判断した品質ではなく、「これらのリファレンスに対するスコア」として読む必要がある。人間が実際に確認した内容については、{{1}}What has been checked, and by whom{{2}}を参照のこと。",
+      "translation": "**ネイティブによるレビューを受けたテストセットは存在しない。** oic v0.2 は 2 名の LLM レビュアーによってレビューされた（Cohen's κ 0.76）が、その他のセットは未レビューである。すべてのスコアは、人間が判断した品質ではなく、「これらのリファレンスに対するスコア」として読む必要がある。人間が実際に確認した内容については、{{1}}What has been checked, and by whom{{2}}を参照のこと。",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
-      "warnings": []
+      "warnings": [
+        "output much longer than the source"
+      ]
     },
     {
       "part": "body",
@@ -838,6 +980,18 @@
       "input_tokens": 480,
       "output_tokens": 149,
       "cost_usd": 0.00245
+    },
+    {
+      "on": "2026-12-24",
+      "model": "claude-sonnet-5-5",
+      "mode": "full",
+      "prompt_version": "translate.v1@8efe4b52",
+      "translated": 23,
+      "reused": 66,
+      "failed": 0,
+      "input_tokens": 9727,
+      "output_tokens": 2246,
+      "cost_usd": 0.041914
     }
   ]
 }
