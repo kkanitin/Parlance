@@ -1,0 +1,81 @@
+{
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "comparisons": [
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "shipped",
+      "baseline": "base",
+      "metric": "chrf",
+      "n_paired": 50,
+      "delta": 0.6743113696288958,
+      "ci_low": 0.32996347685689714,
+      "ci_high": 1.1980281809335018,
+      "p_value": 9.999000099990002e-05,
+      "p_adjusted": 9.999000099990002e-05,
+      "significant": true
+    },
+    {
+      "table": "comparison",
+      "pair": "en->th",
+      "mode": "shipped",
+      "baseline": "base",
+      "metric": "term_accuracy",
+      "n_paired": 44,
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "p_value": 1.0,
+      "p_adjusted": 1.0,
+      "significant": false
+    }
+  ],
+  "scores": [
+    {
+      "pair": "en->th",
+      "mode": "base",
+      "metric": "chrf",
+      "n": 50,
+      "score": 82.08767366780127,
+      "ci_low": 79.16207210511244,
+      "ci_high": 84.82202825018214
+    },
+    {
+      "pair": "en->th",
+      "mode": "base",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 97.22222222222223,
+      "ci_low": 94.61328125,
+      "ci_high": 99.33333333333333
+    },
+    {
+      "pair": "en->th",
+      "mode": "shipped",
+      "metric": "chrf",
+      "n": 50,
+      "score": 82.76198503743016,
+      "ci_low": 79.98590014644273,
+      "ci_high": 85.50342178047904
+    },
+    {
+      "pair": "en->th",
+      "mode": "shipped",
+      "metric": "term_accuracy",
+      "n": 44,
+      "score": 97.22222222222223,
+      "ci_low": 94.61328125,
+      "ci_high": 99.33333333333333
+    }
+  ]
+}

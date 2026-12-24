@@ -1,0 +1,450 @@
+{
+  "run_id": "20261224T103626Z-shipped",
+  "started_at": "2026-12-24T10:36:26+00:00",
+  "finished_at": "2026-12-24T10:37:18+00:00",
+  "dataset": "runs/naturalness-ablation-by-genre/extra.jsonl",
+  "dataset_sha256": "488e22842f0f4a2791ac2927cc2aee5e39ce6bd09d2735a45dfb0479ecef39ee",
+  "dataset_version": null,
+  "subset": null,
+  "items": 50,
+  "target_locale_overrides": {
+    "en": "en-US"
+  },
+  "genre": "legislation",
+  "review_status": {
+    "fixed": 38,
+    "approved": 12
+  },
+  "origins": [
+    "public"
+  ],
+  "modes": [
+    "base",
+    "shipped"
+  ],
+  "concurrency": 8,
+  "machine": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "architecture": "AMD64",
+    "processor": "Intel64 Family 6 Model 191 Stepping 2, GenuineIntel",
+    "cpu_count": 20,
+    "memory_gb": 31.7,
+    "gpu": [
+      "NVIDIA GeForce RTX 3070"
+    ]
+  },
+  "prompt_cache": true,
+  "share_answers": true,
+  "rate_limit_retries": 0,
+  "rate_limit_backoff": {
+    "max_retries": 6,
+    "base_seconds": 2.0,
+    "max_seconds": 60.0
+  },
+  "feature_sets": {},
+  "no_domain_variants": [],
+  "compare": [
+    [
+      "shipped",
+      "base"
+    ]
+  ],
+  "llm_model": "anthropic/claude-sonnet-5-5",
+  "llm_temperature": 0.0,
+  "llm_endpoint": null,
+  "llm_model_details": null,
+  "variant_models": {
+    "base": "anthropic/claude-sonnet-5-5",
+    "shipped": "anthropic/claude-sonnet-5-5"
+  },
+  "llm_models": {
+    "anthropic/claude-sonnet-5-5": {
+      "endpoint": null,
+      "details": null,
+      "completion_params": {}
+    }
+  },
+  "pricing": {
+    "usd_per_1k_input_tokens": null,
+    "usd_per_1k_output_tokens": null,
+    "applies_to": "models without a LiteLLM price (a 0.0 price for a local model counts as none)"
+  },
+  "prompt_template": "translate.v1@8efe4b52",
+  "variant_prompt_templates": {},
+  "document_template_version": "v3",
+  "document_context": null,
+  "consistency": [],
+  "quality_estimate": null,
+  "refine": null,
+  "naturalize": {
+    "template": "naturalize.v2@f45cd91a",
+    "meaning_check": "meaning_check.v1@6b930df1",
+    "meaning_check_model": "anthropic/claude-opus-5-5",
+    "genre_template": "naturalize.v3@1161350c",
+    "packs": {
+      "th": {
+        "id": "th.v3@76f94f65",
+        "version": 3,
+        "status": "self-reviewed",
+        "sha256": "76f94f658360300b0a5a8a74b95ecf853ed9195161ec52e4a9a6de2b7c097bbe",
+        "patterns": 10,
+        "genres": [
+          "general_prose",
+          "legislation"
+        ]
+      }
+    }
+  },
+  "genre_conventions": {
+    "packs": {
+      "th": {
+        "id": "th.v3@76f94f65",
+        "version": 3,
+        "status": "self-reviewed",
+        "sha256": "76f94f658360300b0a5a8a74b95ecf853ed9195161ec52e4a9a6de2b7c097bbe",
+        "patterns": 10,
+        "genres": [
+          "general_prose",
+          "legislation"
+        ]
+      }
+    }
+  },
+  "locale_formatting": {
+    "packs": {
+      "th": {
+        "id": "th.v3@76f94f65",
+        "version": 3,
+        "status": "self-reviewed",
+        "sha256": "76f94f658360300b0a5a8a74b95ecf853ed9195161ec52e4a9a6de2b7c097bbe",
+        "patterns": 10,
+        "genres": [
+          "general_prose",
+          "legislation"
+        ]
+      }
+    }
+  },
+  "machine_translators": {},
+  "glossary_source": "data/public/v0.3/glossary.csv",
+  "glossary_sha256": "58644a1f4670261bb87b67f0ed536556ee07bf5c783f147034122c982118d2f8",
+  "glossary_terms": 57,
+  "translation_memory": {
+    "source": "data/public/v0.3/translation_memory.csv",
+    "limit": 3,
+    "min_score": 0.5,
+    "snapshot": {
+      "rows": 118,
+      "sha256": "da76f791da74406f1077011b1037cf2f76c96a24408632c2ed48b4101f9e63d8",
+      "embedder": "hashing-trigram"
+    },
+    "leakage_rule": "Translation memory entries whose normalized source text occurs in the item's source, or whose normalized target text occurs in the item's reference, are never retrieved."
+  },
+  "git_sha": "9273db7",
+  "versions": {
+    "parlance": "0.1.0",
+    "python": "3.12.12",
+    "litellm": "1.108.1",
+    "sacrebleu": "2.6.0",
+    "numpy": "1.26.4",
+    "pythainlp": "5.4.0"
+  },
+  "significance": {
+    "interval": "paired bootstrap over items, percentile interval",
+    "score_interval": "bootstrap over one mode's items, percentile interval",
+    "test": "paired approximate randomization, two-sided",
+    "correction": "Holm, within each table, language pair and metric",
+    "bootstrap_resamples": 1000,
+    "permutation_trials": 10000,
+    "seed": 20261107,
+    "confidence": 0.95,
+    "alpha": 0.05
+  },
+  "summary": [
+    {
+      "pair": "en->th",
+      "mode": "base",
+      "n": 50,
+      "errors": 0,
+      "unsupported": 0,
+      "chrf": 82.08767366780127,
+      "term_accuracy": 0.9722222222222222,
+      "forbidden": 0,
+      "memory_hit_rate": 0.6,
+      "comet": null,
+      "avg_latency_ms": 1569.82,
+      "cost_usd": 0.193818,
+      "cost_per_1k_items": 3.8763599999999996,
+      "pricing": "provider",
+      "numbering_failures": 0,
+      "numbering_failure_rate": 0.0,
+      "extra_text": 0,
+      "extra_text_rate": 0.0,
+      "input_tokens": 54969,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 0,
+      "segments": 73
+    },
+    {
+      "pair": "en->th",
+      "mode": "shipped",
+      "n": 50,
+      "errors": 0,
+      "unsupported": 0,
+      "chrf": 82.76198503743016,
+      "term_accuracy": 0.9722222222222222,
+      "forbidden": 0,
+      "memory_hit_rate": 0.6,
+      "comet": null,
+      "avg_latency_ms": 1569.82,
+      "cost_usd": 0.193818,
+      "cost_per_1k_items": 3.8763599999999996,
+      "pricing": "provider",
+      "numbering_failures": 0,
+      "numbering_failure_rate": 0.0,
+      "extra_text": 0,
+      "extra_text_rate": 0.0,
+      "input_tokens": 54969,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 0,
+      "segments": 73
+    }
+  ],
+  "naturalize_counts": [
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+locale_formatting+stable_prefix]",
+      "items": 50,
+      "segments": 73,
+      "sent": 73,
+      "rewritten": 22,
+      "accepted": 19,
+      "rejected": 3,
+      "rejection_reasons": {
+        "meaning:changed": 2,
+        "negation": 1
+      },
+      "fallbacks": 1,
+      "cost_usd": 0.11904800000000001,
+      "unpriced_calls": 0,
+      "meaning_checked": 21,
+      "meaning_cost_usd": 0.06961,
+      "meaning_unpriced_calls": 0
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+genre_rewrite+stable_prefix]",
+      "items": 50,
+      "segments": 73,
+      "sent": 73,
+      "rewritten": 28,
+      "accepted": 25,
+      "rejected": 3,
+      "rejection_reasons": {
+        "meaning:changed": 2,
+        "negation": 1
+      },
+      "fallbacks": 1,
+      "cost_usd": 0.11875600000000001,
+      "unpriced_calls": 0,
+      "meaning_checked": 27,
+      "meaning_cost_usd": 0.086178,
+      "meaning_unpriced_calls": 0
+    },
+    {
+      "pair": "en->th",
+      "mode": "llm[domain+glossary+register+context+memory+naturalize+stable_prefix]",
+      "items": 50,
+      "segments": 73,
+      "sent": 73,
+      "rewritten": 42,
+      "accepted": 38,
+      "rejected": 4,
+      "rejection_reasons": {
+        "meaning:changed": 2,
+        "negation": 2
+      },
+      "fallbacks": 0,
+      "cost_usd": 0.147256,
+      "unpriced_calls": 0,
+      "meaning_checked": 40,
+      "meaning_cost_usd": 0.129916,
+      "meaning_unpriced_calls": 0
+    }
+  ],
+  "flagging": {
+    "bad_chrf_below": 60.0,
+    "rows": [
+      {
+        "mode": "base",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.5,
+        "items": 50,
+        "flagged": 11,
+        "bad": 7,
+        "caught": 4,
+        "bad_chrf": 3,
+        "caught_chrf": 0,
+        "bad_term": 4,
+        "caught_term": 4
+      },
+      {
+        "mode": "base",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.7,
+        "items": 50,
+        "flagged": 50,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 3,
+        "caught_chrf": 3,
+        "bad_term": 4,
+        "caught_term": 4
+      },
+      {
+        "mode": "base",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.8,
+        "items": 50,
+        "flagged": 50,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 3,
+        "caught_chrf": 3,
+        "bad_term": 4,
+        "caught_term": 4
+      },
+      {
+        "mode": "base",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.85,
+        "items": 50,
+        "flagged": 50,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 3,
+        "caught_chrf": 3,
+        "bad_term": 4,
+        "caught_term": 4
+      },
+      {
+        "mode": "base",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.9,
+        "items": 50,
+        "flagged": 50,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 3,
+        "caught_chrf": 3,
+        "bad_term": 4,
+        "caught_term": 4
+      },
+      {
+        "mode": "base",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.95,
+        "items": 50,
+        "flagged": 50,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 3,
+        "caught_chrf": 3,
+        "bad_term": 4,
+        "caught_term": 4
+      },
+      {
+        "mode": "shipped",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.5,
+        "items": 50,
+        "flagged": 11,
+        "bad": 7,
+        "caught": 4,
+        "bad_chrf": 3,
+        "caught_chrf": 0,
+        "bad_term": 4,
+        "caught_term": 4
+      },
+      {
+        "mode": "shipped",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.7,
+        "items": 50,
+        "flagged": 50,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 3,
+        "caught_chrf": 3,
+        "bad_term": 4,
+        "caught_term": 4
+      },
+      {
+        "mode": "shipped",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.8,
+        "items": 50,
+        "flagged": 50,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 3,
+        "caught_chrf": 3,
+        "bad_term": 4,
+        "caught_term": 4
+      },
+      {
+        "mode": "shipped",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.85,
+        "items": 50,
+        "flagged": 50,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 3,
+        "caught_chrf": 3,
+        "bad_term": 4,
+        "caught_term": 4
+      },
+      {
+        "mode": "shipped",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.9,
+        "items": 50,
+        "flagged": 50,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 3,
+        "caught_chrf": 3,
+        "bad_term": 4,
+        "caught_term": 4
+      },
+      {
+        "mode": "shipped",
+        "pair": "en->th",
+        "config": "signals",
+        "threshold": 0.95,
+        "items": 50,
+        "flagged": 50,
+        "bad": 7,
+        "caught": 7,
+        "bad_chrf": 3,
+        "caught_chrf": 3,
+        "bad_term": 4,
+        "caught_term": 4
+      }
+    ],
+    "quality_coverage": []
+  },
+  "derived_from": "20261224T103626Z"
+}

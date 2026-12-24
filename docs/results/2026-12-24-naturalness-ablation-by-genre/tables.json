@@ -2498,6 +2498,190 @@
           }
         }
       }
+    },
+    "statute-shipped": {
+      "en->th": {
+        "base": {
+          "items": 50,
+          "l1_failed": {},
+          "l1_new": [],
+          "l2": 100.0,
+          "l2_difference": {
+            "items": 44,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 92.17279851436615,
+          "metric_difference": {
+            "items": 50,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 77.32957371757561,
+          "chrf_difference": null
+        },
+        "shipped": {
+          "items": 50,
+          "l1_failed": {},
+          "l1_new": [],
+          "l2": 100.0,
+          "l2_difference": {
+            "items": 44,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 93.23639263709387,
+          "metric_difference": {
+            "items": 50,
+            "mean": 1.0635941227277117,
+            "interval": [
+              0.5914809202154477,
+              1.6054860681295393
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 77.9911036444423,
+          "chrf_difference": {
+            "delta": 0.6615299268666917,
+            "ci_low": 0.31750492475196634,
+            "ci_high": 1.2040524216007589,
+            "p_adjusted": 9.999000099990002e-05,
+            "significant": true
+          }
+        }
+      },
+      "th->en": {
+        "base": {
+          "items": 50,
+          "l1_failed": {},
+          "l1_new": [],
+          "l2": 98.76164239800605,
+          "l2_difference": {
+            "items": 44,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 87.33960702021915,
+          "metric_difference": {
+            "items": 50,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 69.71906028193833,
+          "chrf_difference": null
+        },
+        "shipped": {
+          "items": 50,
+          "l1_failed": {},
+          "l1_new": [],
+          "l2": 98.76164239800605,
+          "l2_difference": {
+            "items": 44,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 87.33960702021915,
+          "metric_difference": {
+            "items": 50,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 69.71906028193833,
+          "chrf_difference": {
+            "delta": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0,
+            "p_adjusted": 1.0,
+            "significant": false
+          }
+        }
+      }
+    },
+    "extra-shipped": {
+      "en->th": {
+        "base": {
+          "items": 50,
+          "l1_failed": {},
+          "l1_new": [],
+          "l2": 97.34848484848486,
+          "l2_difference": {
+            "items": 44,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 93.53654130299884,
+          "metric_difference": {
+            "items": 50,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 82.08767366780127,
+          "chrf_difference": null
+        },
+        "shipped": {
+          "items": 50,
+          "l1_failed": {},
+          "l1_new": [],
+          "l2": 97.34848484848486,
+          "l2_difference": {
+            "items": 44,
+            "mean": 0.0,
+            "interval": [
+              0.0,
+              0.0
+            ]
+          },
+          "metric": 94.54836591084796,
+          "metric_difference": {
+            "items": 50,
+            "mean": 1.011824607849121,
+            "interval": [
+              0.5911748498678208,
+              1.488656297326088
+            ]
+          },
+          "metric_name": "comet:Unbabel/wmt22-comet-da",
+          "chrf": 82.76198503743016,
+          "chrf_difference": {
+            "delta": 0.6743113696288958,
+            "ci_low": 0.32996347685689714,
+            "ci_high": 1.1980281809335018,
+            "p_adjusted": 9.999000099990002e-05,
+            "significant": true
+          }
+        }
+      }
     }
   },
   "effort": {
@@ -2725,6 +2909,164 @@
           "kept": 14,
           "held_by_meaning": 6
         }
+      }
+    }
+  },
+  "owner": {
+    "pooled": {
+      "final-vs-base": {
+        "items": 30,
+        "mean": 53.333333333333336,
+        "interval": [
+          36.666666666666664,
+          70.0
+        ],
+        "better": 16,
+        "tie": 0,
+        "worse": 14
+      },
+      "plain-vs-base": {
+        "items": 30,
+        "mean": 48.333333333333336,
+        "interval": [
+          31.666666666666668,
+          65.0
+        ],
+        "better": 12,
+        "tie": 5,
+        "worse": 13
+      },
+      "final-vs-plain": {
+        "items": 30,
+        "mean": 51.666666666666664,
+        "interval": [
+          35.0,
+          68.33333333333333
+        ],
+        "better": 14,
+        "tie": 3,
+        "worse": 13
+      }
+    },
+    "statute": {
+      "final-vs-base": {
+        "items": 15,
+        "mean": 60.0,
+        "interval": [
+          33.333333333333336,
+          86.66666666666667
+        ],
+        "better": 9,
+        "tie": 0,
+        "worse": 6
+      },
+      "plain-vs-base": {
+        "items": 15,
+        "mean": 60.0,
+        "interval": [
+          36.666666666666664,
+          83.33333333333333
+        ],
+        "better": 8,
+        "tie": 2,
+        "worse": 5
+      },
+      "final-vs-plain": {
+        "items": 15,
+        "mean": 50.0,
+        "interval": [
+          26.666666666666668,
+          73.33333333333333
+        ],
+        "better": 6,
+        "tie": 3,
+        "worse": 6
+      }
+    },
+    "general": {
+      "final-vs-base": {
+        "items": 15,
+        "mean": 46.666666666666664,
+        "interval": [
+          20.0,
+          73.33333333333333
+        ],
+        "better": 7,
+        "tie": 0,
+        "worse": 8
+      },
+      "plain-vs-base": {
+        "items": 15,
+        "mean": 36.666666666666664,
+        "interval": [
+          16.666666666666668,
+          60.0
+        ],
+        "better": 4,
+        "tie": 3,
+        "worse": 8
+      },
+      "final-vs-plain": {
+        "items": 15,
+        "mean": 53.333333333333336,
+        "interval": [
+          26.666666666666668,
+          80.0
+        ],
+        "better": 8,
+        "tie": 0,
+        "worse": 7
+      }
+    }
+  },
+  "owner_wrong_meaning": {
+    "base": [],
+    "plain": [],
+    "final": []
+  },
+  "decision": {
+    "rewrite": {
+      "statute": {
+        "on": false,
+        "owner_pooled_above_50": false,
+        "owner_genre_above_55": true,
+        "judge_not_against": true,
+        "plain_rewrite_not_better": true,
+        "safe": true,
+        "safety": {
+          "new_l1": [],
+          "l2_drop": [],
+          "meaning_rise": false,
+          "safe": true
+        }
+      },
+      "general": {
+        "on": false,
+        "owner_pooled_above_50": false,
+        "owner_genre_above_55": false,
+        "judge_not_against": true,
+        "plain_rewrite_not_better": true,
+        "safe": true,
+        "safety": {
+          "new_l1": [],
+          "l2_drop": [],
+          "meaning_rise": false,
+          "safe": true
+        }
+      }
+    },
+    "locale_formatting": {
+      "statute": {
+        "on": true,
+        "native_text_follows_it": true,
+        "changes_output": true,
+        "new_l1_against_unformatted": []
+      },
+      "general": {
+        "on": true,
+        "native_text_follows_it": true,
+        "changes_output": false,
+        "new_l1_against_unformatted": []
       }
     }
   }

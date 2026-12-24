@@ -120,7 +120,9 @@ no file has no pack, and the naturalize rewrite uses the general categories only
   - `list_item_end`: what ends a list item; `""` means nothing, so an English `;` goes.
     For both of these, null or absent means the genre has no convention. The
     `locale_formatting` feature applies them to the output (PAR-236,
-    [usage](usage.md#locale-formatting)).
+    [usage](usage.md#locale-formatting)), **by default** in a named LLM mode when the request
+    names the genre. Set them only if native text really does this
+    ([playbook](playbook-new-genre.md)).
   - `native_examples`: as above. With `language_pack` the rewrite shows the first one for the
     request's domain, or else the entry's first. `genre_conventions` and `genre_rewrite`
     (PAR-235, [usage](usage.md#genre-conventions-in-the-prompts)) show all of them and the

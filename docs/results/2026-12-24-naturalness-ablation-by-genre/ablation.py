@@ -7,6 +7,8 @@ Run from the repository root. Offline; everything but `report` needs the run fol
     uv run python HERE/ablation.py steps runs/<id>       # -> runs/<id>-steps
     uv run python HERE/ablation.py sheet --statute runs/<id> --extra runs/<id> --general runs/<id>
     uv run python HERE/ablation.py ranks <ranks.csv>
+    uv run python HERE/ablation.py shipped runs/<id>     # formatting, no rewrite -> <id>-shipped
+    uv run python HERE/ablation.py shipped runs/<id> --collect            # once it is scored
     uv run python HERE/ablation.py collect <name> runs/<id>   # name: statute, general, extra, ...
     uv run python HERE/ablation.py report
 
@@ -80,6 +82,7 @@ STEP_NAMES = {
     "genre": "+ Thai genre data",
     "format": "+ locale formatting",
     "check": "+ meaning check (final)",
+    "shipped": "Baseline + locale formatting (on by default)",
 }
 THAI = ("statute", "general")
 SHOWN = ("base", "plain", "final")  # the owner's sheet
@@ -125,6 +128,53 @@ def extra(_: argparse.Namespace) -> None:
 
 
 # --- the steps -------------------------------------------------------------------------------
+
+
+def shipped(args: argparse.Namespace) -> None:
+    """The baseline against the same draft with locale formatting and no rewrite.
+
+    The steps only have formatting on top of the rewrite. This is what a request gets when
+    formatting is on and the rewrite is off; the pipeline formats the draft before the rewrite,
+    so the run already holds that text. th->en is kept, unchanged, for the run's glossary check.
+    """
+    run: Path = args.run
+    manifest, results = read_manifest(run), read_results(run)
+    name = set_name(manifest)
+    by_key = {(r.mode, r.item_id): r for r in results}
+    glossary = run_glossary(
+        build_glossary(args.glossary_csv), list(run_items(manifest, None).values())
+    )
+    out_rows, changed = [], 0
+    for item in dict.fromkeys(i for _, i in by_key):
+        base, full = (by_key[(label(name, STEPS[s][0]), item)] for s in ("base", "format"))
+        if base.result is None or full.result is None or full.result.naturalize is None:
+            sys.exit(f"{item}: no draft to compare")
+        text = full.result.naturalize.draft
+        changed += text != base.hypothesis
+        for step, hypothesis in (("base", base.hypothesis), ("shipped", text)):
+            result = base.result.model_copy(update={"text": hypothesis, "mode": step})
+            row = base.model_copy(update={"mode": step, "hypothesis": hypothesis, "result": result})
+            out_rows.append(_with_terms(row, glossary))
+    manifest |= {
+        "run_id": f"{manifest['run_id']}-shipped",
+        "modes": ["base", "shipped"],
+        "compare": [["shipped", "base"]],
+        "feature_sets": {},
+        "variant_models": dict.fromkeys(("base", "shipped"), manifest["llm_model"]),
+        "variant_prompt_templates": {},
+        "consistency": [],
+        "derived_from": manifest["run_id"],
+    }
+    out = run.with_name(f"{run.name}-shipped")
+    if args.collect:  # after `eval-score`: its text-free files
+        kept = HERE / f"{name}-shipped"
+        kept.mkdir(exist_ok=True)
+        for file in ("comparisons.json", "scorecard.json", "scorecards.jsonl", "manifest.json"):
+            shutil.copy(out / file, kept / file)
+        print(f"{out} -> {kept}")
+        return
+    write_run(out, out_rows, manifest)
+    print(f"{out}: {len(out_rows) // 2} items, formatting changed {changed}")
 
 
 def _less(usage: Usage, part: Usage) -> Usage:
@@ -536,10 +586,12 @@ def decide(owner: Mapping[str, Any], judge: Mapping[str, Any], sets: Mapping[str
 
 def report(_: argparse.Namespace) -> None:
     names = [n for n in BASE if (HERE / n / "scorecards.jsonl").exists()]
+    shipped_names = [f"{n}-shipped" for n in BASE if (HERE / f"{n}-shipped").exists()]
     sets = {n: accuracy(n) for n in names}
     judge = {n: judged(n) for n in names if (HERE / n / "naturalness").exists()}
     effort = {n: json.loads((HERE / n / "effort.json").read_text("utf-8")) for n in names}
-    tables: dict[str, Any] = {"judge": judge, "accuracy": sets, "effort": effort}
+    scored = sets | {n: accuracy(n) for n in shipped_names}
+    tables: dict[str, Any] = {"judge": judge, "accuracy": scored, "effort": effort}
     if RANKS.exists():
         items = json.loads(RANKS.read_text(encoding="utf-8"))["items"]
         tables["owner"] = owner_tables(items)
@@ -608,6 +660,11 @@ def main() -> None:
     split.add_argument("run", type=Path)
     split.add_argument("--glossary-csv", type=Path, default=V03 / "glossary.csv")
     split.set_defaults(func=steps)
+    only = commands.add_parser("shipped", help="the baseline with formatting and no rewrite")
+    only.add_argument("run", type=Path)
+    only.add_argument("--glossary-csv", type=Path, default=V03 / "glossary.csv")
+    only.add_argument("--collect", action="store_true", help="copy the scored run's files here")
+    only.set_defaults(func=shipped)
     draw = commands.add_parser("sheet", help="draw the items and write the blind sheet")
     for name in ("statute", "extra", "general"):
         draw.add_argument(f"--{name}", type=Path, required=True)
