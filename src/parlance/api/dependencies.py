@@ -70,6 +70,11 @@ logger = logging.getLogger(__name__)
 # The detail of every unexpected (500) error: the exception's message may echo the request.
 # The UI's error panel shows the same text.
 INTERNAL_ERROR_DETAIL = "Something went wrong. See the server log."
+# Added to a 502 when the provider refused the key or none is set (PAR-117).
+NO_API_KEY_HINT = (
+    "The model's API key is missing or was refused. Set the provider's key "
+    "(for example ANTHROPIC_API_KEY) in .env and restart Parlance."
+)
 
 
 @lru_cache
@@ -126,9 +131,10 @@ def translate_or_http_error(
         # the error type, as the tracer does.
         cause = type(exc.__cause__).__name__ if exc.__cause__ else "unknown"
         logger.error("Model call failed: %s", cause)
-        raise HTTPException(
-            status_code=502, detail=f"Translation back-end failed ({cause})"
-        ) from exc
+        detail = f"Translation back-end failed ({cause})"
+        if cause == "AuthenticationError":  # LiteLLM's, whatever the provider
+            detail += f". {NO_API_KEY_HINT}"
+        raise HTTPException(status_code=502, detail=detail) from exc
     except RequestError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
