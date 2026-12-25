@@ -115,7 +115,8 @@ More: the [case study](case-study.md) and the [results](results.md).
 ## Without an API key
 
 Leave the key out of `.env`. Everything works except live translation, which says that the
-key is missing. The other steps stay the same.
+key is missing. The other steps stay the same. To add a key later, put it in `.env` and run
+`docker compose up -d` again, so the app reads it.
 
 - **Translate:** show the saved
   [plain, glossary and full outputs](http://localhost:8000/ui/results/results/2026-12-25-demo-smoke/items)
