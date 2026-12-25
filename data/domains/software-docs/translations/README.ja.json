@@ -4,10 +4,10 @@
   "target_lang": "ja",
   "domain": "software-docs",
   "order": 1,
-  "source_sha256": "4b734714df852bc55f3cb98b57e2370f0eac3aff34fbdc337dd860a0074d71ff",
-  "source_commit": "86449f2",
+  "source_sha256": "0eea4092649970162b7d07c0b252f61809efd9d10889504110b01de5dfd2fef2",
+  "source_commit": "96d305d",
   "model": "claude-sonnet-5-5",
-  "translated_on": "2026-12-24",
+  "translated_on": "2026-12-25",
   "segments": [
     {
       "part": "body",
@@ -61,9 +61,19 @@
     },
     {
       "part": "body",
-      "source": "{{1}}Translate page: an English sentence translated to Thai, with the glossary terms it used{{2}}",
-      "machine_output": "{{1}}Translate page: 英語の文をタイ語に翻訳した結果と、その翻訳に使用された用語集の用語{{2}}",
-      "translation": "{{1}}Translate page: 英語の文をタイ語に翻訳した結果と、その翻訳に使用された用語集の用語{{2}}",
+      "source": "{{1}}Demo: without context, the approved Thai term for \"deductible\" is missing; with the glossary and translation memory, it is used{{2}}",
+      "machine_output": "{{1}}デモ：コンテキストがない場合、「deductible」に対する承認済みのタイ語の用語が欠落するが、用語集と翻訳メモリを使用すると、その用語が使用される{{2}}",
+      "translation": "{{1}}デモ：コンテキストがない場合、「deductible」に対する承認済みのタイ語の用語が欠落するが、用語集と翻訳メモリを使用すると、その用語が使用される{{2}}",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**{{1}}5-minute demo{{2}}**: run it on your own laptop, with or without an API key.",
+      "machine_output": "**{{1}}5-minute demo{{2}}**: API キーの有無にかかわらず、お使いのノートパソコン上で実行できる。",
+      "translation": "**{{1}}5-minute demo{{2}}**: API キーの有無にかかわらず、お使いのノートパソコン上で実行できる。",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -992,6 +1002,18 @@
       "input_tokens": 9727,
       "output_tokens": 2246,
       "cost_usd": 0.041914
+    },
+    {
+      "on": "2026-12-25",
+      "model": "claude-sonnet-5-5",
+      "mode": "full@anthropic/claude-sonnet-5-5",
+      "prompt_version": "translate.v1@8efe4b52",
+      "translated": 2,
+      "reused": 88,
+      "failed": 0,
+      "input_tokens": 811,
+      "output_tokens": 134,
+      "cost_usd": 0.0029620000000000002
     }
   ]
 }
