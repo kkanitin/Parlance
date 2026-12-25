@@ -184,6 +184,9 @@ CLI: translation needs a model key, and saving reviews needs Postgres
 (`docker compose up -d`), as does terminology QA (it reads the glossary from
 there). Eval results need neither.
 
+To show the UI to someone in 5 minutes, with or without an API key, follow
+[the demo](demo.md).
+
 The Document and Audio or video tabs are turned off by default, so the Translate page
 offers text only. Set `PARLANCE_DOCUMENT_TRANSLATION_ENABLED=true` or
 `PARLANCE_MEDIA_TRANSLATION_ENABLED=true` in `.env` and restart to turn one on.
