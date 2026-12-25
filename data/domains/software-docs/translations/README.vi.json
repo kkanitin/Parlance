@@ -4,8 +4,8 @@
   "target_lang": "vi",
   "domain": "software-docs",
   "order": 2,
-  "source_sha256": "0eea4092649970162b7d07c0b252f61809efd9d10889504110b01de5dfd2fef2",
-  "source_commit": "96d305d",
+  "source_sha256": "c7037518bc29466f33045f68ab73eeb2ec8d0909eab84e16fbcf7f8ee2df1dd9",
+  "source_commit": "b8d62a7",
   "model": "claude-sonnet-5-5",
   "translated_on": "2026-12-25",
   "segments": [
@@ -1006,6 +1006,18 @@
       "input_tokens": 828,
       "output_tokens": 169,
       "cost_usd": 0.003346
+    },
+    {
+      "on": "2026-12-25",
+      "model": null,
+      "mode": "full@anthropic/claude-sonnet-5-5",
+      "prompt_version": null,
+      "translated": 0,
+      "reused": 90,
+      "failed": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": null
     }
   ]
 }
