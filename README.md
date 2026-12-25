@@ -5,8 +5,6 @@
 # Parlance
 
 <p>
-  <a href="https://github.com/kkanitin/Parlance/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/kkanitin/Parlance/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/kkanitin/Parlance/actions/workflows/smoke-eval.yml"><img alt="Smoke eval" src="https://github.com/kkanitin/Parlance/actions/workflows/smoke-eval.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-blue.svg"></a>
 </p>
 
