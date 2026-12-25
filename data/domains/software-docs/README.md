@@ -12,7 +12,7 @@ names the model, date and source commit, and gives its review status.
 | File | What it is | Review status | Reviewer |
 | --- | --- | --- | --- |
 | `README.md` | **Original** (English) | n/a | n/a |
-| `README.th.md` | Translation by Parlance | **Reviewed by a human**, the project owner (a self-review, not an independent one): all 89 segments, 62 approved and 27 corrected, last on 2026-12-24. It falls back to "partly reviewed" when a re-translation changes segments | Kanitin Krikriengsri |
+| `README.th.md` | Translation by Parlance | **Reviewed by a human**, the project owner (a self-review, not an independent one): all 90 segments, 63 approved and 27 corrected, last on 2026-12-25. It falls back to "partly reviewed" when a re-translation changes segments | Kanitin Krikriengsri |
 | `README.ja.md` | Translation by Parlance | **Not reviewed by anyone** | none |
 | `README.vi.md` | Translation by Parlance | **Not reviewed by anyone** | none |
 
@@ -24,7 +24,7 @@ text, and `tests/unit/test_readme_translations.py` checks that they agree.
 | File | Contents |
 | --- | --- |
 | `glossary.csv` | 43 terms (`sd-001`…`sd-043`): 23 for en→th, 10 each for en→ja and en→vi |
-| `translation_memory.csv` | The 83 distinct approved and corrected Thai README segments (en→th), written by `parlance markdown review-import`; origin `public` (the README is the project's own public text) |
+| `translation_memory.csv` | The 84 distinct approved and corrected Thai README segments (en→th), written by `parlance markdown review-import`; origin `public` (the README is the project's own public text) |
 | `translations/README.<lang>.json` | The record per language: source content hash and commit, model, date, every segment's source, machine output, translation and review status (reviewer and date), and each run's tokens and cost |
 
 The `{{n}}` tokens in segments stand for inline markup the model never sees (code,
@@ -79,7 +79,7 @@ chrF or term accuracy against, and an eval on machine output would measure the m
 against itself. The decision here is not "does the domain beat no domain" but "may this
 page be published", and the answer is the banner: published as a labelled machine
 translation, with Thai marked reviewed only when every segment is. The reviewed Thai
-segments are now a small en→th reference set (83 pairs) for a later baseline, though a
+segments are now a small en→th reference set (84 pairs) for a later baseline, though a
 set whose references are approved machine output favours the model that wrote them.
 
 ## The runs
@@ -113,6 +113,10 @@ ran with `--retranslate`, so 5 unchanged but unreviewed segments picked up the n
 | **Total** | 74 | 193 | 34,306 | 10,300 | **0.172** |
 
 The owner then approved 11 of the 28 Thai segments and corrected 17.
+
+**PAR-117 run**, 2026-12-25, same model, mode and prompt, from README commit `96d305d`: the
+demo GIF's description and the link to the demo. 2 segments translated and 88 reused per
+language, for $0.010 in total. The owner approved both Thai segments as they were.
 
 ## Regenerating after the English README changes
 

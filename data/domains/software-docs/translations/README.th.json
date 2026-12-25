@@ -64,9 +64,9 @@
       "source": "{{1}}Demo: without context, the approved Thai term for \"deductible\" is missing; with the glossary and translation memory, it is used{{2}}",
       "machine_output": "{{1}}การสาธิต: หากไม่มีบริบท จะไม่มีคำแปลภาษาไทยที่อนุมัติแล้วของคำว่า \"deductible\" แต่เมื่อใช้อภิธานศัพท์และหน่วยความจำการแปล จะมีการใช้คำแปลดังกล่าว{{2}}",
       "translation": "{{1}}การสาธิต: หากไม่มีบริบท จะไม่มีคำแปลภาษาไทยที่อนุมัติแล้วของคำว่า \"deductible\" แต่เมื่อใช้อภิธานศัพท์และหน่วยความจำการแปล จะมีการใช้คำแปลดังกล่าว{{2}}",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-25",
       "warnings": []
     },
     {
@@ -74,9 +74,9 @@
       "source": "**{{1}}5-minute demo{{2}}**: run it on your own laptop, with or without an API key.",
       "machine_output": "**{{1}}เดโม 5 นาที{{2}}**: รันบนแล็ปท็อปของคุณเองได้ ไม่ว่าจะมีหรือไม่มี API key ก็ตาม",
       "translation": "**{{1}}เดโม 5 นาที{{2}}**: รันบนแล็ปท็อปของคุณเองได้ ไม่ว่าจะมีหรือไม่มี API key ก็ตาม",
-      "status": "unreviewed",
-      "reviewer": null,
-      "reviewed_on": null,
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-25",
       "warnings": []
     },
     {
