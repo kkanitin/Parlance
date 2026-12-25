@@ -4,10 +4,10 @@
   "target_lang": "vi",
   "domain": "software-docs",
   "order": 2,
-  "source_sha256": "4b734714df852bc55f3cb98b57e2370f0eac3aff34fbdc337dd860a0074d71ff",
-  "source_commit": "86449f2",
+  "source_sha256": "c7037518bc29466f33045f68ab73eeb2ec8d0909eab84e16fbcf7f8ee2df1dd9",
+  "source_commit": "b8d62a7",
   "model": "claude-sonnet-5-5",
-  "translated_on": "2026-12-24",
+  "translated_on": "2026-12-25",
   "segments": [
     {
       "part": "body",
@@ -61,9 +61,19 @@
     },
     {
       "part": "body",
-      "source": "{{1}}Translate page: an English sentence translated to Thai, with the glossary terms it used{{2}}",
-      "machine_output": "{{1}}Trang dịch: một câu tiếng Anh được dịch sang tiếng Thái, kèm các thuật ngữ trong bảng thuật ngữ đã được sử dụng{{2}}",
-      "translation": "{{1}}Trang dịch: một câu tiếng Anh được dịch sang tiếng Thái, kèm các thuật ngữ trong bảng thuật ngữ đã được sử dụng{{2}}",
+      "source": "{{1}}Demo: without context, the approved Thai term for \"deductible\" is missing; with the glossary and translation memory, it is used{{2}}",
+      "machine_output": "{{1}}Demo: khi không có ngữ cảnh, thuật ngữ tiếng Thái đã được phê duyệt cho \"deductible\" bị thiếu; khi có bảng thuật ngữ và bộ nhớ dịch, thuật ngữ này được sử dụng{{2}}",
+      "translation": "{{1}}Demo: khi không có ngữ cảnh, thuật ngữ tiếng Thái đã được phê duyệt cho \"deductible\" bị thiếu; khi có bảng thuật ngữ và bộ nhớ dịch, thuật ngữ này được sử dụng{{2}}",
+      "status": "unreviewed",
+      "reviewer": null,
+      "reviewed_on": null,
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**{{1}}5-minute demo{{2}}**: run it on your own laptop, with or without an API key.",
+      "machine_output": "**{{1}}Bản demo 5 phút{{2}}**: chạy trên máy tính xách tay của riêng bạn, có hoặc không có khóa API.",
+      "translation": "**{{1}}Bản demo 5 phút{{2}}**: chạy trên máy tính xách tay của riêng bạn, có hoặc không có khóa API.",
       "status": "unreviewed",
       "reviewer": null,
       "reviewed_on": null,
@@ -984,6 +994,30 @@
       "input_tokens": 9843,
       "output_tokens": 3052,
       "cost_usd": 0.05020600000000001
+    },
+    {
+      "on": "2026-12-25",
+      "model": "claude-sonnet-5-5",
+      "mode": "full@anthropic/claude-sonnet-5-5",
+      "prompt_version": "translate.v1@8efe4b52",
+      "translated": 2,
+      "reused": 88,
+      "failed": 0,
+      "input_tokens": 828,
+      "output_tokens": 169,
+      "cost_usd": 0.003346
+    },
+    {
+      "on": "2026-12-25",
+      "model": null,
+      "mode": "full@anthropic/claude-sonnet-5-5",
+      "prompt_version": null,
+      "translated": 0,
+      "reused": 90,
+      "failed": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": null
     }
   ]
 }

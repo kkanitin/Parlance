@@ -4,10 +4,10 @@
   "target_lang": "th",
   "domain": "software-docs",
   "order": 0,
-  "source_sha256": "4b734714df852bc55f3cb98b57e2370f0eac3aff34fbdc337dd860a0074d71ff",
-  "source_commit": "86449f2",
+  "source_sha256": "c7037518bc29466f33045f68ab73eeb2ec8d0909eab84e16fbcf7f8ee2df1dd9",
+  "source_commit": "b8d62a7",
   "model": "claude-sonnet-5-5",
-  "translated_on": "2026-12-24",
+  "translated_on": "2026-12-25",
   "segments": [
     {
       "part": "body",
@@ -61,12 +61,22 @@
     },
     {
       "part": "body",
-      "source": "{{1}}Translate page: an English sentence translated to Thai, with the glossary terms it used{{2}}",
-      "machine_output": "{{1}}หน้าแปลภาษา: ประโยคภาษาอังกฤษที่แปลเป็นภาษาไทย พร้อมคำศัพท์จากอภิธานศัพท์ที่ใช้{{2}}",
-      "translation": "{{1}}หน้าแปลภาษา: ประโยคภาษาอังกฤษที่แปลเป็นภาษาไทย พร้อมคำศัพท์จากอภิธานศัพท์ที่ใช้{{2}}",
+      "source": "{{1}}Demo: without context, the approved Thai term for \"deductible\" is missing; with the glossary and translation memory, it is used{{2}}",
+      "machine_output": "{{1}}การสาธิต: หากไม่มีบริบท จะไม่มีคำแปลภาษาไทยที่อนุมัติแล้วของคำว่า \"deductible\" แต่เมื่อใช้อภิธานศัพท์และหน่วยความจำการแปล จะมีการใช้คำแปลดังกล่าว{{2}}",
+      "translation": "{{1}}การสาธิต: หากไม่มีบริบท จะไม่มีคำแปลภาษาไทยที่อนุมัติแล้วของคำว่า \"deductible\" แต่เมื่อใช้อภิธานศัพท์และหน่วยความจำการแปล จะมีการใช้คำแปลดังกล่าว{{2}}",
       "status": "approved",
       "reviewer": "Kanitin Krikriengsri",
-      "reviewed_on": "2026-11-14",
+      "reviewed_on": "2026-12-25",
+      "warnings": []
+    },
+    {
+      "part": "body",
+      "source": "**{{1}}5-minute demo{{2}}**: run it on your own laptop, with or without an API key.",
+      "machine_output": "**{{1}}เดโม 5 นาที{{2}}**: รันบนแล็ปท็อปของคุณเองได้ ไม่ว่าจะมีหรือไม่มี API key ก็ตาม",
+      "translation": "**{{1}}เดโม 5 นาที{{2}}**: รันบนแล็ปท็อปของคุณเองได้ ไม่ว่าจะมีหรือไม่มี API key ก็ตาม",
+      "status": "approved",
+      "reviewer": "Kanitin Krikriengsri",
+      "reviewed_on": "2026-12-25",
       "warnings": []
     },
     {
@@ -984,6 +994,30 @@
       "input_tokens": 14736,
       "output_tokens": 5002,
       "cost_usd": 0.079492
+    },
+    {
+      "on": "2026-12-25",
+      "model": "claude-sonnet-5-5",
+      "mode": "full@anthropic/claude-sonnet-5-5",
+      "prompt_version": "translate.v1@8efe4b52",
+      "translated": 2,
+      "reused": 88,
+      "failed": 0,
+      "input_tokens": 963,
+      "output_tokens": 208,
+      "cost_usd": 0.004006
+    },
+    {
+      "on": "2026-12-25",
+      "model": null,
+      "mode": "full@anthropic/claude-sonnet-5-5",
+      "prompt_version": null,
+      "translated": 0,
+      "reused": 90,
+      "failed": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": null
     }
   ]
 }

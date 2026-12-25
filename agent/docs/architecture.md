@@ -961,7 +961,8 @@ local CI block in `agent/docs/commands.md`).
   `fact_check/cli.py` (`facts`, `eval-facts`), `markdown_translation/cli.py`. A stage
   package's command group may not build the pipeline (`pipeline.factory` is a layer above
   it), so the ones that do live in `commands/` (PAR-240): `commands/terminology_qa.py`
-  (`qa`) and `commands/translation_memory.py` (`memory import`, `review`). `cli_common.py` holds the shared options and helpers
+  (`qa`), `commands/translation_memory.py` (`memory import`, `review`) and
+  `commands/demo.py` (`demo seed`, PAR-117: glossary and memory for `docs/demo.md`). `cli_common.py` holds the shared options and helpers
   (`build_or_exit`, `new_run_dir`, `flushing_traces`...) and imports no command module.
   Tests patch a name where the command looks it up (e.g. `parlance.eval.cli.get_settings`).
 - `tracing.py` — `Tracer` protocol: `span(name, **attrs)` yields a `Span`

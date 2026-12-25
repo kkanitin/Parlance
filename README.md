@@ -5,8 +5,6 @@
 # Parlance
 
 <p>
-  <a href="https://github.com/kkanitin/Parlance/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/kkanitin/Parlance/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/kkanitin/Parlance/actions/workflows/smoke-eval.yml"><img alt="Smoke eval" src="https://github.com/kkanitin/Parlance/actions/workflows/smoke-eval.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-blue.svg"></a>
 </p>
 
@@ -33,7 +31,9 @@ them with labelled terms; both significant after Holm correction). Test set: oic
 **[Case study](docs/case-study.md)**: the customer problem, what was built and what
 wasn't, the measured outcome and the tradeoffs, in two pages.
 
-![Translate page: an English sentence translated to Thai, with the glossary terms it used](docs/images/ui/translate.jpg)
+![Demo: without context, the approved Thai term for "deductible" is missing; with the glossary and translation memory, it is used](docs/images/demo.gif)
+
+**[5-minute demo](docs/demo.md)**: run it on your own laptop, with or without an API key.
 
 ![Eval results page: an ablation run, with the test set's LLM-reviewed note](docs/images/ui/eval-run.jpg)
 

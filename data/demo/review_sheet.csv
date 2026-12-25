@@ -1,0 +1,4 @@
+source_text,machine_output,source_lang,target_lang,domain
+The insured must read the policy before signing.,ผู้เอาประกันภัยต้องอ่านนโยบายก่อนลงนาม,en,th,insurance
+"The premium of THB 12,500 is due on 15 January 2027.","เบี้ยประกันภัยจำนวน 15,200 บาท ครบกำหนดชำระในวันที่ 15 มกราคม 2570",en,th,insurance
+The insurer must notify the policyholder without delay.,ผู้รับประกันภัยต้องแจ้งให้ผู้ถือกรมธรรม์ทราบโดยไม่ชักช้า,en,th,insurance

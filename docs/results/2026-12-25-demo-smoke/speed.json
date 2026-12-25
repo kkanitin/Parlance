@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "concurrency": 8,
+  "machine": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "architecture": "AMD64",
+    "processor": "Intel64 Family 6 Model 191 Stepping 2, GenuineIntel",
+    "cpu_count": 20,
+    "memory_gb": 31.7,
+    "gpu": [
+      "NVIDIA GeForce RTX 3070"
+    ]
+  },
+  "share_answers": false,
+  "rows": [
+    {
+      "variant": "plain",
+      "pair": "en->th",
+      "items": 7,
+      "translated": 7,
+      "segments": 7,
+      "timed": 7,
+      "item_ms_p50": 2372.135,
+      "item_ms_p95": 2513.221,
+      "segment_ms_p50": 2372.135,
+      "segment_ms_p95": 2513.221,
+      "model_ms_per_segment_p50": 2371.0,
+      "model_ms_per_segment_p95": 2511.1,
+      "documents": 4,
+      "document_ms_mean": 4153.357,
+      "document_ms_p95": 6726.722,
+      "stage_ms_per_segment": {
+        "retrieve": 0.286,
+        "translate": 2371.493,
+        "check": 1.391
+      },
+      "model_calls_per_segment": 1.0,
+      "input_tokens_per_segment": 128.0,
+      "output_tokens_per_segment": 68.0,
+      "cost_usd": 0.006552,
+      "cost_usd_per_segment": 0.000936,
+      "cost_usd_per_1k_segments": 0.936,
+      "pricing": [
+        "provider"
+      ],
+      "rate_limit_retries": 0,
+      "retry_ms": 0.0
+    },
+    {
+      "variant": "plain",
+      "pair": "th->en",
+      "items": 3,
+      "translated": 3,
+      "segments": 3,
+      "timed": 3,
+      "item_ms_p50": 1988.048,
+      "item_ms_p95": 2103.577,
+      "segment_ms_p50": 1988.048,
+      "segment_ms_p95": 2103.577,
+      "model_ms_per_segment_p50": 1418.0,
+      "model_ms_per_segment_p95": 2044.4,
+      "documents": 2,
+      "document_ms_mean": 2669.918,
+      "document_ms_p95": 3168.072,
+      "stage_ms_per_segment": {
+        "retrieve": 186.727,
+        "translate": 1588.712,
+        "check": 4.34
+      },
+      "model_calls_per_segment": 1.0,
+      "input_tokens_per_segment": 161.666667,
+      "output_tokens_per_segment": 74.333333,
+      "cost_usd": 0.0032,
+      "cost_usd_per_segment": 0.001067,
+      "cost_usd_per_1k_segments": 1.066667,
+      "pricing": [
+        "provider"
+      ],
+      "rate_limit_retries": 0,
+      "retry_ms": 0.0
+    },
+    {
+      "variant": "glossary",
+      "pair": "en->th",
+      "items": 7,
+      "translated": 7,
+      "segments": 7,
+      "timed": 7,
+      "item_ms_p50": 1132.795,
+      "item_ms_p95": 2019.012,
+      "segment_ms_p50": 1132.795,
+      "segment_ms_p95": 2019.012,
+      "model_ms_per_segment_p50": 1131.0,
+      "model_ms_per_segment_p95": 2018.1,
+      "documents": 4,
+      "document_ms_mean": 2359.063,
+      "document_ms_p95": 4491.96,
+      "stage_ms_per_segment": {
+        "retrieve": 0.444,
+        "translate": 1346.636,
+        "check": 0.786
+      },
+      "model_calls_per_segment": 1.0,
+      "input_tokens_per_segment": 231.857143,
+      "output_tokens_per_segment": 71.0,
+      "cost_usd": 0.008216,
+      "cost_usd_per_segment": 0.001174,
+      "cost_usd_per_1k_segments": 1.173714,
+      "pricing": [
+        "provider"
+      ],
+      "rate_limit_retries": 0,
+      "retry_ms": 0.0
+    },
+    {
+      "variant": "glossary",
+      "pair": "th->en",
+      "items": 3,
+      "translated": 3,
+      "segments": 3,
+      "timed": 3,
+      "item_ms_p50": 889.392,
+      "item_ms_p95": 1288.506,
+      "segment_ms_p50": 889.392,
+      "segment_ms_p95": 1288.506,
+      "model_ms_per_segment_p50": 888.0,
+      "model_ms_per_segment_p95": 1286.7,
+      "documents": 2,
+      "document_ms_mean": 1445.026,
+      "document_ms_p95": 1545.983,
+      "stage_ms_per_segment": {
+        "retrieve": 0.824,
+        "translate": 961.362,
+        "check": 0.957
+      },
+      "model_calls_per_segment": 1.0,
+      "input_tokens_per_segment": 219.666667,
+      "output_tokens_per_segment": 24.333333,
+      "cost_usd": 0.002048,
+      "cost_usd_per_segment": 0.000683,
+      "cost_usd_per_1k_segments": 0.682667,
+      "pricing": [
+        "provider"
+      ],
+      "rate_limit_retries": 0,
+      "retry_ms": 0.0
+    },
+    {
+      "variant": "full",
+      "pair": "en->th",
+      "items": 7,
+      "translated": 7,
+      "segments": 7,
+      "timed": 7,
+      "item_ms_p50": 972.764,
+      "item_ms_p95": 1672.361,
+      "segment_ms_p50": 972.764,
+      "segment_ms_p95": 1672.361,
+      "model_ms_per_segment_p50": 970.0,
+      "model_ms_per_segment_p95": 1670.0,
+      "documents": 4,
+      "document_ms_mean": 1848.252,
+      "document_ms_p95": 3412.263,
+      "stage_ms_per_segment": {
+        "retrieve": 0.998,
+        "translate": 1053.809,
+        "check": 1.164
+      },
+      "model_calls_per_segment": 1.0,
+      "input_tokens_per_segment": 463.714286,
+      "output_tokens_per_segment": 70.0,
+      "cost_usd": 0.011392,
+      "cost_usd_per_segment": 0.001627,
+      "cost_usd_per_1k_segments": 1.627429,
+      "pricing": [
+        "provider"
+      ],
+      "rate_limit_retries": 0,
+      "retry_ms": 0.0
+    },
+    {
+      "variant": "full",
+      "pair": "th->en",
+      "items": 3,
+      "translated": 3,
+      "segments": 3,
+      "timed": 3,
+      "item_ms_p50": 819.992,
+      "item_ms_p95": 1006.228,
+      "segment_ms_p50": 819.992,
+      "segment_ms_p95": 1006.228,
+      "model_ms_per_segment_p50": 817.0,
+      "model_ms_per_segment_p95": 1003.3,
+      "documents": 2,
+      "document_ms_mean": 1199.956,
+      "document_ms_p95": 1355.687,
+      "stage_ms_per_segment": {
+        "retrieve": 2.149,
+        "translate": 796.892,
+        "check": 0.755
+      },
+      "model_calls_per_segment": 1.0,
+      "input_tokens_per_segment": 400.666667,
+      "output_tokens_per_segment": 23.333333,
+      "cost_usd": 0.003104,
+      "cost_usd_per_segment": 0.001035,
+      "cost_usd_per_1k_segments": 1.034667,
+      "pricing": [
+        "provider"
+      ],
+      "rate_limit_retries": 0,
+      "retry_ms": 0.0
+    }
+  ]
+}

@@ -63,6 +63,7 @@ docker compose up -d --build              # whole stack incl. app (API + UI) on 
                                           # never commit it, and don't document it as an entry point
 uv run parlance glossary import data/glossary.csv     # stores both directions; --one-way to opt out
 uv run parlance memory import data/translation_memory.csv   # approved pairs, both directions, idempotent
+uv run parlance demo seed                 # PAR-117: both imports above for the 5-minute demo (docs/demo.md)
 uv run parlance review correct "..." --target "..." --reviewer me   # write back to memory (Postgres)
 uv run parlance review import reviewed.csv --reviewer me --from en --to th   # batch; blank rows skipped
 uv run parlance translate --mode glossary --from en --to th "..."   # --dry-run prints the prompt only

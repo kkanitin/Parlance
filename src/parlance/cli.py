@@ -21,6 +21,7 @@ from parlance.cli_common import (
     genre_notes,
     parse_feature_set,
 )
+from parlance.commands.demo import demo_app
 from parlance.commands.terminology_qa import qa
 from parlance.commands.translation_memory import memory_app, review_app
 from parlance.config import get_settings
@@ -64,6 +65,7 @@ app.add_typer(memory_app, name="memory")
 app.add_typer(dataset_app, name="dataset")
 app.add_typer(review_app, name="review")
 app.add_typer(markdown_app, name="markdown")
+app.add_typer(demo_app, name="demo")
 app.command("qa")(qa)
 app.command("facts")(facts)
 
